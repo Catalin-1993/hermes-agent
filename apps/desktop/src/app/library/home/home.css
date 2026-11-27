@@ -13,6 +13,9 @@
 }
 
 .library-home-graph {
+  --atlas-ink: color-mix(in srgb, var(--ui-text-primary) 65%, #787880);
+  --atlas-warm: #d6781e;
+
   grid-area: graph;
   min-height: 26rem;
 }
@@ -34,9 +37,25 @@
   }
 }
 
-/* The few → many key under the graph: the same three stops the nodes are painted with. */
+/* The graph's stars and filaments (atlas-graph.tsx): silver warming to the Home brain's amber glint. The key under
+   the graph uses the same stops, and a filament's kind is only a tint over the silver. */
+.dark .library-home-graph {
+  --atlas-ink: #d6d6d4;
+  --atlas-warm: #ffb056;
+}
+
 .library-home-heat {
-  background: linear-gradient(90deg, var(--ui-blue), var(--ui-purple), var(--ui-orange));
+  /* Heat warms as heat^1.6 (atlas-graph.tsx), so the middle of the key is only a third amber. */
+  background: linear-gradient(90deg, var(--atlas-ink), color-mix(in srgb, var(--atlas-ink) 67%, var(--atlas-warm)), var(--atlas-warm));
+}
+
+.library-home-kind {
+  background: color-mix(in srgb, var(--atlas-ink) 68%, var(--atlas-kind));
+}
+
+.library-home-tip {
+  background: color-mix(in srgb, var(--ui-bg-elevated) 86%, transparent);
+  backdrop-filter: blur(10px) saturate(1.2);
 }
 
 .library-home-detail {

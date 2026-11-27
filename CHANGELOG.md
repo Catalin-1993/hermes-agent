@@ -24,6 +24,18 @@ stau sus.
 
 ## Nelansat
 
+### Graful memoriei din Library, redesenat ca o constelație, în stilul creierului de pe Home — 27 noiembrie 2026
+
+**Schimbat:**
+- **Nodurile** sunt stele: un miez luminos într-un halou moale. Cele mai legate primesc sclipirea caldă, chihlimbarie, a creierului de pe ecranul de început, iar cele slab legate stau mai în spate, estompate.
+- **Legăturile** sunt filamente argintii fine, ușor curbate, cu o nuanță discretă după tip (Semantic, Temporal, Entity…).
+- **Mișcarea:** impulsuri de lumină circulă pe filamente, iar constelația plutește și sclipește ușor. Stelele apar la deschidere din centru spre margini.
+- **Hover:** legăturile nodului se aprind treptat, iar restul se estompează. Numele lui apare doar în cartonașul de lângă cursor, fără să se repete.
+- **Etichetele** nu se mai suprapun una peste alta și rămân clare la orice zoom.
+- **Legenda** de sub grafic folosește aceleași culori: argintiu → chihlimbar pentru few → many și liniile tipurilor de legătură.
+
+**Performanță:** cât timp graful doar plutește, desenarea scade la 30 de cadre pe secundă și se oprește când graful nu se vede. Cu „Reduce motion” din macOS, graful se desenează o singură dată, nemișcat.
+
 ### Panoul Brain: iconița și numele urcă în banda de sus a ferestrei — 27 noiembrie 2026
 
 **Schimbat:**

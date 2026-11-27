@@ -18,18 +18,33 @@ import { useI18n } from '@/i18n'
 
 import { $atlasSelection, type AtlasLink, type AtlasMode, type AtlasNode, selectionKindFor } from './atlas-data'
 
+/*
+ * The memory drawn the way the Home screen draws Brain: a constellation in a dark room. Memories are stars — a bright
+ * core in a soft halo — and the most connected carry the warm amber glint of the brain's brightest points. Links are
+ * silver filaments, faintly tinted by kind, with pulses of light travelling along them. The whole figure drifts and
+ * breathes slowly; with reduced motion it is drawn once, still.
+ */
+
 interface GNode extends AtlasNode, SimulationNodeDatum {
   r: number
-  /** 0 (few links / mentions) → 1 (many), for color. */
+  /** 0 (few links / mentions) → 1 (many): how warm, large and bright the star is. */
   heat: number
+  /** Where it appears in the intro, 0 (centre, first) → 1 (rim, last). */
+  order: number
+  /** Its own phase, so the stars neither drift nor twinkle in step. */
+  phase: number
   x: number
   y: number
 }
 
 interface GLink extends SimulationLinkDatum<GNode> {
+  /** How far, and which way, the filament bows off the straight line. */
+  bend: number
   source: GNode
   target: GNode
   type: string
+  /** Its weight among the graph's links, 0 → 1. */
+  strength: number
   weight: number
 }
 
@@ -39,16 +54,27 @@ interface Camera {
   y: number
 }
 
+interface Pulse {
+  delay: number
+  duration: number
+  forward: boolean
+  link: GLink
+  start: number
+}
+
 type Rgb = readonly [number, number, number]
 
 interface Palette {
-  accent: Rgb
-  cool: Rgb
-  hot: Rgb
-  links: Record<string, Rgb>
-  mid: Rgb
+  bg: Rgb
+  dark: boolean
+  /** The filaments and the stars' cool end: silver on dark, graphite on light. */
+  ink: Rgb
+  kinds: Record<string, Rgb>
   text: Rgb
   textMuted: Rgb
+  /** The glint: the brain's amber. */
+  warm: Rgb
+  warmCore: Rgb
 }
 
 /** Link kinds shown in the legend, in order; anything else is drawn as `semantic`. */
@@ -64,13 +90,16 @@ const LINK_VAR: Record<string, string> = {
 
 const MIN_K = 0.25
 const MAX_K = 4
-const HIT_SLOP = 5
-// With this many nodes or fewer every label is drawn; past it, only the strongest and the hovered.
-const ALL_LABELS_MAX = 24
-// Fact labels are sentences: only the few strongest carry one until a node is hovered.
-const TOP_LABELS = 5
-const INTRO_MS = 700
+const HIT_SLOP = 6
+// Fact labels are sentences: only the strongest few carry one until a node is hovered.
+const TOP_LABELS = 6
+const INTRO_MS = 1400
 const FIT_EVENT = 'atlas-fit'
+// How much of a filament's hue is its kind; the rest is the silver of the whole figure.
+const KIND_TINT = 0.32
+// Settled, the figure only drifts: 30 frames a second is plenty and halves the cost.
+const IDLE_FRAME_MS = 1000 / 30
+const DUST = 90
 
 let probe: CanvasRenderingContext2D | null = null
 
@@ -91,42 +120,65 @@ function toRgb(color: string, fallback: Rgb): Rgb {
   return a ? [r, g, b] : fallback
 }
 
-function readPalette(el: Element): Palette {
-  const css = getComputedStyle(el)
-  const v = (name: string, fallback: Rgb) => toRgb(css.getPropertyValue(name).trim(), fallback)
-  const blue: Rgb = [59, 130, 246]
-
-  return {
-    accent: v('--ui-accent', blue),
-    cool: v('--ui-blue', blue),
-    hot: v('--ui-orange', [249, 115, 22]),
-    links: Object.fromEntries(Object.entries(LINK_VAR).map(([kind, name]) => [kind, v(name, blue)])),
-    mid: v('--ui-purple', [139, 92, 246]),
-    text: v('--ui-text-primary', [17, 24, 39]),
-    textMuted: v('--ui-text-tertiary', [107, 114, 128])
-  }
-}
+const luminance = ([r, g, b]: Rgb) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
 
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t) as unknown as Rgb
 
-const heatColor = (p: Palette, heat: number) =>
-  heat < 0.5 ? mix(p.cool, p.mid, heat * 2) : mix(p.mid, p.hot, (heat - 0.5) * 2)
+const rgba = ([r, g, b]: Rgb, alpha = 1) =>
+  `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${Math.max(0, Math.min(1, alpha))})`
 
-const rgba = ([r, g, b]: Rgb, alpha = 1) => `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha})`
+function readPalette(el: Element): Palette {
+  const css = getComputedStyle(el)
+  const v = (name: string, fallback: Rgb) => toRgb(css.getPropertyValue(name).trim(), fallback)
+  const text = v('--ui-text-primary', [17, 24, 39])
+  const dark = luminance(text) > 0.5
+  const ink: Rgb = dark ? [214, 214, 212] : mix(text, [120, 120, 128], 0.35)
 
-const shortLabel = (node: AtlasNode) => {
-  const text = (node.label || node.text).replace(/\.{3}$/, '…')
+  return {
+    bg: v('--ui-bg-editor', dark ? [20, 20, 22] : [255, 255, 255]),
+    dark,
+    ink,
+    kinds: Object.fromEntries(
+      Object.entries(LINK_VAR).map(([kind, name]) => [kind, mix(ink, v(name, [59, 130, 246]), KIND_TINT)])
+    ),
+    text,
+    textMuted: v('--ui-text-tertiary', [107, 114, 128]),
+    // The same two stops the Home screen's brain glints with (intro.css); deeper on a light page, to read on white.
+    warm: dark ? [255, 176, 86] : [214, 120, 30],
+    warmCore: dark ? [255, 226, 180] : [236, 150, 60]
+  }
+}
 
-  return text.length > 34 ? `${text.slice(0, 33)}…` : text
+/** A star's color: the figure's silver, warming toward amber as it gathers links. */
+const starColor = (p: Palette, heat: number) => mix(p.ink, p.warm, heat ** 1.6)
+
+const shortLabel = (node: AtlasNode, max: number) => {
+  const text = (node.label || node.text).replace(/\.{3}$/, '…').trim()
+
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
+}
+
+/** A stable 0 → 1 from an id, so a node keeps its phase and a link its bow across reloads. */
+function hash(text: string) {
+  let h = 2166136261
+
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  }
+
+  return (h >>> 0) / 4294967296
 }
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value))
+const easeOut = (value: number) => 1 - (1 - clamp01(value)) ** 3
+
 function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: AtlasMode) {
-  // Heat is a node's rank among its peers, so a dense graph still spreads from cool to hot.
+  // Heat is a node's rank among its peers, so a dense graph still spreads from cool to warm.
   const ranked = [...nodes].map(n => n.weight).sort((a, b) => a - b)
   const rank = (weight: number) => (ranked.length > 1 ? ranked.indexOf(weight) / (ranked.length - 1) : 0.5)
-  const base = mode === 'entities' ? 6 : 4
+  const entities = mode === 'entities'
 
   const gnodes: GNode[] = nodes.map((n, i) => {
     const heat = rank(n.weight)
@@ -134,16 +186,28 @@ function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: A
     const angle = i * 2.399
     const radius = 12 * Math.sqrt(i + 1)
 
-    return { ...n, heat, r: base + heat * (mode === 'entities' ? 12 : 4), x: Math.cos(angle) * radius, y: Math.sin(angle) * radius }
+    return {
+      ...n,
+      heat,
+      order: 0,
+      phase: hash(n.id) * Math.PI * 2,
+      r: entities ? 2.2 + heat * 4.4 : 1.6 + heat * 2.6,
+      x: Math.cos(angle) * radius,
+      y: Math.sin(angle) * radius
+    }
   })
 
   const byId = new Map(gnodes.map(n => [n.id, n]))
+  const maxLinkWeight = Math.max(1, ...links.map(l => l.weight))
 
   const glinks: GLink[] = links.flatMap(l => {
     const source = byId.get(l.source)
     const target = byId.get(l.target)
+    const bow = hash(`${l.source}>${l.target}`)
 
-    return source && target ? [{ source, target, type: l.type, weight: l.weight }] : []
+    return source && target
+      ? [{ bend: (bow - 0.5) * 0.36, source, target, strength: l.weight / maxLinkWeight, type: l.type, weight: l.weight }]
+      : []
   })
 
   const neighbours = new Map<string, Set<string>>()
@@ -153,24 +217,34 @@ function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: A
     neighbours.set(l.target.id, (neighbours.get(l.target.id) ?? new Set()).add(l.source.id))
   }
 
-  const maxLinkWeight = Math.max(1, ...glinks.map(l => l.weight))
-
   const sim: Simulation<GNode, GLink> = forceSimulation(gnodes)
+    .velocityDecay(0.5)
     .force(
       'link',
       forceLink<GNode, GLink>(glinks)
-        .distance(mode === 'entities' ? 90 : 70)
-        .strength(l => 0.04 + 0.12 * (l.weight / maxLinkWeight))
+        .distance(entities ? 96 : 74)
+        .strength(l => 0.04 + 0.12 * l.strength)
     )
-    .force('charge', forceManyBody<GNode>().strength(mode === 'entities' ? -260 : -170))
-    .force('x', forceX<GNode>(0).strength(0.05))
-    .force('y', forceY<GNode>(0).strength(0.05))
-    .force('collide', forceCollide<GNode>(n => n.r + 6))
+    .force('charge', forceManyBody<GNode>().strength(entities ? -280 : -190))
+    .force('x', forceX<GNode>(0).strength(0.055))
+    .force('y', forceY<GNode>(0).strength(0.055))
+    .force('collide', forceCollide<GNode>(n => n.r + 10))
     .stop()
 
   const strongest = new Set([...gnodes].sort((a, b) => b.weight - a.weight).slice(0, TOP_LABELS).map(n => n.id))
 
   return { byId, links: glinks, neighbours, nodes: gnodes, sim, strongest }
+}
+
+/** Stars come out from the centre of the figure: each node's turn, by its distance from the middle. */
+function orderIntro(nodes: GNode[]) {
+  const cx = nodes.reduce((sum, n) => sum + n.x, 0) / (nodes.length || 1)
+  const cy = nodes.reduce((sum, n) => sum + n.y, 0) / (nodes.length || 1)
+  const far = Math.max(1, ...nodes.map(n => Math.hypot(n.x - cx, n.y - cy)))
+
+  for (const n of nodes) {
+    n.order = Math.hypot(n.x - cx, n.y - cy) / far
+  }
 }
 
 function fit(nodes: readonly GNode[], width: number, height: number, maxK: number): Camera {
@@ -181,12 +255,28 @@ function fit(nodes: readonly GNode[], width: number, height: number, maxK: numbe
   const xs = nodes.map(n => n.x)
   const ys = nodes.map(n => n.y)
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const pad = 72
+  const pad = 80
   const raw = Math.min((width - pad * 2) / (x1 - x0 || 1), (height - pad * 2) / (y1 - y0 || 1))
   // A sparse graph fills the frame, but is not blown up past a comfortable size.
   const k = Math.min(maxK, Math.max(MIN_K, raw))
 
   return { k, x: width / 2 - ((x0 + x1) / 2) * k, y: height / 2 - ((y0 + y1) / 2) * k }
+}
+
+/** The control point of a link's filament: a quadratic curve bowed off the straight line by `bend`. */
+function curve(l: GLink, ax: number, ay: number, bx: number, by: number) {
+  const mx = (ax + bx) / 2
+  const my = (ay + by) / 2
+  const cx = mx - (by - ay) * l.bend
+  const cy = my + (bx - ax) * l.bend
+
+  return { cx, cy }
+}
+
+function along(t: number, ax: number, ay: number, cx: number, cy: number, bx: number, by: number) {
+  const u = 1 - t
+
+  return { x: u * u * ax + 2 * u * t * cx + t * t * bx, y: u * u * ay + 2 * u * t * cy + t * t * by }
 }
 
 interface AtlasGraphProps {
@@ -196,7 +286,7 @@ interface AtlasGraphProps {
   onSelect: (node: AtlasNode | null) => void
 }
 
-/** The memory as a constellation: one node per memory (or entity), drawn on a canvas. Scroll zooms,
+/** The memory as a constellation: one star per memory (or entity), drawn on a canvas. Scroll zooms,
  *  dragging pans, hovering lights a node's neighbours, clicking opens it beside the graph. */
 export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
   const { t } = useI18n()
@@ -215,16 +305,76 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
 
     const graph = build(nodes, links, mode)
     const still = reducedMotion()
+    const entities = mode === 'entities'
     // Entities are few and named: they may come closer than a cloud of facts.
-    const maxFit = mode === 'entities' ? 2.4 : 2.2
+    const maxFit = entities ? 2.4 : 2.2
     const fontFamily = getComputedStyle(wrap).fontFamily || 'system-ui, sans-serif'
     let palette = readPalette(wrap)
     let size = { h: wrap.clientHeight, w: wrap.clientWidth }
     let camera: Camera = { k: 1, x: size.w / 2, y: size.h / 2 }
+    let target: Camera = camera
     let touched = false
     let hovered: GNode | null = null
+    // The focus fades in and out rather than snapping: `shown` is the node it fades from or to.
+    let shown: GNode | null = null
+    let focusAmount = 0
     let frame = 0
+    let lastPaint = 0
+    // Something the owner did (pan, zoom, resize, theme) that the next frame must show, whatever the throttle.
+    let dirty = false
+    let intersecting = true
     let born = performance.now()
+    let visible = true
+    let dust: { phase: number; r: number; x: number; y: number }[] = []
+
+    const widths = new Map<string, number>()
+    const pulses: Pulse[] = []
+    const pulseCount = still ? 0 : Math.min(16, Math.max(3, Math.round(graph.links.length / 10)))
+
+    /** A pulse sets off on a link — a strong one more often, and one of the focused star's while there is one. */
+    const launch = (now: number, pulse?: Pulse): Pulse | null => {
+      const focused = Boolean(shown && focusAmount > 0.3)
+      const pool = focused ? graph.links.filter(l => l.source === shown || l.target === shown) : graph.links
+
+      // Nothing to travel (a lone star in focus): the pulse rests a moment instead of retrying every frame.
+      if (!pool.length) {
+        if (pulse) {
+          pulse.start = now
+          pulse.delay = 900
+          pulse.duration = 1
+        }
+
+        return null
+      }
+
+      let pick = pool[Math.floor(Math.random() * pool.length)]
+
+      // Two draws, keep the stronger: busy links carry more signal without starving the rest.
+      const other = pool[Math.floor(Math.random() * pool.length)]
+
+      if (other.strength > pick.strength) {
+        pick = other
+      }
+
+      const next: Pulse = pulse ?? { delay: 0, duration: 0, forward: true, link: pick, start: 0 }
+
+      next.link = pick
+      next.forward = focused ? pick.source === shown : Math.random() < 0.5
+      next.duration = 1500 + Math.random() * 1400
+      next.delay = Math.random() * 1800
+      next.start = now
+
+      return next
+    }
+
+    const seedDust = () => {
+      dust = Array.from({ length: DUST }, (_, i) => ({
+        phase: hash(`dust${i}`) * Math.PI * 2,
+        r: 0.35 + hash(`r${i}`) * 0.75,
+        x: hash(`x${i}`) * size.w,
+        y: hash(`y${i}`) * size.h
+      }))
+    }
 
     const resize = () => {
       const dpr = window.devicePixelRatio || 1
@@ -235,105 +385,357 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       canvas.style.width = `${size.w}px`
       canvas.style.height = `${size.h}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      seedDust()
 
       if (!touched) {
-        camera = fit(graph.nodes, size.w, size.h, maxFit)
+        target = fit(graph.nodes, size.w, size.h, maxFit)
+        camera = target
       }
     }
 
-    const draw = () => {
-      const now = performance.now()
-      const intro = still ? 1 : Math.min(1, (now - born) / INTRO_MS)
-      const ease = 1 - (1 - intro) ** 3
-      const picked = $atlasSelection.get()
-      const selectedId = picked?.kind === selectionKindFor(mode) ? picked.id : null
-      const selected = selectedId ? graph.byId.get(selectedId) : undefined
-      const focus = hovered ?? selected ?? null
-      const lit = focus ? (graph.neighbours.get(focus.id) ?? new Set<string>()) : null
-
-      ctx.clearRect(0, 0, size.w, size.h)
-      ctx.save()
-      ctx.translate(camera.x, camera.y)
-      ctx.scale(camera.k, camera.k)
-
-      for (const l of graph.links) {
-        const on = focus && (l.source.id === focus.id || l.target.id === focus.id)
-        const color = palette.links[l.type] ?? palette.links.semantic
-
-        ctx.strokeStyle = rgba(color, (on ? 0.75 : focus ? 0.05 : 0.16) * ease)
-        ctx.lineWidth = (on ? 1.4 : 0.8) / camera.k
-        ctx.beginPath()
-        ctx.moveTo(l.source.x, l.source.y)
-        ctx.lineTo(l.target.x, l.target.y)
-        ctx.stroke()
+    /** Where a node is drawn now: its place in the layout, plus a slow drift of its own. */
+    const at = (n: GNode, now: number) => {
+      if (still) {
+        return { x: n.x, y: n.y }
       }
 
-      for (const n of graph.nodes) {
-        const dim = focus && n.id !== focus.id && !lit?.has(n.id)
-        const color = heatColor(palette, n.heat)
-        const r = n.r * (0.6 + 0.4 * ease)
+      const drift = entities ? 2.6 : 2.1
 
-        ctx.globalAlpha = (dim ? 0.25 : 1) * ease
-        ctx.fillStyle = rgba(color, 0.16)
-        ctx.beginPath()
-        ctx.arc(n.x, n.y, r * 1.8, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = rgba(color)
-        ctx.beginPath()
-        ctx.arc(n.x, n.y, r, 0, Math.PI * 2)
-        ctx.fill()
+      return {
+        x: n.x + Math.sin(now * 0.00032 + n.phase) * drift,
+        y: n.y + Math.cos(now * 0.00027 + n.phase * 1.3) * drift
+      }
+    }
 
-        if (n.id === selectedId) {
-          ctx.strokeStyle = rgba(palette.accent)
-          ctx.lineWidth = 2 / camera.k
+    const appear = (n: GNode, now: number) => (still ? 1 : easeOut((now - born - n.order * INTRO_MS * 0.55) / 650))
+
+    const drawBackdrop = (now: number) => {
+      const p = palette
+      const glow = ctx.createRadialGradient(size.w / 2, size.h / 2, 0, size.w / 2, size.h / 2, Math.max(size.w, size.h) * 0.62)
+
+      glow.addColorStop(0, rgba(p.dark ? p.ink : p.warm, p.dark ? 0.045 : 0.035))
+      glow.addColorStop(1, rgba(p.dark ? p.ink : p.warm, 0))
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, size.w, size.h)
+
+      for (const d of dust) {
+        const twinkle = still ? 0.6 : 0.5 + 0.5 * Math.sin(now * 0.0011 + d.phase)
+
+        ctx.fillStyle = rgba(p.ink, (p.dark ? 0.16 : 0.12) * twinkle)
+        ctx.beginPath()
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+
+    const drawStar = (n: GNode, x: number, y: number, r: number, alpha: number, now: number, focused: boolean) => {
+      const p = palette
+      const color = starColor(p, n.heat)
+      const twinkle = still ? 1 : 0.82 + 0.18 * Math.sin(now * 0.0016 + n.phase * 2)
+      const halo = r * (focused ? 7 : 5.2)
+
+      // The soft light around it.
+      const light = ctx.createRadialGradient(x, y, 0, x, y, halo)
+
+      light.addColorStop(0, rgba(color, (p.dark ? 0.42 : 0.26) * alpha * twinkle))
+      light.addColorStop(0.35, rgba(color, (p.dark ? 0.14 : 0.08) * alpha * twinkle))
+      light.addColorStop(1, rgba(color, 0))
+      ctx.fillStyle = light
+      ctx.beginPath()
+      ctx.arc(x, y, halo, 0, Math.PI * 2)
+      ctx.fill()
+
+      // The brightest carry the brain's glint: a fine four-point flare, slowly breathing.
+      if (n.heat > 0.72 || focused) {
+        const flare = r * (3.4 + 1.6 * (n.heat - 0.72) / 0.28) * (still ? 1 : 0.85 + 0.15 * Math.sin(now * 0.0009 + n.phase))
+        const tone = focused ? p.warmCore : mix(p.warmCore, p.warm, 0.4)
+
+        ctx.lineWidth = Math.max(0.5, r * 0.16)
+
+        for (const [dx, dy] of [
+          [1, 0],
+          [0, 1]
+        ]) {
+          const ray = ctx.createLinearGradient(x - dx * flare, y - dy * flare, x + dx * flare, y + dy * flare)
+
+          ray.addColorStop(0, rgba(tone, 0))
+          ray.addColorStop(0.5, rgba(tone, 0.75 * alpha))
+          ray.addColorStop(1, rgba(tone, 0))
+          ctx.strokeStyle = ray
           ctx.beginPath()
-          ctx.arc(n.x, n.y, r + 4 / camera.k, 0, Math.PI * 2)
+          ctx.moveTo(x - dx * flare, y - dy * flare)
+          ctx.lineTo(x + dx * flare, y + dy * flare)
           ctx.stroke()
         }
       }
 
-      ctx.globalAlpha = ease
-      ctx.font = `${12.5 / camera.k}px ${fontFamily}`
-      ctx.textBaseline = 'middle'
+      // The core: white-hot at the middle, its own color at the rim. Faint stars sit further back.
+      const core = ctx.createRadialGradient(x, y, 0, x, y, r)
+      // On a light page a white middle reads as a ring, so the core there is solid ink.
+      const hot = p.dark ? mix(color, [255, 255, 255], 0.75) : color
+      const depth = 0.55 + 0.45 * Math.min(1, n.heat * 1.6 + (focused ? 1 : 0))
 
-      for (const n of graph.nodes) {
-        const show =
-          n.id === focus?.id ||
-          (lit?.has(n.id) && mode === 'entities') ||
-          (!focus && (graph.nodes.length <= ALL_LABELS_MAX || graph.strongest.has(n.id)))
+      core.addColorStop(0, rgba(hot, alpha * depth))
+      core.addColorStop(0.55, rgba(color, alpha * depth))
+      core.addColorStop(1, rgba(color, alpha * depth * (p.dark ? 0.35 : 0.8)))
+      ctx.fillStyle = core
+      ctx.beginPath()
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
 
-        if (!show) {
+    /** The selected node, when the selection is one of this graph's. */
+    const selectedNode = () => {
+      const picked = $atlasSelection.get()
+
+      return picked?.kind === selectionKindFor(mode) ? graph.byId.get(picked.id) : undefined
+    }
+
+    /** What the focus is heading to: the hovered star, else the selected one of this graph, else none. */
+    const focusTarget = () => hovered ?? selectedNode() ?? null
+
+    const draw = (now: number) => {
+      const p = palette
+      const selected = selectedNode()
+      const selectedId = selected?.id ?? null
+      const focus = focusTarget()
+
+      // Fade the focus toward its node; switching nodes fades through the new one directly.
+      if (focus) {
+        shown = focus
+      }
+
+      focusAmount = still ? (focus ? 1 : 0) : focusAmount + ((focus ? 1 : 0) - focusAmount) * 0.16
+
+      if (!focus && focusAmount < 0.01) {
+        shown = null
+      }
+
+      const lit = shown ? (graph.neighbours.get(shown.id) ?? new Set<string>()) : null
+      const k = camera.k
+      const pos = new Map(graph.nodes.map(n => [n.id, at(n, now)]))
+
+      ctx.clearRect(0, 0, size.w, size.h)
+      drawBackdrop(now)
+
+      ctx.save()
+      ctx.translate(camera.x, camera.y)
+      ctx.scale(k, k)
+      ctx.lineCap = 'round'
+
+      // Filaments: light adds up where they cross, as it does in the brain's web.
+      ctx.globalCompositeOperation = p.dark ? 'lighter' : 'source-over'
+
+      for (const l of graph.links) {
+        const a = pos.get(l.source.id)!
+        const b = pos.get(l.target.id)!
+        const reveal = Math.min(appear(l.source, now), appear(l.target, now))
+        const on = shown && (l.source === shown || l.target === shown)
+        const base = (p.dark ? 0.07 : 0.09) + l.strength * (p.dark ? 0.14 : 0.16)
+        const alpha = on ? base + (0.62 - base) * focusAmount : base * (1 - 0.7 * focusAmount)
+        const { cx, cy } = curve(l, a.x, a.y, b.x, b.y)
+        const color = on ? mix(p.kinds[l.type] ?? p.kinds.semantic, p.warmCore, 0.45 * focusAmount) : (p.kinds[l.type] ?? p.kinds.semantic)
+
+        ctx.strokeStyle = rgba(color, alpha * reveal)
+        ctx.lineWidth = (on ? 0.7 + 0.6 * focusAmount : 0.55 + 0.35 * l.strength) / k
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.quadraticCurveTo(cx, cy, b.x, b.y)
+        ctx.stroke()
+      }
+
+      // Pulses of light travelling the filaments, each with a short fading tail.
+      for (const pulse of pulses) {
+        const elapsed = now - pulse.start - pulse.delay
+
+        if (elapsed < 0) {
           continue
         }
 
-        ctx.fillStyle = rgba(n.id === focus?.id ? palette.text : palette.textMuted)
-        ctx.fillText(shortLabel(n), n.x + n.r + 6 / camera.k, n.y)
+        const progress = elapsed / pulse.duration
+
+        if (progress >= 1) {
+          launch(now, pulse)
+
+          continue
+        }
+
+        const l = pulse.link
+        const a = pos.get(l.source.id)!
+        const b = pos.get(l.target.id)!
+        const { cx, cy } = curve(l, a.x, a.y, b.x, b.y)
+        const dim = shown && l.source !== shown && l.target !== shown ? 1 - 0.75 * focusAmount : 1
+        const fade = Math.sin(Math.PI * progress) * dim
+
+        const head = along(pulse.forward ? progress : 1 - progress, a.x, a.y, cx, cy, b.x, b.y)
+        const glow = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, 7 / k)
+
+        glow.addColorStop(0, rgba(p.warm, 0.5 * fade))
+        glow.addColorStop(1, rgba(p.warm, 0))
+        ctx.fillStyle = glow
+        ctx.beginPath()
+        ctx.arc(head.x, head.y, 7 / k, 0, Math.PI * 2)
+        ctx.fill()
+
+        for (let step = 0; step < 5; step++) {
+          const tt = clamp01(progress - step * 0.025)
+          const point = along(pulse.forward ? tt : 1 - tt, a.x, a.y, cx, cy, b.x, b.y)
+
+          ctx.fillStyle = rgba(step ? p.warm : p.warmCore, (step ? 0.4 / step : 1) * fade)
+          ctx.beginPath()
+          ctx.arc(point.x, point.y, (step ? 1.3 - step * 0.15 : 1.9) / k, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+
+      ctx.globalCompositeOperation = 'source-over'
+
+      // Stars, the dim first so the lit ones sit on top.
+      const order = [...graph.nodes].sort((a, b) => {
+        const rank = (n: GNode) => (n === shown ? 3 : lit?.has(n.id) ? 2 : 1) + n.heat * 0.5
+
+        return rank(a) - rank(b)
+      })
+
+      for (const n of order) {
+        const { x, y } = pos.get(n.id)!
+        const reveal = appear(n, now)
+        const near = n === shown || lit?.has(n.id)
+        const alpha = reveal * (near ? 1 : 1 - 0.72 * focusAmount)
+        const r = n.r * (0.4 + 0.6 * reveal) * (n === shown ? 1 + 0.25 * focusAmount : 1)
+
+        drawStar(n, x, y, r, alpha, now, n === shown && focusAmount > 0.5)
+
+        if (n.id === selectedId) {
+          const breathe = still ? 0 : Math.sin(now * 0.003) * 1.2
+
+          ctx.strokeStyle = rgba(p.warmCore, 0.85 * reveal)
+          ctx.lineWidth = 1.2 / k
+          ctx.beginPath()
+          ctx.arc(x, y, r + (5 + breathe) / k, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.strokeStyle = rgba(p.warm, 0.25 * reveal)
+          ctx.beginPath()
+          ctx.arc(x, y, r + (10 + breathe * 1.5) / k, 0, Math.PI * 2)
+          ctx.stroke()
+        }
       }
 
       ctx.restore()
-      ctx.globalAlpha = 1
+      drawLabels(now, pos, lit)
     }
 
-    const loop = () => {
+    /** Labels in screen space, so they stay crisp at any zoom; a label that would overlap one already placed waits. */
+    const drawLabels = (now: number, pos: Map<string, { x: number; y: number }>, lit: Set<string> | null) => {
+      const p = palette
+      const placed: { x0: number; x1: number; y0: number; y1: number }[] = []
+
+      ctx.lineJoin = 'round'
+
+      const wanted = graph.nodes
+        .filter(n => n === shown || (entities && lit?.has(n.id) && focusAmount > 0.3) || graph.strongest.has(n.id) || entities)
+        .sort((a, b) => (a === shown ? -1 : b === shown ? 1 : b.weight - a.weight))
+
+      ctx.textBaseline = 'middle'
+
+      for (const n of wanted) {
+        // The hovered star is named by the card beside the pointer; a label as well would say it twice.
+        if (n === hovered) {
+          continue
+        }
+
+        const focused = n === shown && focusAmount > 0.05
+        const reveal = appear(n, now)
+        const near = n === shown || lit?.has(n.id)
+        const alpha = reveal * (focused ? 0.4 + 0.6 * focusAmount : near ? 0.9 : 1 - 0.75 * focusAmount)
+
+        if (alpha < 0.04) {
+          continue
+        }
+
+        const { x, y } = pos.get(n.id)!
+        // Past the star's flare, where it has one, so the name does not sit on the glint.
+        const sx = camera.x + x * camera.k + n.r * camera.k * (n.heat > 0.72 ? 2.4 : 1) + 11
+        const sy = camera.y + y * camera.k
+        const text = shortLabel(n, focused ? 64 : entities ? 26 : 30)
+
+        const font = `${focused ? 600 : 500} ${focused ? 12.5 : 11.5}px ${fontFamily}`
+        const key = `${font}|${text}`
+
+        ctx.font = font
+        let width = widths.get(key)
+
+        if (width === undefined) {
+          width = ctx.measureText(text).width
+          widths.set(key, width)
+        }
+
+        const box = { x0: sx - 6, x1: sx + width + 8, y0: sy - 11, y1: sy + 11 }
+
+        if (!focused && placed.some(b => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) {
+          continue
+        }
+
+        placed.push(box)
+
+        if (focused) {
+          ctx.fillStyle = rgba(p.bg, 0.82 * alpha)
+          ctx.strokeStyle = rgba(p.warm, 0.28 * alpha)
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          ctx.roundRect(sx - 7, sy - 11, width + 14, 22, 11)
+          ctx.fill()
+          ctx.stroke()
+        } else {
+          // A halo of the page's own color keeps the name legible over the filaments (cheaper than a shadow blur).
+          ctx.strokeStyle = rgba(p.bg, 0.85 * alpha)
+          ctx.lineWidth = 3.5
+          ctx.strokeText(text, sx, sy)
+        }
+
+        ctx.fillStyle = rgba(focused ? p.text : near ? mix(p.textMuted, p.text, 0.5) : p.textMuted, alpha)
+        ctx.fillText(text, sx, sy)
+      }
+    }
+
+    const loop = (now: number) => {
       frame = 0
 
-      if (!still && graph.sim.alpha() > graph.sim.alphaMin()) {
+      const settling = !still && graph.sim.alpha() > graph.sim.alphaMin()
+
+      if (settling) {
         graph.sim.tick()
 
         // Until the owner pans or zooms, the camera follows the layout as it settles.
         if (!touched) {
-          camera = fit(graph.nodes, size.w, size.h, maxFit)
+          target = fit(graph.nodes, size.w, size.h, maxFit)
         }
       }
 
-      draw()
+      // The camera eases toward where it is headed instead of jumping with every tick.
+      if (!touched || settling) {
+        camera = still ? target : { k: camera.k + (target.k - camera.k) * 0.12, x: camera.x + (target.x - camera.x) * 0.12, y: camera.y + (target.y - camera.y) * 0.12 }
+      }
 
-      if (!still && (graph.sim.alpha() > graph.sim.alphaMin() || performance.now() - born < INTRO_MS)) {
+      const intro = !still && now - born < INTRO_MS * 1.6
+      const easing = Math.abs(camera.k - target.k) > 0.001 || Math.abs(camera.x - target.x) > 0.3 || Math.abs(camera.y - target.y) > 0.3
+      const busy = settling || intro || easing || Math.abs(focusAmount - (focusTarget() ? 1 : 0)) > 0.01
+
+      if (dirty || busy || now - lastPaint >= IDLE_FRAME_MS - 2) {
+        dirty = false
+        lastPaint = now
+        draw(now)
+      }
+
+      // Moving: keep going while on screen. Still: only while the layout or a fade is under way.
+      if (visible && (!still || settling || busy)) {
         frame = requestAnimationFrame(loop)
       }
     }
 
     const redraw = () => {
+      dirty = true
+
       if (!frame) {
         frame = requestAnimationFrame(loop)
       }
@@ -344,29 +746,39 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     // "Fit to view" sits outside the canvas: it asks through an event on the wrapper.
     const onFit = () => {
       touched = false
-      camera = fit(graph.nodes, size.w, size.h, maxFit)
+      target = fit(graph.nodes, size.w, size.h, maxFit)
       redraw()
     }
 
-    if (still) {
-      graph.sim.tick(300)
-    }
-
+    graph.sim.tick(still ? 300 : 40)
+    orderIntro(graph.nodes)
     resize()
     born = performance.now()
+
+    for (let i = 0; i < pulseCount; i++) {
+      const pulse = launch(born)
+
+      if (pulse) {
+        pulse.delay = 600 + Math.random() * 2400
+        pulses.push(pulse)
+      }
+    }
+
     redraw()
 
     const toWorld = (sx: number, sy: number) => ({ x: (sx - camera.x) / camera.k, y: (sy - camera.y) / camera.k })
 
     const hit = (sx: number, sy: number) => {
       const p = toWorld(sx, sy)
+      const now = performance.now()
       let best: GNode | null = null
       let bestD = Infinity
 
       for (const n of graph.nodes) {
-        const d = Math.hypot(n.x - p.x, n.y - p.y)
+        const { x, y } = at(n, now)
+        const d = Math.hypot(x - p.x, y - p.y)
 
-        if (d < n.r + HIT_SLOP / camera.k && d < bestD) {
+        if (d < Math.max(n.r, 5) + HIT_SLOP / camera.k && d < bestD) {
           best = n
           bestD = d
         }
@@ -401,6 +813,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
 
         if (drag.moved) {
           camera = { ...camera, x: drag.x + sx - drag.sx, y: drag.y + sy - drag.sy }
+          target = camera
           canvas.style.cursor = 'grabbing'
           redraw()
 
@@ -424,9 +837,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       const { sx, sy } = local(event)
 
       if (drag && !drag.moved) {
-        const node = hit(sx, sy)
-
-        onSelect(node)
+        onSelect(hit(sx, sy))
       }
 
       drag = null
@@ -447,6 +858,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
 
       touched = true
       camera = { k, x: sx - p.x * k, y: sy - p.y * k }
+      target = camera
       redraw()
     }
 
@@ -455,14 +867,60 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       redraw()
     })
 
-    // The theme can change while the page is open: colors are read again from the tokens.
-    const themeWatch = new MutationObserver(() => {
+    // Off screen (another view, a hidden window) the figure stops drawing; it resumes where it was.
+    const onScreen = new IntersectionObserver(([entry]) => {
+      intersecting = Boolean(entry?.isIntersecting)
+      visible = intersecting && document.visibilityState === 'visible'
+
+      if (visible) {
+        redraw()
+      }
+    })
+
+    const onVisibility = () => {
+      visible = intersecting && document.visibilityState === 'visible'
+
+      if (visible) {
+        redraw()
+      }
+    }
+
+    // The theme can change while the page is open: colors are read again from the tokens. A skin or mode switch
+    // re-reads at once; the root's inline style is also written by sash drags every frame, so a write there is only
+    // checked once things go quiet, and only re-read when the colors it carries actually changed.
+    const colorKey = () => {
+      const css = getComputedStyle(wrap)
+
+      return ['--ui-text-primary', '--ui-bg-editor', ...Object.values(LINK_VAR)].map(name => css.getPropertyValue(name)).join('|')
+    }
+
+    let lastColors = colorKey()
+    let styleCheck = 0
+
+    const reread = () => {
+      lastColors = colorKey()
       palette = readPalette(wrap)
       redraw()
+    }
+
+    const themeWatch = new MutationObserver(records => {
+      if (records.some(record => record.attributeName !== 'style')) {
+        reread()
+
+        return
+      }
+
+      window.clearTimeout(styleCheck)
+      styleCheck = window.setTimeout(() => colorKey() !== lastColors && reread(), 250)
     })
 
     observer.observe(wrap)
-    themeWatch.observe(document.documentElement, { attributeFilter: ['class', 'data-theme', 'style'], attributes: true })
+    onScreen.observe(wrap)
+    themeWatch.observe(document.documentElement, {
+      attributeFilter: ['class', 'data-hermes-theme', 'data-hermes-mode', 'style'],
+      attributes: true
+    })
+    document.addEventListener('visibilitychange', onVisibility)
     wrap.addEventListener(FIT_EVENT, onFit)
     canvas.addEventListener('pointerdown', onDown)
     canvas.addEventListener('pointermove', onMove)
@@ -476,7 +934,10 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       stopWatchingSelection()
       graph.sim.stop()
       observer.disconnect()
+      onScreen.disconnect()
       themeWatch.disconnect()
+      window.clearTimeout(styleCheck)
+      document.removeEventListener('visibilitychange', onVisibility)
       wrap.removeEventListener(FIT_EVENT, onFit)
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointermove', onMove)
@@ -492,8 +953,8 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       <canvas aria-label={copy.graphLabel} className="absolute inset-0 block touch-none" ref={canvasRef} role="img" />
       {hover && (
         <div
-          className="pointer-events-none absolute z-10 max-w-72 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-3 py-2 text-xs leading-relaxed text-(--ui-text-primary) shadow-lg"
-          style={{ left: Math.min(hover.x + 14, (wrapRef.current?.clientWidth ?? 0) - 300), top: hover.y + 14 }}
+          className="library-home-tip pointer-events-none absolute z-10 max-w-72 rounded-xl border border-(--ui-stroke-tertiary) px-3 py-2 text-xs leading-relaxed text-(--ui-text-primary) shadow-lg"
+          style={{ left: Math.min(hover.x + 16, (wrapRef.current?.clientWidth ?? 0) - 300), top: hover.y + 16 }}
         >
           <div className="line-clamp-4">{hover.node.text || hover.node.label}</div>
           <div className="mt-1 text-[0.6875rem] text-(--ui-text-tertiary)">

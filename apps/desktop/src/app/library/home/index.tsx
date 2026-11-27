@@ -40,12 +40,13 @@ interface GraphData {
   nodes: AtlasNode[]
 }
 
+/** Each kind's tint, mixed over the filaments’ silver as the graph draws it (`.library-home-kind`). */
 const LINK_DOT: Record<(typeof LINK_KINDS)[number], string> = {
-  causal: 'bg-(--ui-purple)',
-  cooccurrence: 'bg-(--ui-accent)',
-  entity: 'bg-(--ui-orange)',
-  semantic: 'bg-(--ui-blue)',
-  temporal: 'bg-(--ui-cyan)'
+  causal: '[--atlas-kind:var(--ui-purple)]',
+  cooccurrence: '[--atlas-kind:var(--ui-accent)]',
+  entity: '[--atlas-kind:var(--ui-orange)]',
+  semantic: '[--atlas-kind:var(--ui-blue)]',
+  temporal: '[--atlas-kind:var(--ui-cyan)]'
 }
 
 /** Reads the overview and the graph for the current mode; a sleeping local memory is woken once. */
@@ -246,7 +247,7 @@ export function LibraryMemory({ actions, tabs, tools }: LibraryMemoryProps) {
               <span className="ml-auto flex flex-wrap items-center gap-3">
                 {LINK_KINDS.filter(kind => graph.links.some(link => link.type === kind)).map(kind => (
                   <span className="flex items-center gap-1.5" key={kind}>
-                    <span className={`size-1.5 rounded-full ${LINK_DOT[kind]}`} />
+                    <span className={`library-home-kind h-px w-3 rounded-full ${LINK_DOT[kind]}`} />
                     {copy.linkKinds[kind]}
                   </span>
                 ))}
