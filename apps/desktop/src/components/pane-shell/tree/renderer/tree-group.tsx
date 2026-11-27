@@ -100,6 +100,7 @@ import { CompactTabPicker } from './compact-tab-picker'
 import { startPaneDrag } from './drag-session'
 import { KeepAlivePaneSlot, useStablePaneHosts } from './keep-alive-panes'
 import { PaneBody } from './pane-body'
+import { PaneTitlebarContentContext } from './pane-titlebar-content'
 import { usePanelTitlebar } from './panel-titlebar'
 import { tabStripVisibleForZone } from './strip-visibility'
 import { useActiveTabVisible } from './tab-strip-scroll'
@@ -464,8 +465,12 @@ export function TreeGroup({
   const isEmpty = shown.length === 0
   const sidebarGroup = !node.panes.some(id => id === 'workspace' || paneChrome(paneFor(id)).placement === 'main')
 
+  // Brain: a top-edge zone holding a pane with a titlebar heading keeps its tabs on a row of their own, below the
+  // band, so the band stays free for that heading whichever tab is showing (no jump when switching).
+  const bandZone = topEdge && shown.some(id => Boolean(paneChrome(paneFor(id)).titlebarContent))
+
   const { compactTabs, tabStripHeight, tabsBelowControls, tabsInTitlebar, titlebarHeight } = useZoneHeaderLayout({
-    measuredBelowControls,
+    measuredBelowControls: measuredBelowControls || bandZone,
     narrow,
     shown,
     sidebarGroup,
@@ -571,6 +576,21 @@ export function TreeGroup({
     !isEmpty && !verticalCollapse && (Boolean(node.minimized) || stripVisible || Boolean(pageHeader))
 
   const topHeaderHeight = titlebarHeight + (tabsBelowControls && headerVisible ? tabStripHeight : 0)
+
+  // The band above a top-edge zone is free while no strip shows in it: the active pane may put its heading there.
+  // Not before the band is measured, nor when it is too narrow to hold it (both read as `measuredBelowControls`),
+  // nor for a pane hosted in a keep-alive slot, which does not hear whether it is shown there — the pane keeps its
+  // heading in its body then.
+  const titlebarContent = paneChrome(active).titlebarContent
+
+  const bandContent =
+    Boolean(titlebarContent) &&
+    topEdge &&
+    (!headerVisible || tabsBelowControls) &&
+    !verticalCollapse &&
+    !node.minimized &&
+    !measuredBelowControls &&
+    !hostedPanes.includes(activeId)
 
   // Keep the activated tab — and, on the last one, the trailing "+" — inside
   // the strip's scroll window. Opening a tab past the right edge otherwise
@@ -955,6 +975,21 @@ export function TreeGroup({
           {topEdge && (
             <div aria-hidden="true" className="shrink-0" style={{ width: 'var(--panel-titlebar-right, 0px)' }} />
           )}
+          {/* In the band row only (a strip below it keeps its own row), between the window's two control clusters.
+              Only the heading itself takes clicks (it marks itself no-drag); the band around it still moves the window. */}
+          {bandContent && titlebarContent && (
+            <div
+              className="pointer-events-none absolute top-0 flex items-center justify-center overflow-hidden px-0.5"
+              data-panel-titlebar-content=""
+              style={{
+                height: titlebarHeight,
+                left: 'var(--panel-titlebar-left, 0px)',
+                right: 'var(--panel-titlebar-right, 0px)'
+              }}
+            >
+              {titlebarContent()}
+            </div>
+          )}
         </div>
       )}
 
@@ -1023,9 +1058,11 @@ export function TreeGroup({
                         value={node.minimized ? 'hot-hidden' : (paneLifecycle[paneId]?.lifecycle ?? 'visible')}
                       >
                         <PaneVisibleContext.Provider value={isActive}>
-                          <ContribBoundary id={pane.id} key={paneEpochs[paneId] ?? 0}>
-                            <ContribRender render={pane.render} />
-                          </ContribBoundary>
+                          <PaneTitlebarContentContext.Provider value={bandContent && isActive}>
+                            <ContribBoundary id={pane.id} key={paneEpochs[paneId] ?? 0}>
+                              <ContribRender render={pane.render} />
+                            </ContribBoundary>
+                          </PaneTitlebarContentContext.Provider>
                         </PaneVisibleContext.Provider>
                       </PaneLifecycleContext.Provider>
                     </PaneGroupContext.Provider>

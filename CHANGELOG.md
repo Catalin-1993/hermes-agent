@@ -24,6 +24,14 @@ stau sus.
 
 ## Nelansat
 
+### Panoul Brain: iconița și numele urcă în banda de sus a ferestrei — 27 noiembrie 2026
+
+**Schimbat:**
+- **Iconița și numele „Brain”** stau acum pe un singur rând în banda de sus a ferestrei, deasupra panoului din dreapta, între butoanele din colț. Panoul începe direct cu tab-urile Progress / Activity / Changes, așa că rămâne mai mult loc pentru text.
+- **Tab-urile Brain / Files** coboară pe un rând subțire sub bandă, ca banda să rămână liberă pentru iconiță.
+- Un clic pe iconiță deschide, ca înainte, alegerea companionului.
+- Când panoul nu e sus de tot sau e prea îngust, iconița rămâne în panou, ca înainte.
+
 ### Library: Memory ca a treia vedere lângă Grid/List, fără pagina Home — 27 noiembrie 2026
 
 **Schimbat:**

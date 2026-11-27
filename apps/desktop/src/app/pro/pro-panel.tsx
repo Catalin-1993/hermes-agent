@@ -15,6 +15,7 @@ import { useState } from 'react'
 
 import { FilesPane, ReviewPaneContent } from '@/app/contrib/panes'
 import { selectScope } from '@/app/right-sidebar/review/scope-row'
+import { usePaneTitlebarContentShown } from '@/components/pane-shell/tree/renderer/pane-titlebar-content'
 import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
@@ -102,14 +103,16 @@ function ChangesTab() {
 
 export function ProPanel() {
   const [tab, setTab] = useState<ProTab>('progress')
+  const inBand = usePaneTitlebarContentShown()
 
   return (
     <div
       className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-(--ui-sidebar-surface-background)"
       data-slot="pro-panel"
     >
-      <AgentHeader />
-      <div className="shrink-0 px-3 pt-1.5 pb-2">
+      {/* In the titlebar band while the panel is at the top of the window (pro-pane-host.tsx), here otherwise. */}
+      {!inBand && <AgentHeader />}
+      <div className={cn('shrink-0 px-3 pb-2', inBand ? 'pt-1' : 'pt-1.5')}>
         <IconTabs onChange={setTab} value={tab} />
       </div>
       {tab === 'changes' ? (

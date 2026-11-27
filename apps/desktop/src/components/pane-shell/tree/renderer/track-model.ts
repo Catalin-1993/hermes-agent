@@ -119,6 +119,10 @@ interface PaneChrome extends PaneSizing {
   headerVeto?: boolean
   /** Page-owned controls in the panel's normal tab-header space. */
   headerContent?: () => React.ReactNode
+  /** Brain: a small heading this pane draws in the titlebar band above its zone — between the window's controls —
+   *  while the zone sits on the top edge and the band is wide enough (the zone's tabs, if any, take the row below).
+   *  The pane reads `usePaneTitlebarContentShown()` to leave it out of its body then; elsewhere it keeps it. */
+  titlebarContent?: () => React.ReactNode
   /** A lead NODE for this pane's TAB, rendered before the label. A session
    *  pane (main workspace + tiles) passes its live `SessionStatusDot` here so
    *  the tab and the sidebar row render status/color from the ONE primitive
