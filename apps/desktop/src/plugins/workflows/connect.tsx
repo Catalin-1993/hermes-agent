@@ -24,8 +24,6 @@ import type { Editor } from './editor-state'
 import { Choice, TextInput } from './fields'
 import { BTN, Field, FIELD, HINT, LABEL, MONO } from './ui'
 
-const C = COPY.connect
-
 export type Patch<K extends 'output' | 'trigger'> = (config: Partial<NodeConfigs[K]>, record: boolean) => void
 
 export function useConnectors() {
@@ -67,7 +65,7 @@ function HooksNotice({ connectors }: { connectors: Connectors }) {
   }
 
   if (state === 'restart') {
-    return <Notice tone="ok">{C.hooksRestart}</Notice>
+    return <Notice tone="ok">{COPY.connect.hooksRestart}</Notice>
   }
 
   const enable = () => {
@@ -89,12 +87,12 @@ function HooksNotice({ connectors }: { connectors: Connectors }) {
       action={
         <button className={BTN} disabled={state === 'busy'} onClick={enable} type="button">
           <Codicon name="plug" size="0.8125rem" />
-          {state === 'busy' ? C.hooksBusy : C.hooksOn}
+          {state === 'busy' ? COPY.connect.hooksBusy : COPY.connect.hooksOn}
         </button>
       }
       tone="warn"
     >
-      {state === 'failed' ? C.hooksFailed : C.hooksOff}
+      {state === 'failed' ? COPY.connect.hooksFailed : COPY.connect.hooksOff}
     </Notice>
   )
 }
@@ -105,14 +103,14 @@ function SecretField({ secret }: { secret: string }) {
   return (
     <div className="flex items-center gap-1.5">
       <input
-        aria-label={C.secret}
+        aria-label={COPY.connect.secret}
         className={cn(FIELD, MONO, 'text-[0.75rem]')}
         readOnly
         type={shown ? 'text' : 'password'}
         value={secret}
       />
       <button className={cn(BTN, 'px-2.5')} onClick={() => setShown(!shown)} type="button">
-        {shown ? C.hide : C.show}
+        {shown ? COPY.connect.hide : COPY.connect.show}
       </button>
       <CopyButton text={secret} />
     </div>
@@ -135,14 +133,18 @@ export function HookPanel({ editor, type, workflowId }: { editor: Editor; type: 
   const [confirm, setConfirm] = useState(false)
 
   if (!hook) {
-    return <p className={HINT}>{C.preparing}</p>
+    return <p className={HINT}>{COPY.connect.preparing}</p>
   }
 
   const send = () => {
     setTest('busy')
     testHook(workflowId)
       .then(({ body, status }) =>
-        setTest(status < 300 ? { ok: true, text: C.testOk } : { ok: false, text: C.testRefused(status, body) })
+        setTest(
+          status < 300
+            ? { ok: true, text: COPY.connect.testOk }
+            : { ok: false, text: COPY.connect.testRefused(status, body) }
+        )
       )
       .catch((error: Error) => setTest({ ok: false, text: error.message }))
   }
@@ -154,41 +156,41 @@ export function HookPanel({ editor, type, workflowId }: { editor: Editor; type: 
           action={
             <button className={BTN} onClick={() => host.navigate('/webhooks')} type="button">
               <Codicon name="link-external" size="0.8125rem" />
-              {C.openWebhooks}
+              {COPY.connect.openWebhooks}
             </button>
           }
           tone="warn"
         >
-          {C.webhookOff}
+          {COPY.connect.webhookOff}
         </Notice>
       )}
-      {hook.server_enabled && !hook.route_enabled && <Notice tone="warn">{C.routeOff}</Notice>}
+      {hook.server_enabled && !hook.route_enabled && <Notice tone="warn">{COPY.connect.routeOff}</Notice>}
       <div className="flex flex-col gap-1.5">
-        <span className={LABEL}>{C.url}</span>
+        <span className={LABEL}>{COPY.connect.url}</span>
         <div className="flex items-center gap-1.5">
           <input className={cn(FIELD, MONO, 'text-[0.75rem]')} readOnly value={hook.url} />
           <CopyButton text={hook.url} />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <span className={LABEL}>{C.secret}</span>
+        <span className={LABEL}>{COPY.connect.secret}</span>
         <SecretField secret={hook.secret} />
       </div>
       <div className="flex flex-wrap gap-2">
         <button className={BTN} disabled={test === 'busy' || !hook.server_enabled} onClick={send} type="button">
           <Codicon name="debug-start" size="0.8125rem" />
-          {test === 'busy' ? C.testing : C.test}
+          {test === 'busy' ? COPY.connect.testing : COPY.connect.test}
         </button>
         <button className={BTN} onClick={() => setConfirm(true)} type="button">
           <Codicon name="refresh" size="0.8125rem" />
-          {C.rotate}
+          {COPY.connect.rotate}
         </button>
       </div>
       {test && test !== 'busy' && <Notice tone={test.ok ? 'ok' : 'warn'}>{test.text}</Notice>}
-      <p className={HINT}>{type === 'github' ? C.githubHelp : C.webhookHelp}</p>
+      <p className={HINT}>{type === 'github' ? COPY.connect.githubHelp : COPY.connect.webhookHelp}</p>
       {type === 'webhook' && (
         <details className="group">
-          <summary className={cn(LABEL, 'cursor-pointer select-none')}>{C.example}</summary>
+          <summary className={cn(LABEL, 'cursor-pointer select-none')}>{COPY.connect.example}</summary>
           <div className="relative mt-2">
             <pre
               className={cn(
@@ -205,16 +207,16 @@ export function HookPanel({ editor, type, workflowId }: { editor: Editor; type: 
         </details>
       )}
       <ConfirmDialog
-        busyLabel={C.rotateBusy}
-        confirmLabel={C.rotate}
-        description={C.rotateDescription}
+        busyLabel={COPY.connect.rotateBusy}
+        confirmLabel={COPY.connect.rotate}
+        description={COPY.connect.rotateDescription}
         onClose={() => setConfirm(false)}
         onConfirm={async () => {
           editor.refresh(await rotateHookSecret(workflowId))
-          setTest({ ok: true, text: C.rotated })
+          setTest({ ok: true, text: COPY.connect.rotated })
         }}
         open={confirm}
-        title={C.rotateTitle}
+        title={COPY.connect.rotateTitle}
       />
     </>
   )
@@ -254,23 +256,23 @@ export function GithubFields({ config, patch }: { config: NodeConfigs['trigger']
 
   return (
     <>
-      <Field label={C.repository}>
+      <Field label={COPY.connect.repository}>
         <TextInput
           mono
           onChange={(repository, record) => patch({ repository }, record)}
-          placeholder={C.repositoryPlaceholder}
+          placeholder={COPY.connect.repositoryPlaceholder}
           value={config.repository}
         />
       </Field>
       <div className="flex flex-col gap-1.5">
-        <span className={LABEL}>{C.events}</span>
+        <span className={LABEL}>{COPY.connect.events}</span>
         <div className="flex flex-wrap gap-1.5">
           {[...GITHUB_EVENTS, ...extra].map(event => {
             const on = config.events.includes(event)
 
             return (
               <button
-                aria-label={on && extra.includes(event) ? C.removeEvent(event) : undefined}
+                aria-label={on && extra.includes(event) ? COPY.connect.removeEvent(event) : undefined}
                 aria-pressed={on}
                 className={cn(
                   MONO,
@@ -294,14 +296,14 @@ export function GithubFields({ config, patch }: { config: NodeConfigs['trigger']
             className={cn(FIELD, MONO, 'text-[0.75rem]')}
             onChange={e => setCustom(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addCustom())}
-            placeholder={C.customEvent}
+            placeholder={COPY.connect.customEvent}
             value={custom}
           />
           <button className={BTN} disabled={!custom.trim()} onClick={addCustom} type="button">
-            {C.addEvent}
+            {COPY.connect.addEvent}
           </button>
         </div>
-        <span className={HINT}>{C.eventsHint}</span>
+        <span className={HINT}>{COPY.connect.eventsHint}</span>
       </div>
     </>
   )
@@ -332,7 +334,7 @@ function ConversationPicker({
   const options = [
     { label: empty, value: ANY },
     ...channels.map(channel => ({ label: channel.name, value: channel.id })),
-    { label: C.otherConversation, value: OTHER }
+    { label: COPY.connect.otherConversation, value: OTHER }
   ]
 
   return (
@@ -349,7 +351,7 @@ function ConversationPicker({
         />
       </Field>
       {other && (
-        <Field label={C.conversationId}>
+        <Field label={COPY.connect.conversationId}>
           <TextInput mono onChange={onChange} placeholder="-1001234567890" value={value} />
         </Field>
       )}
@@ -372,33 +374,35 @@ export function ChatFields({
 
   return (
     <>
-      {connectors && !connectors.platforms[platform].configured && <Notice tone="warn">{C.botMissing(name)}</Notice>}
+      {connectors && !connectors.platforms[platform].configured && (
+        <Notice tone="warn">{COPY.connect.botMissing(name)}</Notice>
+      )}
       <ConversationPicker
         connectors={connectors}
-        empty={C.anyConversation}
-        label={C.conversation}
+        empty={COPY.connect.anyConversation}
+        label={COPY.connect.conversation}
         onChange={(channel, record) => patch({ channel }, record)}
         platform={platform}
         value={config.channel}
       />
-      <Field label={C.filter}>
+      <Field label={COPY.connect.filter}>
         <TextInput
           onChange={(filter, record) => patch({ filter }, record)}
-          placeholder={C.filterPlaceholder}
+          placeholder={COPY.connect.filterPlaceholder}
           value={config.filter}
         />
       </Field>
       <label className="flex items-start justify-between gap-3">
         <span className="flex flex-col gap-0.5">
-          <span className={LABEL}>{C.passThrough}</span>
-          <span className={HINT}>{C.passThroughHint}</span>
+          <span className={LABEL}>{COPY.connect.passThrough}</span>
+          <span className={HINT}>{COPY.connect.passThroughHint}</span>
         </span>
         <Switch checked={config.pass_through} onCheckedChange={pass_through => patch({ pass_through }, true)} />
       </label>
       {!config.channel && !config.filter.trim() && !config.pass_through && (
-        <Notice tone="warn">{C.everyMessage(name)}</Notice>
+        <Notice tone="warn">{COPY.connect.everyMessage(name)}</Notice>
       )}
-      <p className={HINT}>{C.chatInput}</p>
+      <p className={HINT}>{COPY.connect.chatInput}</p>
     </>
   )
 }
@@ -446,18 +450,20 @@ export function OutputTarget({
   if (channel === 'chat') {
     const fits = triggerType === 'telegram' || triggerType === 'discord' || triggerType === 'slack'
 
-    return <Notice tone={fits ? 'info' : 'warn'}>{fits ? C.chatReply : C.chatNeedsTrigger}</Notice>
+    return (
+      <Notice tone={fits ? 'info' : 'warn'}>{fits ? COPY.connect.chatReply : COPY.connect.chatNeedsTrigger}</Notice>
+    )
   }
 
   if (channel === 'github') {
     return (
       <>
-        {connectors && !connectors.gh && <Notice tone="warn">{C.ghMissing}</Notice>}
-        <Field label={C.githubTarget}>
+        {connectors && !connectors.gh && <Notice tone="warn">{COPY.connect.ghMissing}</Notice>}
+        <Field label={COPY.connect.githubTarget}>
           <TextInput
             mono
             onChange={(target, record) => patch({ target }, record)}
-            placeholder={C.githubTargetPlaceholder}
+            placeholder={COPY.connect.githubTargetPlaceholder}
             value={config.target}
           />
         </Field>
@@ -471,16 +477,16 @@ export function OutputTarget({
 
     return (
       <>
-        {state && !state.configured && <Notice tone="warn">{C.botMissing(name)}</Notice>}
+        {state && !state.configured && <Notice tone="warn">{COPY.connect.botMissing(name)}</Notice>}
         <ConversationPicker
           connectors={connectors}
-          empty={C.homeChannel}
-          label={C.conversation}
+          empty={COPY.connect.homeChannel}
+          label={COPY.connect.conversation}
           onChange={(target, record) => patch({ target }, record)}
           platform={channel}
           value={config.target}
         />
-        {state?.configured && !state.home && !config.target && <Notice tone="warn">{C.noHome(name)}</Notice>}
+        {state?.configured && !state.home && !config.target && <Notice tone="warn">{COPY.connect.noHome(name)}</Notice>}
       </>
     )
   }

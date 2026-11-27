@@ -132,7 +132,7 @@ function AnswerInput({
       <textarea
         className={TEXTAREA}
         onChange={e => onChange(e.target.value)}
-        placeholder="unu, doi, trei"
+        placeholder={COPY.answerDefaults.listPlaceholder}
         rows={2}
         value={String(value ?? '')}
       />

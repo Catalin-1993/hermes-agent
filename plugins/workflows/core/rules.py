@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 from plugins.workflows.core.model import fold
 
@@ -44,7 +44,12 @@ _MISSING = object()
 
 
 class RuleError(ValueError):
-    """A rule that cannot be read; the message says where."""
+    """A rule that cannot be read; the message says where. ``code`` and ``arg`` let the page say it in
+    the owner's language (``rule_empty``, ``rule_unreadable`` + the text it stopped at, ...)."""
+
+    def __init__(self, message: str, code: str, arg: str = ""):
+        super().__init__(message)
+        self.code, self.arg = code, arg
 
 
 @dataclass(frozen=True)
@@ -60,7 +65,7 @@ def _tokens(rule: str) -> list[_Tok]:
     while pos < len(rule):
         match = _TOKEN.match(rule, pos)
         if not match or match.end() == pos:
-            raise RuleError(f"Nu pot citi regula de la „{rule[pos:pos + 12]}”.")
+            raise RuleError(f"Nu pot citi regula de la „{rule[pos:pos + 12]}”.", "rule_unreadable", rule[pos:pos + 12])
         pos = match.end()
         for kind in ("num", "dq", "sq", "op", "word"):
             value = match.group(kind)
@@ -168,10 +173,10 @@ class _Parser:
 
     def parse(self) -> bool:
         if not self.tokens:
-            raise RuleError("Regula e goală.")
+            raise RuleError("Regula e goală.", "rule_empty")
         result = self.or_()
         if self.peek() is not None:
-            raise RuleError(f"Nu înțeleg „{self.peek().text}” din regulă.")
+            raise RuleError(f"Nu înțeleg „{self.peek().text}” din regulă.", "rule_unknown", self.peek().text)
         return result
 
     def or_(self) -> bool:
@@ -199,7 +204,7 @@ class _Parser:
             self.pos += 1
             result = self.or_()
             if not self.keyword({")"}):
-                raise RuleError("Lipsește „)” din regulă.")
+                raise RuleError("Lipsește „)” din regulă.", "rule_paren")
             return result
         left = self.value(as_path=True)
         tok = self.peek()
@@ -212,7 +217,7 @@ class _Parser:
     def value(self, *, as_path: bool) -> Any:
         tok = self.peek()
         if tok is None or (tok.kind == "op" and tok.text not in ("(",)):
-            raise RuleError("Regula se termină înainte de o valoare.")
+            raise RuleError("Regula se termină înainte de o valoare.", "rule_value")
         self.pos += 1
         if tok.kind == "num":
             return float(tok.text)
@@ -234,10 +239,16 @@ def evaluate(rule: str, values: dict) -> bool:
     return _Parser(_tokens(rule), values).parse()
 
 
-def check(rule: str) -> str:
-    """An empty string when ``rule`` reads, else the reason it does not."""
+def problem(rule: str) -> Optional[dict]:
+    """None when ``rule`` reads, else ``{"message", "code", "arg"}``: why not, in words and as a code."""
     try:
         _Parser(_tokens(rule), {}).parse()
     except RuleError as exc:
-        return str(exc)
-    return ""
+        return {"message": str(exc), "code": exc.code, "arg": exc.arg}
+    return None
+
+
+def check(rule: str) -> str:
+    """An empty string when ``rule`` reads, else the reason it does not."""
+    found = problem(rule)
+    return found["message"] if found else ""

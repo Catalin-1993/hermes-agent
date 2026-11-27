@@ -15,8 +15,6 @@ import type { Editor } from './editor-state'
 import { isVisual, KIND_ICON, KIND_TONE, nodeLabel, nodeSummary, TRIGGER_ICON } from './kinds'
 import { ago, BTN, HINT, KindTile, Section } from './ui'
 
-const V = COPY.versions
-
 function Chip({ children, tone }: { children: ReactNode; tone: string }) {
   return (
     <span
@@ -30,7 +28,7 @@ function Chip({ children, tone }: { children: ReactNode; tone: string }) {
 
 function Changes({ changes }: { changes: VersionSummary['changes'] }) {
   if (changes.first) {
-    return <span className={HINT}>{V.first}</span>
+    return <span className={HINT}>{COPY.versions.first}</span>
   }
 
   const chips: ReactNode[] = [
@@ -54,7 +52,7 @@ function Changes({ changes }: { changes: VersionSummary['changes'] }) {
   if (changes.links_added) {
     chips.push(
       <Chip key="la" tone="var(--ui-text-secondary)">
-        {V.linksAdded(changes.links_added)}
+        {COPY.versions.linksAdded(changes.links_added)}
       </Chip>
     )
   }
@@ -62,7 +60,7 @@ function Changes({ changes }: { changes: VersionSummary['changes'] }) {
   if (changes.links_removed) {
     chips.push(
       <Chip key="lr" tone="var(--ui-text-secondary)">
-        {V.linksRemoved(changes.links_removed)}
+        {COPY.versions.linksRemoved(changes.links_removed)}
       </Chip>
     )
   }
@@ -70,7 +68,7 @@ function Changes({ changes }: { changes: VersionSummary['changes'] }) {
   if (changes.renamed) {
     chips.push(
       <Chip key="rn" tone="var(--ui-text-secondary)">
-        {V.renamed}
+        {COPY.versions.renamed}
       </Chip>
     )
   }
@@ -78,12 +76,16 @@ function Changes({ changes }: { changes: VersionSummary['changes'] }) {
   if (changes.described) {
     chips.push(
       <Chip key="ds" tone="var(--ui-text-secondary)">
-        {V.described}
+        {COPY.versions.described}
       </Chip>
     )
   }
 
-  return chips.length ? <div className="flex flex-wrap gap-1">{chips}</div> : <span className={HINT}>{V.noChange}</span>
+  return chips.length ? (
+    <div className="flex flex-wrap gap-1">{chips}</div>
+  ) : (
+    <span className={HINT}>{COPY.versions.noChange}</span>
+  )
 }
 
 function VersionSteps({ id, version }: { id: string; version: number }) {
@@ -151,11 +153,11 @@ function VersionCard({
       <div className="flex items-center gap-2">
         <span className="text-[0.8125rem] font-semibold text-(--ui-text-primary)">v{version.version}</span>
         <span className="flex-1 truncate text-[0.71875rem] text-(--ui-text-tertiary)">
-          {ago(version.created_at)} · {V.steps(version.steps)}
+          {ago(version.created_at)} · {COPY.versions.steps(version.steps)}
         </span>
         {current && (
           <span className="rounded-full bg-(--card-well) px-2 py-0.5 text-[0.65625rem] text-(--ui-text-secondary)">
-            {V.current}
+            {COPY.versions.current}
           </span>
         )}
       </div>
@@ -164,12 +166,12 @@ function VersionCard({
       <div className="flex gap-2">
         <button className={cn(BTN, 'h-7 px-2.5 text-[0.75rem]')} onClick={() => setOpen(!open)} type="button">
           <Codicon name={open ? 'chevron-up' : 'list-ordered'} size="0.75rem" />
-          {open ? V.hide : V.show}
+          {open ? COPY.versions.hide : COPY.versions.show}
         </button>
         {!current && (
           <button className={cn(BTN, 'h-7 px-2.5 text-[0.75rem]')} onClick={onRestore} type="button">
             <Codicon name="history" size="0.75rem" />
-            {V.restore}
+            {COPY.versions.restore}
           </button>
         )}
       </div>
@@ -197,10 +199,10 @@ export function VersionsPanel({
   return (
     <>
       <Section>
-        <p className={HINT}>{V.hint}</p>
+        <p className={HINT}>{COPY.versions.hint}</p>
       </Section>
       <Section>
-        {versions?.length === 0 && <p className={HINT}>{V.empty}</p>}
+        {versions?.length === 0 && <p className={HINT}>{COPY.versions.empty}</p>}
         {versions?.map(version => (
           <VersionCard
             current={version.version === editor.meta.version}
@@ -212,9 +214,9 @@ export function VersionsPanel({
         ))}
       </Section>
       <ConfirmDialog
-        busyLabel={V.restoreBusy}
-        confirmLabel={V.restore}
-        description={V.restoreDescription}
+        busyLabel={COPY.versions.restoreBusy}
+        confirmLabel={COPY.versions.restore}
+        description={COPY.versions.restoreDescription}
         onClose={() => setRestoring(null)}
         onConfirm={async () => {
           if (restoring === null) {
@@ -222,12 +224,12 @@ export function VersionsPanel({
           }
 
           const detail = await restoreVersion(id, restoring)
-          host.notify({ kind: 'success', message: V.restored(restoring) })
+          host.notify({ kind: 'success', message: COPY.versions.restored(restoring) })
           void queryClient.invalidateQueries({ queryKey: ['workflows'] })
           onRestored(detail)
         }}
         open={restoring !== null}
-        title={restoring === null ? '' : V.restoreTitle(restoring)}
+        title={restoring === null ? '' : COPY.versions.restoreTitle(restoring)}
       />
     </>
   )

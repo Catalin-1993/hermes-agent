@@ -46,10 +46,10 @@ import type { SwitcherTitle } from './workflow-switcher'
 
 type Tab = 'runs' | 'settings' | 'versions'
 
-const TABS: { icon: string; id: Tab; label: string }[] = [
-  { icon: 'settings-gear', id: 'settings', label: COPY.toolbar.settings },
-  { icon: 'play-circle', id: 'runs', label: COPY.toolbar.runs },
-  { icon: 'history', id: 'versions', label: COPY.toolbar.versions }
+const TABS: { icon: string; id: Tab; label: () => string }[] = [
+  { icon: 'settings-gear', id: 'settings', label: () => COPY.toolbar.settings },
+  { icon: 'play-circle', id: 'runs', label: () => COPY.toolbar.runs },
+  { icon: 'history', id: 'versions', label: () => COPY.toolbar.versions }
 ]
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -93,7 +93,7 @@ function RunMenu({ editor, onRun }: { editor: Editor; onRun: (mode: RunSummary['
         <PopoverTrigger asChild>
           <button
             aria-label={COPY.toolbar.more}
-            className={cn(TOOL_PRIMARY, 'rounded-r-[8px] border-l border-white/20 px-1.5')}
+            className={cn(TOOL_PRIMARY, 'rounded-r-[8px] border-l border-primary-foreground/20 px-1.5')}
             type="button"
           >
             <Codicon name="chevron-down" size="0.75rem" />
@@ -372,36 +372,39 @@ export function EditorView({
       {/* Brain: the toolbar stands in the app's top bar (the workspace page header), so the canvas starts
           right under it; in a split route tile it renders in place as the page's first row. */}
       <WorkspacePageHeaderControl bare id="workflows:topbar">
-      <header className="wf-top" data-nodrag="">
-        {switcher({ name: editor.doc.name, onRename: name => editor.edit(doc => ({ ...doc, name }), { record: true }) })}
-        <SaveBadge state={editor.saveState} />
-        <span className="flex-1" />
-        <Popover onOpenChange={setAddOpen} open={addOpen}>
-          <PopoverTrigger asChild>
-            <button className={TOOL_BTN} type="button">
-              <Codicon name="add" size="0.8125rem" />
-              {COPY.toolbar.add}
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-auto p-0">
-            <AddMenuBody
-              after={addAfter ? nodeLabel(addAfter) : undefined}
-              onPick={kind => {
-                setAddOpen(false)
-                add(kind, addAfter?.id, null)
-              }}
-            />
-          </PopoverContent>
-        </Popover>
-        <RunMenu editor={editor} onRun={(mode, nodeId) => void run(mode, nodeId)} />
-        <MoreMenu
-          editor={editor}
-          id={detail.id}
-          onDeleted={onDeleted}
-          onReload={onOpen}
-          onVersions={() => setTab('versions')}
-        />
-      </header>
+        <header className="wf-top" data-nodrag="">
+          {switcher({
+            name: editor.doc.name,
+            onRename: name => editor.edit(doc => ({ ...doc, name }), { record: true })
+          })}
+          <SaveBadge state={editor.saveState} />
+          <span className="flex-1" />
+          <Popover onOpenChange={setAddOpen} open={addOpen}>
+            <PopoverTrigger asChild>
+              <button className={TOOL_BTN} type="button">
+                <Codicon name="add" size="0.8125rem" />
+                {COPY.toolbar.add}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-auto p-0">
+              <AddMenuBody
+                after={addAfter ? nodeLabel(addAfter) : undefined}
+                onPick={kind => {
+                  setAddOpen(false)
+                  add(kind, addAfter?.id, null)
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+          <RunMenu editor={editor} onRun={(mode, nodeId) => void run(mode, nodeId)} />
+          <MoreMenu
+            editor={editor}
+            id={detail.id}
+            onDeleted={onDeleted}
+            onReload={onOpen}
+            onVersions={() => setTab('versions')}
+          />
+        </header>
       </WorkspacePageHeaderControl>
 
       <div className="wf-body flex min-h-0 flex-1">
@@ -418,24 +421,24 @@ export function EditorView({
         <aside className="wf-aside flex w-[min(22.5rem,45%)] min-w-64 shrink-0 flex-col border-l border-(--card-well-stroke) bg-(--card-surface)">
           <div className="shrink-0 border-b border-(--card-well-stroke) p-2">
             <div className="grid grid-cols-3 gap-0.5 rounded-[10px] bg-(--card-well) p-0.5" role="tablist">
-            {TABS.map(t => (
-              <button
-                aria-selected={tab === t.id}
-                className={cn(
-                  'flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-[8px] px-2 text-[0.75rem] font-medium transition-colors',
-                  tab === t.id
-                    ? 'bg-(--card-surface) text-(--ui-text-primary) shadow-[0_1px_2px_rgba(0,0,0,.18),inset_0_0_0_1px_var(--card-stroke)]'
-                    : 'text-(--ui-text-tertiary) hover:text-(--ui-text-primary)'
-                )}
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                role="tab"
-                type="button"
-              >
-                <Codicon className="shrink-0" name={t.icon} size="0.75rem" />
-                <span className="truncate">{t.label}</span>
-              </button>
-            ))}
+              {TABS.map(t => (
+                <button
+                  aria-selected={tab === t.id}
+                  className={cn(
+                    'flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-[8px] px-2 text-[0.75rem] font-medium transition-colors',
+                    tab === t.id
+                      ? 'bg-(--card-surface) text-(--ui-text-primary) shadow-[0_1px_2px_rgba(0,0,0,.18),inset_0_0_0_1px_var(--card-stroke)]'
+                      : 'text-(--ui-text-tertiary) hover:text-(--ui-text-primary)'
+                  )}
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  role="tab"
+                  type="button"
+                >
+                  <Codicon className="shrink-0" name={t.icon} size="0.75rem" />
+                  <span className="truncate">{t.label()}</span>
+                </button>
+              ))}
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">

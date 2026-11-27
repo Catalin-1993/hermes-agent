@@ -19,13 +19,14 @@ import {
   type NodeKind,
   type NoteColor,
   type OutputChannel,
+  type Problem,
   type ScheduleMode,
   type ShapeKind,
   type TriggerType,
   type WorkflowNode
 } from './api'
 import { ExternalTrigger, OutputTarget } from './connect'
-import { COPY, WEEKDAYS } from './copy'
+import { COPY, problemText } from './copy'
 import { findNode, removeNodes, updateNode } from './doc'
 import type { Editor } from './editor-state'
 import { Choice, TextInput } from './fields'
@@ -50,7 +51,7 @@ function ScheduleFields({ config, patch }: { config: NodeConfigs['trigger']; pat
           <Choice
             label={COPY.schedule.day}
             onChange={day => set({ weekday: Number(day) })}
-            options={WEEKDAYS.map((label, index) => ({ label, value: String(index) }))}
+            options={COPY.weekdays.map((label, index) => ({ label, value: String(index) }))}
             value={String(s.weekday)}
           />
         </Field>
@@ -98,7 +99,15 @@ const TRIGGER_GROUPS: { id: keyof typeof COPY.triggerGroups; types: TriggerType[
 ]
 
 /** "Alt workflow": which workflow it waits on, and on which ending. */
-function AfterFields({ config, editor, patch }: { config: NodeConfigs['trigger']; editor: Editor; patch: Patch<'trigger'> }) {
+function AfterFields({
+  config,
+  editor,
+  patch
+}: {
+  config: NodeConfigs['trigger']
+  editor: Editor
+  patch: Patch<'trigger'>
+}) {
   const { data: workflows } = useQuery({ queryFn: fetchWorkflows, queryKey: keys.list })
   const ANY = '__any__'
   const others = (workflows ?? []).filter(w => w.id !== editor.id)
@@ -114,12 +123,20 @@ function AfterFields({ config, editor, patch }: { config: NodeConfigs['trigger']
         <Choice
           label={COPY.after.source}
           onChange={value => patch({ source: value === ANY ? '' : value })}
-          options={[{ label: COPY.after.any, value: ANY }, ...others.map(w => ({ label: w.name || COPY.untitled, value: w.id }))]}
+          options={[
+            { label: COPY.after.any, value: ANY },
+            ...others.map(w => ({ label: w.name || COPY.untitled, value: w.id }))
+          ]}
           value={config.source && others.some(w => w.id === config.source) ? config.source : ANY}
         />
       </Field>
       <Field label={COPY.after.when}>
-        <Choice label={COPY.after.when} onChange={when => patch({ when })} options={whens} value={config.when ?? 'succeeded'} />
+        <Choice
+          label={COPY.after.when}
+          onChange={when => patch({ when })}
+          options={whens}
+          value={config.when ?? 'succeeded'}
+        />
       </Field>
       <p className={HINT}>{COPY.after.hint}</p>
     </>
@@ -140,7 +157,9 @@ function TriggerSettings({
       <div className="flex flex-col gap-2.5">
         {TRIGGER_GROUPS.map(group => (
           <div className="flex flex-col gap-1.5" key={group.id}>
-            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">{COPY.triggerGroups[group.id]}</span>
+            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
+              {COPY.triggerGroups[group.id]}
+            </span>
             <div className="grid grid-cols-3 gap-1.5">
               {group.types.map(type => (
                 <button
@@ -169,7 +188,7 @@ function TriggerSettings({
           <ScheduleFields config={config} patch={next => patch(next, true)} />
           <p className={HINT}>
             {editor.meta.next_run
-              ? COPY.schedule.next(new Date(editor.meta.next_run).toLocaleString('ro-RO')) + ' · '
+              ? COPY.schedule.next(new Date(editor.meta.next_run).toLocaleString(COPY.dateLocale)) + ' · '
               : ''}
             {COPY.schedule.viaCron}
           </p>
@@ -282,16 +301,16 @@ function ConditionSettings({
   config: NodeConfigs['condition']
   patch: (c: Partial<NodeConfigs['condition']>, record: boolean) => void
 }) {
-  const [error, setError] = useState<null | string>(null)
+  const [error, setError] = useState<null | Problem | false>(false)
 
   useEffect(() => {
     if (!config.rule.trim()) {
-      setError(null)
+      setError(false)
 
       return
     }
 
-    const timer = setTimeout(() => void checkRule(config.rule).then(setError, () => setError(null)), 300)
+    const timer = setTimeout(() => void checkRule(config.rule).then(setError, () => setError(false)), 300)
 
     return () => clearTimeout(timer)
   }, [config.rule])
@@ -308,7 +327,7 @@ function ConditionSettings({
           value={config.rule}
         />
       </Field>
-      {error !== null && config.rule.trim() && (
+      {error !== false && config.rule.trim() && (
         <p
           className={cn(
             'm-0 flex items-center gap-1.5 text-[0.75rem]',
@@ -316,7 +335,7 @@ function ConditionSettings({
           )}
         >
           <Codicon name={error ? 'error' : 'pass'} size="0.8125rem" />
-          {error || COPY.inspector.ruleOk}
+          {error ? problemText(error) : COPY.inspector.ruleOk}
         </p>
       )}
       <p className={HINT}>{COPY.inspector.branches}</p>
@@ -434,7 +453,13 @@ function AnswerSettings({
           onClick={() =>
             setFields([
               ...config.fields,
-              { key: '', label: `Câmp ${config.fields.length + 1}`, options: [], required: true, type: 'text' }
+              {
+                key: '',
+                label: COPY.answerDefaults.newField(config.fields.length + 1),
+                options: [],
+                required: true,
+                type: 'text'
+              }
             ])
           }
           type="button"
@@ -485,7 +510,8 @@ function OutputSettings({
   )
 }
 
-const COLOR_OPTIONS = (Object.keys(COPY.colors) as NoteColor[]).map(value => ({ label: COPY.colors[value], value }))
+const colorOptions = () =>
+  (Object.keys(COPY.colors) as NoteColor[]).map(value => ({ label: COPY.colors[value], value }))
 
 function VisualSettings({
   node,
@@ -528,7 +554,7 @@ function VisualSettings({
           <Choice
             label={COPY.inspector.color}
             onChange={color => patch({ color }, true)}
-            options={COLOR_OPTIONS}
+            options={colorOptions()}
             value={config.color}
           />
         </Field>
@@ -556,7 +582,7 @@ function VisualSettings({
         <Choice
           label={COPY.inspector.color}
           onChange={color => patch({ color }, true)}
-          options={COLOR_OPTIONS}
+          options={colorOptions()}
           value={config.color}
         />
       </Field>
@@ -638,7 +664,7 @@ function NodeInspector({
         {problem && (
           <p className="m-0 flex items-start gap-2 rounded-[10px] bg-[color-mix(in_srgb,var(--ui-yellow)_12%,transparent)] px-3 py-2 text-[0.75rem] text-(--ui-text-primary)">
             <Codicon className="mt-0.5 shrink-0 text-(--ui-yellow)" name="warning" size="0.8125rem" />
-            {problem.message}
+            {problemText(problem)}
           </p>
         )}
       </Section>
@@ -722,7 +748,7 @@ function WorkflowInspector({ editor }: { editor: Editor }) {
                   <span className="font-medium text-(--ui-text-primary)">
                     {node ? nodeLabel(node) : problem.node_id}
                   </span>{' '}
-                  · {problem.message}
+                  · {problemText(problem)}
                 </span>
               </button>
             )

@@ -120,12 +120,20 @@ export interface HookInfo {
   url: string
 }
 
+/** Why a step cannot run yet: Romanian `message` from the server, and the `code` (with its `arg`) the page
+ *  says in the owner's language. */
+export interface Problem {
+  arg?: string
+  code?: string
+  message: string
+}
+
 export interface WorkflowDetail extends WorkflowDoc {
   created_at: number
   hook: HookInfo | null
   id: string
   next_run: null | string
-  problems: { message: string; node_id: string }[]
+  problems: ({ node_id: string } & Problem)[]
   updated_at: number
   version: number
 }
@@ -289,7 +297,11 @@ export const replyToRun = (
 ) => call<{ status: RunStatus }>(`/runs/${id}/reply`, json(reply))
 
 export const fetchAgents = () => call<{ agents: Agent[] }>('/agents').then(r => r.agents)
-export const checkRule = (rule: string) => call<{ error: string }>('/rules/check', json({ rule })).then(r => r.error)
+/** The rule's problem, or null when it reads. */
+export const checkRule = (rule: string) =>
+  call<{ arg?: string; code?: string; error: string }>('/rules/check', json({ rule })).then(r =>
+    r.error ? { arg: r.arg, code: r.code, message: r.error } : null
+  )
 export const fetchEvents = (since: number) =>
   call<{ events: WorkflowEvent[] }>(`/events?since=${since}`).then(r => r.events)
 

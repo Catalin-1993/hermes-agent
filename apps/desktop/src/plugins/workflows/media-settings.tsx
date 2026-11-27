@@ -12,8 +12,6 @@ import { COPY } from './copy'
 import { Choice, TextInput } from './fields'
 import { Field, FIELD, HINT } from './ui'
 
-const M = COPY.media
-
 type Patch<K extends 'image' | 'video'> = (config: Partial<NodeConfigs[K]>, record: boolean) => void
 
 function Backend({ kind }: { kind: 'image' | 'video' }) {
@@ -25,9 +23,9 @@ function Backend({ kind }: { kind: 'image' | 'video' }) {
   }
 
   return state.ready ? (
-    <p className={HINT}>{M.uses(state.provider, state.model)}</p>
+    <p className={HINT}>{COPY.media.uses(state.provider, state.model)}</p>
   ) : (
-    <Notice tone="warn">{M.notReady(kind === 'image' ? M.images : M.videos)}</Notice>
+    <Notice tone="warn">{COPY.media.notReady(kind === 'image' ? COPY.media.images : COPY.media.videos)}</Notice>
   )
 }
 
@@ -43,20 +41,20 @@ function Common({
   return (
     <>
       <Backend kind={kind} />
-      <Field label={M.prompt}>
+      <Field label={COPY.media.prompt}>
         <TextInput
           multiline
           onChange={(prompt, record) => patch({ prompt }, record)}
-          placeholder={kind === 'image' ? M.promptPlaceholder : M.videoPromptPlaceholder}
+          placeholder={kind === 'image' ? COPY.media.promptPlaceholder : COPY.media.videoPromptPlaceholder}
           rows={5}
           value={config.prompt}
         />
       </Field>
-      <Field hint={M.sourceHint} label={M.source}>
+      <Field hint={COPY.media.sourceHint} label={COPY.media.source}>
         <TextInput
           mono
           onChange={(source, record) => patch({ source }, record)}
-          placeholder={M.sourcePlaceholder}
+          placeholder={COPY.media.sourcePlaceholder}
           value={config.source}
         />
       </Field>
@@ -65,14 +63,17 @@ function Common({
 }
 
 export function ImageSettings({ config, patch }: { config: NodeConfigs['image']; patch: Patch<'image'> }) {
-  const aspects = (Object.keys(M.aspects) as ImageAspect[]).map(value => ({ label: M.aspects[value], value }))
+  const aspects = (Object.keys(COPY.media.aspects) as ImageAspect[]).map(value => ({
+    label: COPY.media.aspects[value],
+    value
+  }))
 
   return (
     <>
       <Common config={config} kind="image" patch={patch} />
-      <Field label={M.aspect}>
+      <Field label={COPY.media.aspect}>
         <Choice
-          label={M.aspect}
+          label={COPY.media.aspect}
           onChange={aspect_ratio => patch({ aspect_ratio }, true)}
           options={aspects}
           value={config.aspect_ratio}
@@ -87,24 +88,24 @@ export function VideoSettings({ config, patch }: { config: NodeConfigs['video'];
     <>
       <Common config={config} kind="video" patch={patch} />
       <div className="grid grid-cols-2 gap-2">
-        <Field label={M.aspect}>
+        <Field label={COPY.media.aspect}>
           <Choice
-            label={M.aspect}
+            label={COPY.media.aspect}
             onChange={aspect_ratio => patch({ aspect_ratio }, true)}
             options={VIDEO_ASPECTS.map(value => ({ label: value, value }))}
             value={config.aspect_ratio}
           />
         </Field>
-        <Field label={M.resolution}>
+        <Field label={COPY.media.resolution}>
           <Choice
-            label={M.resolution}
+            label={COPY.media.resolution}
             onChange={resolution => patch({ resolution }, true)}
             options={VIDEO_RESOLUTIONS.map(value => ({ label: value, value }))}
             value={config.resolution}
           />
         </Field>
       </div>
-      <Field hint={M.durationHint} label={M.duration}>
+      <Field hint={COPY.media.durationHint} label={COPY.media.duration}>
         <input
           className={FIELD}
           max={60}

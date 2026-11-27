@@ -21,7 +21,7 @@ import {
 } from '@hermes/plugin-sdk'
 
 import { bindWorkflowsApi, fetchEvents, type WorkflowEvent } from './api'
-import { COPY } from './copy'
+import { COPY, LANGUAGE_KEYS, selectLanguage } from './copy'
 import { WorkflowsPage } from './page'
 
 export const WORKFLOWS_ROUTE = '/workflows'
@@ -92,33 +92,50 @@ const plugin: HermesPlugin = {
     'A canvas of steps that start from a trigger: agents, LLM prompts, conditions, approvals, answers and notifications, run by your own agents and schedules.',
   defaultEnabled: false,
   register(ctx) {
+    // The page follows the app's language; the announcer and the labels below read COPY outside React,
+    // and the labels are registered again when the language changes (they are read once, at registration).
+    ctx.i18n.register(LANGUAGE_KEYS)
     ctx.onDispose(bindWorkflowsApi(ctx.rest))
     ctx.onDispose(startAnnouncer())
 
-    ctx.registerMany([
-      {
-        id: 'page',
-        area: ROUTES_AREA,
-        data: { path: WORKFLOWS_ROUTE } satisfies RouteContribution,
-        render: () => <WorkflowsPage />
-      },
-      {
-        id: 'nav',
-        area: SIDEBAR_NAV_AREA,
-        order: 42,
-        data: { codicon: 'type-hierarchy-sub', label: COPY.nav, path: WORKFLOWS_ROUTE } satisfies SidebarNavContribution
-      },
-      {
-        id: 'open',
-        area: PALETTE_AREA,
-        data: {
-          id: 'workflows.open',
-          label: COPY.openPage,
-          keywords: ['workflow', 'workflows', 'flux', 'automatizare', 'canvas', 'pași', 'aprobare'],
-          run: () => host.navigate(WORKFLOWS_ROUTE)
-        } satisfies PaletteContribution
-      }
-    ])
+    ctx.register({
+      id: 'page',
+      area: ROUTES_AREA,
+      data: { path: WORKFLOWS_ROUTE } satisfies RouteContribution,
+      render: () => <WorkflowsPage />
+    })
+
+    const registerLabels = () =>
+      ctx.registerMany([
+        {
+          id: 'nav',
+          area: SIDEBAR_NAV_AREA,
+          order: 42,
+          data: {
+            codicon: 'type-hierarchy-sub',
+            label: COPY.nav,
+            path: WORKFLOWS_ROUTE
+          } satisfies SidebarNavContribution
+        },
+        {
+          id: 'open',
+          area: PALETTE_AREA,
+          data: {
+            id: 'workflows.open',
+            label: COPY.openPage,
+            keywords: ['workflow', 'workflows', COPY.nav, COPY.page.title, 'canvas', 'automation'],
+            run: () => host.navigate(WORKFLOWS_ROUTE)
+          } satisfies PaletteContribution
+        }
+      ])
+
+    selectLanguage(ctx.i18n.t('language'))
+    let disposeLabels = registerLabels()
+    ctx.i18n.onLocaleChange(() => {
+      selectLanguage(ctx.i18n.t('language'))
+      disposeLabels()
+      disposeLabels = registerLabels()
+    })
   }
 }
 

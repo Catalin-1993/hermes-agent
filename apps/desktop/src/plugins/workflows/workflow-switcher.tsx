@@ -201,7 +201,9 @@ export function WorkflowSwitcher({
       <Popover onOpenChange={setOpen} open={open}>
         {renaming && title ? (
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className={cn(DISPLAY, 'shrink-0 pl-2 text-[1rem] text-(--ui-text-tertiary)')}>{COPY.page.title} /</span>
+            <span className={cn(DISPLAY, 'shrink-0 pl-2 text-[1rem] text-(--ui-text-tertiary)')}>
+              {COPY.page.title} /
+            </span>
             <RenameField
               name={title.name}
               onDone={name => {
@@ -224,7 +226,11 @@ export function WorkflowSwitcher({
             >
               <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="list-unordered" size="0.75rem" />
               <span
-                className={cn(DISPLAY, 'shrink-0 text-[1rem] leading-none', title && 'wf-prefix text-(--ui-text-tertiary)')}
+                className={cn(
+                  DISPLAY,
+                  'shrink-0 text-[1rem] leading-none',
+                  title && 'wf-prefix text-(--ui-text-tertiary)'
+                )}
               >
                 {COPY.page.title}
                 {title && ' /'}

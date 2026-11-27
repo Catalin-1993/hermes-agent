@@ -10,7 +10,7 @@ import { cn, Codicon, host, useQuery, useQueryClient } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { createWorkflow, fetchWorkflow, fetchWorkflows, keys, type WorkflowDetail, type WorkflowSummary } from './api'
-import { COPY } from './copy'
+import { COPY, useWorkflowsLanguage } from './copy'
 import { EditorView } from './editor-view'
 import { ImportButton } from './import-button'
 import { BTN, BTN_PRIMARY, DISPLAY, KindTile } from './ui'
@@ -104,6 +104,9 @@ function OpenWorkflow({
 }
 
 export function WorkflowsPage() {
+  // First, so every word below is already in the app's language; the tree is keyed on it, so a
+  // language switch redraws the whole page (the open workflow and the list stay as they were).
+  const language = useWorkflowsLanguage()
   const queryClient = useQueryClient()
 
   const {
@@ -136,7 +139,7 @@ export function WorkflowsPage() {
 
   if (!isLoading && !error && !workflows?.length) {
     return (
-      <div className="h-full bg-(--ui-surface-background)" data-workflows="">
+      <div className="h-full bg-(--ui-surface-background)" data-workflows="" key={language}>
         <Intro onCreate={() => void create()} onImported={open} />
       </div>
     )
@@ -154,7 +157,7 @@ export function WorkflowsPage() {
   )
 
   return (
-    <div className="flex h-full overflow-hidden bg-(--ui-surface-background)" data-workflows="">
+    <div className="flex h-full overflow-hidden bg-(--ui-surface-background)" data-workflows="" key={language}>
       <main className="flex min-w-0 flex-1">
         {current ? (
           <OpenWorkflow

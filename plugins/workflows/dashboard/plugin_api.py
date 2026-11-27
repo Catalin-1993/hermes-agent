@@ -66,35 +66,51 @@ def _workflow_or_404(workflow_id: str) -> dict:
     return workflow
 
 
-def _output_problem(config: dict, trigger: dict) -> str:
+# The words of each problem, in Romanian for the logs and the tests; the page shows ``code`` (and ``arg``) in
+# the owner's language.
+_MESSAGES = {
+    "rule_missing": "Scrie regula condiției.",
+    "agent_task": "Scrie sarcina agentului.",
+    "llm_prompt": "Scrie promptul.",
+    "answer_fields": "Adaugă cel puțin un câmp.",
+    "chat_trigger": "Răspunsul în conversație cere un declanșator Telegram, Discord sau Slack.",
+    "github_target": "Scrie unde se comentează: owner/repo#123.",
+}
+
+
+def _coded(code: str) -> dict:
+    return {"message": _MESSAGES[code], "code": code, "arg": ""}
+
+
+def _output_problem(config: dict, trigger: dict) -> Optional[dict]:
     if config["channel"] == "chat" and trigger["type"] not in ingress.CHAT_TYPES:
-        return "Răspunsul în conversație cere un declanșator Telegram, Discord sau Slack."
+        return _coded("chat_trigger")
     if config["channel"] == "github" and not config["target"].strip() and trigger["type"] != "github":
-        return "Scrie unde se comentează: owner/repo#123."
-    return ""
+        return _coded("github_target")
+    return None
+
+
+def _node_problem(node: dict, trigger: dict) -> Optional[dict]:
+    config, kind = node["config"], node["kind"]
+    checks = {
+        "condition": lambda: rules.problem(config["rule"]) if config["rule"].strip() else _coded("rule_missing"),
+        "agent": lambda: None if config["task"].strip() else _coded("agent_task"),
+        "llm": lambda: None if config["prompt"].strip() else _coded("llm_prompt"),
+        "answer": lambda: None if config["fields"] else _coded("answer_fields"),
+        "output": lambda: _output_problem(config, trigger),
+        "trigger": lambda: schedule.problem(config["schedule"]) if config["type"] == "schedule" else None,
+    }
+    return checks[kind]() if kind in checks else None
 
 
 def _problems(doc: dict) -> list[dict]:
     """What would stop a step from running, shown on the canvas before the owner presses Run."""
-    found: list[dict] = []
     trigger = model.trigger_node(doc)["config"]
+    found = []
     for node in doc["nodes"]:
-        config, kind = node["config"], node["kind"]
-        message = ""
-        if kind == "condition":
-            message = rules.check(config["rule"]) if config["rule"].strip() else "Scrie regula condiției."
-        elif kind == "agent" and not config["task"].strip():
-            message = "Scrie sarcina agentului."
-        elif kind == "llm" and not config["prompt"].strip():
-            message = "Scrie promptul."
-        elif kind == "answer" and not config["fields"]:
-            message = "Adaugă cel puțin un câmp."
-        elif kind == "output":
-            message = _output_problem(config, trigger)
-        elif kind == "trigger" and config["type"] == "schedule":
-            message = schedule.check(config["schedule"])
-        if message:
-            found.append({"node_id": node["id"], "message": message})
+        problem = _node_problem(node, trigger)
+        if problem:
+            found.append({"node_id": node["id"], **problem})
     return found
 
 
@@ -263,7 +279,8 @@ def list_agents() -> dict:
 
 @router.post("/rules/check")
 def check_rule(body: RuleBody) -> dict:
-    return {"error": rules.check(body.rule) if body.rule.strip() else ""}
+    found = rules.problem(body.rule) if body.rule.strip() else None
+    return {"error": found["message"], "code": found["code"], "arg": found["arg"]} if found else {"error": ""}
 
 
 @router.get("/events")

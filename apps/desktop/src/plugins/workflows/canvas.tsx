@@ -21,7 +21,7 @@ import {
 } from 'react'
 
 import type { StepStatus, Viewport, WorkflowEdge, WorkflowNode } from './api'
-import { COPY } from './copy'
+import { COPY, problemText } from './copy'
 import { bounds, connect, connectRefused, findNode, moveNodes, resizeNode, updateNode } from './doc'
 import type { Editor } from './editor-state'
 import { isVisual, nodeSize, portPoint } from './kinds'
@@ -175,7 +175,10 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
     to: { x: number; y: number }
   }>(null)
 
-  const problems = useMemo(() => new Map(editor.meta.problems.map(p => [p.node_id, p.message])), [editor.meta.problems])
+  const problems = useMemo(
+    () => new Map(editor.meta.problems.map(p => [p.node_id, problemText(p)])),
+    [editor.meta.problems]
+  )
 
   const toWorld = useCallback(
     (clientX: number, clientY: number) => {
@@ -534,9 +537,14 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
             <IconButton icon="keyboard" label={COPY.shortcuts.title} onPointerDown={e => e.stopPropagation()} />
           </PopoverTrigger>
           <PopoverContent align="start" className="w-60 p-2" side="top">
-            <div className="mb-1.5 px-1 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">{COPY.shortcuts.title}</div>
+            <div className="mb-1.5 px-1 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
+              {COPY.shortcuts.title}
+            </div>
             {COPY.shortcuts.items.map(([keys, label]) => (
-              <div className="flex items-center justify-between gap-3 px-1 py-1 text-[0.75rem] text-(--ui-text-secondary)" key={label}>
+              <div
+                className="flex items-center justify-between gap-3 px-1 py-1 text-[0.75rem] text-(--ui-text-secondary)"
+                key={label}
+              >
                 {label}
                 <span className="flex gap-1">
                   {keys.map(key => (

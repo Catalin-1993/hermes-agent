@@ -4,7 +4,7 @@
  */
 
 import type { NodeConfigs, NodeKind, NoteColor, StepKind, WorkflowNode } from './api'
-import { COPY, WEEKDAYS } from './copy'
+import { COPY } from './copy'
 
 export const STEP_KINDS: readonly StepKind[] = [
   'agent',
@@ -78,7 +78,9 @@ export const CARD_H = 104
 export const DEFAULT_CONFIG: { [K in NodeKind]: () => NodeConfigs[K] } = {
   agent: () => ({ agent: '', task: '', timeout_min: 30 }),
   answer: () => ({
-    fields: [{ key: 'raspuns', label: 'Răspuns', options: [], required: true, type: 'text' }],
+    fields: [
+      { key: COPY.answerDefaults.key, label: COPY.answerDefaults.label, options: [], required: true, type: 'text' }
+    ],
     message: ''
   }),
   approval: () => ({ message: '' }),
@@ -146,11 +148,11 @@ export function scheduleSummary(config: NodeConfigs['trigger']): string {
   const s = config.schedule
 
   const lines: Record<string, () => string> = {
-    cron: () => (s.cron ? `cron ${s.cron}` : 'cron —'),
-    daily: () => `Zilnic la ${s.time}`,
-    hourly: () => `Din oră în oră, la minutul ${String(s.minute).padStart(2, '0')}`,
-    weekdays: () => `Luni–vineri la ${s.time}`,
-    weekly: () => `${WEEKDAYS[s.weekday]} la ${s.time}`
+    cron: () => (s.cron ? COPY.summary.cron(s.cron) : COPY.summary.cronEmpty),
+    daily: () => COPY.summary.daily(s.time),
+    hourly: () => COPY.summary.hourly(String(s.minute).padStart(2, '0')),
+    weekdays: () => COPY.summary.weekdays(s.time),
+    weekly: () => COPY.summary.weekly(COPY.weekdays[s.weekday] ?? '', s.time)
   }
 
   return lines[s.mode]()
@@ -162,17 +164,20 @@ function triggerSummary(c: NodeConfigs['trigger']): string {
   }
 
   if (c.type === 'github') {
-    const what = c.events.length ? c.events.join(', ') : 'orice eveniment'
+    const what = c.events.length ? c.events.join(', ') : COPY.summary.anyEvent
 
     return `${c.repository || 'GitHub'} · ${clip(what, 48)}`
   }
 
   if (c.type === 'workflow') {
-    return COPY.after.summary(c.source ? 'un workflow ales' : COPY.after.anyName, COPY.after.whens[c.when ?? 'succeeded'])
+    return COPY.after.summary(
+      c.source ? COPY.summary.chosenWorkflow : COPY.after.anyName,
+      COPY.after.whens[c.when ?? 'succeeded']
+    )
   }
 
   if (['discord', 'slack', 'telegram'].includes(c.type)) {
-    const where = c.channel ? 'o conversație' : 'orice conversație'
+    const where = c.channel ? COPY.summary.oneConversation : COPY.summary.anyConversation
 
     return `${COPY.triggers[c.type]} · ${where}${c.filter ? ` · „${clip(c.filter, 24)}”` : ''}`
   }
@@ -186,30 +191,30 @@ export function nodeSummary(node: WorkflowNode, agentLabel: (name: string) => st
     agent: () => {
       const c = node.config as NodeConfigs['agent']
 
-      return c.task ? `${agentLabel(c.agent)} · ${clip(c.task, 70)}` : `${agentLabel(c.agent)} · fără sarcină`
+      return c.task ? `${agentLabel(c.agent)} · ${clip(c.task, 70)}` : `${agentLabel(c.agent)} · ${COPY.summary.noTask}`
     },
     answer: () => {
       const c = node.config as NodeConfigs['answer']
 
-      return c.fields.map(f => f.label).join(', ') || 'fără câmpuri'
+      return c.fields.map(f => f.label).join(', ') || COPY.summary.noFields
     },
-    approval: () => clip((node.config as NodeConfigs['approval']).message) || 'Așteaptă confirmarea ta',
-    condition: () => clip((node.config as NodeConfigs['condition']).rule) || 'fără regulă',
+    approval: () => clip((node.config as NodeConfigs['approval']).message) || COPY.summary.awaitingConfirmation,
+    condition: () => clip((node.config as NodeConfigs['condition']).rule) || COPY.summary.noRule,
     image: () => {
       const c = node.config as NodeConfigs['image']
 
-      return `${COPY.media.aspects[c.aspect_ratio]} · ${clip(c.prompt, 60) || 'din pasul anterior'}`
+      return `${COPY.media.aspects[c.aspect_ratio]} · ${clip(c.prompt, 60) || COPY.summary.fromPrevious}`
     },
     video: () => {
       const c = node.config as NodeConfigs['video']
       const length = c.duration ? ` · ${c.duration} s` : ''
 
-      return `${c.aspect_ratio} · ${c.resolution}${length} · ${clip(c.prompt, 44) || 'din pasul anterior'}`
+      return `${c.aspect_ratio} · ${c.resolution}${length} · ${clip(c.prompt, 44) || COPY.summary.fromPrevious}`
     },
     llm: () => {
       const c = node.config as NodeConfigs['llm']
 
-      return `${c.model || 'model activ'} · ${clip(c.prompt, 60) || 'fără prompt'}`
+      return `${c.model || COPY.summary.activeModel} · ${clip(c.prompt, 60) || COPY.summary.noPrompt}`
     },
     output: () => {
       const c = node.config as NodeConfigs['output']

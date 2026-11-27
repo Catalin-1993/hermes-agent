@@ -205,3 +205,18 @@ def test_a_romanian_field_name_is_one_field_in_the_answer_the_rule_and_the_templ
 
     out = next(s for s in store.get_run(run_id)["steps"] if s["node_id"] == "out")
     assert (out["status"], out["output"]) == ("succeeded", "n=3")
+
+
+def test_each_problem_carries_the_code_the_page_says_in_the_owners_language():
+    from plugins.workflows.dashboard import plugin_api
+
+    doc = model.normalize({"nodes": [
+        {"id": "t", "kind": "trigger", "config": {"type": "schedule", "schedule": {"mode": "cron", "cron": "0 99 * * *"}}},
+        {"id": "if", "kind": "condition", "config": {"rule": "(a = 1"}},
+        {"id": "a", "kind": "agent"},
+        {"id": "o", "kind": "output", "config": {"channel": "chat"}}]})
+
+    found = {p["node_id"]: (p["code"], p["arg"]) for p in plugin_api._problems(doc)}
+    assert found == {"t": ("cron_invalid", "0 99 * * *"), "if": ("rule_paren", ""), "a": ("agent_task", ""),
+                     "o": ("chat_trigger", "")}
+    assert plugin_api.check_rule(plugin_api.RuleBody(rule="a = 1 xyz"))["code"] == "rule_unknown"

@@ -23,9 +23,10 @@ export const BTN_PRIMARY =
 export const TOOL_BTN =
   'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[0.8125rem] font-medium text-(--ui-text-secondary) transition-colors hover:bg-(--card-well) hover:text-(--ui-text-primary) data-[state=open]:bg-(--card-well) data-[state=open]:text-(--ui-text-primary)'
 
-/** The one main action of the bar (Run): Brain's accent, like New page in the Library. */
+/** The one main action of the bar (Run): the theme's primary button, like New page in the Library, so its
+ *  text keeps its contrast in every theme. */
 export const TOOL_PRIMARY =
-  'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 bg-(--ui-accent) px-3 text-[0.8125rem] font-medium text-white transition-[filter] hover:brightness-110 data-[state=open]:brightness-110'
+  'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 bg-primary px-3 text-[0.8125rem] font-medium text-primary-foreground transition-colors hover:bg-primary/90 data-[state=open]:bg-primary/90'
 
 export const BTN_GHOST =
   'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] text-(--ui-text-secondary) transition-colors hover:bg-(--card-well) hover:text-(--ui-text-primary) disabled:cursor-not-allowed disabled:opacity-40'
@@ -168,23 +169,23 @@ export function ago(seconds: null | number | undefined): string {
   const diff = Date.now() / 1000 - seconds
 
   if (diff < 45) {
-    return 'acum'
+    return COPY.time.now
   }
 
   if (diff < 3600) {
-    return `acum ${Math.round(diff / 60)} min`
+    return COPY.time.minutes(Math.round(diff / 60))
   }
 
   if (diff < 86_400) {
-    return `acum ${Math.round(diff / 3600)} h`
+    return COPY.time.hours(Math.round(diff / 3600))
   }
 
-  return new Date(seconds * 1000).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })
+  return new Date(seconds * 1000).toLocaleDateString(COPY.dateLocale, { day: 'numeric', month: 'short' })
 }
 
 export function clock(seconds: null | number | undefined): string {
   return seconds
-    ? new Date(seconds * 1000).toLocaleString('ro-RO', {
+    ? new Date(seconds * 1000).toLocaleString(COPY.dateLocale, {
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',

@@ -47,16 +47,24 @@ def cron_expression(schedule: dict) -> str:
     return lines[schedule["mode"]]
 
 
-def check(schedule: dict) -> str:
-    """An empty string when the schedule is valid, else why not."""
+def problem(schedule: dict) -> Optional[dict]:
+    """None when the schedule is valid, else ``{"message", "code", "arg"}``."""
     expression = cron_expression(schedule)
     if not expression:
-        return "Scrie o expresie cron (de exemplu 0 9 * * 1-5)."
+        return {"message": "Scrie o expresie cron (de exemplu 0 9 * * 1-5).", "code": "cron_missing", "arg": ""}
     try:
         from croniter import croniter
     except ImportError:  # cron validates it again when the job is created
-        return ""
-    return "" if croniter.is_valid(expression) else f"„{expression}” nu e o expresie cron validă."
+        return None
+    if croniter.is_valid(expression):
+        return None
+    return {"message": f"„{expression}” nu e o expresie cron validă.", "code": "cron_invalid", "arg": expression}
+
+
+def check(schedule: dict) -> str:
+    """An empty string when the schedule is valid, else why not."""
+    found = problem(schedule)
+    return found["message"] if found else ""
 
 
 def _script_name(workflow_id: str) -> str:
