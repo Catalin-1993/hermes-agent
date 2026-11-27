@@ -10,6 +10,9 @@ interface ZoneHeaderLayoutInput {
   /** The titlebar measured too little room beside its controls for the tabs. */
   measuredBelowControls: boolean
   narrow: boolean
+  /** Brain: each shown pane's titlebar heading, if any. A top-edge zone holding one keeps its tabs below the band
+   *  whichever tab is showing, so the band stays free for that heading (pane-titlebar-content.tsx). */
+  titlebarHeadings?: readonly unknown[]
   shown: readonly string[]
   /** No workspace or main pane in the zone. */
   sidebarGroup: boolean
@@ -35,13 +38,16 @@ export function useZoneHeaderLayout({
   narrow,
   shown,
   sidebarGroup,
+  titlebarHeadings = [],
   topEdge
 }: ZoneHeaderLayoutInput): ZoneHeaderLayout {
   const touchTitlebar = useTouchTitlebar()
   const compactTabs = touchTitlebar && narrow && shown.some(isSessionStripPane)
+
   // The compact picker needs a full touch row: the titlebar's fit threshold
   // also has to accommodate the drag handle and the separate new-tab target.
-  const tabsBelowControls = topEdge && (compactTabs || sidebarGroup || measuredBelowControls)
+  const tabsBelowControls =
+    topEdge && (compactTabs || sidebarGroup || measuredBelowControls || titlebarHeadings.some(Boolean))
 
   return {
     compactTabs,

@@ -40,6 +40,7 @@ import {
 import { usePaneTabKeyboard } from '@/components/ui/pane-tab-keyboard'
 import { ContribBoundary, ContribRender } from '@/contrib/react/boundary'
 import { useContributions } from '@/contrib/react/use-contributions'
+import type { Contribution } from '@/contrib/types'
 import { useI18n } from '@/i18n'
 import { useKeybindHint } from '@/lib/keybinds/use-keybind-hint'
 import { isBrowserOwnedTouch } from '@/lib/touch-interaction'
@@ -48,7 +49,12 @@ import { closeAllOpenSessionTiles, setZoneParkedTiles } from '@/store/session-st
 
 import { $layoutEditMode, $layoutEditRevealsHidden } from '../../edit-mode'
 import { useWindowControlsOverlap } from '../../geometry'
-import { emptyPaneLifecycleState, reconcilePaneLifecycle } from '../../pane-lifecycle'
+import {
+  emptyPaneLifecycleState,
+  type PaneLifecycle,
+  type PaneLifecycleState,
+  reconcilePaneLifecycle
+} from '../../pane-lifecycle'
 import { hiddenPaneProps, PaneGroupContext, PaneLifecycleContext, PaneVisibleContext } from '../../pane-visibility'
 import {
   $workspaceMode,
@@ -100,7 +106,7 @@ import { CompactTabPicker } from './compact-tab-picker'
 import { startPaneDrag } from './drag-session'
 import { KeepAlivePaneSlot, useStablePaneHosts } from './keep-alive-panes'
 import { PaneBody } from './pane-body'
-import { PaneTitlebarContentContext } from './pane-titlebar-content'
+import { PaneTitlebarContentContext, TitlebarBand, titlebarBandHeading } from './pane-titlebar-content'
 import { usePanelTitlebar } from './panel-titlebar'
 import { tabStripVisibleForZone } from './strip-visibility'
 import { useActiveTabVisible } from './tab-strip-scroll'
@@ -465,38 +471,18 @@ export function TreeGroup({
   const isEmpty = shown.length === 0
   const sidebarGroup = !node.panes.some(id => id === 'workspace' || paneChrome(paneFor(id)).placement === 'main')
 
-  // Brain: a top-edge zone holding a pane with a titlebar heading keeps its tabs on a row of their own, below the
-  // band, so the band stays free for that heading whichever tab is showing (no jump when switching).
-  const bandZone = topEdge && shown.some(id => Boolean(paneChrome(paneFor(id)).titlebarContent))
-
   const { compactTabs, tabStripHeight, tabsBelowControls, tabsInTitlebar, titlebarHeight } = useZoneHeaderLayout({
-    measuredBelowControls: measuredBelowControls || bandZone,
+    measuredBelowControls,
     narrow,
     shown,
     sidebarGroup,
+    titlebarHeadings: shown.map(id => paneChrome(paneFor(id)).titlebarContent),
     topEdge
   })
 
   const pageHeader = paneChrome(active).headerContent
 
-  // What the strip's "+" makes. The pane you are LOOKING AT answers first (a
-  // Browser tab makes another Browser, even stacked into the chat strip), then
-  // the chat "+" for any zone holding session tabs, then any other tenant that
-  // can mint its own kind — that last rung is what keeps the button from
-  // blinking out when you click a file tab sitting beside a Browser.
-  const ownNewTab = (id: string) => {
-    const mint = paneChrome(paneFor(id)).newTab
-
-    return mint ? { label: t.zones.newTab, onSelect: mint } : null
-  }
-
-  const newTab =
-    ownNewTab(activeId) ??
-    (shown.some(isSessionStripPane) && newSessionTabAction
-      ? { label: t.zones.newSessionTab, onSelect: newSessionTabAction }
-      : null) ??
-    shown.map(ownNewTab).find(Boolean) ??
-    null
+  const newTab = zoneNewTab(activeId, shown, paneFor, newSessionTabAction, t.zones)
 
   useEffect(() => {
     if (activeId) {
@@ -523,20 +509,7 @@ export function TreeGroup({
   const paneLifecycle = lifecycleRef.current.entries
   const keptPanes = shown.filter(id => paneLifecycle[id] && paneLifecycle[id].lifecycle !== 'parked')
 
-  // A parked session pane releases its transcript from the warm cache
-  // (#77311): publish which tiles are parked so use-session-state-cache stops
-  // treating them as referenced. Cleared on unmount so a zone that goes away
-  // never leaves a tile marked parked.
-  const parkedSessionKey = shown
-    .filter(id => id.startsWith('session-tile:') && paneLifecycle[id]?.lifecycle === 'parked')
-    .map(id => id.slice('session-tile:'.length))
-    .join('\n')
-
-  useEffect(() => {
-    setZoneParkedTiles(node.id, parkedSessionKey ? parkedSessionKey.split('\n') : [])
-
-    return () => setZoneParkedTiles(node.id, [])
-  }, [node.id, parkedSessionKey])
+  useZoneParkedTiles(node.id, shown, paneLifecycle)
 
   // HIDE ≠ CLOSE for stateful guests: a minimized zone keeps only its
   // keep-alive panes mounted (the embedded Browser's <webview> would otherwise
@@ -577,20 +550,16 @@ export function TreeGroup({
 
   const topHeaderHeight = titlebarHeight + (tabsBelowControls && headerVisible ? tabStripHeight : 0)
 
-  // The band above a top-edge zone is free while no strip shows in it: the active pane may put its heading there.
-  // Not before the band is measured, nor when it is too narrow to hold it (both read as `measuredBelowControls`),
-  // nor for a pane hosted in a keep-alive slot, which does not hear whether it is shown there — the pane keeps its
-  // heading in its body then.
-  const titlebarContent = paneChrome(active).titlebarContent
-
-  const bandContent =
-    Boolean(titlebarContent) &&
-    topEdge &&
-    (!headerVisible || tabsBelowControls) &&
-    !verticalCollapse &&
-    !node.minimized &&
-    !measuredBelowControls &&
-    !hostedPanes.includes(activeId)
+  // Brain: the active pane's heading in the band above a top-edge zone (pane-titlebar-content.tsx).
+  const bandHeading = titlebarBandHeading(paneChrome(active).titlebarContent, {
+    activeHosted: hostedPanes.includes(activeId),
+    headerVisible,
+    measuredBelowControls,
+    minimized: Boolean(node.minimized),
+    tabsBelowControls,
+    topEdge,
+    verticalCollapse
+  })
 
   // Keep the activated tab — and, on the last one, the trailing "+" — inside
   // the strip's scroll window. Opening a tab past the right edge otherwise
@@ -975,21 +944,7 @@ export function TreeGroup({
           {topEdge && (
             <div aria-hidden="true" className="shrink-0" style={{ width: 'var(--panel-titlebar-right, 0px)' }} />
           )}
-          {/* In the band row only (a strip below it keeps its own row), between the window's two control clusters.
-              Only the heading itself takes clicks (it marks itself no-drag); the band around it still moves the window. */}
-          {bandContent && titlebarContent && (
-            <div
-              className="pointer-events-none absolute top-0 flex items-center justify-center overflow-hidden px-0.5"
-              data-panel-titlebar-content=""
-              style={{
-                height: titlebarHeight,
-                left: 'var(--panel-titlebar-left, 0px)',
-                right: 'var(--panel-titlebar-right, 0px)'
-              }}
-            >
-              {titlebarContent()}
-            </div>
-          )}
+          <TitlebarBand content={bandHeading} height={titlebarHeight} />
         </div>
       )}
 
@@ -1030,52 +985,19 @@ export function TreeGroup({
               <DecodeText className="text-(--ui-text-quaternary)" cursor prefix={1} text="HERMES" />
             </div>
           ) : (
-            inlinePanes.map(paneId => {
-              const pane = paneFor(paneId)
-              const isActive = paneId === activeId && !node.minimized
-
-              return (
-                <div
-                  aria-hidden={!isActive || undefined}
-                  className={cn(
-                    'absolute inset-0 overflow-auto',
-                    !isActive && 'pointer-events-none invisible opacity-0'
-                  )}
-                  inert={!isActive || undefined}
-                  key={paneId}
-                  {...hiddenPaneProps(!isActive)}
-                >
-                  {pane?.render ? (
-                    // Visibility flows to the pane so a kept-alive chat surface
-                    // can gate its hot (per-token) subscriptions while hidden;
-                    // the group id identifies the ZONE it lives in, for state
-                    // that is per-zone rather than per-tab (composer pop-out).
-                    // The reload epoch keys the CONTENT, not this layer: a
-                    // Reload remounts the contribution (effects re-run, state
-                    // resets) while the layer — and every other tab — stays.
-                    <PaneGroupContext.Provider value={node.id}>
-                      <PaneLifecycleContext.Provider
-                        value={node.minimized ? 'hot-hidden' : (paneLifecycle[paneId]?.lifecycle ?? 'visible')}
-                      >
-                        <PaneVisibleContext.Provider value={isActive}>
-                          <PaneTitlebarContentContext.Provider value={bandContent && isActive}>
-                            <ContribBoundary id={pane.id} key={paneEpochs[paneId] ?? 0}>
-                              <ContribRender render={pane.render} />
-                            </ContribBoundary>
-                          </PaneTitlebarContentContext.Provider>
-                        </PaneVisibleContext.Provider>
-                      </PaneLifecycleContext.Provider>
-                    </PaneGroupContext.Provider>
-                  ) : (
-                    isActive && (
-                      <div className="p-3 font-mono text-[11px] text-(--ui-text-quaternary)">
-                        {t.zones.missingPane(paneId)}
-                      </div>
-                    )
-                  )}
-                </div>
-              )
-            })
+            inlinePanes.map(paneId => (
+              <PaneLayer
+                band={Boolean(bandHeading)}
+                epoch={paneEpochs[paneId]}
+                groupId={node.id}
+                key={paneId}
+                lifecycle={paneLifecycle[paneId]?.lifecycle}
+                minimized={Boolean(node.minimized)}
+                pane={paneFor(paneId)}
+                paneId={paneId}
+                visible={paneId === activeId && !node.minimized}
+              />
+            ))
           )}
         </PaneBody>
       )}
@@ -1110,6 +1032,104 @@ export function TreeGroup({
  * #FFF on dark. Split out so per-pointermove `$dropHint` churn re-renders
  * only this node (same isolation contract as ZoneDropOverlay).
  */
+/**
+ * What the strip's "+" makes. The pane you are LOOKING AT answers first (a Browser tab makes another Browser, even
+ * stacked into the chat strip), then the chat "+" for any zone holding session tabs, then any other tenant that can
+ * mint its own kind — that last rung is what keeps the button from blinking out when you click a file tab sitting
+ * beside a Browser.
+ */
+function zoneNewTab(
+  activeId: string,
+  shown: readonly string[],
+  paneFor: (id: string) => Contribution | undefined,
+  newSessionTabAction: (() => void) | null | undefined,
+  labels: { newSessionTab: string; newTab: string }
+) {
+  const ownNewTab = (id: string) => {
+    const mint = paneChrome(paneFor(id)).newTab
+
+    return mint ? { label: labels.newTab, onSelect: mint } : null
+  }
+
+  return (
+    ownNewTab(activeId) ??
+    (shown.some(isSessionStripPane) && newSessionTabAction
+      ? { label: labels.newSessionTab, onSelect: newSessionTabAction }
+      : null) ??
+    shown.map(ownNewTab).find(Boolean) ??
+    null
+  )
+}
+
+/**
+ * A parked session pane releases its transcript from the warm cache (#77311): publish which tiles are parked so
+ * use-session-state-cache stops treating them as referenced. Cleared on unmount so a zone that goes away never leaves
+ * a tile marked parked.
+ */
+function useZoneParkedTiles(groupId: string, shown: readonly string[], entries: PaneLifecycleState['entries']) {
+  const parkedSessionKey = shown
+    .filter(id => id.startsWith('session-tile:') && entries[id]?.lifecycle === 'parked')
+    .map(id => id.slice('session-tile:'.length))
+    .join('\n')
+
+  useEffect(() => {
+    setZoneParkedTiles(groupId, parkedSessionKey ? parkedSessionKey.split('\n') : [])
+
+    return () => setZoneParkedTiles(groupId, [])
+  }, [groupId, parkedSessionKey])
+}
+
+interface PaneLayerProps {
+  /** The zone draws the active pane's heading in its titlebar band. */
+  band: boolean
+  epoch: number | undefined
+  groupId: string
+  lifecycle: PaneLifecycle | undefined
+  minimized: boolean
+  pane: Contribution | undefined
+  paneId: string
+  visible: boolean
+}
+
+/** One inline pane's layer in the zone body: the active one shows, the others stay laid out but hidden. */
+function PaneLayer({ band, epoch, groupId, lifecycle, minimized, pane, paneId, visible }: PaneLayerProps) {
+  const { t } = useI18n()
+
+  return (
+    <div
+      aria-hidden={!visible || undefined}
+      className={cn('absolute inset-0 overflow-auto', !visible && 'pointer-events-none invisible opacity-0')}
+      inert={!visible || undefined}
+      {...hiddenPaneProps(!visible)}
+    >
+      {pane?.render ? (
+        // Visibility flows to the pane so a kept-alive chat surface
+        // can gate its hot (per-token) subscriptions while hidden;
+        // the group id identifies the ZONE it lives in, for state
+        // that is per-zone rather than per-tab (composer pop-out).
+        // The reload epoch keys the CONTENT, not this layer: a
+        // Reload remounts the contribution (effects re-run, state
+        // resets) while the layer — and every other tab — stays.
+        <PaneGroupContext.Provider value={groupId}>
+          <PaneLifecycleContext.Provider value={minimized ? 'hot-hidden' : (lifecycle ?? 'visible')}>
+            <PaneVisibleContext.Provider value={visible}>
+              <PaneTitlebarContentContext.Provider value={band && visible}>
+                <ContribBoundary id={pane.id} key={epoch ?? 0}>
+                  <ContribRender render={pane.render} />
+                </ContribBoundary>
+              </PaneTitlebarContentContext.Provider>
+            </PaneVisibleContext.Provider>
+          </PaneLifecycleContext.Provider>
+        </PaneGroupContext.Provider>
+      ) : (
+        visible && (
+          <div className="p-3 font-mono text-[11px] text-(--ui-text-quaternary)">{t.zones.missingPane(paneId)}</div>
+        )
+      )}
+    </div>
+  )
+}
+
 function StripDropCaret({ groupId, stripRef }: { groupId: string; stripRef: RefObject<HTMLDivElement | null> }) {
   const hint = useStore($dropHint)
   const strip = stripRef.current
