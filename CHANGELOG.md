@@ -24,6 +24,14 @@ stau sus.
 
 ## Nelansat
 
+### Panoul Brain din dreapta revine lângă Files la fiecare pornire — 28 noiembrie 2026
+
+**Reparat:**
+- **Panoul Brain** (agentul sus, tab-urile Progress / Activity / Changes, „Catch me up”) nu mai rămâne pierdut ca
+  tab ascuns lângă chat. Dacă un layout salvat l-a lăsat în zona din mijloc (o tragere din greșeală sau o pornire
+  în care Files încă lipsea), aplicația îl pune la loc în coloana din dreapta, lângă Files, la următoarea pornire.
+  În timpul unei sesiuni îl poți muta în continuare unde vrei.
+
 ### Graful memoriei din Library, redesenat ca o constelație, în stilul creierului de pe Home — 27 noiembrie 2026
 
 **Schimbat:**

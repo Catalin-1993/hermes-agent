@@ -31,7 +31,9 @@ export function ProPaneHost() {
       area: 'panes',
       data: {
         collapsible: true,
-        dock: { before: 'files', pane: 'files', pos: 'center' },
+        // Enforced: a saved layout that left the panel stacked in the chat zone (a drag, or an adoption pass while
+        // Files was away) would otherwise hide it there for good; each launch brings it back beside Files.
+        dock: { before: 'files', enforce: true, pane: 'files', pos: 'center' },
         // The Files pane's own floor and default; the cap is the larger of Files' and half the window, so the right
         // column (Files shares the zone) can be dragged out to about half the app.
         maxWidth: PRO_MAX_WIDTH,
