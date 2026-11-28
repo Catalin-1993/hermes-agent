@@ -1,11 +1,10 @@
 /**
  * Brain (Pro Mode): the top of the Pro panel — who you are working with, small and centred, so the tabs and their
- * content keep the room. While the panel sits at the top of the window it rides in the titlebar band above it, as a
- * one-line heading (`band`), and the panel's body starts with its tabs; elsewhere it heads the panel itself. Its face
- * is what the person picked by clicking it (companion-picker.tsx): the built-in Brain companion, one of the project's
- * pets, or the profile's photo. The pick lives only here: the app's pet (Settings → Appearance → Pet) is not touched.
- * A pet that is also the app's active pet moves with the agent; any other shows its picture. What the agent is doing
- * lives in the Activity tab, and Stop in the composer.
+ * content keep the room. It heads the panel's body, flush with its top edge. Its face is what the person picked by
+ * clicking it (companion-picker.tsx): the built-in Brain companion, one of the project's pets, or the profile's photo.
+ * The pick lives only here: the app's pet (Settings → Appearance → Pet) is not touched. A pet that is also the app's
+ * active pet moves with the agent; any other shows its picture. What the agent is doing lives in the Activity tab, and
+ * Stop in the composer.
  */
 
 import { useStore } from '@nanostores/react'
@@ -42,16 +41,8 @@ function useFace(photo?: string) {
   return resolveProAvatar(useStore($proAvatar), Boolean(useStore($proPet)), Boolean(photo))
 }
 
-/** The face's two sizes: the panel heading's, and the titlebar band's. */
-const FACE = {
-  band: { box: 'size-6', brain: 24, petZoom: 0.28, text: 'text-[0.6875rem]' },
-  panel: { box: 'size-14', brain: 54, petZoom: 0.66, text: 'text-xl' }
-} as const
-
-type FaceSize = keyof typeof FACE
-
 /** The panel's own pet: animated when it is also the app's active pet, else its picture (the gallery's idle frame). */
-function PanelPet({ pet, zoom }: { pet: ProPet; zoom: number }) {
+function PanelPet({ pet }: { pet: ProPet }) {
   const info = useStore($petInfo)
   const animated = useStore($petActive) && info.slug === pet.slug
   const { requestGateway } = useGatewayRequest()
@@ -71,7 +62,7 @@ function PanelPet({ pet, zoom }: { pet: ProPet; zoom: number }) {
   }, [animated, pet.slug, pet.url, requestGateway])
 
   if (animated) {
-    return <PetSprite info={info} zoom={zoom} />
+    return <PetSprite info={info} zoom={0.66} />
   }
 
   return picture ? (
@@ -93,96 +84,57 @@ function PhotoFace({ className, name, photo }: { className: string; name: string
   )
 }
 
-function Face({
-  face,
-  name,
-  photo,
-  size = 'panel'
-}: {
-  face: 'brain' | 'pet' | 'photo'
-  name: string
-  photo?: string
-  size?: FaceSize
-}) {
+function Face({ face, name, photo }: { face: 'brain' | 'pet' | 'photo'; name: string; photo?: string }) {
   const pet = useStore($proPet)
-  const dims = FACE[size]
 
   if (face === 'pet' && pet) {
     return (
-      <span className={cn(RING, dims.box)} data-slot="pro-pet">
-        <PanelPet pet={pet} zoom={dims.petZoom} />
+      <span className={cn(RING, 'size-14')} data-slot="pro-pet">
+        <PanelPet pet={pet} />
       </span>
     )
   }
 
   if (face === 'brain') {
     return (
-      <span className={cn('grid place-items-center', dims.box)} data-slot="pro-brain-pet">
-        <BrainPet size={dims.brain} />
+      <span className="grid size-14 place-items-center" data-slot="pro-brain-pet">
+        <BrainPet size={54} />
       </span>
     )
   }
 
-  return <PhotoFace className={cn(RING, dims.box, dims.text)} name={name} photo={photo} />
+  return <PhotoFace className={cn(RING, 'size-14 text-xl')} name={name} photo={photo} />
 }
 
-export function AgentHeader({ band = false }: { band?: boolean }) {
+export function AgentHeader() {
   const { t } = useI18n()
   const copy = t.pro.agent
   const { name, photo } = useAgent()
   const face = useFace(photo)
   const [picking, setPicking] = useState(false)
 
-  const chevron = (
-    <Codicon
-      className={cn(
-        'text-(--ui-text-tertiary) opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100',
-        !band && 'absolute top-1/2 right-0 -translate-y-1/2'
-      )}
-      name="chevron-down"
-      size="0.75rem"
-    />
-  )
-
   return (
-    <header
-      className={cn(
-        'flex text-center',
-        band
-          ? 'pointer-events-auto max-w-full min-w-0 items-center [-webkit-app-region:no-drag]'
-          : 'flex-col items-center px-3 pt-1'
-      )}
-      data-slot="pro-agent"
-    >
+    // Flush with the panel's top edge: no padding above the face, so the tabs and their pages keep the room.
+    <header className="flex flex-col items-center px-3 text-center" data-slot="pro-agent">
       <Popover onOpenChange={setPicking} open={picking}>
         <PopoverTrigger asChild>
-          {band ? (
-            <button
-              aria-label={copy.choose}
-              className="group flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 outline-none hover:bg-(--ui-control-hover-background) focus-visible:ring-2 focus-visible:ring-(--ui-accent)"
-              type="button"
-            >
-              <span className="shrink-0">
-                <Face face={face} name={name} photo={photo} size="band" />
-              </span>
-              <h2 className="m-0 truncate text-[0.8125rem] font-semibold text-foreground">{name}</h2>
-              {chevron}
-            </button>
-          ) : (
-            <button
-              aria-label={copy.choose}
-              className="group flex max-w-full flex-col items-center gap-0.5 rounded-2xl px-1 pb-0.5 outline-none focus-visible:ring-2 focus-visible:ring-(--ui-accent)"
-              type="button"
-            >
-              <span className="transition-transform duration-300 ease-out group-hover:scale-[1.04]">
-                <Face face={face} name={name} photo={photo} />
-              </span>
-              <span className="relative max-w-full px-4">
-                <h2 className="truncate text-[0.8125rem] font-semibold text-foreground">{name}</h2>
-                {chevron}
-              </span>
-            </button>
-          )}
+          <button
+            aria-label={copy.choose}
+            className="group flex max-w-full flex-col items-center gap-0.5 rounded-2xl px-1 pb-0.5 outline-none focus-visible:ring-2 focus-visible:ring-(--ui-accent)"
+            type="button"
+          >
+            <span className="transition-transform duration-300 ease-out group-hover:scale-[1.04]">
+              <Face face={face} name={name} photo={photo} />
+            </span>
+            <span className="relative max-w-full px-4">
+              <h2 className="truncate text-[0.8125rem] font-semibold text-foreground">{name}</h2>
+              <Codicon
+                className="absolute top-1/2 right-0 -translate-y-1/2 text-(--ui-text-tertiary) opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                name="chevron-down"
+                size="0.75rem"
+              />
+            </span>
+          </button>
         </PopoverTrigger>
         <PopoverContent align="center" className="w-72 p-1.5" side="bottom" sideOffset={4}>
           <CompanionPicker

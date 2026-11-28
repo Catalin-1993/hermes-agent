@@ -12,7 +12,6 @@ import { LocalizedTabTitle, translateNow } from '@/i18n'
 import { FILE_BROWSER_DEFAULT_WIDTH, FILE_BROWSER_MAX_WIDTH, FILE_BROWSER_MIN_WIDTH } from '@/store/layout'
 import { useProMode } from '@/store/pro-mode'
 
-import { AgentHeader } from './agent-header'
 import { ProPanel } from './pro-panel'
 
 export const PRO_PANE_ID = 'brain-pro'
@@ -40,8 +39,6 @@ export function ProPaneHost() {
         minWidth: FILE_BROWSER_MIN_WIDTH,
         placement: 'right',
         tabTitle: () => <LocalizedTabTitle select={t => t.pro.title} />,
-        // Who you work with rides in the titlebar band above the panel, so its tabs start right under it.
-        titlebarContent: () => <AgentHeader band />,
         tabTitleText: () => translateNow('pro.title'),
         width: FILE_BROWSER_DEFAULT_WIDTH
       },
