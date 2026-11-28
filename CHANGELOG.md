@@ -24,6 +24,15 @@ stau sus.
 
 ## Nelansat
 
+### Un șablon de layout nu mai mută coloana din dreapta în stânga — 28 noiembrie 2026
+
+**Reparat:**
+- **Șabloanele de layout** care nu numesc panourile din dreapta (de exemplu „Chat + Thoth”) nu le mai ascund ca
+  tab-uri în spatele listei de sesiuni. Files, Review, Terminal și panoul Brain își păstrează partea lor: dacă
+  șablonul nu are acolo nicio zonă, o deschid lângă chat.
+- **Un panou de dreapta** adăugat când în dreapta nu e încă nimic își deschide propria coloană, în loc să devină
+  un tab ascuns lângă conversație.
+
 ### Panoul Brain din dreapta revine lângă Files la fiecare pornire — 28 noiembrie 2026
 
 **Reparat:**

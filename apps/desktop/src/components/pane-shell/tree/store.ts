@@ -1344,10 +1344,24 @@ export const $sessionTileEdgeHover = computed(
     dragging === SESSION_TILE_DRAG && ((hint?.pos !== undefined && hint.pos !== 'center') || hint?.stack !== undefined)
 )
 
+/** Placements that name a side of the window: a pane carrying one belongs on that side, never stacked elsewhere. */
+const SIDE_PLACEMENTS: ReadonlySet<string> = new Set(['bottom', 'left', 'right'])
+
+const registeredSidePane = (paneId: string) => {
+  const placement = (registry.getArea('panes').find(c => c.id === paneId)?.data as { placement?: string } | undefined)
+    ?.placement
+
+  return placement !== undefined && SIDE_PLACEMENTS.has(placement)
+}
+
 /**
  * Adopt panes present in `source` but missing from `target`: each joins the
  * group its source siblings map to in the target (first group as a last
  * resort). Layout changes never lose panes.
+ *
+ * Brain: a registered side pane with no sibling left in the target is skipped here — the first group is the wrong
+ * side for it (a template naming only sessions, chat and Thoth sank the whole right column behind the sessions
+ * list). `adoptContributedPanes`, which callers run next, places it by its own dock and placement.
  */
 function adoptMissingPanes(target: LayoutNode, source: LayoutNode): LayoutNode {
   const have = new Set(allPaneIds(target))
@@ -1359,6 +1373,11 @@ function adoptMissingPanes(target: LayoutNode, source: LayoutNode): LayoutNode {
     }
 
     const sibling = findGroupOfPane(source, paneId)?.panes.find(p => have.has(p))
+
+    if (!sibling && registeredSidePane(paneId)) {
+      continue
+    }
+
     const targetId = (sibling ? findGroupOfPane(next, sibling)?.id : undefined) ?? groupLeafIds(next)[0]
 
     if (targetId) {
@@ -1570,10 +1589,14 @@ export function adoptContributedPanes(): void {
     const dock = dataOf(pane.id)?.dock
     const placement = placementOf(pane.id) ?? 'right'
 
-    const anchor =
-      (dock && allPaneIds(next).includes(dock.pane) ? dock.pane : undefined) ??
-      allPaneIds(next).find(id => id !== pane.id && placementOf(id) === placement) ??
-      mainId
+    const docked = dock && allPaneIds(next).includes(dock.pane) ? dock.pane : undefined
+    const sameSide = docked ?? allPaneIds(next).find(id => id !== pane.id && placementOf(id) === placement)
+    const anchor = sameSide ?? mainId
+
+    // Brain: nothing on the pane's side yet — a side pane opens that side beside the chat instead of becoming a
+    // hidden tab inside it (how the Brain panel and Review vanished behind the conversation).
+    const sideOpen = !sameSide && SIDE_PLACEMENTS.has(placementOf(pane.id) ?? '')
+    const pos: DropPosition = sideOpen ? (placementOf(pane.id) as DropPosition) : (dock?.pos ?? 'center')
 
     const target = findGroupOfPane(next, anchor ?? '')?.id
 
@@ -1592,7 +1615,7 @@ export function adoptContributedPanes(): void {
           next,
           target,
           pane.id,
-          dock?.pos ?? 'center',
+          pos,
           dock?.before,
           false,
           recalledEdgeWeights(pane.id, anchor)
@@ -1756,6 +1779,8 @@ export function applyTree(tree: LayoutNode, presetId: string, resting: readonly 
   clearAllPaneSizeOverrides()
   $userPlacedPanes.set(new Set())
   commit(previous ? adoptMissingPanes(tree, previous) : tree)
+  // The side panes adoptMissingPanes left out go back to their own side.
+  adoptContributedPanes()
   markActivePreset(presetId)
 
   // A preset says what is ON SCREEN. Every toggle-gated pane it places opens
