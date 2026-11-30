@@ -1,0 +1,129 @@
+import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+// The real plugin context and registry, so Studio registers the way the loader registers it.
+// eslint-disable-next-line no-restricted-imports
+import { createPluginContext } from '@/contrib/plugin'
+// eslint-disable-next-line no-restricted-imports
+import { registry } from '@/contrib/registry'
+// eslint-disable-next-line no-restricted-imports
+import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-nav'
+
+import { $studioTab } from './navigation'
+import { StudioPage } from './page'
+import studio from './plugin'
+
+const GATHERED_ROWS = ['whiteboard:nav', 'kanban:nav', 'workflows:nav', 'data:nav']
+
+let disposers: (() => void)[] = []
+
+function turnOn(id: string, register: (ctx: ReturnType<typeof createPluginContext>) => void) {
+  const ctx = createPluginContext(id, dispose => disposers.push(dispose))
+  register(ctx)
+}
+
+function turnOffAll() {
+  for (const dispose of disposers.splice(0).reverse()) {
+    dispose()
+  }
+}
+
+/** A stand-in for a gathered plugin: its page, whose header control is its own toolbar. */
+function fakeWhiteboard() {
+  turnOn('whiteboard', ctx =>
+    ctx.register({
+      area: 'routes',
+      data: { path: '/whiteboard' },
+      id: 'page',
+      render: () => <p>the whiteboard page</p>
+    })
+  )
+}
+
+const sidebarRows = () =>
+  applySidebarNavPrefs(
+    [...GATHERED_ROWS, 'artifacts', 'studio:nav'].map(id => ({ id })),
+    registry.getArea(SIDEBAR_NAV_PREFS_AREA)
+  ).map(row => row.id)
+
+beforeEach(() => {
+  window.location.hash = '#/'
+})
+
+afterEach(() => {
+  cleanup()
+  turnOffAll()
+  window.location.hash = '#/'
+  $studioTab.set('home')
+})
+
+describe('Studio stands in for the plugins it gathers', () => {
+  it('hides their sidebar rows while on, and they come back when it is turned off', () => {
+    turnOn('studio', studio.register)
+
+    expect(sidebarRows()).toEqual(['artifacts', 'studio:nav'])
+
+    turnOffAll()
+
+    expect(sidebarRows()).toEqual([...GATHERED_ROWS, 'artifacts', 'studio:nav'])
+  })
+
+  it("opens a gathered page's own address as its Studio tab", () => {
+    turnOn('studio', studio.register)
+
+    act(() => {
+      window.location.hash = '#/data'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+
+    expect(window.location.hash).toBe('#/studio?tab=results')
+    expect($studioTab.get()).toBe('results')
+  })
+
+  it('leaves the Library on its own page', () => {
+    turnOn('studio', studio.register)
+
+    act(() => {
+      window.location.hash = '#/artifacts'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+
+    expect(window.location.hash).toBe('#/artifacts')
+  })
+})
+
+describe('the Studio page', () => {
+  it("draws a step's own page in its tab", () => {
+    turnOn('studio', studio.register)
+    fakeWhiteboard()
+    $studioTab.set('idea')
+
+    render(<StudioPage />)
+
+    const panel = screen.getByRole('tabpanel')
+    expect(within(panel).getByText('the whiteboard page')).toBeTruthy()
+  })
+
+  it('says a step is off, with the way to its switch, while its plugin is not on', () => {
+    turnOn('studio', studio.register)
+    $studioTab.set('idea')
+
+    render(<StudioPage />)
+
+    const panel = screen.getByRole('tabpanel')
+    expect(within(panel).getByText('Whiteboard is off')).toBeTruthy()
+    expect(within(panel).getByRole('button', { name: 'Turn on in Plugins' })).toBeTruthy()
+  })
+
+  it('keeps a tab it has opened alive behind the next one', () => {
+    turnOn('studio', studio.register)
+    fakeWhiteboard()
+    $studioTab.set('idea')
+
+    render(<StudioPage />)
+    act(() => $studioTab.set('home'))
+
+    expect(screen.getByText('the whiteboard page', { selector: 'p' })).toBeTruthy()
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(2)
+  })
+})

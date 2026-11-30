@@ -2,6 +2,10 @@
 // canonical loader — so a plugin page and the conversation share one design line. The SDK barrel
 // re-exports it.
 
+/** Another page drawn inside this one (a plugin that gathers pages as its own tabs): the same view its
+ *  route draws, its header controls kept inline. `useRoutePageAvailable(path)` says whether a page is
+ *  registered there — false while its plugin is off. */
+export { EmbeddedRoute, useRoutePageAvailable } from '@/app/contrib/embedded-route'
 /** A chart drawn as data — the same native renderer, palette and tools as a ```chart block in chat.
  *  Build the spec with `parseChartSpec` from the same JSON the chat fence takes; `toolbar={false}` drops
  *  the full-screen and Add-to-page buttons for a figure that is part of the page itself. */

@@ -11,6 +11,7 @@ import { lazy, type ReactNode, Suspense } from 'react'
 
 import { ContribBoundary, ContribRender } from '@/contrib/react/boundary'
 import { useContributions } from '@/contrib/react/use-contributions'
+import type { Contribution } from '@/contrib/types'
 import { $routeTiles, closeRouteTile, type RouteTile } from '@/store/route-tiles'
 
 import { $routesVersion, ARTIFACTS_ROUTE, CAPABILITIES_ROUTE, contributedRoutes, ROUTES_AREA } from '../routes'
@@ -43,6 +44,12 @@ function routeTitle(path: string): string {
   }
 
   return contributedRoutes().find(r => r.path === path)?.title ?? humanizePath(path)
+}
+
+/** Whether `path` has a page to draw: a built-in page, or a registered plugin route. Pass the
+ *  `useContributions(ROUTES_AREA)` snapshot so a late registration is seen. */
+export function hasRoutePage(path: string, contributions: readonly Contribution[]): boolean {
+  return Boolean(BUILTIN_PAGES[path]) || contributedRoutes(contributions).some(route => route.path === path)
 }
 
 export function RouteTilePane({ path }: { path: string }) {

@@ -34,6 +34,18 @@ stau sus.
   eliberezi, vederea revine singură. Tragerea constelației revine și ea la eliberare. Un click simplu nu mai
   face zoom, deci nu mai rămâi blocat într-un zoom.
 
+### Studio: ideea, lucrul, automatizările și rezultatele într-un singur loc — 30 noiembrie 2026
+
+**Adăugat:**
+- **Studio**, un singur buton în meniul din stânga. Taburile lui sunt Acasă, Idee (Whiteboard), Lucru
+  (Kanban), Automatizări (Workflows), Rezultate (Data) și Bibliotecă. Fiecare tab arată pagina pluginului
+  respectiv, neschimbată.
+- **Acasă** arată pașii unui proiect, de la idee la rezultat, și butonul „Începe cu o idee”. Un pas al
+  cărui plugin e oprit spune asta și te duce la butonul de pornire.
+- Cât timp Studio e pornit, butoanele Whiteboard, Kanban, Workflows și Data dispar din meniu. Revin când
+  oprești Studio. Un link către una dintre aceste pagini (de exemplu „Pin to board” din Data) deschide
+  tabul ei din Studio.
+
 ### Library mai lină și mai organizată — 30 noiembrie 2026
 
 **Îmbunătățit:**
