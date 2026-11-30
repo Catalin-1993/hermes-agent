@@ -13,7 +13,6 @@ export interface ZonesCopy {
   automations: {
     last: Record<string, string>
     never: string
-    new: string
     none: string
     title: string
     triggers: Record<string, string>
@@ -40,8 +39,8 @@ export interface ZonesCopy {
     yourAnswerPlaceholder: string
   }
   failed: string
-  header: { newIdea: string; tools: string }
-  idea: { added: string; board: string; hint: string; none: string; placeholder: string; title: string }
+  header: { tools: string }
+  idea: { added: string; hint: string; none: string; placeholder: string; title: string }
   library: { empty: string; open: string; title: string }
   newCard: {
     added: string
@@ -64,7 +63,7 @@ export interface ZonesCopy {
   pickProject: { description: string; title: string }
   results: {
     chart: string
-    chartLabel: (from: string, to: string) => string
+    noneFinished: string
     failed: (n: number) => string
     noRuns: string
     open: string
@@ -78,7 +77,6 @@ export interface ZonesCopy {
   work: {
     empty: string
     filters: { all: string; blocked: string; review: string }
-    full: string
     lanes: Record<LaneId, string>
     more: (n: number) => string
     newCard: string
@@ -105,7 +103,6 @@ const ro: ZonesCopy = {
       waiting: 'așteaptă aprobarea ta'
     },
     never: 'n-a rulat încă',
-    new: 'Nouă',
     none: 'Nicio automatizare încă. Fă una dintr-un card: „Automatizează asta”, în meniul lui.',
     title: 'Automatizări',
     triggers: {
@@ -141,10 +138,9 @@ const ro: ZonesCopy = {
     yourAnswerPlaceholder: 'Scrie răspunsul…'
   },
   failed: 'Nu s-a putut încărca.',
-  header: { newIdea: 'Idee', tools: 'Instrumente' },
+  header: { tools: 'Paginile complete ale pluginurilor' },
   idea: {
     added: 'Ideea e pe board, la „De sortat”.',
-    board: 'Tabla completă',
     hint: 'O idee nouă devine un card „de sortat”.',
     none: 'Nicio idee de sortat.',
     placeholder: 'Scrie o idee și apasă Enter…',
@@ -162,7 +158,7 @@ const ro: ZonesCopy = {
     what: 'Ce trebuie făcut'
   },
   numbers: {
-    automatic: 'Automatizări care pornesc singure',
+    automatic: 'Pornesc singure',
     blocked: 'Blocate',
     done: 'Terminate',
     of: n => `din ${n}`,
@@ -174,8 +170,8 @@ const ro: ZonesCopy = {
     title: 'Niciun proiect deschis'
   },
   results: {
-    chart: 'Carduri terminate pe zi',
-    chartLabel: (from, to) => `${from} – ${to}`,
+    chart: 'Carduri terminate pe zi, 14 zile',
+    noneFinished: 'Niciun card terminat în ultimele 14 zile.',
     failed: n => (n === 1 ? '1 eșuată' : `${n} eșuate`),
     noRuns: 'Nicio rulare în ultimele 7 zile.',
     open: 'Rezultatele',
@@ -199,7 +195,6 @@ const ro: ZonesCopy = {
   work: {
     empty: 'Board-ul e gol. Adaugă o idee sau un card.',
     filters: { all: 'Toate', blocked: 'Blocate', review: 'De verificat' },
-    full: 'Kanban complet',
     lanes: { doing: 'În lucru', done: 'Terminate', review: 'De verificat', sort: 'De sortat', todo: 'De făcut' },
     more: n => `+${n}`,
     newCard: 'Card nou',
@@ -226,7 +221,6 @@ const en: ZonesCopy = {
       waiting: 'waiting for your approval'
     },
     never: 'not run yet',
-    new: 'New',
     none: 'No automations yet. Make one from a card: “Automate this”, in its menu.',
     title: 'Automations',
     triggers: {
@@ -262,10 +256,9 @@ const en: ZonesCopy = {
     yourAnswerPlaceholder: 'Write your answer…'
   },
   failed: 'Could not load.',
-  header: { newIdea: 'Idea', tools: 'Tools' },
+  header: { tools: "The plugins' full pages" },
   idea: {
     added: 'The idea is on the board, under “To sort”.',
-    board: 'Full board',
     hint: 'A new idea becomes a card to sort.',
     none: 'No ideas to sort.',
     placeholder: 'Write an idea and press Enter…',
@@ -283,7 +276,7 @@ const en: ZonesCopy = {
     what: 'What needs doing'
   },
   numbers: {
-    automatic: 'Automations that start on their own',
+    automatic: 'Run on their own',
     blocked: 'Blocked',
     done: 'Done',
     of: n => `of ${n}`,
@@ -295,8 +288,8 @@ const en: ZonesCopy = {
     title: 'No project open'
   },
   results: {
-    chart: 'Cards finished per day',
-    chartLabel: (from, to) => `${from} – ${to}`,
+    chart: 'Cards finished per day, 14 days',
+    noneFinished: 'No card finished in the last 14 days.',
     failed: n => `${n} failed`,
     noRuns: 'No runs in the last 7 days.',
     open: 'Results',
@@ -320,7 +313,6 @@ const en: ZonesCopy = {
   work: {
     empty: 'The board is empty. Add an idea or a card.',
     filters: { all: 'All', blocked: 'Blocked', review: 'To review' },
-    full: 'Full Kanban',
     lanes: { doing: 'Running', done: 'Done', review: 'To review', sort: 'To sort', todo: 'To do' },
     more: n => `+${n}`,
     newCard: 'New card',

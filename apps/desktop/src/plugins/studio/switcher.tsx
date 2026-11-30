@@ -15,7 +15,7 @@ import {
 
 import { useStudioCopy } from './copy'
 import { $newProjectOpen, selectProject, useProjects } from './project'
-import { ProjectDot } from './project-bar'
+import { ProjectDot } from './project-actions'
 
 export function ProjectSwitcher() {
   const copy = useStudioCopy()

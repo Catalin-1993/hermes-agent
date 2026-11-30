@@ -33,11 +33,7 @@ function Idea({ cards, copy, project }: { cards: ProjectCard[]; copy: ZonesCopy;
   }
 
   return (
-    <Section
-      action={<SectionLink onClick={() => openTool('whiteboard')}>{copy.idea.board}</SectionLink>}
-      onOpen={() => openTab('idea')}
-      title={copy.idea.title}
-    >
+    <Section onOpen={() => openTab('idea')} title={copy.idea.title}>
       <label className="flex flex-col gap-1.5">
         <span className="text-[0.75rem] text-(--ui-text-tertiary)">{copy.idea.hint}</span>
         <Input
@@ -82,11 +78,7 @@ function AutomationList({ automations, copy }: { automations?: Automations; copy
   const flows = automations?.workflows ?? []
 
   return (
-    <Section
-      action={<SectionLink onClick={() => openTool('workflows')}>{copy.automations.new}</SectionLink>}
-      onOpen={() => openTab('automations')}
-      title={copy.automations.title}
-    >
+    <Section onOpen={() => openTab('automations')} title={copy.automations.title}>
       {flows.length ? (
         <ul className="m-0 flex list-none flex-col p-0">
           {flows.map(flow => {

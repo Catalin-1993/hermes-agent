@@ -127,6 +127,15 @@
   container-type: inline-size;
 }
 
+/* Rendered in place (a split route tile, a page that holds Workflows in a tab such as Studio), the row is the
+   editor's first child: one row high, over the canvas — not a flex: 1 half of the page, as the header's own
+   rules would make it there. */
+.wf-editor > .wf-top {
+  flex: none;
+  height: 38px;
+  border-bottom: 1px solid var(--ui-stroke-tertiary);
+}
+
 /* A narrow window keeps the open workflow's name and drops the "Workflows /" in front of it. */
 @container (max-width: 34rem) {
   .wf-top .wf-prefix {

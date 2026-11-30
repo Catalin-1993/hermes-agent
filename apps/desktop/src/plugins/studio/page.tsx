@@ -1,6 +1,7 @@
 /**
- * The Studio page, in three levels. The header holds the open project, its places — Home (the project's
- * dashboard) and the four steps — and the tools. Home and a step with a zone of its own are drawn by Studio
+ * The Studio page, in three levels. One header row holds the open project, its places — Home (the project's
+ * dashboard) and the four steps, a check on each the project has passed — the action the open place offers, and
+ * the tools behind one "…". Home and a step with a zone of its own are drawn by Studio
  * (dashboard.tsx, work-zone.tsx); a step without one yet draws its plugin's page. A tool is a plugin's whole page,
  * opened over the place the owner is on and closed back to it. A place or tool once opened stays alive behind
  * the others, so a board or a canvas keeps its place while the owner looks elsewhere.
@@ -10,17 +11,15 @@ import {
   Button,
   cn,
   Codicon,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   EmbeddedRoute,
   EmptyState,
-  Input,
-  isSubmitEnter,
   PaneTab,
   PaneTabLabel,
   PaneTabStrip,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Tip,
   useValue,
   WorkspacePageHeaderControl
 } from '@hermes/plugin-sdk'
@@ -34,119 +33,92 @@ import { StudioHome } from './home'
 import { $studioTab, $studioTool, closeTool, openPluginSettings, openTab, openTool } from './navigation'
 import { NewProjectDialog } from './new-project'
 import { $newProjectOpen, useProjects } from './project'
-import { ProjectBar } from './project-bar'
+import { ProjectActions } from './project-actions'
 import { ProjectSwitcher } from './switcher'
 import { type StudioTab, type StudioTabId, type StudioTool, TABS, type ToolId, toolOf, TOOLS } from './tabs'
 import { WorkZone } from './work-zone'
-import { useAddCard } from './zone-state'
 
 const isStep = (id: StudioTabId): id is ProjectStep => (PROJECT_STEPS as readonly string[]).includes(id)
 
-/** "+ Idea": a thought written down becomes a card to sort on the open project's board. */
-function NewIdea({ copy, project }: { copy: ZonesCopy; project: StudioProject }) {
-  const [open, setOpen] = useState(false)
-  const [text, setText] = useState('')
-  const add = useAddCard(project.id, copy.idea.added, copy.failed)
-
-  const submit = () => {
-    const title = text.trim()
-
-    if (title && !add.isPending) {
-      add.mutate(
-        { title, triage: true },
-        {
-          onSuccess: () => {
-            setText('')
-            setOpen(false)
-          }
-        }
-      )
-    }
-  }
-
+/** The tools — each plugin's whole page — behind one "…" in the header, opened over the place the owner is on. */
+function ToolsMenu({ active, copy }: { active: null | ToolId; copy: ZonesCopy }) {
   return (
-    <Popover onOpenChange={setOpen} open={open}>
-      <PopoverTrigger asChild>
-        <Button className="shrink-0 [-webkit-app-region:no-drag]" size="sm">
-          <Codicon name="add" size="0.75rem" />
-          {copy.header.newIdea}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          aria-label={copy.header.tools}
+          className="shrink-0 [-webkit-app-region:no-drag]"
+          size="icon-sm"
+          title={copy.header.tools}
+          variant="ghost"
+        >
+          <Codicon name="ellipsis" size="0.875rem" />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-80 flex-col gap-2 p-3">
-        <span className="text-[0.75rem] text-(--ui-text-tertiary)">{copy.idea.hint}</span>
-        <Input
-          autoFocus
-          disabled={add.isPending}
-          maxLength={200}
-          onChange={event => setText(event.target.value)}
-          onKeyDown={event => isSubmitEnter(event) && submit()}
-          placeholder={copy.idea.placeholder}
-          value={text}
-        />
-      </PopoverContent>
-    </Popover>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-52">
+        {TOOLS.map(tool => (
+          <DropdownMenuItem key={tool.id} onSelect={() => openTool(tool.id)}>
+            <Codicon name={tool.icon} size="0.8125rem" />
+            <span className="flex-1">{copy.tool.names[tool.id]}</span>
+            {tool.id === active && <Codicon name="check" size="0.75rem" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
-function ToolButtons({ active, copy }: { active: null | ToolId; copy: ZonesCopy }) {
+/** One place in the header: its icon (a check once the project has passed that step), its name when there is
+ *  room for every name — never one name cut short. */
+function PlaceTab({ active, copy, done, tab }: { active: boolean; copy: StudioCopy; done: boolean; tab: StudioTab }) {
   return (
-    <nav aria-label={copy.header.tools} className="flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]">
-      {TOOLS.map(tool => (
-        <Tip key={tool.id} label={copy.tool.names[tool.id]}>
-          <Button
-            aria-label={copy.tool.names[tool.id]}
-            aria-pressed={tool.id === active}
-            className={cn(tool.id === active && 'bg-(--ui-bg-quaternary) text-(--ui-text-primary)')}
-            onClick={() => openTool(tool.id)}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <Codicon name={tool.icon} size="0.875rem" />
-          </Button>
-        </Tip>
-      ))}
-    </nav>
+    <PaneTab
+      active={active}
+      aria-label={copy.tabs[tab.id]}
+      aria-selected={active}
+      className="shrink-0"
+      onClick={() => openTab(tab.id)}
+      role="tab"
+      title={copy.tabs[tab.id]}
+    >
+      <PaneTabLabel>
+        <span className="flex items-center gap-1.5">
+          <Codicon
+            className={cn('shrink-0', done && 'text-(--ui-green)')}
+            name={done ? 'check' : tab.icon}
+            size="0.75rem"
+          />
+          {!tab.compact && <span className="hidden @[36rem]/studio-tabs:inline">{copy.tabs[tab.id]}</span>}
+        </span>
+      </PaneTabLabel>
+    </PaneTab>
   )
 }
 
+/** Studio's one header row: the project, its places, what the open place offers, and the tools. */
 function StudioHeader({ active, copy, tool }: { active: StudioTabId; copy: StudioCopy; tool: null | ToolId }) {
   const zones = useZonesCopy()
   const { current } = useProjects()
+  const reached = current ? PROJECT_STEPS.indexOf(current.step) : -1
 
   return (
     <WorkspacePageHeaderControl bare id="studio:tabs">
-      {/* Narrower than the five names need (a side panel open beside a small window), the places not open keep
-          their icon alone and the open one keeps its name — instead of every name cut to a letter. */}
       <div className="@container/studio-tabs flex h-full w-full min-w-0 items-center gap-1 pr-2">
         <ProjectSwitcher />
         <PaneTabStrip role="tablist" titlebar>
           {TABS.map(tab => (
-            <PaneTab
+            <PlaceTab
               active={tab.id === active}
-              aria-label={copy.tabs[tab.id]}
-              aria-selected={tab.id === active}
-              className="shrink"
+              copy={copy}
+              done={isStep(tab.id) && PROJECT_STEPS.indexOf(tab.id) < reached}
               key={tab.id}
-              onClick={() => openTab(tab.id)}
-              role="tab"
-              title={copy.tabs[tab.id]}
-            >
-              <PaneTabLabel>
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <Codicon className="shrink-0" name={tab.icon} size="0.75rem" />
-                  {!tab.compact && (
-                    <span className={cn('truncate', tab.id !== active && 'hidden @[40rem]/studio-tabs:inline')}>
-                      {copy.tabs[tab.id]}
-                    </span>
-                  )}
-                </span>
-              </PaneTabLabel>
-            </PaneTab>
+              tab={tab}
+            />
           ))}
         </PaneTabStrip>
         <span className="min-w-2 flex-1" />
-        <ToolButtons active={tool} copy={zones} />
-        {current && <NewIdea copy={zones} project={current} />}
+        {current && isStep(active) && !tool && <ProjectActions project={current} tab={active} />}
+        <ToolsMenu active={tool} copy={zones} />
       </div>
     </WorkspacePageHeaderControl>
   )
@@ -204,7 +176,6 @@ function TabBody({ copy, tab }: { copy: StudioCopy; tab: StudioTab }) {
 
   return (
     <>
-      {current && isStep(tab.id) && <ProjectBar project={current} tab={tab.id} />}
       <div className="relative min-h-0 flex-1">
         <EmbeddedRoute fallback={<PluginOff copy={copy} tool={tool} />} path={tool.route} />
       </div>

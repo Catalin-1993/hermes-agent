@@ -36,8 +36,18 @@ stau sus.
 - **Zona Lucru**: board-ul pe cinci benzi, cu filtre (blocate, de verificat, pe agent) și un panou pentru
   cardul ales. Acolo răspunzi la întrebarea unui agent (cardul se întoarce la lucru), aprobi un card sau îl
   trimiți înapoi cu o notă, vezi activitatea și „Automatizează asta”. „Card nou” adaugă un card gata de lucru.
-- **Instrumentele complete** (Tabla, Board, Workflows, Data, Bibliotecă) se deschid din antet, peste locul
-  unde ești, iar „Înapoi” te întoarce acolo.
+- **Instrumentele complete** (Tabla, Board, Workflows, Data, Bibliotecă) se deschid din meniul „⋯” al
+  antetului, peste locul unde ești, iar „Înapoi” te întoarce acolo.
+- **Un singur rând de antet**, fără dubluri: proiectul, Acasă și cei patru pași (cu ✓ pe pașii făcuți),
+  acțiunea pasului curent („Gata, mergi la…”, „Fă raport”, „Salvează în Bibliotecă”) și „⋯”. Numele nu mai
+  sunt tăiate: pe o fereastră îngustă rămân doar iconițele, cu numele la hover. Bara proiectului de sub
+  antet a dispărut.
+- **Rezultatele de pe dashboard** sunt bare mici și cifre, nu grafice mari; fără carduri terminate, o
+  propoziție în loc de un grafic gol.
+
+**Reparat:**
+- Pagina Workflows, desenată în Studio sau într-un panou alăturat, avea bara de sus întinsă pe jumătate de
+  pagină; acum e un singur rând deasupra pânzei.
 
 **Schimbat:**
 - Biblioteca nu mai e un tab, ci un instrument din antet. Zonele Idee, Automatizări și Rezultate arată încă

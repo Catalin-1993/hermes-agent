@@ -1,8 +1,8 @@
 /**
  * The Work zone — the Work step's second level. The project's board in the five lanes a person follows, narrowed
  * to what is blocked, what waits for review or one agent's cards; the card picked opens in the panel beside it
- * (card-panel.tsx), where the owner answers, approves or sends it back. A new card is one dialog away, and the
- * full Kanban page one click.
+ * (card-panel.tsx), where the owner answers, approves or sends it back. A new card is one dialog away; the full
+ * Kanban page is in the header's tools and in the card's panel.
  */
 
 import {
@@ -31,8 +31,6 @@ import { agents, LANES, lanes } from './board-model'
 import { CardPanel } from './card-panel'
 import { useStudioCopy } from './copy'
 import { useStudioLanguage, useZonesCopy, type ZonesCopy } from './copy-zones'
-import { openTool } from './navigation'
-import { openBoard } from './project'
 import { $openCard, useAddCard } from './zone-state'
 
 const POLL_MS = 30_000
@@ -205,16 +203,6 @@ function Board({ cards, copy, project }: { cards: ProjectCard[]; copy: ZonesCopy
           </FilterChip>
         ))}
         <span className="flex-1" />
-        <Button
-          onClick={() => {
-            openBoard(project.board)
-            openTool('kanban')
-          }}
-          size="sm"
-          variant="ghost"
-        >
-          {copy.work.full}
-        </Button>
         <Button onClick={() => setAdding(true)} size="sm">
           <Codicon name="add" size="0.75rem" />
           {copy.work.newCard}

@@ -13,7 +13,7 @@ import { fetchWaiting, PROJECT_STEPS, type StudioProject, type WaitingItem, wait
 import { type StudioCopy, useStudioCopy } from './copy'
 import { openPluginSettings, openTab, openTool } from './navigation'
 import { $newProjectOpen, $projectId, openBoard, selectProject, useProjects } from './project'
-import { ProjectDot } from './project-bar'
+import { ProjectDot } from './project-actions'
 import { STEPS, type StudioTab, toolOf } from './tabs'
 import { openCard } from './zone-state'
 

@@ -13,7 +13,7 @@ import { StudioHome } from './home'
 import { $studioTab } from './navigation'
 import { NewProjectDialog } from './new-project'
 import { $projectId } from './project'
-import { ProjectBar } from './project-bar'
+import { ProjectActions } from './project-actions'
 
 const project = (overrides: Partial<StudioProject> = {}): StudioProject => ({
   board: 'cafea',
@@ -139,9 +139,9 @@ describe('a new project', () => {
   })
 })
 
-describe('the project bar', () => {
+describe("the header's action", () => {
   it('moves the project on from the step it reached, and opens the next step', async () => {
-    mount(<ProjectBar project={project({ step: 'idea' })} tab="idea" />)
+    mount(<ProjectActions project={project({ step: 'idea' })} tab="idea" />)
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /Done, go to Work/ })))
 
@@ -151,9 +151,8 @@ describe('the project bar', () => {
   })
 
   it('offers no move on a step the project has not reached', () => {
-    mount(<ProjectBar project={project({ step: 'idea' })} tab="results" />)
+    mount(<ProjectActions project={project({ step: 'idea' })} tab="automations" />)
 
     expect(screen.queryByRole('button', { name: /Done, go to/ })).toBeNull()
-    expect(screen.getByText('Step 1 of 4')).toBeTruthy()
   })
 })

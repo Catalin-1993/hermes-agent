@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 // The real plugin context and registry, so Studio registers the way the loader registers it.
@@ -144,7 +144,10 @@ describe('the Studio page', () => {
     $studioTab.set('work')
 
     renderPage()
-    act(() => screen.getByRole('button', { name: 'Board' }).click())
+    act(() => {
+      fireEvent.pointerDown(screen.getByRole('button', { name: "The plugins' full pages" }), { button: 0 })
+    })
+    act(() => screen.getByRole('menuitem', { name: 'Board' }).click())
 
     expect(window.location.hash).toBe('#/studio?tab=work&tool=kanban')
     act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))

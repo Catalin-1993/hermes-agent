@@ -1,11 +1,12 @@
 /**
  * The project's dashboard — Studio's first level. One calm page: the project and its numbers; what waits on the
- * owner, each with the action that settles it; the work, folded into five lanes; the results as charts. Beside
+ * owner, each with the action that settles it; the work, folded into five lanes; the results, in small bars and
+ * counts. Beside
  * them: the idea, the automations, the agents and the project's Library folder (dashboard-side.tsx). Every title
  * leads into its zone, and the plugins' whole pages open on demand from the header.
  */
 
-import { Button, ChartFigure, cn, ErrorState, Loader, parseChartSpec, useQuery } from '@hermes/plugin-sdk'
+import { Button, cn, ErrorState, Loader, StatusDot, useQuery } from '@hermes/plugin-sdk'
 
 import {
   type Automations,
@@ -96,11 +97,7 @@ function WorkLanes({ cards, copy }: { cards: ProjectCard[]; copy: ZonesCopy }) {
   const byLane = lanes(cards)
 
   return (
-    <Section
-      action={<SectionLink onClick={() => openTool('kanban')}>{copy.work.full}</SectionLink>}
-      onOpen={() => openTab('work')}
-      title={copy.work.title}
-    >
+    <Section onOpen={() => openTab('work')} title={copy.work.title}>
       {cards.length ? (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2.5">
           {LANES.map(lane => {
@@ -147,6 +144,79 @@ function WorkLanes({ cards, copy }: { cards: ProjectCard[]; copy: ZonesCopy }) {
   )
 }
 
+/** Cards finished per day, as a row of small bars — the last day in front; a sentence when none is finished. */
+function FinishedBars({ cards, copy }: { cards: ProjectCard[]; copy: ZonesCopy }) {
+  const language = useStudioLanguage()
+  const days = finishedPerDay(cards, new Date())
+  const most = Math.max(...days.map(entry => entry.count))
+  const dayLabel = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' })
+  const label = (day: string) => dayLabel.format(new Date(`${day}T12:00:00`))
+  const total = days.reduce((sum, entry) => sum + entry.count, 0)
+
+  return (
+    <figure className="m-0 flex min-w-0 flex-col gap-2">
+      <figcaption className="flex justify-between text-[0.75rem] text-(--ui-text-tertiary)">
+        <span>{copy.results.chart}</span>
+        <span className="tabular-nums">{total}</span>
+      </figcaption>
+      {total ? (
+        <>
+          <div
+            aria-label={days.map(entry => `${label(entry.day)}: ${entry.count}`).join(', ')}
+            className="flex h-16 items-end gap-1 border-b border-(--ui-stroke-tertiary)"
+            role="img"
+          >
+            {days.map((entry, index) => (
+              <span
+                className={cn(
+                  'flex-1 rounded-t-[3px]',
+                  index === days.length - 1
+                    ? 'bg-(--ui-accent)'
+                    : 'bg-[color-mix(in_srgb,var(--ui-accent)_45%,transparent)]'
+                )}
+                key={entry.day}
+                style={{ height: `${Math.max(entry.count ? 8 : 2, (entry.count / most) * 100)}%` }}
+                title={`${label(entry.day)}: ${entry.count}`}
+              />
+            ))}
+          </div>
+          <span className="flex justify-between text-[0.6875rem] text-(--ui-text-tertiary)">
+            <span>{label(days[0].day)}</span>
+            <span>{label(days[days.length - 1].day)}</span>
+          </span>
+        </>
+      ) : (
+        <Quiet>{copy.results.noneFinished}</Quiet>
+      )}
+    </figure>
+  )
+}
+
+/** How the automations' runs of the week ended, as one line of counts. */
+function WeekRuns({ automations, copy }: { automations?: Automations; copy: ZonesCopy }) {
+  const week = automations?.week ?? { failed: 0, succeeded: 0 }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <span className="text-[0.75rem] text-(--ui-text-tertiary)">{copy.results.runs}</span>
+      {week.succeeded + week.failed ? (
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-(--ui-text-primary)">
+          <span className="flex items-center gap-1.5">
+            <StatusDot tone="good" />
+            {copy.results.succeeded(week.succeeded)}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <StatusDot tone={week.failed ? 'bad' : 'muted'} />
+            {copy.results.failed(week.failed)}
+          </span>
+        </span>
+      ) : (
+        <Quiet>{copy.results.noRuns}</Quiet>
+      )}
+    </div>
+  )
+}
+
 function Results({
   automations,
   cards,
@@ -159,33 +229,6 @@ function Results({
   project: StudioProject
 }) {
   const studio = useStudioCopy()
-  const language = useStudioLanguage()
-  const days = finishedPerDay(cards, new Date())
-  const dayLabel = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' })
-  const label = (day: string) => dayLabel.format(new Date(`${day}T12:00:00`))
-  const week = automations?.week ?? { failed: 0, succeeded: 0 }
-
-  const perDay = parseChartSpec(
-    JSON.stringify({
-      categories: days.map(entry => label(entry.day)),
-      kind: 'bar',
-      series: [{ data: days.map(entry => entry.count), name: copy.results.chart }],
-      subtitle: copy.results.chartLabel(label(days[0].day), label(days[days.length - 1].day)),
-      title: copy.results.chart
-    })
-  )
-
-  const runs = parseChartSpec(
-    JSON.stringify({
-      kind: 'donut',
-      slices: [
-        { name: copy.results.succeeded(week.succeeded), value: week.succeeded },
-        { name: copy.results.failed(week.failed), value: week.failed }
-      ],
-      title: copy.results.runs
-    })
-  )
-
   const canReport = useReportAvailable()
   const report = useMakeReport(project)
 
@@ -195,13 +238,9 @@ function Results({
       onOpen={() => openTab('results')}
       title={copy.results.title}
     >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-4">
-        {'spec' in perDay && <ChartFigure spec={perDay.spec} toolbar={false} />}
-        {week.succeeded + week.failed > 0 && 'spec' in runs ? (
-          <ChartFigure spec={runs.spec} toolbar={false} />
-        ) : (
-          <Quiet>{copy.results.noRuns}</Quiet>
-        )}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
+        <FinishedBars cards={cards} copy={copy} />
+        <WeekRuns automations={automations} copy={copy} />
       </div>
     </Section>
   )
