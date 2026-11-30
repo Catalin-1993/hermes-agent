@@ -898,8 +898,8 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   over the figure's faded foot so the two read as one composition; the figure's
   size follows the window's height and gives way first when it is short, so the
   prompt line stays clear of the fade above the composer. It arrives once, then
-  breathes slowly. Both loops pause with the hidden-window gate and still under
-  reduced motion.
+  holds still, so the glints the memory plugs into stay put; its loops pause with the hidden-window
+  gate and still under reduced motion.
   Around the figure, tilted orbits carry the agent's real memory (`intro-orbit.tsx`, read once per
   profile through `memory_atlas.*`, never waking a resting memory): one cluster per kind — entities,
   world facts, experience, observations — of its strongest records, tethered to one of the drawing's own
@@ -907,11 +907,21 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   web; each glint holds one of that kind's next records and a pulse cascades through the web. The strongest
   dots and any hovered light wear the kind's glyph; hovering a cluster draws all its links. Hovering
   lights a cluster in its own tint and shows a card with the record; with no graph memory, nothing is drawn.
+  At rest the memory is near-monochrome and quiet, each line as bright as the record it reaches is strong.
+  Brain and memory share one view (`.intro-figure` > `.intro-view`): drag from any memory to move it, click
+  one to zoom toward it, hold to keep zooming; double-click or Escape goes back, and the copy fades meanwhile.
   Memory's look is shared (`components/memory/memory-card.tsx` + `.css`): one colour per kind
   (`data-memory-kind` → `--memory-tint`), a line glyph per kind, and the glass card under the pointer.
   The Library's memory graph uses it too, without the brain: no frame or surface, stars in the kind's colour,
   the strongest badged with its glyph; a hovered star badges, ripples once and grows its links out to its
   neighbours. A picked record replaces the side column, not an overlay: kind, words, then quiet rows.
+  The graph reads as galaxies: each community among the links (label propagation) is pulled to its own
+  centre and drawn under its stars as a nebula, a core and slowly turning spiral arms of dust, over a
+  three-layer deep field; the canvas fades out at its edges. A quick pass of the pointer sways it with
+  parallax and leans it a few degrees; a held press zooms toward the star under it while held.
+- **Library header in the top band.** In the workspace pane the Library's title and its actions ride up
+  into the panel's titlebar row (`WorkspacePageHeaderControl`, `library:header`), level with the window's
+  own buttons; the page starts at its view tabs. In a split tile, with no such band, the header stays inline.
   When the splash gives way to a conversation, the transcript fades in where
   it stood (`useIntroHandoff`, opacity only — stick-to-bottom measures rects).
 

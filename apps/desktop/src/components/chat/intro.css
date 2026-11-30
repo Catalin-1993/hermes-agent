@@ -37,8 +37,7 @@
 }
 
 /* Larger by scale, not by size: the page's layout stays exactly the light theme's, so nothing scrolls. */
-.dark .intro-brain {
-  scale: var(--intro-brain-scale);
+.dark .intro-figure {
   translate: calc(var(--intro-brain-size) * 0.2 + 7rem) -1rem;
 }
 
@@ -72,7 +71,9 @@
   animation: intro-hero-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.intro-brain {
+/* The figure: the brain and the memory around it, one box. It holds still — no breathing — so the
+   glints the memory plugs into stay exactly where the drawing has them. */
+.intro-figure {
   position: relative;
   grid-column: 2;
   grid-row: 1 / 5;
@@ -83,7 +84,18 @@
   translate: calc(var(--intro-brain-size) * 0.2 + 7rem) -3.4rem;
   scale: var(--intro-brain-scale);
   transform-origin: 50% 46%;
-  animation: intro-brain-breathe 9s ease-in-out infinite;
+}
+
+/* What the owner pans and zooms (intro-orbit.tsx writes its transform): brain and memory move as one. */
+.intro-view {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.intro-brain {
+  position: absolute;
+  inset: 0;
 }
 
 .intro-brain-art {
@@ -173,10 +185,20 @@
   white-space: nowrap;
 }
 
+/* While the owner pans or zooms the figure, the copy fades back out of its way. */
+.intro-greeting,
+.intro-body {
+  transition: opacity 320ms ease;
+}
+
+.intro-hero[data-looking] :is(.intro-greeting, .intro-body) {
+  opacity: 0.1;
+}
+
 /* The copy sits a little above the figure's middle. */
 .intro-greeting,
 .intro-body {
-  translate: -2.75rem -3.6rem;
+  translate: -5.5rem -6rem;
 }
 
 /* Where the copy crosses the figure's faded edge, a halo of the page's own colour keeps it clean. */
@@ -208,7 +230,7 @@
     text-align: center;
   }
 
-  .intro-brain {
+  .intro-figure {
     margin: 0 0 calc(var(--intro-brain-size) * -0.1);
     translate: none;
   }
@@ -243,16 +265,6 @@
   }
 }
 
-@keyframes intro-brain-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.018);
-  }
-}
-
 /* The conversation settles in where the splash stood (see intro-handoff.ts).
    Opacity only: stick-to-bottom measures message rects while this runs, and a
    transform would move them under the measurement. */
@@ -276,13 +288,13 @@
 
 :root {
   --intro-orbit-ring: #18181b;
-  --intro-orbit-ring-opacity: 0.11;
+  --intro-orbit-ring-opacity: 0.125;
   --intro-orbit-star: #3f3f46;
 }
 
 .dark {
   --intro-orbit-ring: #e7e5e4;
-  --intro-orbit-ring-opacity: 0.11;
+  --intro-orbit-ring-opacity: 0.125;
   --intro-orbit-star: #d6d3d1;
 }
 
@@ -305,21 +317,8 @@
 /* The figure's box, again: same cell, same lean, same scale. It sits over the drawing so the glints it
    lights are the drawing's own; the orbits are masked where they cross the brain, so they pass behind it. */
 .intro-orbit {
-  position: relative;
-  grid-column: 2;
-  grid-row: 1 / 5;
-  width: var(--intro-brain-size);
-  aspect-ratio: 512 / 474;
-  margin-left: calc(var(--intro-brain-size) * var(--intro-brain-overlap) * -1);
-  translate: calc(var(--intro-brain-size) * 0.2 + 7rem) -3.4rem;
-  scale: var(--intro-brain-scale);
-  transform-origin: 50% 46%;
-  /* Breathes with the figure, so a tether never slips off the glint it lands on. */
-  animation: intro-brain-breathe 9s ease-in-out infinite;
-}
-
-.dark .intro-orbit {
-  translate: calc(var(--intro-brain-size) * 0.2 + 7rem) -1rem;
+  position: absolute;
+  inset: 0;
 }
 
 .intro-orbit-rings {
@@ -380,6 +379,9 @@
 .intro-orbit-cluster {
   position: absolute;
   translate: -50% -50%;
+  /* At rest the memory is a quiet, near-monochrome constellation; its colour comes up under the pointer. */
+  opacity: 0.72;
+  filter: saturate(0.12);
   transition:
     opacity 260ms ease,
     filter 260ms ease;
@@ -414,17 +416,18 @@
   transition: opacity 260ms ease;
 }
 
+/* A line is as bright, and as heavy, as the memory it reaches is strong (--intro-orbit-w, 0–1). */
 .intro-orbit-ray {
   stroke: var(--intro-orbit-tint);
-  stroke-width: 0.4;
-  opacity: 0.3;
+  stroke-width: calc(0.25 + 0.4 * var(--intro-orbit-w, 0.5));
+  opacity: calc(0.1 + 0.32 * var(--intro-orbit-w, 0.5));
   transition: opacity 260ms ease;
 }
 
 .intro-orbit-link {
   stroke: var(--intro-orbit-star);
-  stroke-width: 0.35;
-  opacity: 0.1;
+  stroke-width: calc(0.25 + 0.3 * var(--intro-orbit-w, 0.5));
+  opacity: calc(0.05 + 0.1 * var(--intro-orbit-w, 0.5));
   transition: opacity 260ms ease;
 }
 
@@ -455,8 +458,15 @@
 }
 
 /* A hovered record: lit, a touch larger. Hover paints at once; only the return eases. */
-.intro-orbit-hit:hover {
+.intro-orbit-hit:hover,
+.intro-orbit-hub:hover {
   cursor: pointer;
+}
+
+/* Dragging the constellation: a grabbing hand everywhere, no hover in the way. */
+.intro-orbit[data-dragging],
+.intro-orbit[data-dragging] * {
+  cursor: grabbing !important;
 }
 
 .intro-orbit-star:has(+ .intro-orbit-hit:hover) {
@@ -501,8 +511,8 @@
 
 /* One cluster in focus: it lights in its own colour, its tether brightens, the rest step back. */
 .intro-orbit[data-active] .intro-orbit-cluster {
-  opacity: 0.32;
-  filter: saturate(0.4);
+  opacity: 0.3;
+  filter: saturate(0.12);
 }
 
 .intro-orbit[data-active] .intro-orbit-tether-group {
@@ -510,7 +520,11 @@
 }
 
 .intro-orbit-tether-group {
-  transition: opacity 260ms ease;
+  opacity: 0.7;
+  filter: saturate(0.12);
+  transition:
+    opacity 260ms ease,
+    filter 260ms ease;
 }
 
 .intro-orbit[data-active='entities'] :is(.intro-orbit-cluster, .intro-orbit-tether-group)[data-mode='entities'],
@@ -527,15 +541,14 @@
   }
 
   .intro-orbit-ray {
-    opacity: 0.55;
+    opacity: calc(0.25 + 0.55 * var(--intro-orbit-w, 0.5));
     transition: none;
   }
 
-  /* Every link among the cluster's records, drawn out in hairlines. */
+  /* Every link among the cluster's records, drawn out in hairlines, the strongest brightest. */
   .intro-orbit-link {
     stroke: var(--intro-orbit-tint);
-    stroke-width: 0.45;
-    opacity: 0.7;
+    opacity: calc(0.35 + 0.55 * var(--intro-orbit-w, 0.5));
     transition: none;
   }
 
@@ -646,9 +659,10 @@
 .intro-orbit-axon {
   fill: none;
   stroke: var(--intro-orbit-tint);
-  stroke-width: 0.5;
+  stroke-width: calc(0.35 + 0.35 * var(--intro-orbit-w, 0.5));
   stroke-linecap: round;
-  opacity: 0.24;
+  /* Over the drawing, the web stays a whisper until its cluster is held. */
+  opacity: calc(0.06 + 0.14 * var(--intro-orbit-w, 0.5));
   transition: opacity 260ms ease;
 }
 
@@ -687,7 +701,7 @@
 .intro-orbit[data-active='experience'] .intro-orbit-tether-group[data-mode='experience'],
 .intro-orbit[data-active='observation'] .intro-orbit-tether-group[data-mode='observation'] {
   .intro-orbit-axon {
-    opacity: 0.85;
+    opacity: calc(0.4 + 0.5 * var(--intro-orbit-w, 0.5));
     stroke-width: 0.9;
     transition: none;
   }
@@ -723,9 +737,9 @@
 .intro-orbit-glint {
   fill: transparent;
   stroke: var(--intro-orbit-tint);
-  stroke-width: 0.7;
-  stroke-opacity: 0.55;
-  opacity: 0.55;
+  stroke-width: 0.6;
+  stroke-opacity: 0.45;
+  opacity: 0.4;
   transition: opacity 260ms ease;
   animation: intro-orbit-glint 9s ease-in-out infinite;
   animation-delay: var(--intro-orbit-glint-delay);
@@ -734,10 +748,10 @@
 @keyframes intro-orbit-glint {
   0%,
   100% {
-    opacity: 0.3;
+    opacity: 0.15;
   }
   50% {
-    opacity: 0.8;
+    opacity: 0.5;
   }
 }
 

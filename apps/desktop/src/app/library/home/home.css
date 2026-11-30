@@ -44,6 +44,18 @@
   --atlas-ink: #d6d6d4;
 }
 
+.library-home-canvas {
+  transform-origin: 50% 50%;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent),
+    linear-gradient(to bottom, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent),
+    linear-gradient(to bottom, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+  mask-composite: intersect;
+}
+
 .library-home-heat {
   /* Heat warms as heat^1.6 (atlas-graph.tsx), so the middle of the key is only a third amber. */
   background: linear-gradient(90deg, var(--atlas-ink), color-mix(in srgb, var(--atlas-ink) 67%, var(--atlas-warm)), var(--atlas-warm));

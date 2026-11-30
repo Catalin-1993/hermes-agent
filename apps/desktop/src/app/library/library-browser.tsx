@@ -4,12 +4,14 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  useContext,
   useEffect,
   useMemo,
   useRef,
   useState
 } from 'react'
 
+import { WorkspacePageHeaderControl, WorkspacePageHeaderHostContext } from '@/app/contrib/workspace-page-header'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -190,16 +192,45 @@ interface LibraryHeaderProps {
   tools?: ReactNode
 }
 
-/** Breadcrumb + title + actions, then the view tabs with their tools — the Library's one header shape. */
+/** Breadcrumb + title + actions, then the view tabs with their tools — the Library's one header shape.
+ *  In the main window the title and its actions ride up into the top band, level with the window's own
+ *  buttons, so the page starts at its tabs; in a split tile, which has no such band, they head the page. */
 export function LibraryHeader({ actions, crumbs, heading, tabs, tools }: LibraryHeaderProps) {
-  const { t } = useI18n()
+  const inTitlebar = useContext(WorkspacePageHeaderHostContext)
+  const title = heading ?? <SpaceSwitch variant="title" />
+
+  if (inTitlebar) {
+    return (
+      <>
+        <WorkspacePageHeaderControl bare id="library:header">
+          {/* The band's empty stretch still moves the window; only the title and the actions take clicks. */}
+          <div className="flex h-full min-w-0 flex-1 items-center gap-2 pr-1.5 pl-2 [-webkit-app-region:drag]">
+            <div className="flex min-w-0 items-center gap-1.5 text-[0.875rem] font-semibold tracking-tight text-(--ui-text-primary) [-webkit-app-region:no-drag] [&_nav]:m-0 [&_nav]:text-xs">
+              {crumbs}
+              <span className="flex min-w-0 items-center gap-1.5 truncate">{title}</span>
+            </div>
+            <div className="ml-auto flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag] [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs">
+              {actions}
+            </div>
+          </div>
+        </WorkspacePageHeaderControl>
+        <header className="shrink-0 px-8 pt-2">
+          <NotebookBar />
+          <div className="flex items-center gap-2 pb-3">
+            {tabs}
+            <div className="ml-auto flex shrink-0 items-center gap-1">{tools}</div>
+          </div>
+        </header>
+      </>
+    )
+  }
 
   return (
     <header className="shrink-0 px-8 pt-7">
       {crumbs}
       <div className="flex items-center gap-2">
         <h1 className="m-0 mr-auto flex min-w-0 items-center gap-2.5 text-[1.625rem] font-semibold tracking-tight text-(--ui-text-primary)">
-          {heading ?? <SpaceSwitch variant="title" />}
+          {title}
         </h1>
         {actions}
       </div>

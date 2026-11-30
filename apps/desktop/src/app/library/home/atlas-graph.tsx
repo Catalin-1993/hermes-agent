@@ -33,6 +33,8 @@ interface GNode extends AtlasNode, SimulationNodeDatum {
   heat: number
   /** Where it appears in the intro, 0 (centre, first) → 1 (rim, last). */
   order: number
+  /** Which galaxy it belongs to: its community among the links. */
+  galaxy: number
   /** Its own phase, so the stars neither drift nor twinkle in step. */
   phase: number
   x: number
@@ -102,7 +104,17 @@ const FIT_EVENT = 'atlas-fit'
 const KIND_TINT = 0.32
 // Settled, the figure only drifts: 30 frames a second is plenty and halves the cost.
 const IDLE_FRAME_MS = 1000 / 30
-const DUST = 70
+
+// The deep field behind the galaxies: three layers, the nearer ones fewer, larger and moving more.
+const FIELD_LAYERS = [
+  { count: 150, depth: 0.12, r: [0.25, 0.55] },
+  { count: 80, depth: 0.3, r: [0.45, 0.85] },
+  { count: 34, depth: 0.6, r: [0.7, 1.25] }
+] as const
+
+const MAX_GALAXIES = 6
+// A press held this long on the graph zooms in, for as long as it is held.
+const HOLD_MS = 260
 // The strongest few wear their kind's glyph even at rest, as the Home screen's clusters do.
 const BADGES = 4
 const RIPPLE_MS = 700
@@ -193,6 +205,118 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value))
 const easeOut = (value: number) => 1 - (1 - clamp01(value)) ** 3
 
+/** Communities among the links (label propagation, in a fixed order so the same memory groups the same way):
+ *  each becomes a galaxy. Crumbs of one or two join the neighbour they lean on; lone stars are shared out. */
+function communities(nodes: GNode[], links: GLink[]): number[] {
+  const index = new Map(nodes.map((n, i) => [n.id, i]))
+  const adjacent = nodes.map(() => [] as { i: number; w: number }[])
+
+  for (const l of links) {
+    const a = index.get(l.source.id)!
+    const b = index.get(l.target.id)!
+
+    adjacent[a].push({ i: b, w: 0.5 + l.strength })
+    adjacent[b].push({ i: a, w: 0.5 + l.strength })
+  }
+
+  const label = nodes.map((_, i) => i)
+
+  for (let round = 0; round < 10; round++) {
+    let changed = false
+
+    for (let i = 0; i < nodes.length; i++) {
+      if (!adjacent[i].length) {
+        continue
+      }
+
+      const votes = new Map<number, number>()
+
+      for (const { i: j, w } of adjacent[i]) {
+        votes.set(label[j], (votes.get(label[j]) ?? 0) + w)
+      }
+
+      let best = label[i]
+      let bestVote = votes.get(best) ?? 0
+
+      for (const [candidate, vote] of votes) {
+        if (vote > bestVote || (vote === bestVote && candidate < best)) {
+          best = candidate
+          bestVote = vote
+        }
+      }
+
+      if (best !== label[i]) {
+        label[i] = best
+        changed = true
+      }
+    }
+
+    if (!changed) {
+      break
+    }
+  }
+
+  const sizes = new Map<number, number>()
+
+  label.forEach(l => sizes.set(l, (sizes.get(l) ?? 0) + 1))
+
+  // Small groups fold into the group of their strongest neighbour.
+  label.forEach((l, i) => {
+    if ((sizes.get(l) ?? 0) < 3 && adjacent[i].length) {
+      const lean = [...adjacent[i]].sort((a, b) => (sizes.get(label[b.i]) ?? 0) - (sizes.get(label[a.i]) ?? 0))[0]
+
+      label[i] = label[lean.i]
+    }
+  })
+
+  const counted = new Map<number, number>()
+
+  label.forEach((l, i) => adjacent[i].length && counted.set(l, (counted.get(l) ?? 0) + 1))
+
+  const ranked = [...counted.entries()].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).map(([l]) => l)
+  const kept = ranked.slice(0, MAX_GALAXIES)
+  const galaxyOf = new Map(kept.map((l, g) => [l, g]))
+  const total = Math.max(1, kept.length)
+
+  return label.map((l, i) => galaxyOf.get(l) ?? Math.floor(hash(nodes[i].id) * total))
+}
+
+interface Galaxy {
+  arms: number
+  /** How round it looks: 1 face-on, less for one seen at an angle. */
+  aspect: number
+  members: GNode[]
+  particles: { arm: number; jitter: number; phase: number; size: number; t: number }[]
+  /** Direction and speed of its slow turn. */
+  spin: number
+  tilt: number
+}
+
+function shapeGalaxies(nodes: GNode[], count: number): Galaxy[] {
+  return Array.from({ length: count }, (_, g) => {
+    const members = nodes.filter(n => n.galaxy === g)
+    const seed = (k: string) => hash(`galaxy${g}${k}`)
+    const arms = 2 + Math.floor(seed('arms') * 2)
+    const total = Math.min(520, 180 + members.length * 10)
+
+    return {
+      arms,
+      aspect: 0.48 + seed('aspect') * 0.38,
+      members,
+      particles: Array.from({ length: total }, (_, i) => ({
+        arm: i % arms,
+        jitter: hash(`g${g}j${i}`) - 0.5,
+        phase: hash(`g${g}p${i}`) * Math.PI * 2,
+        size: 0.7 + hash(`g${g}s${i}`) ** 3 * 1.6,
+        // More dust toward the core, thinning out along the arms.
+        t: hash(`g${g}t${i}`) ** 1.6
+      })),
+      spin: (seed('dir') < 0.5 ? -1 : 1) * (0.000012 + seed('speed') * 0.00001),
+      tilt: seed('tilt') * Math.PI
+    }
+  })
+}
+
 function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: AtlasMode) {
   // Heat is a node's rank among its peers, so a dense graph still spreads from cool to warm.
   const ranked = [...nodes].map(n => n.weight).sort((a, b) => a - b)
@@ -207,6 +331,7 @@ function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: A
 
     return {
       ...n,
+      galaxy: 0,
       heat,
       order: 0,
       phase: hash(n.id) * Math.PI * 2,
@@ -236,6 +361,26 @@ function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: A
     neighbours.set(l.target.id, (neighbours.get(l.target.id) ?? new Set()).add(l.source.id))
   }
 
+  const membership = communities(gnodes, glinks)
+
+  gnodes.forEach((n, i) => {
+    n.galaxy = membership[i]
+  })
+
+  const galaxyCount = Math.max(1, ...membership.map(g => g + 1))
+  // The galaxies spread out on a sunflower around the largest, each pulling its own stars in.
+  const spacing = entities ? 300 : 250
+
+  const centres = Array.from({ length: galaxyCount }, (_, g) => ({
+    x: g ? Math.cos(g * 2.39996) * spacing * Math.sqrt(g) : 0,
+    y: g ? Math.sin(g * 2.39996) * spacing * Math.sqrt(g) * 0.8 : 0
+  }))
+
+  for (const n of gnodes) {
+    n.x += centres[n.galaxy].x
+    n.y += centres[n.galaxy].y
+  }
+
   const sim: Simulation<GNode, GLink> = forceSimulation(gnodes)
     .velocityDecay(0.5)
     .force(
@@ -245,8 +390,8 @@ function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: A
         .strength(l => 0.04 + 0.12 * l.strength)
     )
     .force('charge', forceManyBody<GNode>().strength(entities ? -280 : -190))
-    .force('x', forceX<GNode>(0).strength(0.055))
-    .force('y', forceY<GNode>(0).strength(0.055))
+    .force('x', forceX<GNode>(n => centres[n.galaxy].x).strength(galaxyCount > 1 ? 0.09 : 0.055))
+    .force('y', forceY<GNode>(n => centres[n.galaxy].y).strength(galaxyCount > 1 ? 0.09 : 0.055))
     .force('collide', forceCollide<GNode>(n => n.r + 10))
     .stop()
 
@@ -254,7 +399,7 @@ function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: A
   const strongest = new Set(byWeight.slice(0, TOP_LABELS).map(n => n.id))
   const badged = new Set(byWeight.slice(0, BADGES).map(n => n.id))
 
-  return { badged, byId, links: glinks, neighbours, nodes: gnodes, sim, strongest }
+  return { badged, byId, galaxies: shapeGalaxies(gnodes, galaxyCount), links: glinks, neighbours, nodes: gnodes, sim, strongest }
 }
 
 /** Stars come out from the centre of the figure: each node's turn, by its distance from the middle. */
@@ -357,7 +502,11 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     let intersecting = true
     let born = performance.now()
     let visible = true
-    let dust: { phase: number; r: number; x: number; y: number }[] = []
+    let field: { depth: number; phase: number; r: number; x: number; y: number }[] = []
+    // A quick pass of the pointer sways the figure: `kick` is what the motion asks, `sway` follows it softly.
+    const kick = { x: 0, y: 0 }
+    const sway = { x: 0, y: 0 }
+    let lastPointer: { sx: number; sy: number } | null = null
 
     const widths = new Map<string, number>()
     const pulses: Pulse[] = []
@@ -400,12 +549,15 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     }
 
     const seedDust = () => {
-      dust = Array.from({ length: DUST }, (_, i) => ({
-        phase: hash(`dust${i}`) * Math.PI * 2,
-        r: 0.35 + hash(`r${i}`) * 0.75,
-        x: hash(`x${i}`) * size.w,
-        y: hash(`y${i}`) * size.h
-      }))
+      field = FIELD_LAYERS.flatMap((layer, l) =>
+        Array.from({ length: layer.count }, (_, i) => ({
+          depth: layer.depth,
+          phase: hash(`f${l}p${i}`) * Math.PI * 2,
+          r: layer.r[0] + hash(`f${l}r${i}`) * (layer.r[1] - layer.r[0]),
+          x: hash(`f${l}x${i}`) * size.w,
+          y: hash(`f${l}y${i}`) * size.h
+        }))
+      )
     }
 
     const resize = () => {
@@ -432,10 +584,12 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       }
 
       const drift = entities ? 2.6 : 2.1
+      // Parallax: the brighter, nearer stars move further with the sway than the faint ones.
+      const depth = (0.35 + n.heat * 0.9) / camera.k
 
       return {
-        x: n.x + Math.sin(now * 0.00032 + n.phase) * drift,
-        y: n.y + Math.cos(now * 0.00027 + n.phase * 1.3) * drift
+        x: n.x + Math.sin(now * 0.00032 + n.phase) * drift + sway.x * depth,
+        y: n.y + Math.cos(now * 0.00027 + n.phase * 1.3) * drift + sway.y * depth
       }
     }
 
@@ -444,14 +598,98 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     const drawBackdrop = (now: number) => {
       const p = palette
 
-      // No surface and no glow: only a little dust, straight on the page.
-      for (const d of dust) {
-        const twinkle = still ? 0.6 : 0.5 + 0.5 * Math.sin(now * 0.0011 + d.phase)
+      // No surface: a deep field straight on the page, its layers sliding apart as the figure moves.
+      for (const d of field) {
+        const twinkle = still ? 0.6 : 0.45 + 0.55 * Math.sin(now * 0.0011 + d.phase)
+        const x = (((d.x + (camera.x + sway.x * 3) * d.depth * 0.25) % size.w) + size.w) % size.w
+        const y = (((d.y + (camera.y + sway.y * 3) * d.depth * 0.25) % size.h) + size.h) % size.h
 
-        ctx.fillStyle = rgba(p.ink, (p.dark ? 0.12 : 0.09) * twinkle)
+        ctx.fillStyle = rgba(p.ink, (p.dark ? 0.1 + d.depth * 0.22 : 0.07 + d.depth * 0.12) * twinkle)
+        ctx.fillRect(x - d.r / 2, y - d.r / 2, d.r, d.r)
+      }
+    }
+
+    /** Each community as a galaxy, in world space under its stars: a soft nebula, a bright core and spiral arms
+     *  of dust turning slowly around where its stars are. */
+    const drawGalaxies = (now: number, pos: Map<string, { x: number; y: number }>) => {
+      const p = palette
+      const k = camera.k
+
+      for (const galaxy of graph.galaxies) {
+        if (!galaxy.members.length) {
+          continue
+        }
+
+        let cx = 0
+        let cy = 0
+
+        for (const n of galaxy.members) {
+          const at_ = pos.get(n.id)!
+
+          cx += at_.x
+          cy += at_.y
+        }
+
+        cx /= galaxy.members.length
+        cy /= galaxy.members.length
+
+        let reach = 0
+
+        for (const n of galaxy.members) {
+          const at_ = pos.get(n.id)!
+
+          reach = Math.max(reach, Math.hypot(at_.x - cx, at_.y - cy))
+        }
+
+        const radius = Math.max(90, reach * 1.15)
+        const reveal = still ? 1 : easeOut((now - born) / 1600)
+        const held = shown && shown.galaxy === galaxy.members[0].galaxy
+        const dim = shown && !held ? 1 - 0.55 * focusAmount : 1
+        const alpha = reveal * dim
+        // Zoomed in close, a nebula would fill the whole view: it thins as it outgrows the frame.
+        const onScreen = radius * 1.5 * k
+        const haze = alpha * Math.min(1, (0.45 * Math.min(size.w, size.h)) / onScreen) ** 1.5
+        const turn = still ? 0 : now * galaxy.spin
+
+        ctx.save()
+        ctx.translate(cx, cy)
+        ctx.rotate(galaxy.tilt)
+        ctx.scale(1, galaxy.aspect)
+
+        // The nebula and the core.
+        const nebula = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.5)
+
+        nebula.addColorStop(0, rgba(p.warm, (p.dark ? 0.16 : 0.09) * haze))
+        nebula.addColorStop(0.3, rgba(mix(p.warm, p.ink, 0.35), (p.dark ? 0.07 : 0.04) * haze))
+        nebula.addColorStop(0.7, rgba(mix(p.warm, p.ink, 0.6), (p.dark ? 0.02 : 0.012) * haze))
+        nebula.addColorStop(1, rgba(p.ink, 0))
+        ctx.fillStyle = nebula
         ctx.beginPath()
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
+        ctx.arc(0, 0, radius * 1.5, 0, Math.PI * 2)
         ctx.fill()
+
+        const core = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 0.22)
+
+        core.addColorStop(0, rgba(p.dark ? p.warmCore : p.warm, (p.dark ? 0.32 : 0.16) * haze))
+        core.addColorStop(1, rgba(p.warm, 0))
+        ctx.fillStyle = core
+        ctx.beginPath()
+        ctx.arc(0, 0, radius * 0.22, 0, Math.PI * 2)
+        ctx.fill()
+
+        // The arms: logarithmic spirals of dust, densest near the core.
+        for (const dot of galaxy.particles) {
+          const theta = turn + (dot.arm / galaxy.arms) * Math.PI * 2 + dot.t * 3.4 + dot.jitter * 0.55
+          const rho = (0.06 + dot.t * 1.2) * radius * (1 + dot.jitter * 0.18)
+          const twinkle = still ? 0.8 : 0.6 + 0.4 * Math.sin(now * 0.0013 + dot.phase)
+          const tone = mix(p.ink, p.warm, 0.25 + 0.55 * (1 - dot.t))
+          const r = dot.size / k
+
+          ctx.fillStyle = rgba(tone, ((p.dark ? 0.62 : 0.4) * (1 - dot.t * 0.7)) * twinkle * alpha)
+          ctx.fillRect(Math.cos(theta) * rho - r / 2, Math.sin(theta) * rho - r / 2, r, r)
+        }
+
+        ctx.restore()
       }
     }
 
@@ -546,6 +784,9 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       ctx.save()
       ctx.translate(camera.x, camera.y)
       ctx.scale(k, k)
+      ctx.globalCompositeOperation = p.dark ? 'lighter' : 'source-over'
+      drawGalaxies(now, pos)
+      ctx.globalCompositeOperation = 'source-over'
       ctx.lineCap = 'round'
 
       // Filaments: light adds up where they cross, as it does in the brain's web.
@@ -556,7 +797,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
         const b = pos.get(l.target.id)!
         const reveal = Math.min(appear(l.source, now), appear(l.target, now))
         const on = shown && (l.source === shown || l.target === shown)
-        const base = (p.dark ? 0.07 : 0.09) + l.strength * (p.dark ? 0.14 : 0.16)
+        const base = (p.dark ? 0.035 : 0.05) + l.strength * (p.dark ? 0.1 : 0.12)
         const alpha = on ? base + (0.62 - base) * focusAmount : base * (1 - 0.7 * focusAmount)
         const { cx, cy } = curve(l, a.x, a.y, b.x, b.y)
         const color = on ? mix(p.kinds[l.type] ?? p.kinds.semantic, p.warm, 0.7 * focusAmount) : (p.kinds[l.type] ?? p.kinds.semantic)
@@ -781,9 +1022,43 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
         camera = still ? target : { k: camera.k + (target.k - camera.k) * 0.12, x: camera.x + (target.x - camera.x) * 0.12, y: camera.y + (target.y - camera.y) * 0.12 }
       }
 
+      // The sway settles back by itself; the canvas leans with it, a few degrees at most.
+      if (!still) {
+        kick.x *= 0.9
+        kick.y *= 0.9
+        sway.x += (kick.x - sway.x) * 0.14
+        sway.y += (kick.y - sway.y) * 0.14
+
+        const leaning = Math.abs(sway.x) > 0.03 || Math.abs(sway.y) > 0.03
+
+        canvas.style.transform = leaning
+          ? `perspective(1600px) rotateY(${(sway.x * 0.32).toFixed(3)}deg) rotateX(${(-sway.y * 0.32).toFixed(3)}deg)`
+          : ''
+      }
+
+      // A held press zooms in toward the star it holds (or the point under it), drawing it toward the middle.
+      if (drag?.zooming) {
+        const star = drag.star
+        const focus = star ? at(star, now) : toWorld(drag.px, drag.py)
+        const fx = camera.x + focus.x * camera.k
+        const fy = camera.y + focus.y * camera.k
+        const k = Math.min(MAX_K, camera.k * 1.022)
+
+        camera = {
+          k,
+          x: fx - focus.x * k + (size.w / 2 - fx) * 0.035,
+          y: fy - focus.y * k + (size.h / 2 - fy) * 0.035
+        }
+        target = camera
+        touched = true
+      }
+
+      const swaying = Math.abs(sway.x) + Math.abs(sway.y) + Math.abs(kick.x) + Math.abs(kick.y) > 0.06
       const intro = !still && now - born < INTRO_MS * 1.6
       const easing = Math.abs(camera.k - target.k) > 0.001 || Math.abs(camera.x - target.x) > 0.3 || Math.abs(camera.y - target.y) > 0.3
-      const busy = settling || intro || easing || Math.abs(focusAmount - (focusTarget() ? 1 : 0)) > 0.01
+
+      const busy =
+        settling || intro || easing || swaying || Boolean(drag?.zooming) || Math.abs(focusAmount - (focusTarget() ? 1 : 0)) > 0.01
 
       if (dirty || busy || now - lastPaint >= IDLE_FRAME_MS - 2) {
         dirty = false
@@ -851,7 +1126,18 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       return best
     }
 
-    let drag: { moved: boolean; sx: number; sy: number; x: number; y: number } | null = null
+    let drag: {
+      hold: number
+      moved: boolean
+      px: number
+      py: number
+      star: GNode | null
+      sx: number
+      sy: number
+      x: number
+      y: number
+      zooming: boolean
+    } | null = null
 
     const local = (event: PointerEvent | WheelEvent) => {
       const box = canvas.getBoundingClientRect()
@@ -862,17 +1148,57 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     const onDown = (event: PointerEvent) => {
       const { sx, sy } = local(event)
 
-      drag = { moved: false, sx, sy, x: camera.x, y: camera.y }
+      const pressed = {
+        hold: 0,
+        moved: false,
+        px: sx,
+        py: sy,
+        star: hit(sx, sy),
+        sx,
+        sy,
+        x: camera.x,
+        y: camera.y,
+        zooming: false
+      }
+
+      pressed.hold = window.setTimeout(() => {
+        if (drag === pressed && !pressed.moved && !still) {
+          pressed.zooming = true
+          setHover(null)
+          redraw()
+        }
+      }, HOLD_MS)
+      drag = pressed
       canvas.setPointerCapture(event.pointerId)
     }
 
     const onMove = (event: PointerEvent) => {
       const { sx, sy } = local(event)
 
+      // A quick pass leans the figure the way the pointer went; a slow one barely moves it.
+      if (lastPointer && !still && !drag) {
+        const dx = sx - lastPointer.sx
+        const dy = sy - lastPointer.sy
+
+        kick.x = Math.max(-14, Math.min(14, kick.x + dx * 0.06))
+        kick.y = Math.max(-14, Math.min(14, kick.y + dy * 0.06))
+        redraw()
+      }
+
+      lastPointer = { sx, sy }
+
       if (drag) {
+        drag.px = sx
+        drag.py = sy
+
+        if (drag.zooming) {
+          return
+        }
+
         if (Math.hypot(sx - drag.sx, sy - drag.sy) > 3) {
           drag.moved = true
           touched = true
+          window.clearTimeout(drag.hold)
         }
 
         if (drag.moved) {
@@ -909,7 +1235,11 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     const onUp = (event: PointerEvent) => {
       const { sx, sy } = local(event)
 
-      if (drag && !drag.moved) {
+      if (drag) {
+        window.clearTimeout(drag.hold)
+      }
+
+      if (drag && !drag.moved && !drag.zooming) {
         onSelect(hit(sx, sy))
       }
 
@@ -918,6 +1248,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     }
 
     const onLeave = () => {
+      lastPointer = null
       hovered = null
       setHover(null)
       redraw()
@@ -1023,7 +1354,13 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
 
   return (
     <div className="relative size-full min-h-0 overflow-hidden" ref={wrapRef}>
-      <canvas aria-label={copy.graphLabel} className="absolute inset-0 block touch-none" ref={canvasRef} role="img" />
+      {/* No frame: the canvas fades out at its edges, so nothing ever shows its rectangle, zoomed or leaning. */}
+      <canvas
+        aria-label={copy.graphLabel}
+        className="library-home-canvas absolute inset-0 block touch-none"
+        ref={canvasRef}
+        role="img"
+      />
       {hover && (
         <MemoryCard
           anchor={{ bottom: hover.y + hover.r, left: hover.x - hover.r, right: hover.x + hover.r, top: hover.y - hover.r }}

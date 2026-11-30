@@ -202,38 +202,38 @@ export function Intro({ personality, seed }: IntroProps) {
       data-slot="aui_intro"
     >
       <div className="intro-hero w-full min-w-0">
-        <div
-          aria-hidden
-          className="intro-brain"
-          style={
-            {
-              '--intro-brain-art': `url(${BRAIN_ART})`,
-              '--intro-brain-art-light': `url(${BRAIN_ART_LIGHT})`
-            } as CSSProperties
-          }
-        >
-          <span className="intro-brain-art" />
-          <span className="intro-brain-glints">
-            <span />
-          </span>
-          <svg aria-hidden className="absolute size-0">
-            <filter colorInterpolationFilters="sRGB" id="intro-brain-glints">
-              <feComponentTransfer>
-                <feFuncA intercept="-2.04" slope="3.4" type="linear" />
-              </feComponentTransfer>
-            </filter>
-            <filter colorInterpolationFilters="sRGB" id="intro-brain-contrast">
-              <feComponentTransfer>
-                <feFuncR amplitude="1.12" exponent="1.15" type="gamma" />
-                <feFuncG amplitude="1.12" exponent="1.15" type="gamma" />
-                <feFuncB amplitude="1.12" exponent="1.15" type="gamma" />
-                <feFuncA amplitude="1.3" exponent="1.3" type="gamma" />
-              </feComponentTransfer>
-            </filter>
-          </svg>
-        </div>
-
-        <IntroOrbit clusters={memory} />
+        <IntroOrbit clusters={memory}>
+          <div
+            aria-hidden
+            className="intro-brain"
+            style={
+              {
+                '--intro-brain-art': `url(${BRAIN_ART})`,
+                '--intro-brain-art-light': `url(${BRAIN_ART_LIGHT})`
+              } as CSSProperties
+            }
+          >
+            <span className="intro-brain-art" />
+            <span className="intro-brain-glints">
+              <span />
+            </span>
+            <svg aria-hidden className="absolute size-0">
+              <filter colorInterpolationFilters="sRGB" id="intro-brain-glints">
+                <feComponentTransfer>
+                  <feFuncA intercept="-2.04" slope="3.4" type="linear" />
+                </feComponentTransfer>
+              </filter>
+              <filter colorInterpolationFilters="sRGB" id="intro-brain-contrast">
+                <feComponentTransfer>
+                  <feFuncR amplitude="1.12" exponent="1.15" type="gamma" />
+                  <feFuncG amplitude="1.12" exponent="1.15" type="gamma" />
+                  <feFuncB amplitude="1.12" exponent="1.15" type="gamma" />
+                  <feFuncA amplitude="1.3" exponent="1.3" type="gamma" />
+                </feComponentTransfer>
+              </filter>
+            </svg>
+          </div>
+        </IntroOrbit>
 
         <p className="intro-greeting">{t.introGreeting[part]}</p>
         <p className="intro-body m-0 leading-normal tracking-tight">{body}</p>
