@@ -34,7 +34,9 @@ const isStep = (id: StudioTabId): id is ProjectStep => (PROJECT_STEPS as readonl
 function StudioTabs({ active, copy }: { active: StudioTabId; copy: StudioCopy }) {
   return (
     <WorkspacePageHeaderControl bare id="studio:tabs">
-      <div className="flex h-full min-w-0 items-center gap-1">
+      {/* Narrower than the six names need (a side panel open beside a small window), the tabs not open keep
+          their icon alone and the open one keeps its name — instead of every name cut to a letter. */}
+      <div className="@container/studio-tabs flex h-full w-full min-w-0 items-center gap-1">
         <ProjectSwitcher />
         <PaneTabStrip role="tablist" titlebar>
           {TABS.map(tab => (
@@ -42,8 +44,6 @@ function StudioTabs({ active, copy }: { active: StudioTabId; copy: StudioCopy })
               active={tab.id === active}
               aria-label={copy.tabs[tab.id]}
               aria-selected={tab.id === active}
-              // Six tabs share the header: on a narrow window every label gives way a little, rather than
-              // the last tab being cut off at the edge.
               className="shrink"
               key={tab.id}
               onClick={() => openTab(tab.id)}
@@ -53,7 +53,11 @@ function StudioTabs({ active, copy }: { active: StudioTabId; copy: StudioCopy })
               <PaneTabLabel>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <Codicon className="shrink-0" name={tab.icon} size="0.75rem" />
-                  {!tab.compact && <span className="truncate">{copy.tabs[tab.id]}</span>}
+                  {!tab.compact && (
+                    <span className={cn('truncate', tab.id !== active && 'hidden @[38rem]/studio-tabs:inline')}>
+                      {copy.tabs[tab.id]}
+                    </span>
+                  )}
                 </span>
               </PaneTabLabel>
             </PaneTab>

@@ -39,6 +39,7 @@ function StepChip({
   return (
     <button
       aria-current={here ? 'step' : undefined}
+      aria-label={copy.tabs[step]}
       className={cn(
         'flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.75rem] transition-colors hover:bg-(--chrome-action-hover)',
         here
@@ -55,7 +56,8 @@ function StepChip({
         name={reached === 'before' ? 'check' : ICON[step]}
         size="0.75rem"
       />
-      {copy.tabs[step]}
+      {/* On a narrow bar only the open step keeps its name; the others keep their mark. */}
+      <span className={cn(!here && 'hidden @[36rem]/project-bar:inline')}>{copy.tabs[step]}</span>
     </button>
   )
 }
@@ -81,17 +83,17 @@ export function ProjectBar({ project, tab }: { project: StudioProject; tab: Proj
 
   return (
     <div
-      className="flex h-10 shrink-0 items-center gap-3 border-b border-(--ui-stroke-tertiary) px-4"
+      className="@container/project-bar flex h-10 shrink-0 items-center gap-3 border-b border-(--ui-stroke-tertiary) px-4"
       data-studio-project-bar=""
     >
-      <span className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium text-(--ui-text-primary)">
+      <span className="flex max-w-56 min-w-0 shrink items-center gap-2 text-[0.8125rem] font-medium text-(--ui-text-primary)">
         <ProjectDot color={project.color} />
         <span className="truncate">{project.name}</span>
       </span>
-      <span className="shrink-0 text-[0.75rem] text-(--ui-text-tertiary)">
+      <span className="hidden shrink-0 text-[0.75rem] text-(--ui-text-tertiary) @[44rem]/project-bar:inline">
         {copy.bar.step(at + 1, PROJECT_STEPS.length)}
       </span>
-      <nav aria-label={copy.home.stepsLabel} className="flex min-w-0 items-center gap-0.5">
+      <nav aria-label={copy.home.stepsLabel} className="flex shrink-0 items-center gap-0.5">
         {PROJECT_STEPS.map((step, index) => (
           <StepChip
             copy={copy}
@@ -104,8 +106,16 @@ export function ProjectBar({ project, tab }: { project: StudioProject; tab: Proj
       </nav>
       <span className="flex-1" />
       {tab === project.step && next && (
-        <Button disabled={advance.isPending} onClick={() => advance.mutate(next)} size="sm" variant="secondary">
-          {copy.bar.next(copy.tabs[next])}
+        <Button
+          aria-label={copy.bar.next(copy.tabs[next])}
+          className="shrink-0"
+          disabled={advance.isPending}
+          onClick={() => advance.mutate(next)}
+          size="sm"
+          variant="secondary"
+        >
+          <span className="hidden @[44rem]/project-bar:inline">{copy.bar.next(copy.tabs[next])}</span>
+          <span className="@[44rem]/project-bar:hidden">{copy.tabs[next]}</span>
           <Codicon name="arrow-right" size="0.75rem" />
         </Button>
       )}
