@@ -24,6 +24,18 @@ stau sus.
 
 ## Nelansat
 
+### Studio: de la card la automatizare, la raport și în Bibliotecă — 30 noiembrie 2026
+
+**Adăugat:**
+- **„Automatizează asta”** în meniul „…” al unui card Kanban (cât timp Workflows e pornit). Face un workflow
+  cu numele cardului, pornit de mână, al cărui pas de agent face ce scrie pe card, și îl deschide.
+- **„Fă raport”** pe tabul Rezultate din Studio: Hermes face în Data un raport din cardurile terminate ale
+  proiectului (ce card, cine, când, ce a ieșit). Are nevoie de cel puțin două carduri terminate.
+- **„Salvează în Bibliotecă”** pe tabul Rezultate: proiectul primește un dosar în Bibliotecă, cu rezumatul
+  lui și cu câte o pagină pentru raport și pentru tablă, pe care le completează Hermes (îți cere voie la
+  fiecare scriere).
+- **„Tablă”** în „Creează cu Hermes” din Bibliotecă, cât timp Whiteboard e pornit.
+
 ### Home: galaxiile se mișcă, creierul stă; zoom-ul revine singur — 30 noiembrie 2026
 
 **Schimbat:**
