@@ -24,6 +24,16 @@ stau sus.
 
 ## Nelansat
 
+### Panourile de plugin din dreapta stau lângă panoul Brain — 30 noiembrie 2026
+
+**Reparat:**
+- **Panoul unui plugin pus în dreapta** (de exemplu Eye Of Hermes / God's Eye View) nu se mai așază lângă Review.
+  Review se ascunde cu ⌘G doar pe sine, așa că grupul lui rămânea pe ecran cu panoul plugin-ului înăuntru: la
+  deschiderea barei din dreapta apărea un glob de 900px lângă panoul Brain. Panoul plugin-ului devine acum un tab
+  lângă Brain (și Files), fără să treacă în față.
+- **Layouturile salvate** în care un astfel de panou a rămas blocat lângă Review se repară singure la următoarea
+  pornire.
+
 ### Un șablon de layout nu mai mută coloana din dreapta în stânga — 28 noiembrie 2026
 
 **Reparat:**

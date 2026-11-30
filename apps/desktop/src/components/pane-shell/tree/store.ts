@@ -1466,6 +1466,79 @@ const enforcedDocksThisBoot = new Set<string>()
  */
 export function resetEnforcedDocks(): void {
   enforcedDocksThisBoot.clear()
+  rehomedSidePanesThisBoot.clear()
+}
+
+/** A pane whose visibility a toggle owns (Files, Review, the terminal…): hidden while its toggle is off. */
+const toggleBound = (paneId: string) => paneId in paneOpeners
+
+/**
+ * Where a side pane should stack on its side: beside a pane that stays visible there (the Brain panel), else
+ * beside the pane others dock to (Files, the Brain panel's anchor), else beside any pane on that side. Never
+ * first beside a toggle-gated pane such as Review: its toggle hides only its own tab, so a plugin pane stacked
+ * with it kept the whole group on screen whenever the right column opened (Eye Of Hermes, 900px, next to Brain).
+ */
+function sideAnchor(
+  tree: LayoutNode,
+  paneId: string,
+  placement: string,
+  dataOf: (paneId: string) => { dock?: PaneDockHint; placement?: string } | undefined
+): string | undefined {
+  const sameSide = allPaneIds(tree).filter(id => id !== paneId && dataOf(id)?.placement === placement)
+  const dockedTo = new Set(registry.getArea('panes').map(c => dataOf(c.id)?.dock?.pane))
+
+  return (
+    sameSide.find(id => !toggleBound(id)) ?? sameSide.find(id => dockedTo.has(id)) ?? sameSide[0]
+  )
+}
+
+// Side panes re-homed THIS boot, like the enforced docks: a stranded pane moves at launch, never under a live drag.
+const rehomedSidePanesThisBoot = new Set<string>()
+
+/**
+ * A side pane left in a group of nothing but toggle-gated panes (Eye Of Hermes stacked with Review, from an
+ * adoption that took the first right pane it found) moves, once per launch and as an inactive tab, to where
+ * `sideAnchor` would put it today. Panes with an enforced dock keep their own rule.
+ */
+function rehomeStrandedSidePanes(
+  tree: LayoutNode,
+  dataOf: (paneId: string) => { dock?: PaneDockHint; placement?: string } | undefined
+): LayoutNode {
+  let next = tree
+
+  for (const paneId of allPaneIds(tree)) {
+    const data = dataOf(paneId)
+    const placement = data?.placement
+
+    if (
+      !placement ||
+      !SIDE_PLACEMENTS.has(placement) ||
+      data?.dock?.enforce ||
+      toggleBound(paneId) ||
+      rehomedSidePanesThisBoot.has(paneId)
+    ) {
+      continue
+    }
+
+    const from = findGroupOfPane(next, paneId)
+    const company = from?.panes.filter(id => id !== paneId) ?? []
+
+    if (!from || company.length === 0 || !company.every(toggleBound)) {
+      continue
+    }
+
+    rehomedSidePanesThisBoot.add(paneId)
+
+    const anchor = sideAnchor(next, paneId, placement, dataOf)
+    const without = anchor && !company.includes(anchor) ? removePane(next, paneId) : null
+    const target = without && anchor ? findGroupOfPane(without, anchor)?.id : undefined
+
+    if (without && target) {
+      next = insertAtGroup(without, target, paneId, 'center', undefined, false) ?? next
+    }
+  }
+
+  return next
 }
 
 /**
@@ -1564,7 +1637,7 @@ export function adoptContributedPanes(): void {
 
   // Enforced dock invariants run FIRST: they re-home panes that are ALREADY
   // in the tree, so the missing-pane adoption below never sees them.
-  const healed = enforceDockedPanes(tree, dataOf)
+  const healed = rehomeStrandedSidePanes(enforceDockedPanes(tree, dataOf), dataOf)
 
   // `placement: 'floating'` opts OUT of the tree entirely — those panes render
   // as fixed cards above it (renderer/floating-panes.tsx). Adopting one would
@@ -1590,7 +1663,7 @@ export function adoptContributedPanes(): void {
     const placement = placementOf(pane.id) ?? 'right'
 
     const docked = dock && allPaneIds(next).includes(dock.pane) ? dock.pane : undefined
-    const sameSide = docked ?? allPaneIds(next).find(id => id !== pane.id && placementOf(id) === placement)
+    const sameSide = docked ?? sideAnchor(next, pane.id, placement, dataOf)
     const anchor = sameSide ?? mainId
 
     // Brain: nothing on the pane's side yet — a side pane opens that side beside the chat instead of becoming a
