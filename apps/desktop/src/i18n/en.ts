@@ -5243,7 +5243,11 @@ export const en: Translations = {
       emptyTrash: 'Empty Trash',
       back: 'Library',
       more: 'More actions',
-      download: 'Show in folder'
+      download: 'Show in folder',
+      copyMarkdown: 'Copy as Markdown',
+      fullWidth: 'Full width',
+      smallText: 'Small text',
+      words: (n: number) => (n === 1 ? '1 word' : `${n.toLocaleString()} words`)
     },
     empty: {
       allTitle: 'Your Library is empty',

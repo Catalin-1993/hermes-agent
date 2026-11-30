@@ -3,7 +3,6 @@ import '@blocknote/shadcn/style.css'
 import { filterSuggestionItems } from '@blocknote/core'
 import { insertOrUpdateBlockForSlashMenu } from '@blocknote/core/extensions'
 import {
-  type DefaultReactSuggestionItem,
   getDefaultReactSlashMenuItems,
   SuggestionMenuController,
   useCreateBlockNote
@@ -26,6 +25,7 @@ import { mediaExternalUrl, resolveMediaDisplaySrc, resolveMediaPlaybackSrc } fro
 import { notifyError } from '@/store/notifications'
 import { useTheme } from '@/themes/context'
 
+import { BlockMenu, type BlockMenuItem } from './block-menu'
 import { bumpLibraryRevision, createLibraryPage, getLibraryItem, importLibraryFile, trashLibraryItem } from './data'
 import { fileCategoryOf, ITEM_TYPE_ICON } from './file-types'
 import { PageIdContext } from './interactive-block'
@@ -309,6 +309,7 @@ export default function PageEditor({ content, markdown, onChange, onOpenPage, pa
         >
           <SuggestionMenuController
             getItems={async query => filterSuggestionItems(slashMenuItems(editor, copy.editor, createSubpage), query)}
+            suggestionMenuComponent={BlockMenu}
             triggerCharacter="/"
           />
         </BlockNoteView>
@@ -348,15 +349,16 @@ function slashMenuItems(
     todoHint: string
   },
   createSubpage: () => void
-): DefaultReactSuggestionItem[] {
+): BlockMenuItem[] {
   const words = editor.dictionary.slash_menu
   const items = getDefaultReactSlashMenuItems(editor)
   const checkList = items.find(item => item.title === words.check_list.title)
-  const rest = items.filter(item => item !== checkList)
+  const rest: BlockMenuItem[] = items.filter(item => item !== checkList)
 
-  const lead: DefaultReactSuggestionItem[] = [
+  const lead: BlockMenuItem[] = [
     {
       aliases: ['page', 'subpage', 'sub-page'],
+      key: 'page',
       group: words.paragraph.group,
       icon: <Codicon name={ITEM_TYPE_ICON.page} size="1.125rem" />,
       onItemClick: createSubpage,
@@ -384,6 +386,7 @@ function slashMenuItems(
 
   rest.splice(media < 0 ? rest.length : media, 0, {
     aliases: ['html', 'embed', 'app', 'widget', 'calculator', 'quiz'],
+    key: 'interactive',
     group: words.image.group,
     icon: <Codicon name="code" size="1.125rem" />,
     onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { props: { fileId: '' }, type: 'interactive' }),

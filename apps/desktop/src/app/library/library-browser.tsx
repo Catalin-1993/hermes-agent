@@ -11,7 +11,7 @@ import {
   useState
 } from 'react'
 
-import { WorkspacePageHeaderControl, WorkspacePageHeaderHostContext } from '@/app/contrib/workspace-page-header'
+import { WorkspacePageHeaderHostContext } from '@/app/contrib/workspace-page-header'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -30,6 +30,7 @@ import { Loader } from '@/components/ui/loader'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { isDesktopFsRemoteMode, selectDesktopPaths } from '@/lib/desktop-fs'
+import { cn } from '@/lib/utils'
 import { confirm } from '@/store/confirm'
 import { notifyError } from '@/store/notifications'
 
@@ -53,6 +54,7 @@ import {
 } from './data'
 import { fileCategoryOf, ITEM_TYPE_TINT, itemTypeOf } from './file-types'
 import { LibraryInspector } from './inspector'
+import { carries, dragIds, LIBRARY_DND } from './library-dnd'
 import { gridColumns, type LibraryKeyAction, libraryKeyAction } from './library-keys'
 import {
   $libraryViewPrefs,
@@ -82,8 +84,6 @@ const QUERY_DEBOUNCE_MS = 180
 /** Recent: the most recently edited pages and files. */
 const RECENTS_LIMIT = 30
 const PROCESSING_POLL_MS = 1500
-/** The drag payload for Library items moving inside the Library. */
-const LIBRARY_DND = 'application/x-hermes-library-items'
 
 interface LibraryListing {
   failed: boolean
@@ -166,17 +166,6 @@ function useLibraryListing(
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
-const dragIds = (event: DragEvent): string[] => {
-  try {
-    const parsed = JSON.parse(event.dataTransfer.getData(LIBRARY_DND) || '[]') as unknown
-
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-const carries = (event: DragEvent, type: string) => event.dataTransfer.types.includes(type)
 
 const NOTHING_CUT: ReadonlySet<string> = new Set()
 
@@ -193,49 +182,27 @@ interface LibraryHeaderProps {
 }
 
 /** Breadcrumb + title + actions, then the view tabs with their tools — the Library's one header shape.
- *  In the main window the title and its actions ride up into the top band, level with the window's own
- *  buttons, so the page starts at its tabs; in a split tile, which has no such band, they head the page. */
+ *  In the main window it sits right under the top band, snug against it, so the page keeps its space
+ *  without crowding the window's own buttons; in a split tile, which has no such band, it opens with air. */
 export function LibraryHeader({ actions, crumbs, heading, tabs, tools }: LibraryHeaderProps) {
-  const inTitlebar = useContext(WorkspacePageHeaderHostContext)
-  const title = heading ?? <SpaceSwitch variant="title" />
-
-  if (inTitlebar) {
-    return (
-      <>
-        <WorkspacePageHeaderControl bare id="library:header">
-          {/* The band's empty stretch still moves the window; only the title and the actions take clicks. */}
-          <div className="flex h-full min-w-0 flex-1 items-center gap-2 pr-1.5 pl-2 [-webkit-app-region:drag]">
-            <div className="flex min-w-0 items-center gap-1.5 text-[0.875rem] font-semibold tracking-tight text-(--ui-text-primary) [-webkit-app-region:no-drag] [&_nav]:m-0 [&_nav]:text-xs">
-              {crumbs}
-              <span className="flex min-w-0 items-center gap-1.5 truncate">{title}</span>
-            </div>
-            <div className="ml-auto flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag] [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs">
-              {actions}
-            </div>
-          </div>
-        </WorkspacePageHeaderControl>
-        <header className="shrink-0 px-8 pt-2">
-          <NotebookBar />
-          <div className="flex items-center gap-2 pb-3">
-            {tabs}
-            <div className="ml-auto flex shrink-0 items-center gap-1">{tools}</div>
-          </div>
-        </header>
-      </>
-    )
-  }
+  const underBand = useContext(WorkspacePageHeaderHostContext)
 
   return (
-    <header className="shrink-0 px-8 pt-7">
+    <header className={cn('shrink-0 px-8', underBand ? 'pt-1' : 'pt-7')}>
       {crumbs}
       <div className="flex items-center gap-2">
-        <h1 className="m-0 mr-auto flex min-w-0 items-center gap-2.5 text-[1.625rem] font-semibold tracking-tight text-(--ui-text-primary)">
-          {title}
+        <h1
+          className={cn(
+            'm-0 mr-auto flex min-w-0 items-center gap-2.5 font-semibold tracking-tight text-(--ui-text-primary)',
+            underBand ? 'text-[1.25rem] leading-7' : 'text-[1.625rem]'
+          )}
+        >
+          {heading ?? <SpaceSwitch variant="title" />}
         </h1>
         {actions}
       </div>
       <NotebookBar />
-      <div className="mt-4 flex items-center gap-2 pb-4">
+      <div className={cn('flex items-center gap-2', underBand ? 'mt-2.5 pb-3' : 'mt-4 pb-4')}>
         {tabs}
         <div className="ml-auto flex shrink-0 items-center gap-1">{tools}</div>
       </div>
@@ -290,6 +257,8 @@ export function LibraryBrowser({
   const [renamingId, setRenamingId] = useState<null | string>(null)
   const [moving, setMoving] = useState<LibraryItem[] | null>(null)
   const [dropTarget, setDropTarget] = useState<null | string>(null)
+  // While items are in hand, a Trash zone waits at the foot of the listing.
+  const [dragging, setDragging] = useState(false)
   const [filesOver, setFilesOver] = useState(false)
   const searchInput = useRef<HTMLInputElement | null>(null)
   const fileInput = useRef<HTMLInputElement | null>(null)
@@ -565,7 +534,10 @@ export function LibraryBrowser({
       setQuickLookInfo(true)
       setQuickLook(item.id)
     },
-    onDragEnd: () => setDropTarget(null),
+    onDragEnd: () => {
+      setDropTarget(null)
+      setDragging(false)
+    },
     onDragStart: (item, event) => {
       const moved = selected.has(item.id) && selected.size > 1 ? [...selected] : [item.id]
       // ⌥-drag takes copies of the files out to Finder or another app (a native drag).
@@ -581,6 +553,8 @@ export function LibraryBrowser({
       }
 
       event.dataTransfer.setData(LIBRARY_DND, JSON.stringify(moved))
+      // Shown a frame later: changing the page in the dragstart itself makes Chromium cancel the drag.
+      requestAnimationFrame(() => setDragging(true))
       event.dataTransfer.setData('text/plain', item.title)
       event.dataTransfer.effectAllowed = 'move'
     },
@@ -1059,6 +1033,35 @@ export function LibraryBrowser({
               <Codicon name="close" size="0.8125rem" />
             </Button>
           </Tip>
+        </div>
+      )}
+
+      {dragging && !trash && (
+        <div
+          className="library-trash-zone"
+          data-drop-target={dropTarget === 'trash' || undefined}
+          onDragLeave={() => setDropTarget(value => (value === 'trash' ? null : value))}
+          onDragOver={event => {
+            if (carries(event, LIBRARY_DND)) {
+              event.preventDefault()
+              event.stopPropagation()
+              event.dataTransfer.dropEffect = 'move'
+              setDropTarget('trash')
+            }
+          }}
+          onDrop={event => {
+            event.preventDefault()
+            event.stopPropagation()
+            setDropTarget(null)
+            setDragging(false)
+
+            const gone = dragIds(event)
+
+            void run(() => Promise.all(gone.map(id => trashLibraryItem(id)))).then(() => setSelected(new Set()))
+          }}
+        >
+          <Codicon name="trash" size="0.875rem" />
+          {copy.actions.trash}
         </div>
       )}
 

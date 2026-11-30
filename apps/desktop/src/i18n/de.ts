@@ -5798,7 +5798,11 @@ export const deOverrides = {
       emptyTrash: 'Papierkorb leeren',
       back: 'Bibliothek',
       more: 'Weitere Aktionen',
-      download: 'Im Ordner zeigen'
+      download: 'Im Ordner zeigen',
+      copyMarkdown: 'Als Markdown kopieren',
+      fullWidth: 'Volle Breite',
+      smallText: 'Kleiner Text',
+      words: (n: number) => (n === 1 ? '1 Wort' : `${n.toLocaleString()} Wörter`)
     },
     createdByHermes: 'Von Brain erstellt',
     image: {

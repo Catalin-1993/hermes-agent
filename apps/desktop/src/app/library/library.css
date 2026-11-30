@@ -18,8 +18,9 @@
   --bn-colors-disabled-background: var(--ui-bg-quaternary);
   --bn-colors-disabled-text: var(--ui-text-quaternary);
   --bn-colors-shadow: color-mix(in srgb, #000 12%, transparent);
-  --bn-colors-border: var(--ui-stroke-tertiary);
-  --bn-colors-side-menu: var(--ui-text-quaternary);
+  --bn-colors-border: var(--ui-stroke-quaternary);
+  /* The block handles a notch quieter than the faintest text (about 13% less ink). */
+  --bn-colors-side-menu: color-mix(in srgb, var(--ui-text-quaternary) 87%, transparent);
   --bn-font-family: var(--font-sans);
   --bn-border-radius: var(--radius-md);
   --bn-border-radius-small: var(--radius-sm);
@@ -54,6 +55,42 @@
 .library-editor .bn-side-menu button.bn-button svg {
   width: 1.375rem;
   height: 1.375rem;
+}
+
+/* They ease in and out with the block under the pointer, and warm a little when reached for. */
+.library-editor .bn-side-menu {
+  animation: library-handles-in 140ms ease-out;
+}
+
+.library-editor .bn-side-menu button.bn-button {
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 120ms ease;
+}
+
+.library-editor .bn-side-menu button.bn-button:hover {
+  color: var(--ui-text-tertiary);
+}
+
+.library-editor .bn-side-menu button.bn-button:active {
+  transform: scale(0.94);
+}
+
+@keyframes library-handles-in {
+  from {
+    opacity: 0;
+    translate: 0.25rem 0;
+  }
+}
+
+/* A page set to Small text (its ⋯ menu): the body and the title a step smaller, as in Notion. */
+[data-page-small] .library-editor {
+  font-size: 0.875rem;
+}
+
+[data-page-small] .library-title {
+  font-size: 1.75rem;
 }
 
 .library-editor .bn-inline-content {
@@ -174,26 +211,670 @@
   opacity: 1;
 }
 
-/* The "+" / "/" block menu: an opaque sheet (the popover token lets the page show through), about 30%
-   narrower than its content-sized default — the longest hint used to set the width. Hints wrap instead of
-   stretching the menu; it never outgrows a small window. */
-.bn-suggestion-menu {
-  width: 19.5rem;
-  max-width: calc(100vw - 2rem);
-  background-color: var(--ui-bg-elevated);
+/* The "+" / "/" block menu (block-menu.tsx): a quiet sheet with a hairline edge and a soft lift; one highlight
+   glides from row to row; a card beside it shows the block under the pointer. */
+.library-block-menu {
+  --block-menu-ink: var(--ui-text-primary);
+  --block-menu-faint: color-mix(in srgb, var(--ui-text-primary) 9%, transparent);
+  --block-menu-sketch: color-mix(in srgb, var(--ui-text-primary) 16%, transparent);
+
+  position: relative;
+  animation: library-block-menu-in 170ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top left;
 }
 
-.bn-suggestion-menu [role='option'] {
+.library-block-menu__list {
+  position: relative;
+  width: 15.5rem;
+  max-width: calc(100vw - 2rem);
+  max-height: min(24rem, 60vh);
+  padding: 0.3125rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--ui-stroke-quaternary);
+  border-radius: 0.75rem;
+  background: var(--ui-bg-elevated);
+  box-shadow:
+    0 0.875rem 2.25rem -0.875rem rgb(0 0 0 / 0.32),
+    0 0.125rem 0.375rem -0.125rem rgb(0 0 0 / 0.1);
+  scrollbar-width: thin;
+}
+
+.library-block-menu__highlight {
+  position: absolute;
+  top: 0;
+  right: 0.3125rem;
+  left: 0.3125rem;
+  border-radius: 0.5rem;
+  background: var(--ui-control-hover-background);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 120ms ease;
+}
+
+.library-block-menu__group {
+  padding: 0.5rem 0.5rem 0.25rem;
+  color: var(--ui-text-tertiary);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.library-block-menu__group:first-of-type {
+  padding-top: 0.25rem;
+}
+
+.library-block-menu__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--ui-text-secondary);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  transition: color 120ms ease;
+  user-select: none;
+}
+
+.library-block-menu__row[aria-selected='true'] {
+  color: var(--block-menu-ink);
+}
+
+.library-block-menu__icon {
+  display: grid;
+  width: 1.625rem;
+  height: 1.625rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--ui-stroke-quaternary);
+  border-radius: 0.4375rem;
+  background: color-mix(in srgb, var(--ui-text-primary) 3%, var(--ui-bg-elevated));
+  color: var(--ui-text-secondary);
+  transition:
+    color 120ms ease,
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.library-block-menu__icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.library-block-menu__row[aria-selected='true'] .library-block-menu__icon {
+  color: var(--block-menu-ink);
+  transform: scale(1.04);
+}
+
+.library-block-menu__title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-block-menu__badge {
+  margin-left: auto;
+  color: var(--ui-text-quaternary);
+  font-weight: 400;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+}
+
+/* The card beside the list: what the block looks like, then what it is for. */
+.library-block-menu__preview {
+  position: absolute;
+  top: 0;
+  width: var(--library-block-preview-width);
+  padding: 0.625rem;
+  border: 1px solid var(--ui-stroke-quaternary);
+  border-radius: 0.75rem;
+  background: var(--ui-bg-elevated);
+  box-shadow:
+    0 0.875rem 2.25rem -0.875rem rgb(0 0 0 / 0.32),
+    0 0.125rem 0.375rem -0.125rem rgb(0 0 0 / 0.1);
+  animation: library-block-preview-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.library-block-menu__preview[data-side='right'] {
+  left: calc(100% + 0.5rem);
+}
+
+.library-block-menu__preview[data-side='left'] {
+  right: calc(100% + 0.5rem);
+  --block-preview-from: 0.375rem;
+}
+
+.library-block-menu__preview-body {
+  animation: library-block-preview-swap 160ms ease-out;
+}
+
+.library-block-menu__sketch {
+  height: 7.25rem;
+  padding: 0.875rem 1rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--ui-text-primary) 3.5%, var(--ui-bg-elevated));
+}
+
+.library-block-menu__preview-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+  color: var(--ui-text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.library-block-menu__preview-title .library-block-menu__icon {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.library-block-menu__preview-title .library-block-menu__icon svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.library-block-menu__preview-text {
+  margin: 0.375rem 0 0.125rem;
+  color: var(--ui-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+@keyframes library-block-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem) scale(0.98);
+  }
+}
+
+@keyframes library-block-preview-in {
+  from {
+    opacity: 0;
+    translate: var(--block-preview-from, -0.375rem) 0;
+  }
+}
+
+@keyframes library-block-preview-swap {
+  from {
+    opacity: 0;
+    translate: 0 0.125rem;
+  }
+}
+
+/* The sketches: grey bars for text, each block's own shape around them. */
+.sk {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.4375rem;
+}
+
+.sk-line {
+  display: block;
+  height: 0.3125rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--block-menu-sketch);
+}
+
+.sk-line--strong,
+.sk-heading {
+  background: color-mix(in srgb, var(--ui-text-primary) 34%, transparent);
+}
+
+.sk-heading {
+  display: block;
+  margin-bottom: 0.25rem;
+  border-radius: 0.1875rem;
+}
+
+.sk-row {
+  display: flex;
+  align-items: center;
   gap: 0.5rem;
 }
 
-.bn-suggestion-menu [role='option'] [data-position='left'] {
-  padding: 0.25rem;
+.sk-row .sk-line {
+  flex: none;
 }
 
-.bn-suggestion-menu [role='option'] > div:not([data-position]) {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.sk-mark {
+  display: grid;
+  width: 0.75rem;
+  flex: none;
+  place-items: center;
+}
+
+.sk-dot {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-text-primary) 40%, transparent);
+}
+
+.sk-number {
+  color: color-mix(in srgb, var(--ui-text-primary) 45%, transparent);
+  font-size: 0.625rem;
+  font-weight: 600;
+}
+
+.sk-check {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  border: 1.5px solid color-mix(in srgb, var(--ui-text-primary) 40%, transparent);
+  border-radius: 0.1875rem;
+}
+
+.sk-check--done {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+}
+
+.sk-caret {
+  width: 0;
+  height: 0;
+  border-top: 0.25rem solid transparent;
+  border-bottom: 0.25rem solid transparent;
+  border-left: 0.3125rem solid color-mix(in srgb, var(--ui-text-primary) 45%, transparent);
+}
+
+.sk-caret--open {
+  transform: rotate(90deg);
+}
+
+.sk-indent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  padding-left: 1.25rem;
+}
+
+.sk-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  padding-left: 0.625rem;
+  border-left: 0.1875rem solid color-mix(in srgb, var(--ui-text-primary) 38%, transparent);
+}
+
+.sk-rule {
+  display: block;
+  height: 1px;
+  margin: 0.25rem 0;
+  background: color-mix(in srgb, var(--ui-text-primary) 26%, transparent);
+}
+
+.sk-rule--dashed {
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--ui-text-primary) 34%, transparent);
+  background: none;
+}
+
+.sk-code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.625rem;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--ui-text-primary) 7%, transparent);
+}
+
+.sk-code > span {
+  display: flex;
+  gap: 0.3125rem;
+}
+
+.sk-code i {
+  display: block;
+  height: 0.3125rem;
+  border-radius: 999px;
+  background: var(--block-menu-sketch);
+}
+
+.sk-code i.sk-accent {
+  background: color-mix(in srgb, var(--ui-accent) 55%, transparent);
+}
+
+.sk-table {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ui-text-primary) 18%, transparent);
+  border-radius: 0.3125rem;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.sk-table > span {
+  height: 1.125rem;
+  border-right: 1px solid color-mix(in srgb, var(--ui-text-primary) 12%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-text-primary) 12%, transparent);
+}
+
+.sk-table > span:nth-child(3n) {
+  border-right: 0;
+}
+
+.sk-table > span:nth-last-child(-n + 3) {
+  border-bottom: 0;
+}
+
+.sk-table-head {
+  background: color-mix(in srgb, var(--ui-text-primary) 7%, transparent);
+}
+
+.sk-image,
+.sk-media--video {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--ui-accent) 14%, var(--block-menu-faint));
+}
+
+.sk-sun {
+  position: absolute;
+  top: 18%;
+  right: 20%;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-yellow, #e5b93c) 70%, transparent);
+}
+
+.sk-hill {
+  position: absolute;
+  bottom: -40%;
+  left: -10%;
+  width: 70%;
+  height: 90%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ui-accent) 38%, transparent);
+}
+
+.sk-hill--back {
+  right: -15%;
+  left: auto;
+  width: 75%;
+  height: 70%;
+  background: color-mix(in srgb, var(--ui-accent) 24%, transparent);
+}
+
+.sk-media {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--block-menu-faint);
+}
+
+.sk-media--video {
+  display: grid;
+  place-items: center;
+}
+
+.sk-play {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  background: color-mix(in srgb, var(--ui-text-primary) 62%, transparent);
+  clip-path: polygon(22% 8%, 92% 50%, 22% 92%);
+}
+
+.sk-play--big {
+  width: 2rem;
+  height: 2rem;
+}
+
+.sk-wave {
+  display: flex;
+  align-items: center;
+  gap: 0.1875rem;
+}
+
+.sk-wave > span {
+  width: 0.1875rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-text-primary) 32%, transparent);
+}
+
+.sk-file {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--ui-text-primary) 14%, transparent);
+  border-radius: 0.5rem;
+}
+
+.sk-file-glyph {
+  width: 1.125rem;
+  height: 1.375rem;
+  border-radius: 0.1875rem;
+  background: color-mix(in srgb, var(--ui-text-primary) 22%, transparent);
+  clip-path: polygon(0 0, 70% 0, 100% 28%, 100% 100%, 0 100%);
+}
+
+.sk-center {
+  display: grid;
+  height: 100%;
+  place-items: center;
+}
+
+.sk-emoji {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.sk-page {
+  display: grid;
+  height: 100%;
+  place-items: center;
+}
+
+.sk-page-sheet {
+  display: flex;
+  width: 62%;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--ui-text-primary) 14%, transparent);
+  border-radius: 0.375rem;
+  background: var(--ui-bg-elevated);
+  box-shadow: 0 0.375rem 0.875rem -0.5rem rgb(0 0 0 / 0.35);
+}
+
+.sk-app {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ui-text-primary) 14%, transparent);
+  border-radius: 0.375rem;
+}
+
+.sk-app-bar {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.3125rem 0.4375rem;
+  background: var(--block-menu-faint);
+}
+
+.sk-app-bar i {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-text-primary) 28%, transparent);
+}
+
+.sk-app-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+}
+
+.sk-button {
+  width: 34%;
+  height: 0.875rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--ui-accent) 60%, transparent);
+}
+
+/* Dragging items: the rows and cards ease between states; the ones in hand step back; a folder taking them
+   lifts a little; a small card with the name (and how many) rides the pointer. */
+[data-library-row],
+[data-library-card] {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 180ms ease,
+    opacity 200ms ease,
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-library-row][data-dragging],
+[data-library-card][data-dragging] {
+  opacity: 0.4;
+}
+
+[data-library-row][data-drop-target] {
+  transform: translateX(0.125rem);
+}
+
+[data-library-card][data-drop-target] {
+  transform: translateY(-0.125rem) scale(1.015);
+}
+
+.library-drag-card {
+  position: fixed;
+  top: -1000px;
+  left: -1000px;
+  display: flex;
+  max-width: 16rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--ui-stroke-tertiary);
+  border-radius: 0.5rem;
+  background: var(--ui-bg-elevated);
+  box-shadow: 0 0.5rem 1.25rem -0.5rem rgb(0 0 0 / 0.35);
+  color: var(--ui-text-primary);
+  font: 500 0.75rem/1.3 var(--font-sans);
+}
+
+.library-drag-card > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-drag-card > b {
+  display: grid;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.3125rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ui-accent);
+  color: var(--ui-accent-foreground, #fff);
+  font-size: 0.625rem;
+}
+
+/* The Trash zone at the foot of the listing while items are in hand: it rises in, and warms red when they
+   are over it. */
+.library-trash-zone {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px dashed var(--ui-stroke-secondary);
+  border-radius: 999px;
+  background: var(--ui-bg-elevated);
+  box-shadow: 0 0.625rem 1.5rem -0.75rem rgb(0 0 0 / 0.35);
+  color: var(--ui-text-secondary);
+  font-size: 0.75rem;
+  translate: -50% 0;
+  animation: library-trash-zone-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    scale 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.library-trash-zone[data-drop-target] {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--ui-red, #e5484d) 55%, transparent);
+  background: color-mix(in srgb, var(--ui-red, #e5484d) 12%, var(--ui-bg-elevated));
+  color: var(--ui-red, #e5484d);
+  scale: 1.06;
+}
+
+@keyframes library-trash-zone-in {
+  from {
+    opacity: 0;
+    translate: -50% 0.75rem;
+  }
+}
+
+/* A view tab taking items (All moves them to the top level, Favorites stars them). */
+[data-library-nav][data-drop-target] {
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  color: var(--ui-accent);
+}
+
+/* Blocks dragged inside a page: the drop line in the accent, rounded, and the block in hand dimmed. */
+.library-editor .ProseMirror .prosemirror-dropcursor-block,
+.library-editor .prosemirror-dropcursor-block {
+  height: 0.1875rem !important;
+  border-radius: 999px;
+  background: var(--ui-accent) !important;
+}
+
+/* A page's outline rail (page-rail.tsx): the chat's timeline ticks at the right edge, one per block with
+   words. A jump glides the block to the top, a little below the edge, and it glows for a moment. */
+.library-page-rail {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 20;
+  translate: 0 -50%;
+}
+
+.library-editor .bn-block-outer {
+  scroll-margin-top: 1.5rem;
+}
+
+.library-editor .bn-block-outer[data-rail-landed] > .bn-block > .bn-block-content {
+  border-radius: 0.375rem;
+  animation: library-rail-landed 1200ms ease-out;
+}
+
+@keyframes library-rail-landed {
+  from {
+    background: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+  }
+
+  to {
+    background: transparent;
+  }
 }
 
 /* The floating Brain button in a page's bottom-right corner: a plain round disc with the brain and one small

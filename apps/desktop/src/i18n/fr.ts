@@ -5806,7 +5806,11 @@ export const frOverrides = {
       emptyTrash: 'Vider la corbeille',
       back: 'Bibliothèque',
       more: 'Plus d’actions',
-      download: 'Afficher dans le dossier'
+      download: 'Afficher dans le dossier',
+      copyMarkdown: 'Copier en Markdown',
+      fullWidth: 'Pleine largeur',
+      smallText: 'Petit texte',
+      words: (n: number) => (n === 1 ? '1 mot' : `${n.toLocaleString()} mots`)
     },
     createdByHermes: 'Créé par Brain',
     image: {

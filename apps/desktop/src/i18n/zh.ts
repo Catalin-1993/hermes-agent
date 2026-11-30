@@ -4992,7 +4992,11 @@ export const zhOverrides = {
       emptyTrash: '清空回收站',
       back: '资料库',
       more: '更多操作',
-      download: '在文件夹中显示'
+      download: '在文件夹中显示',
+      copyMarkdown: '复制为 Markdown',
+      fullWidth: '全宽',
+      smallText: '小号文字',
+      words: (n: number) => `${n.toLocaleString()} 个词`
     },
     createdByHermes: '由 Brain 创建',
     image: {

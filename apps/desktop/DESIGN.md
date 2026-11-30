@@ -909,7 +909,11 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   lights a cluster in its own tint and shows a card with the record; with no graph memory, nothing is drawn.
   At rest the memory is near-monochrome and quiet, each line as bright as the record it reaches is strong.
   Brain and memory share one view (`.intro-figure` > `.intro-view`): drag from any memory to move it, click
-  one to zoom toward it, hold to keep zooming; double-click or Escape goes back, and the copy fades meanwhile.
+  one to zoom toward it; double-click or Escape goes back, and the copy fades meanwhile. One spring loop
+  drives the camera: a held press flies in toward the memory it pressed — the speed builds from nothing, the
+  memory drifts to the middle, the figure tips toward it — and letting go springs back, with a small recoil,
+  to the view before the press. A quick pass of the pointer over the figure leans it a few degrees in depth
+  (heard on the window: the splash lets the pointer through). Reduced motion jumps and does not lean.
   Memory's look is shared (`components/memory/memory-card.tsx` + `.css`): one colour per kind
   (`data-memory-kind` → `--memory-tint`), a line glyph per kind, and the glass card under the pointer.
   The Library's memory graph uses it too, without the brain: no frame or surface, stars in the kind's colour,
@@ -918,10 +922,30 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   The graph reads as galaxies: each community among the links (label propagation) is pulled to its own
   centre and drawn under its stars as a nebula, a core and slowly turning spiral arms of dust, over a
   three-layer deep field; the canvas fades out at its edges. A quick pass of the pointer sways it with
-  parallax and leans it a few degrees; a held press zooms toward the star under it while held.
-- **Library header in the top band.** In the workspace pane the Library's title and its actions ride up
-  into the panel's titlebar row (`WorkspacePageHeaderControl`, `library:header`), level with the window's
-  own buttons; the page starts at its view tabs. In a split tile, with no such band, the header stays inline.
+  parallax and leans it a few degrees; a held press flies in toward the star under it on the same spring as
+  the Home figure, tipping the canvas toward it, and springs back to the view before the press on release.
+- **Menus open, they don't pop.** Every DropdownMenu and Select (`components/ui/menu.ts`, `.menu-motion` in
+  styles.css) fades in with a small rise from its trigger in 160ms and fades out faster; the surface has a
+  hairline edge (stroke-tertiary) and a soft wide shadow, and rows ease their highlight.
+- **The Library's block menu** (`app/library/block-menu.tsx`) replaces BlockNote's "+" / "/" list: icon and
+  name only, one highlight gliding between rows, and beside it a card with a sketch of the block, its
+  description and its shortcut, after a short linger. The block handles are about 13% quieter than the
+  faintest text and ease in with the block under the pointer.
+- **A page's ⋯ menu** is grouped Notion's way: save state; layout (Full width, Small text — per page, kept
+  in this renderer — and Full screen); the page (Duplicate, Move to, Tags, Copy as Markdown); working with
+  Brain; history and export; the file behind it (open, show in folder, copy path); Move to Trash; then the
+  word count and the creation date.
+- **Dragging in the Library:** the items in hand step back, a folder taking them lifts a little, and a small
+  card with the name (and the count) rides the pointer; a block dragged in a page drops on an accent line.
+  More places take a drag (`library-dnd.ts` holds the payload): the All tab moves items to the top level, the
+  Favorites tab stars them, and while items are in hand a Trash zone rises at the foot of the listing.
+- **A page's outline rail** (`app/library/page-rail.tsx`) is the chat's timeline rail (`TimelineRail`) at the
+  page's right edge: a tick per top-level block with words (from four up), its first line under the pointer,
+  a click gliding the block to the top with a brief glow; the active tick follows the scroll.
+- **Library header under the top band.** In the workspace pane the Library's title (a little larger,
+  1.25rem) and its actions — Create with Brain, New — sit right under the panel's titlebar row, snug against
+  it but not in it, then the view tabs; the band keeps only the window's own buttons. In a split tile, with
+  no such band, the header opens with more air and the larger title.
   When the splash gives way to a conversation, the transcript fades in where
   it stood (`useIntroHandoff`, opacity only — stick-to-bottom measures rects).
 

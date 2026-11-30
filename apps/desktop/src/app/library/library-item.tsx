@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -14,11 +15,11 @@ import {
 import { Loader } from '@/components/ui/loader'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { isDesktopFsRemoteMode } from '@/lib/desktop-fs'
+import { copyTextToClipboard, isDesktopFsRemoteMode } from '@/lib/desktop-fs'
 import { openExternalLink } from '@/lib/external-link'
 import { relativeTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
-import { downloadRemoteFile, revealFile } from '@/store/file-actions'
+import { copyFilePath, downloadRemoteFile, revealFile } from '@/store/file-actions'
 import { $librarySnapshot } from '@/store/library-snapshot'
 import { notify, notifyError } from '@/store/notifications'
 
@@ -27,6 +28,7 @@ import { openHermesBeside } from './chat-bridge'
 import {
   $libraryRevision,
   bumpLibraryRevision,
+  copyLibraryItems,
   getLibraryItem,
   type LibraryItem,
   type LibraryPatch,
@@ -39,12 +41,14 @@ import { changedSlides, isDeck } from './deck'
 import { DeckEditor } from './deck-editor'
 import { ExportSubmenu } from './export-menu'
 import { LibraryFileView } from './file-view'
+import { $pageLayoutPrefs, setPageLayoutPrefs } from './library-prefs'
 import { merge3 } from './merge3'
 import { MoveDialog } from './move-dialog'
 import { $organizeDialog } from './organize'
 import { TagSubmenu } from './organize-ui'
 import type { PageEditorChange } from './page-editor'
 import { PageCoverBand, PageHeadLook } from './page-look'
+import { PageRail } from './page-rail'
 import { rasterizeElement } from './rasterize'
 import { NotebookBadge, SpaceSwitch } from './space-switch'
 import { clearLibraryView, setLibraryView } from './view-context'
@@ -70,10 +74,13 @@ interface LibraryItemViewProps {
   onOpenItem: (id: string) => void
 }
 
+/** Words in a page's Markdown: runs of letters or digits, whatever the script. */
+const countWords = (markdown: string) => markdown.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0
+
 /** One opened item: a page in the block editor, or a saved file shown as itself, under the path to
  *  it. Edits save on their own a moment after typing stops, and again when the view closes. */
 export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: LibraryItemViewProps) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const copy = t.library
   const [item, setItem] = useState<LibraryItem | null>(null)
   const [trail, setTrail] = useState<LibraryItem[]>([])
@@ -89,6 +96,9 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
   const pageScroller = useRef<HTMLDivElement | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const remote = isDesktopFsRemoteMode()
+  const layout = useStore($pageLayoutPrefs)[itemId] ?? {}
+  // The page's words as last typed (the item keeps what was loaded): the menu counts and copies these.
+  const latestMarkdown = useRef<null | string>(null)
 
   useEffect(() => {
     const sync = () =>
@@ -354,6 +364,34 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
       () => undefined
     )
 
+  const duplicate = async () => {
+    try {
+      await flush()
+      const [copied] = await copyLibraryItems([itemId], { inPlace: true })
+
+      bumpLibraryRevision()
+
+      if (copied) {
+        onOpenItem(copied.id)
+      }
+    } catch (error) {
+      notifyError(error, copy.errors.save)
+    }
+  }
+
+  const pageMarkdown = () => latestMarkdown.current ?? item?.markdown ?? ''
+
+  const copyMarkdown = async () => {
+    try {
+      const body = pageMarkdown().trim()
+
+      await copyTextToClipboard(title ? `# ${title}\n\n${body}` : body)
+      notify({ durationMs: 1500, kind: 'info', message: t.common.copied })
+    } catch (error) {
+      notifyError(error, t.common.copyFailed)
+    }
+  }
+
   const moveToTrash = async () => {
     try {
       await flush()
@@ -444,7 +482,9 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
               <Codicon name="kebab-vertical" size="0.9375rem" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48">
+          {/* Grouped by what each part is for, in Notion's order: how the page looks, the page itself,
+              working on it, its history and copies, then the file behind it, and last, putting it away. */}
+          <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuLabel
               className="flex items-center gap-2 py-1 text-[0.6875rem] font-normal text-(--ui-text-tertiary)"
               data-save-state={saveState}
@@ -452,7 +492,27 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
               <Codicon name="history" size="0.75rem" />
               {status}
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
+            {isPage && !deck && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem
+                  checked={Boolean(layout.wide)}
+                  onCheckedChange={wide => setPageLayoutPrefs(item.id, { wide })}
+                  onSelect={event => event.preventDefault()}
+                >
+                  <Codicon name="arrow-both" size="0.8125rem" />
+                  {copy.actions.fullWidth}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={Boolean(layout.small)}
+                  onCheckedChange={small => setPageLayoutPrefs(item.id, { small })}
+                  onSelect={event => event.preventDefault()}
+                >
+                  <Codicon name="text-size" size="0.8125rem" />
+                  {copy.actions.smallText}
+                </DropdownMenuCheckboxItem>
+              </>
+            )}
             {isPage && (
               <DropdownMenuItem onSelect={toggleFullscreen}>
                 <Codicon name={fullscreen ? 'screen-normal' : 'screen-full'} size="0.8125rem" />
@@ -460,11 +520,27 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void duplicate()}>
+              <Codicon name="copy" size="0.8125rem" />
+              {copy.explorer.duplicate}
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setMoving(true)}>
               <Codicon name="arrow-swap" size="0.8125rem" />
               {copy.workspace.moveTo}
             </DropdownMenuItem>
             <TagSubmenu items={[item]} />
+            {isPage && (
+              <DropdownMenuItem onSelect={() => void copyMarkdown()}>
+                <Codicon name="markdown" size="0.8125rem" />
+                {copy.actions.copyMarkdown}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void flush().then(() => openHermesBeside(item))}>
+              <Codicon name="sparkle" size="0.8125rem" />
+              {copy.withHermes.openTip}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={() =>
                 void flush().then(() =>
@@ -486,22 +562,30 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
               {copy.organize.versionHistory}
             </DropdownMenuItem>
             <ExportSubmenu before={flush} item={item} />
-            {item.path && remote && (
-              <DropdownMenuItem onSelect={() => void downloadRemoteFile(item.path!)}>
-                <Codicon name="cloud-download" size="0.8125rem" />
-                {copy.actions.download}
-              </DropdownMenuItem>
-            )}
-            {item.path && !remote && (
+            {item.path && (
               <>
-                <DropdownMenuItem onSelect={() => openExternalLink(item.path!)}>
-                  <Codicon name="link-external" size="0.8125rem" />
-                  {copy.preview.openInApp}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void revealFile(item.path!)}>
-                  <Codicon name="folder-opened" size="0.8125rem" />
-                  {copy.actions.download}
-                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {remote ? (
+                  <DropdownMenuItem onSelect={() => void downloadRemoteFile(item.path!)}>
+                    <Codicon name="cloud-download" size="0.8125rem" />
+                    {copy.actions.download}
+                  </DropdownMenuItem>
+                ) : (
+                  <>
+                    <DropdownMenuItem onSelect={() => openExternalLink(item.path!)}>
+                      <Codicon name="link-external" size="0.8125rem" />
+                      {copy.preview.openInApp}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void revealFile(item.path!)}>
+                      <Codicon name="folder-opened" size="0.8125rem" />
+                      {copy.actions.download}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void copyFilePath(item.path!)}>
+                      <Codicon name="clippy" size="0.8125rem" />
+                      {copy.explorer.copyPath}
+                    </DropdownMenuItem>
+                  </>
+                )}
               </>
             )}
             <DropdownMenuSeparator />
@@ -509,6 +593,17 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
               <Codicon name="trash" size="0.8125rem" />
               {copy.actions.trash}
             </DropdownMenuItem>
+            {isPage && (
+              <>
+                <DropdownMenuSeparator />
+                <div className="flex flex-col gap-0.5 px-2 pt-1 pb-1.5 text-[0.6875rem] leading-snug text-(--ui-text-quaternary)">
+                  <span>{copy.actions.words(countWords(pageMarkdown()))}</span>
+                  <span>
+                    {copy.explorer.created} {new Date(item.created_at * 1000).toLocaleDateString(locale)}
+                  </span>
+                </div>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
@@ -522,8 +617,10 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
         <article
           className={cn(
             'mx-auto flex w-full flex-col px-6 pt-8',
-            deck ? 'max-w-5xl pb-24' : isPage ? 'max-w-3xl pb-24' : 'h-full max-w-6xl pb-6'
+            deck ? 'max-w-5xl pb-24' : isPage ? (layout.wide ? 'max-w-6xl pb-24' : 'max-w-3xl pb-24') : 'h-full max-w-6xl pb-6',
+            'transition-[max-width] duration-300 ease-out'
           )}
+          data-page-small={isPage && !deck && layout.small ? '' : undefined}
         >
           <div className="group/head flex flex-col">
             {isPage ? (
@@ -570,7 +667,10 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
                   content={item.content ?? null}
                   key={`${item.id}:${editorRound}`}
                   markdown={item.markdown ?? ''}
-                  onChange={(change: PageEditorChange) => queue(change)}
+                  onChange={(change: PageEditorChange) => {
+                    latestMarkdown.current = change.markdown
+                    queue(change)
+                  }}
                   onOpenPage={onOpenItem}
                   pageId={item.id}
                 />
@@ -585,6 +685,7 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
           )}
         </article>
       </div>
+      {isPage && !deck && <PageRail scroller={pageScroller} />}
       <HermesButton
         item={item}
         onAllow={() => patchNow({ visibility: 'ask' })}

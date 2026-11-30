@@ -24,6 +24,43 @@ stau sus.
 
 ## Nelansat
 
+### Library mai lină și mai organizată — 30 noiembrie 2026
+
+**Îmbunătățit:**
+- **Meniurile se deschid lin** în toată aplicația (până acum apăreau brusc): se ridică ușor din buton și
+  dispar repede. Marginea lor e mai discretă, iar umbra e mai moale.
+- **Meniul de blocuri („+” și „/”)** din pagini e mai simplu: doar iconița și numele, cu o evidențiere care
+  alunecă de la un rând la altul. Lângă el apare un card cu o schiță a blocului, ce face și scurtătura lui.
+- **Butoanele + și ⋮⋮** de lângă blocuri sunt cu aproximativ 13% mai discrete și apar lin.
+- **Meniul ⋯ al unei pagini** e organizat pe secțiuni, ca în Notion, și are opțiuni noi: Full width, Small
+  text, Duplicate, Copy as Markdown, lucrul cu Brain, Copy path pentru fișiere și, jos, numărul de cuvinte
+  și data creării.
+- **Tragerea elementelor** în Library: elementele trase se estompează, folderul în care le lași se ridică
+  ușor, iar lângă cursor apare un card cu numele și numărul lor. Blocurile trase într-o pagină se așază pe o
+  linie colorată.
+- **Mai multe locuri primesc elemente trase:** tab-ul All le mută la nivelul de sus, tab-ul Favorites le
+  marchează ca favorite, iar cât timp tragi ceva apare jos o zonă „Move to Trash”.
+- **Bara cu liniuțe din dreapta, ca în chat, e acum și pe paginile din Library:** câte o liniuță pentru fiecare
+  bloc. La hover vezi primul rând, iar la click pagina derulează lin până acolo. Liniuța activă urmărește
+  derularea.
+
+### Antetul Library stă sub bara de sus — 30 noiembrie 2026
+
+**Schimbat:**
+- **Titlul Library și butoanele Create with Brain și New** au ieșit din bara de sus și stau acum imediat sub
+  ea, lipite de bară. Titlul e puțin mai mare, aliniat pe aceeași linie cu butoanele.
+
+### Zoom-ul memoriilor curge și revine singur — 30 noiembrie 2026
+
+**Îmbunătățit:**
+- **Apăsarea lungă pe o memorie** (Home și graficul Memory din Library) zboară acum lin spre ea: viteza
+  crește treptat, memoria vine spre centru, iar figura se înclină puțin spre ea. La eliberare, vederea revine
+  singură, cu un mic recul, exact unde era înainte de apăsare.
+- **Pe Home**, o trecere rapidă a mouse-ului peste creier și memorii înclină figura câteva grade, ca în Library.
+
+**Reparat:**
+- Apăsarea lungă pe un spațiu gol din graficul Library nu mai alunecă la nesfârșit într-o parte.
+
 ### Panourile de plugin din dreapta stau lângă panoul Brain — 30 noiembrie 2026
 
 **Reparat:**

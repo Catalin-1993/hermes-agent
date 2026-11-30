@@ -37,3 +37,19 @@ export const activeFilterCount = (filters: LibraryFilters) =>
   filters.access.length + filters.createdBy.length + filters.types.length + (filters.tag ? 1 : 0)
 
 export const naturalOrder = (sort: LibrarySort): LibraryOrder => (sort === 'name' || sort === 'kind' ? 'asc' : 'desc')
+
+/** How one page is laid out on this computer: wider than the reading column, or in smaller type. */
+export interface PageLayoutPrefs {
+  small?: boolean
+  wide?: boolean
+}
+
+/** Each page's layout, by id. A matter of this window's presentation only, so it stays in this renderer. */
+export const $pageLayoutPrefs = persistentAtom<Record<string, PageLayoutPrefs>>('hermes.desktop.library.pageLayout.v1', {})
+
+export function setPageLayoutPrefs(id: string, patch: PageLayoutPrefs) {
+  const all = $pageLayoutPrefs.get()
+  const next = { ...all[id], ...patch }
+
+  $pageLayoutPrefs.set({ ...all, [id]: next })
+}

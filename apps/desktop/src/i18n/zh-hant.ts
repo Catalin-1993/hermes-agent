@@ -347,7 +347,11 @@ export const zhHantOverrides = {
       emptyTrash: '清空垃圾桶',
       back: '資料庫',
       more: '更多動作',
-      download: '在資料夾中顯示'
+      download: '在資料夾中顯示',
+      copyMarkdown: '複製為 Markdown',
+      fullWidth: '全寬',
+      smallText: '小字',
+      words: (n: number) => `${n.toLocaleString()} 個詞`
     },
     createdByHermes: '由 Brain 建立',
     image: {

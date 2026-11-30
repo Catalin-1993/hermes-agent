@@ -353,6 +353,28 @@ export function ItemActions({
   )
 }
 
+/** The card that rides the pointer while items are dragged: the item's name, and how many go with it. */
+function setDragCard(event: DragEvent, title: string, count: number) {
+  const card = document.createElement('div')
+  const name = document.createElement('span')
+
+  card.className = 'library-drag-card'
+  name.textContent = title
+  card.append(name)
+
+  if (count > 1) {
+    const badge = document.createElement('b')
+
+    badge.textContent = String(count)
+    card.append(badge)
+  }
+
+  document.body.append(card)
+  event.dataTransfer.setDragImage(card, 14, 16)
+  // The browser takes its picture of the card at once; it can go on the next frame.
+  requestAnimationFrame(() => card.remove())
+}
+
 /** Drag + drop wiring shared by rows and cards: everything drags (outside the Trash); folders take drops. */
 function dragProps(item: LibraryItem, model: LibraryViewModel) {
   const folder = item.kind === 'folder' && !model.trash
@@ -360,10 +382,23 @@ function dragProps(item: LibraryItem, model: LibraryViewModel) {
   return {
     'data-drop-target': model.dropTarget === item.id || undefined,
     draggable: !model.trash && model.renamingId !== item.id,
-    onDragEnd: model.onDragEnd,
+    onDragEnd: (event: DragEvent) => {
+      ;(event.currentTarget as HTMLElement).removeAttribute('data-dragging')
+      model.onDragEnd()
+    },
     onDragLeave: folder ? () => model.onFolderDragLeave(item) : undefined,
     onDragOver: folder ? (event: DragEvent) => model.onFolderDragOver(item, event) : undefined,
-    onDragStart: (event: DragEvent) => model.onDragStart(item, event),
+    onDragStart: (event: DragEvent) => {
+      model.onDragStart(item, event)
+
+      // A native drag out (⌥) cancels this one; otherwise the row steps back and a small card rides the pointer.
+      if (!event.defaultPrevented) {
+        const count = model.selected.has(item.id) ? model.selected.size : 1
+
+        ;(event.currentTarget as HTMLElement).setAttribute('data-dragging', '')
+        setDragCard(event, item.title || item.file_name || '…', count)
+      }
+    },
     onDrop: folder ? (event: DragEvent) => model.onFolderDrop(item, event) : undefined
   }
 }

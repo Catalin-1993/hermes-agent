@@ -4019,7 +4019,11 @@ export const jaOverrides = {
       emptyTrash: 'ゴミ箱を空にする',
       back: 'ライブラリ',
       more: 'その他の操作',
-      download: 'フォルダで表示'
+      download: 'フォルダで表示',
+      copyMarkdown: 'Markdownとしてコピー',
+      fullWidth: '全幅',
+      smallText: '小さい文字',
+      words: (n: number) => `${n.toLocaleString()} 語`
     },
     createdByHermes: 'Brain が作成',
     image: {

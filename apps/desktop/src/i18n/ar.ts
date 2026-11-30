@@ -284,7 +284,11 @@ export const arOverrides = {
       emptyTrash: 'إفراغ المهملات',
       back: 'المكتبة',
       more: 'إجراءات أخرى',
-      download: 'إظهار في المجلد'
+      download: 'إظهار في المجلد',
+      copyMarkdown: 'نسخ بتنسيق Markdown',
+      fullWidth: 'عرض كامل',
+      smallText: 'نص صغير',
+      words: (n: number) => (n === 1 ? 'كلمة واحدة' : `${n.toLocaleString()} كلمة`)
     },
     createdByHermes: 'أنشأه Brain',
     image: {

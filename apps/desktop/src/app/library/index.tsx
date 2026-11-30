@@ -29,11 +29,14 @@ import {
   createLibraryPage,
   deleteSavedSearch,
   importLibraryFile,
-  type LibraryItem
+  type LibraryItem,
+  moveLibraryItems,
+  updateLibraryItem
 } from './data'
 import { starterDeck } from './deck'
 import { LibraryMemory } from './home'
 import { LibraryBrowser, LibraryHeader, type LibrarySection } from './library-browser'
+import { carries, dragIds, LIBRARY_DND } from './library-dnd'
 import { LibraryItemView } from './library-item'
 import { $libraryViewPrefs } from './library-prefs'
 import { LibraryTabs, openLibraryTab } from './library-tabs'
@@ -51,6 +54,12 @@ type Section = 'chats' | 'generated' | LibrarySection
 // Views read as a row of pills under the title: the everyday few, then the rest behind "N more…" (a
 // kind of item is also a filter, in Sort & filter). All is where the Library opens; the agent's memory is a
 // view of All (the toolbar's Memory button), not a section of its own.
+// Two tabs take dragged items: All moves them to the top level, Favorites stars them.
+const TAB_DROPS: Partial<Record<Section, (ids: string[]) => Promise<unknown>>> = {
+  all: ids => moveLibraryItems(ids, null),
+  favorites: ids => Promise.all(ids.map(id => updateLibraryItem(id, { favorite: true })))
+}
+
 const TABS: readonly Section[] = ['all', 'recents', 'favorites', 'chats']
 const MORE_TABS: readonly Section[] = ['pages', 'images', 'files', 'generated', 'trash']
 const SECTIONS: readonly Section[] = [...TABS, ...MORE_TABS]
@@ -252,6 +261,7 @@ export function LibraryView({
   // "Create with Hermes": the page is made first (open to Hermes — it still asks before every write)
   // and opened, then Hermes is handed the request in a chat beside it.
   const [creatingIn, setCreatingIn] = useState<null | { parentId: null | string }>(null)
+  const [dropNav, setDropNav] = useState<null | Section>(null)
 
   const createWithHermes = async ({ kind, text }: CreateRequest) => {
     try {
@@ -273,6 +283,35 @@ export function LibraryView({
     }
   }
 
+  const tabDrop = (section: Section) => {
+    const drop = TAB_DROPS[section]
+
+    if (!drop) {
+      return {}
+    }
+
+    return {
+      'data-drop-target': dropNav === section || undefined,
+      onDragLeave: () => setDropNav(value => (value === section ? null : value)),
+      onDragOver: (event: React.DragEvent) => {
+        if (carries(event, LIBRARY_DND)) {
+          event.preventDefault()
+          setDropNav(section)
+        }
+      },
+      onDrop: (event: React.DragEvent) => {
+        event.preventDefault()
+        setDropNav(null)
+
+        const ids = dragIds(event)
+
+        if (ids.length) {
+          drop(ids).then(bumpLibraryRevision, error => notifyError(error, copy.errors.save))
+        }
+      }
+    }
+  }
+
   const tab = (section: Section) => (
     <button
       aria-current={nav.section === section && !activeSaved ? 'page' : undefined}
@@ -281,6 +320,7 @@ export function LibraryView({
       key={section}
       onClick={() => go({ folder: null, section })}
       type="button"
+      {...tabDrop(section)}
     >
       <Codicon className="opacity-80" name={SECTION_ICON[section]} size="0.875rem" />
       {copy.nav[section]}

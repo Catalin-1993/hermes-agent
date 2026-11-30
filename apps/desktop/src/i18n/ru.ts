@@ -4114,7 +4114,11 @@ export const ruOverrides = {
       emptyTrash: 'Очистить корзину',
       back: 'Библиотека',
       more: 'Другие действия',
-      download: 'Показать в папке'
+      download: 'Показать в папке',
+      copyMarkdown: 'Копировать как Markdown',
+      fullWidth: 'Во всю ширину',
+      smallText: 'Мелкий текст',
+      words: (n: number) => `Слов: ${n.toLocaleString()}`
     },
     createdByHermes: 'Создано Brain',
     image: {

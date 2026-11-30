@@ -4621,6 +4621,10 @@ export interface Translations extends NoticeTranslations {
       back: string
       more: string
       download: string
+      copyMarkdown: string
+      fullWidth: string
+      smallText: string
+      words: (count: number) => string
     }
     empty: {
       allTitle: string

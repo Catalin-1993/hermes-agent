@@ -5780,7 +5780,11 @@ export const esOverrides = {
       emptyTrash: 'Vaciar la papelera',
       back: 'Biblioteca',
       more: 'Más acciones',
-      download: 'Mostrar en la carpeta'
+      download: 'Mostrar en la carpeta',
+      copyMarkdown: 'Copiar como Markdown',
+      fullWidth: 'Ancho completo',
+      smallText: 'Texto pequeño',
+      words: (n: number) => (n === 1 ? '1 palabra' : `${n.toLocaleString()} palabras`)
     },
     createdByHermes: 'Creado por Brain',
     image: {
