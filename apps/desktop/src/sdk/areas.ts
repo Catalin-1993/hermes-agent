@@ -11,11 +11,13 @@ export const STATUSBAR_AREAS = { left: 'statusBar.left', right: 'statusBar.right
 export const TITLEBAR_AREAS = { center: 'titleBar.center', left: 'titleBar.left', right: 'titleBar.right' } as const
 /** Entries in a Kanban card's "…" menu: register a `KANBAN_CARD_AREAS.actions` data contribution
  *  `{ label, icon?, when?(card), run(card) }`. The card it runs on carries its title, description and board.
- *  Core draws the entries after its own and closes the card once one runs. */
+ *  Core draws the entries after its own and closes the card once one runs; `useKanbanCardActions(card)` lists
+ *  them for a surface of your own (one that shows its menu only when it has entries). */
 export {
   type KanbanCardActionContribution,
   KanbanCardActionItems,
-  type KanbanCardActionTarget
+  type KanbanCardActionTarget,
+  useKanbanCardActions
 } from '@/contrib/kanban-card-actions'
 /** Per-card labels on Kanban tiles: register a `KANBAN_CARD_AREAS.badges`
  *  data contribution whose `decorate({ id, status, tenant, assignee },

@@ -10,7 +10,7 @@ import { registry } from '@/contrib/registry'
 // eslint-disable-next-line no-restricted-imports
 import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-nav'
 
-import { $studioTab } from './navigation'
+import { $studioTab, $studioTool } from './navigation'
 import { StudioPage } from './page'
 import studio from './plugin'
 
@@ -63,6 +63,7 @@ afterEach(() => {
   turnOffAll()
   window.location.hash = '#/'
   $studioTab.set('home')
+  $studioTool.set(null)
 })
 
 describe('Studio stands in for the plugins it gathers', () => {
@@ -133,5 +134,26 @@ describe('the Studio page', () => {
 
     expect(screen.getByText('the whiteboard page', { selector: 'p' })).toBeTruthy()
     expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(2)
+  })
+
+  it("opens a plugin's whole page over the place the owner is on, and Back returns to it", () => {
+    turnOn('studio', studio.register)
+    turnOn('kanban', ctx =>
+      ctx.register({ area: 'routes', data: { path: '/kanban' }, id: 'page', render: () => <p>the kanban page</p> })
+    )
+    $studioTab.set('work')
+
+    renderPage()
+    act(() => screen.getByRole('button', { name: 'Board' }).click())
+
+    expect(window.location.hash).toBe('#/studio?tab=work&tool=kanban')
+    act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))
+    expect(screen.getByText('the kanban page')).toBeTruthy()
+
+    act(() => screen.getByRole('button', { name: 'Back' }).click())
+    act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))
+
+    expect(window.location.hash).toBe('#/studio?tab=work')
+    expect($studioTool.get()).toBeNull()
   })
 })

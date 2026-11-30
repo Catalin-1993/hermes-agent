@@ -30,6 +30,7 @@ const card = (overrides: Partial<ProjectCard>): ProjectCard => ({
   completed_at: null,
   id: 't',
   result: '',
+  started_at: null,
   status: 'todo',
   title: '',
   ...overrides

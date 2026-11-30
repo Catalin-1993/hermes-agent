@@ -11,7 +11,8 @@ import {
   createLibraryPage,
   getLibraryItem,
   type LibraryItem,
-  type LibraryVisibility
+  type LibraryVisibility,
+  listLibrary
 } from '@/app/library/data'
 
 export type { LibraryItem, LibraryVisibility } from '@/app/library/data'
@@ -43,7 +44,11 @@ export const library = {
     written(createLibraryPage({ icon, markdown, parent_id: parentId, space: 'user', title, visibility })),
 
   /** One item as it is now; rejects when there is no such item. A trashed item has `trashed_at` set. */
-  get: (id: string): Promise<LibraryItem> => getLibraryItem(id).then(answer => answer.item)
+  get: (id: string): Promise<LibraryItem> => getLibraryItem(id).then(answer => answer.item),
+
+  /** What a folder of the owner's library holds, the most recently changed first. */
+  list: (parentId: string): Promise<LibraryItem[]> =>
+    listLibrary({ order: 'desc', parentId, sort: 'updated', space: 'user' }).then(answer => answer.items)
 }
 
 /** Hand Brain a task in the chat docked beside the page the owner is on (a fresh one when none is open), sent

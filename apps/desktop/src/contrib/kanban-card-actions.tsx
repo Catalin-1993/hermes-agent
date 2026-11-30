@@ -116,15 +116,21 @@ export interface KanbanCardActionItemsProps {
   onDone?: () => void
 }
 
-/** The plugins' entries in a card's "…" menu, after a separator; nothing at all when no plugin has one. */
-export function KanbanCardActionItems({ card, onDone }: KanbanCardActionItemsProps): null | ReactElement {
+/** The entries the plugins offer for a card, in menu order — for a surface that shows its menu only when there
+ *  is something in it. */
+export function useKanbanCardActions(card: KanbanCardActionTarget): ResolvedKanbanCardAction[] {
   const contributions = useContributions(KANBAN_CARD_AREAS.actions)
   const { assignee, body, board, id, status, title } = card
 
-  const actions = useMemo(
+  return useMemo(
     () => resolveKanbanCardActions(contributions, { assignee, body, board, id, status, title }),
     [assignee, body, board, contributions, id, status, title]
   )
+}
+
+/** The plugins' entries in a card's "…" menu, after a separator; nothing at all when no plugin has one. */
+export function KanbanCardActionItems({ card, onDone }: KanbanCardActionItemsProps): null | ReactElement {
+  const actions = useKanbanCardActions(card)
 
   if (actions.length === 0) {
     return null

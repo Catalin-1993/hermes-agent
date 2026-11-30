@@ -50,8 +50,34 @@ export interface ProjectCard {
   id: string
   /** Kanban's summary of what the finished card produced ('' when it gave none). */
   result: string
+  /** Seconds since the epoch; null until a worker picks the card up. */
+  started_at: null | number
   status: string
   title: string
+}
+
+/** One card, whole, as the Work zone's panel shows it. */
+export interface CardDetail extends ProjectCard {
+  /** Its comments, newest first. */
+  activity: { at: null | number; author: string; text: string }[]
+  body: string
+  /** What a blocked card asks the owner ('' unless it is blocked). */
+  question: string
+}
+
+/** A workflow, as the dashboard lists it. */
+export interface Automation {
+  id: string
+  last_run: null | { created_at: number; id: string; status: string }
+  name: string
+  /** What starts it: `manual`, `schedule`, `webhook`, a chat platform… */
+  trigger: string
+}
+
+export interface Automations {
+  /** How the runs of the past seven days ended. */
+  week: { failed: number; succeeded: number }
+  workflows: Automation[]
 }
 
 /** A Kanban card that stopped for the owner (Blocked, or waiting for their Review), or a workflow run stopped
@@ -80,3 +106,25 @@ export const fetchWaiting = () => call<{ items: WaitingItem[] }>('/waiting').the
 
 export const fetchProjectCards = (id: string) =>
   call<{ cards: ProjectCard[] }>(`/projects/${encodeURIComponent(id)}/cards`).then(data => data.cards)
+
+export const cardsKey = (project: string) => ['studio', 'cards', project] as const
+export const cardKey = (project: string, card: string) => ['studio', 'card', project, card] as const
+export const automationsKey = ['studio', 'automations'] as const
+
+const cardPath = (project: string, card: string) =>
+  `/projects/${encodeURIComponent(project)}/cards/${encodeURIComponent(card)}`
+
+export const fetchCard = (project: string, card: string) =>
+  call<{ card: CardDetail }>(cardPath(project, card)).then(data => data.card)
+
+/** A new card on the project's board: an idea waits to be sorted (`triage`), anything else is ready to work. */
+export const createCard = (project: string, body: { body?: string; title: string; triage: boolean }) =>
+  call<{ id: string }>(`/projects/${encodeURIComponent(project)}/cards`, { body, method: 'POST' }).then(data => data.id)
+
+export const answerCard = (project: string, card: string, text: string) =>
+  call<{ ok: true }>(`${cardPath(project, card)}/answer`, { body: { text }, method: 'POST' })
+
+export const reviewCard = (project: string, card: string, body: { approve: boolean; note?: string }) =>
+  call<{ ok: true }>(`${cardPath(project, card)}/review`, { body, method: 'POST' })
+
+export const fetchAutomations = () => call<Automations>('/automations')

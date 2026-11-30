@@ -24,6 +24,25 @@ stau sus.
 
 ## Nelansat
 
+### Studio: un singur dashboard, cu zona Lucru — 1 decembrie 2026
+
+**Adăugat:**
+- **Dashboard-ul proiectului** e acum pagina principală din Studio: cifrele proiectului (în lucru, blocate,
+  de verificat, terminate, automatizări care pornesc singure), „Te așteaptă” cu acțiunea pe loc, lucrul pe
+  cinci benzi, graficele (carduri terminate pe zi, rulările din ultimele 7 zile), ideea, automatizările,
+  agenții (cine lucrează, cine e blocat) și Biblioteca proiectului.
+- **„+ Idee”** în antet și câmpul din secțiunea Ideea: o idee devine un card „de sortat” pe board-ul
+  proiectului.
+- **Zona Lucru**: board-ul pe cinci benzi, cu filtre (blocate, de verificat, pe agent) și un panou pentru
+  cardul ales. Acolo răspunzi la întrebarea unui agent (cardul se întoarce la lucru), aprobi un card sau îl
+  trimiți înapoi cu o notă, vezi activitatea și „Automatizează asta”. „Card nou” adaugă un card gata de lucru.
+- **Instrumentele complete** (Tabla, Board, Workflows, Data, Bibliotecă) se deschid din antet, peste locul
+  unde ești, iar „Înapoi” te întoarce acolo.
+
+**Schimbat:**
+- Biblioteca nu mai e un tab, ci un instrument din antet. Zonele Idee, Automatizări și Rezultate arată încă
+  pagina pluginului, până își primesc zona lor.
+
 ### Studio: de la card la automatizare, la raport și în Bibliotecă — 30 noiembrie 2026
 
 **Adăugat:**

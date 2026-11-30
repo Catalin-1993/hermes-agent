@@ -2,7 +2,8 @@
  * Studio's Home tab, one calm column: what Studio is for and the one action that starts a project; what
  * waits on the owner across their projects (a card that stopped for them, a run at their approval), each
  * opening the tab where they act on it; their projects, each opening at the step it reached; and, until the
- * first project exists, how the four steps go — each step's row says so when its plugin is off.
+ * first project exists, how the four steps go — each step's row says so when its plugin is off. Once a project is
+ * open, Home is that project's dashboard (dashboard.tsx); this page is what Studio shows while none is.
  */
 
 import { Badge, Button, cn, Codicon, RowButton, useQuery, useRoutePageAvailable } from '@hermes/plugin-sdk'
@@ -10,10 +11,11 @@ import type { ReactNode } from 'react'
 
 import { fetchWaiting, PROJECT_STEPS, type StudioProject, type WaitingItem, waitingKey } from './api'
 import { type StudioCopy, useStudioCopy } from './copy'
-import { openPluginSettings, openTab } from './navigation'
+import { openPluginSettings, openTab, openTool } from './navigation'
 import { $newProjectOpen, $projectId, openBoard, selectProject, useProjects } from './project'
 import { ProjectDot } from './project-bar'
-import { STEPS, type StudioTab } from './tabs'
+import { STEPS, type StudioTab, toolOf } from './tabs'
+import { openCard } from './zone-state'
 
 // The display face plugin pages set their page title in (Workflows, Portfolio).
 const DISPLAY = 'font-[family-name:var(--dt-font-display)] font-normal'
@@ -83,7 +85,8 @@ function Section({ children, count, title }: { children: ReactNode; count?: numb
 }
 
 function StepRow({ copy, index, tab }: { copy: StudioCopy; index: number; tab: StudioTab }) {
-  const available = useRoutePageAvailable(tab.route ?? '')
+  const tool = toolOf(tab.tool!)
+  const available = useRoutePageAvailable(tool.route)
   const id = tab.id as StepId
 
   return (
@@ -95,7 +98,7 @@ function StepRow({ copy, index, tab }: { copy: StudioCopy; index: number; tab: S
         </Tile>
       }
       line={available ? copy.steps[id].help : copy.off.title(copy.tools[id])}
-      onClick={() => (available ? openTab(tab.id) : openPluginSettings(tab.plugin ?? ''))}
+      onClick={() => (available ? openTab(tab.id) : openPluginSettings(tool.plugin ?? ''))}
       title={
         <>
           <span className="text-(--ui-text-tertiary) tabular-nums">{index + 1}</span>
@@ -128,8 +131,9 @@ function WaitingRow({ copy, item, projects }: { copy: StudioCopy; item: WaitingI
       $projectId.set(project.id)
     }
 
+    // The board too, so the full Kanban opens on it from the Work zone.
     openBoard(item.board)
-    openTab('work')
+    openCard(item.id)
   }
 
   return (
@@ -233,7 +237,7 @@ export function StudioHome() {
         <p className="m-0 flex items-center gap-2 text-[0.75rem] text-(--ui-text-tertiary)">
           <Codicon className="shrink-0" name="library" size="0.75rem" />
           {copy.home.libraryHint}
-          <Button onClick={() => openTab('library')} size="inline" variant="link">
+          <Button onClick={() => openTool('library')} size="inline" variant="link">
             {copy.home.openLibrary}
           </Button>
         </p>

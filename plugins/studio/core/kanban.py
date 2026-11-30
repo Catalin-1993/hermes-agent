@@ -1,8 +1,9 @@
-"""Hermes Kanban for Studio: make a project's board, and read the cards on it.
+"""Hermes Kanban for Studio: make a project's board, read the cards on it, and the few things Studio's Work zone
+does to one card — read it whole, add one, answer an agent's question, settle a review.
 
 Everything goes through the ``hermes kanban`` command, the documented way to reach Kanban from outside it
 (the Whiteboard plugin reaches it the same way). This module runs that one command and nothing else, never
-through a shell, and passes the owner's words only as option values.
+through a shell; the owner's words go in as ``--option=value`` or after ``--``, so none can read as an option.
 
 Reading a board takes the command a couple of seconds, so the cards of each board are kept for a few seconds
 per profile home: Studio's Home asks for them every half minute, and several projects are read at once.
@@ -65,11 +66,11 @@ def slug_for(name: str, taken: set[str]) -> str:
 def create_board(*, name: str, goal: str, color: str) -> str:
     """Make a new board for a project and give back its slug."""
     slug = slug_for(name, board_slugs())
-    args = ["boards", "create", slug, "--name", name]
+    args = ["boards", "create", slug, f"--name={name}"]
     if goal:
-        args += ["--description", goal]
+        args.append(f"--description={goal}")
     if color:
-        args += ["--color", color]
+        args.append(f"--color={color}")
     _hermes(args)
     return slug
 
@@ -78,24 +79,32 @@ def create_board(*, name: str, goal: str, color: str) -> str:
 RESULT_CHARS = 1000
 
 
-def _completed_at(value) -> float | None:
+#: How many of a card's comments the Work zone shows as its activity.
+ACTIVITY = 8
+
+
+def _time(value) -> float | None:
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _text(value, limit: int = RESULT_CHARS) -> str:
+    return " ".join(str(value or "").split())[:limit]
 
 
 def _read_cards(slug: str) -> list[dict]:
     listed = json.loads(_hermes(["--board", slug, "list", "--json"]) or "[]")
     return [
         {"id": str(card["id"]), "title": str(card.get("title") or ""), "status": str(card.get("status") or ""),
-         "assignee": card.get("assignee"), "completed_at": _completed_at(card.get("completed_at")),
-         "result": " ".join(str(card.get("result") or "").split())[:RESULT_CHARS]}
+         "assignee": card.get("assignee"), "started_at": _time(card.get("started_at")),
+         "completed_at": _time(card.get("completed_at")), "result": _text(card.get("result"))}
         for card in listed if isinstance(card, dict) and card.get("id")
     ]
 
 
 def cards(slug: str, home: str) -> list[dict]:
-    """The cards on a board that are not archived, as ``{"id", "title", "status", "assignee", "completed_at",
-    "result"}``, kept per profile ``home`` — passed in, since this runs on worker threads that do not carry the
-    request's profile."""
+    """The cards on a board that are not archived, as ``{"id", "title", "status", "assignee", "started_at",
+    "completed_at", "result"}``, kept per profile ``home`` — passed in, since this runs on worker threads that do
+    not carry the request's profile."""
     key = (home, slug)
     with _cards_lock:
         kept = _cards.get(key)
@@ -126,3 +135,68 @@ def cards_by_board(slugs: list[str]) -> dict[str, list[dict]]:
 def board_cards(slug: str) -> list[dict]:
     """The cards of one board for the request's own profile; raises ``KanbanError`` when Kanban cannot read it."""
     return cards(slug, str(get_hermes_home()))
+
+
+def _forget(slug: str) -> None:
+    """Drop the kept cards of a board, so the next read shows a write Studio just made."""
+    with _cards_lock:
+        _cards.pop((str(get_hermes_home()), slug), None)
+
+
+def _question(shown: dict) -> str:
+    """What a blocked card asks the owner: the summary its worker stopped with, else the newest comment."""
+    blocked = [run for run in shown.get("runs") or [] if isinstance(run, dict) and run.get("outcome") == "blocked"]
+    if blocked:
+        return _text(blocked[-1].get("summary"))
+    comments = [c for c in shown.get("comments") or [] if isinstance(c, dict)]
+    return _text(comments[-1].get("body")) if comments else ""
+
+
+def card_detail(slug: str, card_id: str) -> dict:
+    """One card of the board, whole: its words, what it asks the owner when it is blocked, and its recent
+    comments, newest first."""
+    shown = json.loads(_hermes(["--board", slug, "show", "--json", "--", card_id]) or "{}")
+    task = shown.get("task") if isinstance(shown, dict) else None
+    if not isinstance(task, dict) or not task.get("id"):
+        raise KanbanError(f"No card {card_id} on this board.")
+    comments = [c for c in shown.get("comments") or [] if isinstance(c, dict)][-ACTIVITY:]
+    return {
+        "id": str(task["id"]), "title": str(task.get("title") or ""), "body": str(task.get("body") or ""),
+        "status": str(task.get("status") or ""), "assignee": task.get("assignee"),
+        "started_at": _time(task.get("started_at")), "completed_at": _time(task.get("completed_at")),
+        "result": _text(task.get("result") or shown.get("latest_summary")),
+        "question": _question(shown) if task.get("status") == "blocked" else "",
+        "activity": [{"author": str(c.get("author") or ""), "text": _text(c.get("body"), 400),
+                      "at": _time(c.get("created_at"))} for c in reversed(comments)],
+    }
+
+
+def create_card(slug: str, *, title: str, body: str, triage: bool) -> str:
+    """A new card on the board — waiting to be sorted (an idea) or ready to be worked; gives back its id."""
+    args = ["--board", slug, "create", "--json", "--created-by", "studio"]
+    if body:
+        args.append(f"--body={body}")
+    if triage:
+        args.append("--triage")
+    created = json.loads(_hermes([*args, "--", title]) or "{}")
+    _forget(slug)
+    return str(created.get("id") or "")
+
+
+def answer(slug: str, card_id: str, text: str) -> None:
+    """The owner answers a blocked card: the answer goes on it as a comment and the card goes back to work."""
+    _hermes(["--board", slug, "comment", "--", card_id, text])
+    _hermes(["--board", slug, "unblock", "--", card_id])
+    _forget(slug)
+
+
+def review(slug: str, card_id: str, *, approve: bool, note: str) -> None:
+    """The owner settles a card waiting for review: approved, it is done; sent back, it returns to work with the
+    owner's note on it."""
+    if approve:
+        _hermes(["--board", slug, "complete", "--", card_id])
+    else:
+        if note:
+            _hermes(["--board", slug, "comment", "--", card_id, note])
+        _hermes(["--board", slug, "reopen-review", "--", card_id])
+    _forget(slug)

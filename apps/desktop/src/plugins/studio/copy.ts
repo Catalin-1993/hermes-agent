@@ -216,7 +216,6 @@ const ro: StudioCopy = {
     automations: 'Automatizări',
     home: 'Acasă',
     idea: 'Idee',
-    library: 'Bibliotecă',
     results: 'Rezultate',
     work: 'Lucru'
   },
@@ -333,7 +332,6 @@ const en: StudioCopy = {
     automations: 'Automations',
     home: 'Home',
     idea: 'Idea',
-    library: 'Library',
     results: 'Results',
     work: 'Work'
   },
