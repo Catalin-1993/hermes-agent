@@ -338,7 +338,6 @@ function ClusterBurst({
 }
 
 const MAX_ZOOM = 5
-const TAP_ZOOM = 1.8
 /** How long a press is held before it starts zooming instead of counting as a click. */
 const HOLD_MS = 220
 /** How far the pointer may wander and still be a click, in pixels. */
@@ -346,9 +345,11 @@ const SLOP = 4
 /** The hold's top zoom speed (natural log of the factor per second) and how fast it gets there. */
 const HOLD_RATE = 1.5
 const HOLD_RAMP_MS = 380
-/** The figure's lean: degrees per unit of sway, and the most a quick pass may ask. */
-const LEAN_DEG = 0.6
+/** The memory's lean: degrees per unit of sway, and the most a quick pass may ask. The brain leans only
+ *  this share of it, so it holds nearly still while the galaxies around it swing. */
+const LEAN_DEG = 0.7
 const KICK_MAX = 12
+const BRAIN_LEAN = 0.15
 
 /** A spring: how hard it pulls, and how much of the bounce it keeps (1 settles without overshoot). */
 interface Spring {
@@ -358,6 +359,7 @@ interface Spring {
 
 const FOLLOW: Spring = { damping: 1, stiffness: 260 }
 const SETTLE: Spring = { damping: 0.82, stiffness: 150 }
+// Letting go of a hold or a drag: back home with a small recoil.
 const SPRING_BACK: Spring = { damping: 0.7, stiffness: 120 }
 
 /** Where the owner looks: the zoom, and the figure point shown in the middle of the figure. */
@@ -373,8 +375,6 @@ interface Motion {
   /** Where it is headed. */
   goal: Camera
   kick: Point
-  /** How much of the press's lean toward the held point is in play, 0–1. */
-  lean: number
   spring: Spring
   sway: Point
   velocity: Camera
@@ -382,10 +382,11 @@ interface Motion {
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-/** The owner's own look at the figure: drag from any memory to move the constellation, click one to zoom
- *  toward it, hold the press to fly in toward it and let go to spring back; double-click or Escape goes
- *  home. A quick pass of the pointer leans the figure in depth. One spring loop drives it all, written
- *  straight to the elements' transforms, never through React, so it costs no renders. */
+/** The owner's own look at the figure, every gesture of it temporary: hold a memory to zoom in on it (it
+ *  stays under the pointer), drag one to move the constellation, and let go — the view springs back home
+ *  by itself. Escape goes home too. A quick pass of the pointer leans the galaxies in depth while the brain
+ *  holds nearly still. One spring loop drives it all, written straight to the elements' transforms, never
+ *  through React, so it costs no renders. */
 function useFigureView(
   figureRef: React.RefObject<HTMLDivElement | null>,
   viewRef: React.RefObject<HTMLDivElement | null>,
@@ -404,8 +405,6 @@ function useFigureView(
     rate: number
     startX: number
     startY: number
-    /** The figure point the hold flies toward, fixed when the hold begins. */
-    world?: Point
     zooming: boolean
   } | null>(null)
 
@@ -430,7 +429,6 @@ function useFigureView(
         camera,
         goal: { ...camera },
         kick: { x: 0, y: 0 },
-        lean: 0,
         spring: SETTLE,
         sway: { x: 0, y: 0 },
         velocity: { ax: 0, ay: 0, k: 0 }
@@ -473,38 +471,37 @@ function useFigureView(
     // While the owner looks closer, the greeting steps back so it does not sit over the figure.
     view.closest('.intro-hero')?.toggleAttribute('data-looking', moved)
 
-    // The lean: the pointer's sway, plus, while a press flies in, a tip toward the point it holds.
-    const held = gesture.current?.zooming ? gesture.current.point : null
-    const toward = held ? { x: (held.x - c.x) / (c.x || 1), y: (held.y - c.y) / (c.y || 1) } : { x: 0, y: 0 }
-    const rotateY = m.sway.x * LEAN_DEG + toward.x * 7 * m.lean
-    const rotateX = -m.sway.y * LEAN_DEG - toward.y * 5 * m.lean
+    // The lean follows the pointer's sway: the galaxies take all of it, the brain only a trace.
+    const rotateY = m.sway.x * LEAN_DEG
+    const rotateX = -m.sway.y * LEAN_DEG
     const leaning = Math.abs(rotateX) > 0.02 || Math.abs(rotateY) > 0.02
 
-    figure.style.transform = leaning
-      ? `perspective(1200px) rotateX(${rotateX.toFixed(3)}deg) rotateY(${rotateY.toFixed(3)}deg)`
-      : ''
+    const lean = (share: number) =>
+      leaning
+        ? `perspective(1200px) rotateX(${(rotateX * share).toFixed(3)}deg) rotateY(${(rotateY * share).toFixed(3)}deg)`
+        : ''
+
+    const orbit = view.querySelector<HTMLElement>('.intro-orbit')
+    const brain = view.querySelector<HTMLElement>('.intro-brain')
+
+    if (orbit) {
+      orbit.style.transform = lean(1)
+    }
+
+    if (brain) {
+      brain.style.transform = lean(BRAIN_LEAN)
+    }
   }
 
   const step = (m: Motion, dt: number): boolean => {
     const g = gesture.current
 
-    // A held press flies in toward the memory it pressed: the speed builds from nothing, and that memory
-    // drifts toward the middle of the figure.
+    // A held press zooms in on the memory it pressed, which stays exactly under the pointer; the speed
+    // builds from nothing.
     if (g?.zooming) {
       g.rate += (HOLD_RATE - g.rate) * (1 - Math.exp(-dt / (HOLD_RAMP_MS / 1000)))
-
-      const c = middle()
-      const world = g.world ?? worldAt(g.point, m.goal)
-      const shown = { x: c.x + (world.x - m.goal.ax) * m.goal.k, y: c.y + (world.y - m.goal.ay) * m.goal.k }
-      const k = Math.min(MAX_ZOOM, m.goal.k * Math.exp(g.rate * dt))
-      const zoomed = zoomedAt(shown, k, m.goal)
-      const pull = 1 - Math.exp(-dt * 1.4)
-
-      g.world = world
-      m.goal = { ax: zoomed.ax + (world.x - zoomed.ax) * pull, ay: zoomed.ay + (world.y - zoomed.ay) * pull, k }
+      m.goal = zoomedAt(g.point, Math.min(MAX_ZOOM, m.goal.k * Math.exp(g.rate * dt)), m.goal)
     }
-
-    m.lean += ((g?.zooming ? 1 : 0) - m.lean) * (1 - Math.exp(-dt * 5))
 
     // The camera follows its goal on a spring: zoom in log space, so near and far ease alike.
     const { damping, stiffness } = m.spring
@@ -542,7 +539,7 @@ function useFigureView(
 
     const swaying = Math.abs(m.sway.x) + Math.abs(m.sway.y) + Math.abs(m.kick.x) + Math.abs(m.kick.y) > 0.02
 
-    return busy || swaying || Boolean(g?.zooming) || m.lean > 0.005
+    return busy || swaying || Boolean(g?.zooming)
   }
 
   const tick = (now: number) => {
@@ -585,7 +582,7 @@ function useFigureView(
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && state().goal.k !== 1) {
+      if (event.key === 'Escape' && motion.current && motion.current.goal.k !== 1) {
         reset()
       }
     }
@@ -636,11 +633,7 @@ function useFigureView(
       return { x: 0, y: 0 }
     }
 
-    // Measured without the lean, which tips the box in depth.
-    const lean = figure.style.transform
-    figure.style.transform = ''
     const rect = figure.getBoundingClientRect()
-    figure.style.transform = lean
     const scale = rect.width / (figure.offsetWidth || 1)
 
     return { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale }
@@ -686,13 +679,12 @@ function useFigureView(
       return
     }
 
-    const m = state()
-
-    g.point = local(event.clientX, event.clientY)
-
+    // A hold keeps the point it pressed, so the zoom stays on it even if the hand drifts.
     if (g.zooming) {
       return
     }
+
+    const m = state()
 
     // Figure units per screen pixel: the theme scales the figure.
     const unit = local(1, 0).x - local(0, 0).x || 1
@@ -727,25 +719,13 @@ function useFigureView(
     window.clearTimeout(g.hold)
     setDragging(false)
 
-    // Let go of a hold: the view springs back to where it was before the press.
-    if (g.zooming) {
-      glide(g.origin, SPRING_BACK)
-
-      return
-    }
-
-    // A click: zoom toward the memory, drawing it part of the way to the middle of the figure.
-    if (!g.moved) {
-      const m = state()
-      const k = Math.min(MAX_ZOOM, m.goal.k * TAP_ZOOM)
-      const zoomed = zoomedAt(g.point, k, m.goal)
-      const world = worldAt(g.point, m.goal)
-
-      glide({ ax: zoomed.ax + (world.x - zoomed.ax) * 0.35, ay: zoomed.ay + (world.y - zoomed.ay) * 0.35, k }, SETTLE)
+    // Let go of a hold or a drag: the view springs back home by itself. A plain click changes nothing.
+    if (g.zooming || g.moved) {
+      glide(home(), SPRING_BACK)
     }
   }
 
-  return { onDoubleClick: reset, onPointerDown, onPointerMove, onPointerUp }
+  return { onPointerDown, onPointerMove, onPointerUp }
 }
 
 /** The orbits, the memory clusters on them and the tethers into the brain's own glints. Sits in the figure's
@@ -757,7 +737,7 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
   const viewRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
 
-  const { onDoubleClick, onPointerDown, onPointerMove, onPointerUp } = useFigureView(
+  const { onPointerDown, onPointerMove, onPointerUp } = useFigureView(
     figureRef,
     viewRef,
     setHover,
@@ -869,7 +849,6 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
     // The figure takes the memories' presses (the splash itself lets the pointer through).
     <div
       className="intro-figure"
-      onDoubleClick={onDoubleClick}
       onPointerCancel={onPointerUp}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

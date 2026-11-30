@@ -24,6 +24,16 @@ stau sus.
 
 ## Nelansat
 
+### Home: galaxiile se mișcă, creierul stă; zoom-ul revine singur — 30 noiembrie 2026
+
+**Schimbat:**
+- **La mișcarea mouse-ului se înclină doar galaxiile de memorii.** Creierul abia se mișcă.
+- **Liniile dintre memorii**, la hover pe un grup, sunt mai subțiri și mai discrete. Cele slabe nu mai apar,
+  așa că punctele rămân în față.
+- **Zoom-ul e mai simplu:** ții apăsat pe o memorie și se apropie de ea, care rămâne exact sub cursor. Când
+  eliberezi, vederea revine singură. Tragerea constelației revine și ea la eliberare. Un click simplu nu mai
+  face zoom, deci nu mai rămâi blocat într-un zoom.
+
 ### Library mai lină și mai organizată — 30 noiembrie 2026
 
 **Îmbunătățit:**

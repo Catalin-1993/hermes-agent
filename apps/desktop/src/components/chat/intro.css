@@ -96,6 +96,7 @@
 .intro-brain {
   position: absolute;
   inset: 0;
+  transform-origin: 50% 46%;
 }
 
 .intro-brain-art {
@@ -319,6 +320,8 @@
 .intro-orbit {
   position: absolute;
   inset: 0;
+  /* The pointer's lean (intro-orbit.tsx) turns the galaxies around the brain's own centre. */
+  transform-origin: 50% 46%;
 }
 
 .intro-orbit-rings {
@@ -541,14 +544,16 @@
   }
 
   .intro-orbit-ray {
-    opacity: calc(0.25 + 0.55 * var(--intro-orbit-w, 0.5));
+    opacity: calc(0.14 + 0.32 * var(--intro-orbit-w, 0.5));
     transition: none;
   }
 
-  /* Every link among the cluster's records, drawn out in hairlines, the strongest brightest. */
+  /* The links among the cluster's records, in hairlines that leave the stars in front: the weakest fall
+     away entirely (opacity under zero is none), the rest scale with their strength. */
   .intro-orbit-link {
     stroke: var(--intro-orbit-tint);
-    opacity: calc(0.35 + 0.55 * var(--intro-orbit-w, 0.5));
+    stroke-width: calc(0.18 + 0.22 * var(--intro-orbit-w, 0.5));
+    opacity: calc((var(--intro-orbit-w, 0.5) - 0.22) * 0.6);
     transition: none;
   }
 
@@ -701,8 +706,8 @@
 .intro-orbit[data-active='experience'] .intro-orbit-tether-group[data-mode='experience'],
 .intro-orbit[data-active='observation'] .intro-orbit-tether-group[data-mode='observation'] {
   .intro-orbit-axon {
-    opacity: calc(0.4 + 0.5 * var(--intro-orbit-w, 0.5));
-    stroke-width: 0.9;
+    opacity: calc(0.2 + 0.3 * var(--intro-orbit-w, 0.5));
+    stroke-width: 0.6;
     transition: none;
   }
 

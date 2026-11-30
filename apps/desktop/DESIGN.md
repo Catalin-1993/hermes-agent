@@ -908,12 +908,13 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   dots and any hovered light wear the kind's glyph; hovering a cluster draws all its links. Hovering
   lights a cluster in its own tint and shows a card with the record; with no graph memory, nothing is drawn.
   At rest the memory is near-monochrome and quiet, each line as bright as the record it reaches is strong.
-  Brain and memory share one view (`.intro-figure` > `.intro-view`): drag from any memory to move it, click
-  one to zoom toward it; double-click or Escape goes back, and the copy fades meanwhile. One spring loop
-  drives the camera: a held press flies in toward the memory it pressed — the speed builds from nothing, the
-  memory drifts to the middle, the figure tips toward it — and letting go springs back, with a small recoil,
-  to the view before the press. A quick pass of the pointer over the figure leans it a few degrees in depth
-  (heard on the window: the splash lets the pointer through). Reduced motion jumps and does not lean.
+  Brain and memory share one view (`.intro-figure` > `.intro-view`), and every gesture on it is temporary:
+  hold a memory to zoom in on it (it stays exactly under the pointer, the speed building from nothing), drag
+  one to move the constellation, and on letting go the view springs home with a small recoil; a plain click
+  changes nothing, and Escape goes home too. The copy fades while the view is away. A quick pass of the
+  pointer leans the galaxies (`.intro-orbit`) a few degrees in depth while the brain takes only 15% of it
+  (heard on the window: the splash lets the pointer through). On hover a cluster's links are hairlines and
+  the weakest drop out, so its stars stay in front. Reduced motion jumps and does not lean.
   Memory's look is shared (`components/memory/memory-card.tsx` + `.css`): one colour per kind
   (`data-memory-kind` → `--memory-tint`), a line glyph per kind, and the glass card under the pointer.
   The Library's memory graph uses it too, without the brain: no frame or surface, stars in the kind's colour,
