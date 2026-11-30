@@ -337,53 +337,296 @@ function ClusterBurst({
   )
 }
 
-const MAX_ZOOM = 4
+const MAX_ZOOM = 5
 const TAP_ZOOM = 1.8
 /** How long a press is held before it starts zooming instead of counting as a click. */
-const HOLD_MS = 260
+const HOLD_MS = 220
 /** How far the pointer may wander and still be a click, in pixels. */
 const SLOP = 4
+/** The hold's top zoom speed (natural log of the factor per second) and how fast it gets there. */
+const HOLD_RATE = 1.5
+const HOLD_RAMP_MS = 380
+/** The figure's lean: degrees per unit of sway, and the most a quick pass may ask. */
+const LEAN_DEG = 0.6
+const KICK_MAX = 12
 
-interface View {
-  k: number
-  x: number
-  y: number
+/** A spring: how hard it pulls, and how much of the bounce it keeps (1 settles without overshoot). */
+interface Spring {
+  damping: number
+  stiffness: number
 }
 
+const FOLLOW: Spring = { damping: 1, stiffness: 260 }
+const SETTLE: Spring = { damping: 0.82, stiffness: 150 }
+const SPRING_BACK: Spring = { damping: 0.7, stiffness: 120 }
+
+/** Where the owner looks: the zoom, and the figure point shown in the middle of the figure. */
+interface Camera {
+  ax: number
+  ay: number
+  k: number
+}
+
+interface Motion {
+  /** Where the camera is now, and how fast each part of it is moving. */
+  camera: Camera
+  /** Where it is headed. */
+  goal: Camera
+  kick: Point
+  /** How much of the press's lean toward the held point is in play, 0–1. */
+  lean: number
+  spring: Spring
+  sway: Point
+  velocity: Camera
+}
+
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
 /** The owner's own look at the figure: drag from any memory to move the constellation, click one to zoom
- *  toward it, hold the press to keep zooming in for as long as it is held; double-click or Escape goes back.
- *  The view is written straight to the element's transform, never through React, so it costs no renders. */
+ *  toward it, hold the press to fly in toward it and let go to spring back; double-click or Escape goes
+ *  home. A quick pass of the pointer leans the figure in depth. One spring loop drives it all, written
+ *  straight to the elements' transforms, never through React, so it costs no renders. */
 function useFigureView(
   figureRef: React.RefObject<HTMLDivElement | null>,
   viewRef: React.RefObject<HTMLDivElement | null>,
   setHover: (hover: Hover | null) => void,
   setDragging: (dragging: boolean) => void
 ) {
-  const view = useRef<View>({ k: 1, x: 0, y: 0 })
-  const anim = useRef(0)
+  const motion = useRef<Motion | null>(null)
+  const frame = useRef(0)
+  const last = useRef(0)
 
   const gesture = useRef<{
     hold: number
     moved: boolean
-    origin: View
+    origin: Camera
     point: Point
+    rate: number
     startX: number
     startY: number
+    /** The figure point the hold flies toward, fixed when the hold begins. */
+    world?: Point
     zooming: boolean
   } | null>(null)
 
-  const paint = () => {
-    const { k, x, y } = view.current
-    const element = viewRef.current
+  /** The figure's middle, in its own unzoomed units: where the camera's look point is shown. */
+  const middle = (): Point => {
+    const figure = figureRef.current
 
-    if (element) {
-      const moved = Math.abs(k - 1) > 0.01 || Math.abs(x) > 0.5 || Math.abs(y) > 0.5
+    return { x: (figure?.offsetWidth ?? 0) / 2, y: (figure?.offsetHeight ?? 0) / 2 }
+  }
 
-      element.style.transform = moved ? `translate(${x}px, ${y}px) scale(${k})` : ''
-      // While the owner looks closer, the greeting steps back so it does not sit over the figure.
-      element.closest('.intro-hero')?.toggleAttribute('data-looking', moved)
+  const home = (): Camera => {
+    const { x, y } = middle()
+
+    return { ax: x, ay: y, k: 1 }
+  }
+
+  const state = (): Motion => {
+    if (!motion.current) {
+      const camera = home()
+
+      motion.current = {
+        camera,
+        goal: { ...camera },
+        kick: { x: 0, y: 0 },
+        lean: 0,
+        spring: SETTLE,
+        sway: { x: 0, y: 0 },
+        velocity: { ax: 0, ay: 0, k: 0 }
+      }
+    }
+
+    return motion.current
+  }
+
+  /** The figure point under `at` (figure units) for a camera. */
+  const worldAt = (at: Point, camera: Camera): Point => {
+    const c = middle()
+
+    return { x: camera.ax + (at.x - c.x) / camera.k, y: camera.ay + (at.y - c.y) / camera.k }
+  }
+
+  /** The camera zoomed to `k`, keeping the figure point under `at` where it is. */
+  const zoomedAt = (at: Point, k: number, from: Camera): Camera => {
+    const world = worldAt(at, from)
+    const c = middle()
+
+    return { ax: world.x - (at.x - c.x) / k, ay: world.y - (at.y - c.y) / k, k }
+  }
+
+  const paint = (m: Motion) => {
+    const view = viewRef.current
+    const figure = figureRef.current
+
+    if (!view || !figure) {
+      return
+    }
+
+    const { ax, ay, k } = m.camera
+    const c = middle()
+    const x = c.x - ax * k
+    const y = c.y - ay * k
+    const moved = Math.abs(k - 1) > 0.01 || Math.abs(x) > 0.5 || Math.abs(y) > 0.5
+
+    view.style.transform = moved ? `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${k.toFixed(4)})` : ''
+    // While the owner looks closer, the greeting steps back so it does not sit over the figure.
+    view.closest('.intro-hero')?.toggleAttribute('data-looking', moved)
+
+    // The lean: the pointer's sway, plus, while a press flies in, a tip toward the point it holds.
+    const held = gesture.current?.zooming ? gesture.current.point : null
+    const toward = held ? { x: (held.x - c.x) / (c.x || 1), y: (held.y - c.y) / (c.y || 1) } : { x: 0, y: 0 }
+    const rotateY = m.sway.x * LEAN_DEG + toward.x * 7 * m.lean
+    const rotateX = -m.sway.y * LEAN_DEG - toward.y * 5 * m.lean
+    const leaning = Math.abs(rotateX) > 0.02 || Math.abs(rotateY) > 0.02
+
+    figure.style.transform = leaning
+      ? `perspective(1200px) rotateX(${rotateX.toFixed(3)}deg) rotateY(${rotateY.toFixed(3)}deg)`
+      : ''
+  }
+
+  const step = (m: Motion, dt: number): boolean => {
+    const g = gesture.current
+
+    // A held press flies in toward the memory it pressed: the speed builds from nothing, and that memory
+    // drifts toward the middle of the figure.
+    if (g?.zooming) {
+      g.rate += (HOLD_RATE - g.rate) * (1 - Math.exp(-dt / (HOLD_RAMP_MS / 1000)))
+
+      const c = middle()
+      const world = g.world ?? worldAt(g.point, m.goal)
+      const shown = { x: c.x + (world.x - m.goal.ax) * m.goal.k, y: c.y + (world.y - m.goal.ay) * m.goal.k }
+      const k = Math.min(MAX_ZOOM, m.goal.k * Math.exp(g.rate * dt))
+      const zoomed = zoomedAt(shown, k, m.goal)
+      const pull = 1 - Math.exp(-dt * 1.4)
+
+      g.world = world
+      m.goal = { ax: zoomed.ax + (world.x - zoomed.ax) * pull, ay: zoomed.ay + (world.y - zoomed.ay) * pull, k }
+    }
+
+    m.lean += ((g?.zooming ? 1 : 0) - m.lean) * (1 - Math.exp(-dt * 5))
+
+    // The camera follows its goal on a spring: zoom in log space, so near and far ease alike.
+    const { damping, stiffness } = m.spring
+    const friction = 2 * Math.sqrt(stiffness) * damping
+    const scale = m.camera.k
+    let busy = false
+
+    const parts: Array<[keyof Camera, number, number]> = [
+      ['k', Math.log(m.camera.k), Math.log(m.goal.k)],
+      ['ax', m.camera.ax * scale, m.goal.ax * scale],
+      ['ay', m.camera.ay * scale, m.goal.ay * scale]
+    ]
+
+    for (const [key, now, goal] of parts) {
+      const velocity = m.velocity[key] + (-stiffness * (now - goal) - friction * m.velocity[key]) * dt
+      const next = now + velocity * dt
+
+      m.velocity[key] = velocity
+      m.camera[key] = key === 'k' ? Math.exp(next) : next / scale
+      busy ||= Math.abs(next - goal) > (key === 'k' ? 0.0005 : 0.05) || Math.abs(velocity) > (key === 'k' ? 0.002 : 0.2)
+    }
+
+    if (!busy) {
+      m.camera = { ...m.goal }
+      m.velocity = { ax: 0, ay: 0, k: 0 }
+    }
+
+    // The sway settles back by itself.
+    const settle = 1 - Math.exp(-dt * 9)
+
+    m.kick.x *= Math.exp(-dt * 6)
+    m.kick.y *= Math.exp(-dt * 6)
+    m.sway.x += (m.kick.x - m.sway.x) * settle
+    m.sway.y += (m.kick.y - m.sway.y) * settle
+
+    const swaying = Math.abs(m.sway.x) + Math.abs(m.sway.y) + Math.abs(m.kick.x) + Math.abs(m.kick.y) > 0.02
+
+    return busy || swaying || Boolean(g?.zooming) || m.lean > 0.005
+  }
+
+  const tick = (now: number) => {
+    const m = state()
+    const dt = Math.min(1 / 30, Math.max(0, (now - last.current) / 1000))
+
+    last.current = now
+    const busy = step(m, dt)
+
+    paint(m)
+    frame.current = busy ? requestAnimationFrame(tick) : 0
+  }
+
+  const run = () => {
+    if (!frame.current) {
+      last.current = performance.now()
+      frame.current = requestAnimationFrame(tick)
     }
   }
+
+  /** Head for `goal` on `spring`; with reduced motion, be there at once. */
+  const glide = (goal: Camera, spring: Spring) => {
+    const m = state()
+
+    m.goal = goal
+    m.spring = spring
+
+    if (reducedMotion()) {
+      m.camera = { ...goal }
+      m.velocity = { ax: 0, ay: 0, k: 0 }
+      paint(m)
+
+      return
+    }
+
+    run()
+  }
+
+  const reset = () => glide(home(), SETTLE)
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && state().goal.k !== 1) {
+        reset()
+      }
+    }
+
+    // A quick pass of the pointer over the figure leans it the way the pointer went; a slow one barely moves
+    // it. Heard on the window: the chat lets the pointer through the whole splash, so the figure never sees it.
+    let pointer: Point | null = null
+
+    const onMove = (event: PointerEvent) => {
+      const figure = figureRef.current
+      const box = figure?.getBoundingClientRect()
+
+      const over =
+        box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom
+
+      const previous = pointer
+
+      pointer = over ? { x: event.clientX, y: event.clientY } : null
+
+      if (!over || !previous || gesture.current || reducedMotion()) {
+        return
+      }
+
+      const m = state()
+
+      m.kick.x = Math.max(-KICK_MAX, Math.min(KICK_MAX, m.kick.x + (event.clientX - previous.x) * 0.07))
+      m.kick.y = Math.max(-KICK_MAX, Math.min(KICK_MAX, m.kick.y + (event.clientY - previous.y) * 0.07))
+      run()
+    }
+
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointermove', onMove, { passive: true })
+
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointermove', onMove)
+      cancelAnimationFrame(frame.current)
+      window.clearTimeout(gesture.current?.hold)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only reads refs
+  }, [])
 
   /** A pointer in the figure's own, unzoomed units (the figure itself is scaled by the theme). */
   const local = (clientX: number, clientY: number): Point => {
@@ -393,74 +636,14 @@ function useFigureView(
       return { x: 0, y: 0 }
     }
 
+    // Measured without the lean, which tips the box in depth.
+    const lean = figure.style.transform
+    figure.style.transform = ''
     const rect = figure.getBoundingClientRect()
+    figure.style.transform = lean
     const scale = rect.width / (figure.offsetWidth || 1)
 
     return { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale }
-  }
-
-  /** The view zoomed to `k`, keeping the figure point under `at` where it is. */
-  const zoomedAt = (at: Point, k: number, from: View = view.current): View => {
-    const cx = (at.x - from.x) / from.k
-    const cy = (at.y - from.y) / from.k
-
-    return { k, x: at.x - cx * k, y: at.y - cy * k }
-  }
-
-  const animateTo = (target: View, ms = 420) => {
-    cancelAnimationFrame(anim.current)
-
-    const from = { ...view.current }
-    const start = performance.now()
-
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / ms)
-      const e = 1 - (1 - t) ** 3
-
-      view.current = {
-        k: from.k + (target.k - from.k) * e,
-        x: from.x + (target.x - from.x) * e,
-        y: from.y + (target.y - from.y) * e
-      }
-      paint()
-
-      if (t < 1) {
-        anim.current = requestAnimationFrame(step)
-      }
-    }
-
-    anim.current = requestAnimationFrame(step)
-  }
-
-  const reset = () => animateTo({ k: 1, x: 0, y: 0 })
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && view.current.k !== 1) {
-        reset()
-      }
-    }
-
-    window.addEventListener('keydown', onKey)
-
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      cancelAnimationFrame(anim.current)
-      window.clearTimeout(gesture.current?.hold)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only reads refs
-  }, [])
-
-  const holdZoom = () => {
-    const g = gesture.current
-
-    if (!g?.zooming) {
-      return
-    }
-
-    view.current = zoomedAt(g.point, Math.min(MAX_ZOOM, view.current.k * 1.022))
-    paint()
-    anim.current = requestAnimationFrame(holdZoom)
   }
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -470,24 +653,27 @@ function useFigureView(
       return
     }
 
-    cancelAnimationFrame(anim.current)
     target.setPointerCapture?.(event.pointerId)
+
+    const m = state()
 
     const g = {
       hold: 0,
       moved: false,
-      origin: { ...view.current },
+      origin: { ...m.goal },
       point: local(event.clientX, event.clientY),
+      rate: 0,
       startX: event.clientX,
       startY: event.clientY,
       zooming: false
     }
 
     g.hold = window.setTimeout(() => {
-      if (gesture.current === g && !g.moved) {
+      if (gesture.current === g && !g.moved && !reducedMotion()) {
         g.zooming = true
         setHover(null)
-        anim.current = requestAnimationFrame(holdZoom)
+        m.spring = FOLLOW
+        run()
       }
     }, HOLD_MS)
     gesture.current = g
@@ -500,18 +686,20 @@ function useFigureView(
       return
     }
 
+    const m = state()
+
     g.point = local(event.clientX, event.clientY)
 
     if (g.zooming) {
       return
     }
 
-    const figure = figureRef.current
-    const scale = figure ? figure.getBoundingClientRect().width / (figure.offsetWidth || 1) : 1
-    const dx = (event.clientX - g.startX) / scale
-    const dy = (event.clientY - g.startY) / scale
+    // Figure units per screen pixel: the theme scales the figure.
+    const unit = local(1, 0).x - local(0, 0).x || 1
+    const dx = (event.clientX - g.startX) * unit
+    const dy = (event.clientY - g.startY) * unit
 
-    if (!g.moved && Math.hypot(dx * scale, dy * scale) > SLOP) {
+    if (!g.moved && Math.hypot(event.clientX - g.startX, event.clientY - g.startY) > SLOP) {
       g.moved = true
       window.clearTimeout(g.hold)
       setHover(null)
@@ -519,8 +707,12 @@ function useFigureView(
     }
 
     if (g.moved) {
-      view.current = { ...g.origin, x: g.origin.x + dx, y: g.origin.y + dy }
-      paint()
+      const camera = { ...g.origin, ax: g.origin.ax - dx / g.origin.k, ay: g.origin.ay - dy / g.origin.k }
+
+      m.camera = camera
+      m.goal = { ...camera }
+      m.velocity = { ax: 0, ay: 0, k: 0 }
+      paint(m)
     }
   }
 
@@ -533,17 +725,23 @@ function useFigureView(
 
     gesture.current = null
     window.clearTimeout(g.hold)
-    cancelAnimationFrame(anim.current)
     setDragging(false)
 
-    // A click: zoom toward the memory, drawing it part of the way to the middle of the figure.
-    if (!g.moved && !g.zooming) {
-      const figure = figureRef.current
-      const k = Math.min(MAX_ZOOM, view.current.k * TAP_ZOOM)
-      const zoomed = zoomedAt(g.point, k)
-      const middle = { x: (figure?.offsetWidth ?? 0) / 2, y: (figure?.offsetHeight ?? 0) / 2 }
+    // Let go of a hold: the view springs back to where it was before the press.
+    if (g.zooming) {
+      glide(g.origin, SPRING_BACK)
 
-      animateTo({ k, x: zoomed.x + (middle.x - g.point.x) * 0.35, y: zoomed.y + (middle.y - g.point.y) * 0.35 })
+      return
+    }
+
+    // A click: zoom toward the memory, drawing it part of the way to the middle of the figure.
+    if (!g.moved) {
+      const m = state()
+      const k = Math.min(MAX_ZOOM, m.goal.k * TAP_ZOOM)
+      const zoomed = zoomedAt(g.point, k, m.goal)
+      const world = worldAt(g.point, m.goal)
+
+      glide({ ax: zoomed.ax + (world.x - zoomed.ax) * 0.35, ay: zoomed.ay + (world.y - zoomed.ay) * 0.35, k }, SETTLE)
     }
   }
 
@@ -668,7 +866,16 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
   }, [box, clusters])
 
   return (
-    <div className="intro-figure" ref={figureRef}>
+    // The figure takes the memories' presses (the splash itself lets the pointer through).
+    <div
+      className="intro-figure"
+      onDoubleClick={onDoubleClick}
+      onPointerCancel={onPointerUp}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      ref={figureRef}
+    >
       <div className="intro-view" ref={viewRef}>
         {children}
         <div
@@ -676,11 +883,6 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
           className="intro-orbit"
           data-active={hover?.cluster.mode}
           data-dragging={dragging || undefined}
-          onDoubleClick={onDoubleClick}
-          onPointerCancel={onPointerUp}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
           ref={ref}
         >
           {geometry && clusters.length > 0 && (

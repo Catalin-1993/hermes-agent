@@ -113,8 +113,22 @@ const FIELD_LAYERS = [
 ] as const
 
 const MAX_GALAXIES = 6
-// A press held this long on the graph zooms in, for as long as it is held.
-const HOLD_MS = 260
+// A press held this long on the graph flies in toward the star, for as long as it is held; letting go springs back.
+const HOLD_MS = 220
+// The hold's top zoom speed (natural log of the factor per second) and how fast it builds to it.
+const HOLD_RATE = 1.5
+const HOLD_RAMP_MS = 380
+// The canvas's lean: degrees per unit of sway.
+const LEAN_DEG = 0.5
+
+/** A spring for the camera: how hard it pulls, and how much bounce it keeps (1 settles without overshoot). */
+interface Spring {
+  damping: number
+  stiffness: number
+}
+
+const FOLLOW: Spring = { damping: 1, stiffness: 260 }
+const SPRING_BACK: Spring = { damping: 0.7, stiffness: 120 }
 // The strongest few wear their kind's glyph even at rest, as the Home screen's clusters do.
 const BADGES = 4
 const RIPPLE_MS = 700
@@ -507,6 +521,12 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     const kick = { x: 0, y: 0 }
     const sway = { x: 0, y: 0 }
     let lastPointer: { sx: number; sy: number } | null = null
+    // While a press flies in or springs back, the camera rides a spring toward `target` instead of easing.
+    let glide: Spring | null = null
+    const velocity = { a: 0, b: 0, k: 0 }
+    // How much of the lean toward a held star is in play, 0–1, and when the last frame ran.
+    let holdLean = 0
+    let lastTick = performance.now()
 
     const widths = new Map<string, number>()
     const pulses: Pulse[] = []
@@ -1003,8 +1023,44 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       }
     }
 
+    /** One spring step of the camera toward `target`: zoom in log space, the middle's world point in pixels. */
+    const springCamera = (spring: Spring, dt: number): boolean => {
+      const cx = size.w / 2
+      const cy = size.h / 2
+      const friction = 2 * Math.sqrt(spring.stiffness) * spring.damping
+      // The world point shown in the middle, scaled by the current zoom so the thresholds read in pixels.
+      const scale = camera.k
+      const now = { a: cx - camera.x, b: cy - camera.y, k: Math.log(camera.k) }
+      const goal = { a: ((cx - target.x) / target.k) * scale, b: ((cy - target.y) / target.k) * scale, k: Math.log(target.k) }
+      let busy = false
+
+      for (const key of ['k', 'a', 'b'] as const) {
+        velocity[key] += (-spring.stiffness * (now[key] - goal[key]) - friction * velocity[key]) * dt
+        now[key] += velocity[key] * dt
+        const eps = key === 'k' ? 0.0005 : 0.05
+        busy ||= Math.abs(now[key] - goal[key]) > eps || Math.abs(velocity[key]) > eps * 4
+      }
+
+      if (!busy) {
+        camera = target
+        velocity.a = velocity.b = velocity.k = 0
+
+        return false
+      }
+
+      const k = Math.exp(now.k)
+
+      camera = { k, x: cx - (now.a / scale) * k, y: cy - (now.b / scale) * k }
+
+      return true
+    }
+
     const loop = (now: number) => {
       frame = 0
+
+      const dt = Math.min(1 / 30, Math.max(0, (now - lastTick) / 1000))
+
+      lastTick = now
 
       const settling = !still && graph.sim.alpha() > graph.sim.alphaMin()
 
@@ -1017,40 +1073,56 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
         }
       }
 
-      // The camera eases toward where it is headed instead of jumping with every tick.
-      if (!touched || settling) {
+      // A held press flies in: the speed builds from nothing, the star drifts toward the middle.
+      if (drag?.zooming) {
+        const star = drag.star
+        drag.world ??= { x: (drag.px - target.x) / target.k, y: (drag.py - target.y) / target.k }
+        const focus = star ? at(star, now) : drag.world
+
+        drag.rate += (HOLD_RATE - drag.rate) * (1 - Math.exp(-dt / (HOLD_RAMP_MS / 1000)))
+
+        const fx = target.x + focus.x * target.k
+        const fy = target.y + focus.y * target.k
+        const k = Math.min(MAX_K, target.k * Math.exp(drag.rate * dt))
+        const pull = 1 - Math.exp(-dt * 1.1)
+
+        target = { k, x: fx - focus.x * k + (size.w / 2 - fx) * pull, y: fy - focus.y * k + (size.h / 2 - fy) * pull }
+        touched = true
+      }
+
+      let gliding = false
+
+      if (glide) {
+        gliding = springCamera(glide, dt) || Boolean(drag?.zooming)
+
+        if (!gliding) {
+          glide = null
+        }
+      } else if (!touched || settling) {
+        // The camera eases toward where it is headed instead of jumping with every tick.
         camera = still ? target : { k: camera.k + (target.k - camera.k) * 0.12, x: camera.x + (target.x - camera.x) * 0.12, y: camera.y + (target.y - camera.y) * 0.12 }
       }
 
-      // The sway settles back by itself; the canvas leans with it, a few degrees at most.
+      // The sway settles back by itself; the canvas leans with it, and, while a press flies in, tips toward
+      // the star it holds.
       if (!still) {
-        kick.x *= 0.9
-        kick.y *= 0.9
-        sway.x += (kick.x - sway.x) * 0.14
-        sway.y += (kick.y - sway.y) * 0.14
+        const settle = 1 - Math.exp(-dt * 9)
 
-        const leaning = Math.abs(sway.x) > 0.03 || Math.abs(sway.y) > 0.03
+        kick.x *= Math.exp(-dt * 6)
+        kick.y *= Math.exp(-dt * 6)
+        sway.x += (kick.x - sway.x) * settle
+        sway.y += (kick.y - sway.y) * settle
+        holdLean += ((drag?.zooming ? 1 : 0) - holdLean) * (1 - Math.exp(-dt * 5))
+
+        const held = drag?.zooming ? { x: drag.px, y: drag.py } : null
+        const toward = held ? { x: held.x / size.w - 0.5, y: held.y / size.h - 0.5 } : { x: 0, y: 0 }
+        const rotateY = sway.x * LEAN_DEG + toward.x * 12 * holdLean
+        const rotateX = -sway.y * LEAN_DEG - toward.y * 9 * holdLean
+        const leaning = Math.abs(rotateX) > 0.02 || Math.abs(rotateY) > 0.02
 
         canvas.style.transform = leaning
-          ? `perspective(1600px) rotateY(${(sway.x * 0.32).toFixed(3)}deg) rotateX(${(-sway.y * 0.32).toFixed(3)}deg)`
+          ? `perspective(1400px) rotateY(${rotateY.toFixed(3)}deg) rotateX(${rotateX.toFixed(3)}deg)`
           : ''
-      }
-
-      // A held press zooms in toward the star it holds (or the point under it), drawing it toward the middle.
-      if (drag?.zooming) {
-        const star = drag.star
-        const focus = star ? at(star, now) : toWorld(drag.px, drag.py)
-        const fx = camera.x + focus.x * camera.k
-        const fy = camera.y + focus.y * camera.k
-        const k = Math.min(MAX_K, camera.k * 1.022)
-
-        camera = {
-          k,
-          x: fx - focus.x * k + (size.w / 2 - fx) * 0.035,
-          y: fy - focus.y * k + (size.h / 2 - fy) * 0.035
-        }
-        target = camera
-        touched = true
       }
 
       const swaying = Math.abs(sway.x) + Math.abs(sway.y) + Math.abs(kick.x) + Math.abs(kick.y) > 0.06
@@ -1058,7 +1130,14 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       const easing = Math.abs(camera.k - target.k) > 0.001 || Math.abs(camera.x - target.x) > 0.3 || Math.abs(camera.y - target.y) > 0.3
 
       const busy =
-        settling || intro || easing || swaying || Boolean(drag?.zooming) || Math.abs(focusAmount - (focusTarget() ? 1 : 0)) > 0.01
+        settling ||
+        intro ||
+        easing ||
+        gliding ||
+        swaying ||
+        holdLean > 0.005 ||
+        Boolean(drag?.zooming) ||
+        Math.abs(focusAmount - (focusTarget() ? 1 : 0)) > 0.01
 
       if (dirty || busy || now - lastPaint >= IDLE_FRAME_MS - 2) {
         dirty = false
@@ -1085,6 +1164,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     // "Fit to view" sits outside the canvas: it asks through an event on the wrapper.
     const onFit = () => {
       touched = false
+      glide = null
       target = fit(graph.nodes, size.w, size.h, maxFit)
       redraw()
     }
@@ -1129,9 +1209,15 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     let drag: {
       hold: number
       moved: boolean
+      /** Where the camera was headed when the press began, and whether the owner had moved it: a hold springs back there. */
+      origin: Camera
+      originTouched: boolean
       px: number
       py: number
+      rate: number
       star: GNode | null
+      /** The point a hold on empty sky flies toward, fixed when the hold begins. */
+      world?: { x: number; y: number }
       sx: number
       sy: number
       x: number
@@ -1151,8 +1237,11 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       const pressed = {
         hold: 0,
         moved: false,
+        origin: target,
+        originTouched: touched,
         px: sx,
         py: sy,
+        rate: 0,
         star: hit(sx, sy),
         sx,
         sy,
@@ -1164,6 +1253,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       pressed.hold = window.setTimeout(() => {
         if (drag === pressed && !pressed.moved && !still) {
           pressed.zooming = true
+          glide = FOLLOW
           setHover(null)
           redraw()
         }
@@ -1198,6 +1288,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
         if (Math.hypot(sx - drag.sx, sy - drag.sy) > 3) {
           drag.moved = true
           touched = true
+          glide = null
           window.clearTimeout(drag.hold)
         }
 
@@ -1243,6 +1334,14 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
         onSelect(hit(sx, sy))
       }
 
+      // Let go of a hold: the view springs back to where it was before the press.
+      if (drag?.zooming) {
+        target = drag.origin
+        touched = drag.originTouched
+        glide = SPRING_BACK
+        redraw()
+      }
+
       drag = null
       canvas.style.cursor = hovered ? 'pointer' : 'grab'
     }
@@ -1261,6 +1360,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       const p = toWorld(sx, sy)
 
       touched = true
+      glide = null
       camera = { k, x: sx - p.x * k, y: sy - p.y * k }
       target = camera
       redraw()
