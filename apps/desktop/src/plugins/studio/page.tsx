@@ -31,6 +31,7 @@ function StudioTabs({ active, copy }: { active: StudioTabId; copy: StudioCopy })
         {TABS.map(tab => (
           <PaneTab
             active={tab.id === active}
+            aria-label={copy.tabs[tab.id]}
             aria-selected={tab.id === active}
             // Six tabs share the header: on a narrow window every label gives way a little, rather than
             // the last tab being cut off at the edge.
@@ -43,7 +44,7 @@ function StudioTabs({ active, copy }: { active: StudioTabId; copy: StudioCopy })
             <PaneTabLabel>
               <span className="flex min-w-0 items-center gap-1.5">
                 <Codicon className="shrink-0" name={tab.icon} size="0.75rem" />
-                <span className="truncate">{copy.tabs[tab.id]}</span>
+                {!tab.compact && <span className="truncate">{copy.tabs[tab.id]}</span>}
               </span>
             </PaneTabLabel>
           </PaneTab>

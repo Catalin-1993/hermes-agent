@@ -9,6 +9,8 @@ export const STUDIO_ROUTE = '/studio'
 export type StudioTabId = 'automations' | 'home' | 'idea' | 'library' | 'results' | 'work'
 
 export interface StudioTab {
+  /** Drawn as its icon alone (its name stays its accessible label and tooltip). */
+  compact?: boolean
   icon: string
   id: StudioTabId
   /** The plugin that owns the page; its own sidebar row is hidden while Studio is on. */
@@ -18,7 +20,8 @@ export interface StudioTab {
 }
 
 export const TABS: readonly StudioTab[] = [
-  { icon: 'home', id: 'home' },
+  // The house reads without a word, and leaves the header's room to the five named steps.
+  { compact: true, icon: 'home', id: 'home' },
   { icon: 'lightbulb-sparkle', id: 'idea', plugin: 'whiteboard', route: '/whiteboard' },
   { icon: 'project', id: 'work', plugin: 'kanban', route: '/kanban' },
   { icon: 'type-hierarchy-sub', id: 'automations', plugin: 'workflows', route: '/workflows' },
