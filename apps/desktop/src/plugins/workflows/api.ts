@@ -274,7 +274,8 @@ const json = (body: unknown, method = 'POST'): PluginRestOptions => ({ body, met
 
 export const fetchWorkflows = () => call<{ workflows: WorkflowSummary[] }>('/workflows').then(r => r.workflows)
 export const fetchWorkflow = (id: string) => call<WorkflowDetail>(`/workflows/${id}`)
-export const createWorkflow = (name = '') => call<WorkflowDetail>('/workflows', json({ name }))
+/** A new workflow: a manual trigger and one agent step — whose task is `task` when given (a card's words). */
+export const createWorkflow = (name = '', task = '') => call<WorkflowDetail>('/workflows', json({ name, task }))
 export const saveWorkflow = (id: string, workflow: WorkflowDoc) =>
   call<WorkflowDetail>(`/workflows/${id}`, json({ workflow }, 'PUT'))
 export const deleteWorkflow = (id: string) => call<{ ok: true }>(`/workflows/${id}`, { method: 'DELETE' })

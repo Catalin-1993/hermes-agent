@@ -9,6 +9,12 @@ import { type PluginLocaleBundles, usePluginI18n } from '@hermes/plugin-sdk'
 
 import type { StudioTabId } from './tabs'
 
+/** A Library page Brain is asked to write into: its title and id. */
+export interface LibraryPageRef {
+  id: string
+  title: string
+}
+
 interface StepCopy {
   help: string
   title: string
@@ -65,6 +71,35 @@ export interface StudioCopy {
     turnOn: string
   }
   openCommand: string
+  /** The Results tab's two actions: a Data report of the finished work, and the project saved to the Library. */
+  results: {
+    boardPage: (project: string) => string
+    columns: { card: string; done: string; result: string; who: string }
+    /** What Brain is asked to fill the report and board pages with. */
+    libraryAsk: (project: string, pages: { board?: LibraryPageRef; report?: LibraryPageRef }) => string
+    makeReport: string
+    needTwo: string
+    openLibrary: string
+    reportAsk: (project: string, report: string, table: string) => string
+    reportFailed: string
+    reportName: (project: string) => string
+    reportPage: (project: string) => string
+    save: string
+    saveFailed: string
+    saved: (project: string) => string
+    saving: string
+    /** Kanban's columns, as the summary names them. */
+    statuses: Record<string, string>
+    summary: {
+      board: string
+      done: string
+      noDone: string
+      open: string
+      saved: string
+      step: string
+      title: (project: string) => string
+    }
+  }
   steps: Record<'automations' | 'idea' | 'results' | 'work', StepCopy>
   tabs: Record<StudioTabId, string>
   /** The plugin behind each step, as the owner knows it from Capabilities ▸ Plugins. */
@@ -122,6 +157,52 @@ const ro: StudioCopy = {
     turnOn: 'Pornește în Plugins'
   },
   openCommand: 'Studio: deschide',
+  results: {
+    boardPage: project => `${project} — tablă`,
+    columns: { card: 'Card', done: 'Terminat la', result: 'Rezultat', who: 'Cine' },
+    libraryAsk: (project, { board, report }) =>
+      [
+        `Completează cu unealta library paginile din Bibliotecă ale proiectului „${project}”:`,
+        report &&
+          `- „${report.title}” (id ${report.id}): raportul proiectului din Hermes Data. Găsește-l cu data_list (are numele proiectului sau e făcut din lucrul lui) și citește-l cu data_read. Scrie în două-trei fraze ce arată, apoi tabelul lui și graficele lui, descrise.`,
+        board &&
+          `- „${board.title}” (id ${board.id}): tabla proiectului din Hermes Whiteboard. Găsește-o cu whiteboard_list și citește-o cu whiteboard_read. Scrie fiecare secțiune ca titlu, cu elementele ei ca listă.`,
+        'Dacă nu ești sigur care e raportul sau tabla proiectului, întreabă-mă înainte să scrii.'
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    makeReport: 'Fă raport',
+    needTwo: 'Raportul are nevoie de cel puțin două carduri terminate pe board-ul proiectului.',
+    openLibrary: 'Deschide Biblioteca',
+    reportAsk: (project, report, table) =>
+      `Fă în Hermes Data un raport nou cu data_create, numit „${report}”, din lucrul terminat al proiectului „${project}”. Folosește exact tabelul de mai jos: aceleași coloane și aceleași rânduri, în aceeași ordine. Apoi propune cu data_propose unul sau două grafice potrivite, de exemplu câte carduri s-au terminat pe zi.\n\n\`\`\`json\n${table}\n\`\`\``,
+    reportFailed: 'Raportul nu a putut fi pregătit.',
+    reportName: project => `${project} — lucru terminat`,
+    reportPage: project => `${project} — raport`,
+    save: 'Salvează în Bibliotecă',
+    saveFailed: 'Proiectul nu a putut fi salvat în Bibliotecă.',
+    saved: project => `„${project}” e salvat în Bibliotecă.`,
+    saving: 'Se salvează…',
+    statuses: {
+      blocked: 'Blocat',
+      done: 'Terminat',
+      ready: 'Gata de început',
+      review: 'De verificat',
+      running: 'În lucru',
+      scheduled: 'Programat',
+      todo: 'De făcut',
+      triage: 'De sortat'
+    },
+    summary: {
+      board: 'Board Kanban',
+      done: 'Terminat',
+      noDone: 'Niciun card terminat încă.',
+      open: 'Încă deschis',
+      saved: 'Salvat',
+      step: 'Pasul',
+      title: project => `${project} — rezumat`
+    }
+  },
   steps: {
     automations: {
       help: 'Pași care pornesc singuri: la o oră, la un mesaj sau la un eveniment.',
@@ -193,6 +274,52 @@ const en: StudioCopy = {
     turnOn: 'Turn on in Plugins'
   },
   openCommand: 'Studio: open',
+  results: {
+    boardPage: project => `${project} — board`,
+    columns: { card: 'Card', done: 'Finished on', result: 'Result', who: 'Who' },
+    libraryAsk: (project, { board, report }) =>
+      [
+        `Fill in these Library pages of the project “${project}” with the library tool:`,
+        report &&
+          `- “${report.title}” (id ${report.id}): the project's Hermes Data report. Find it with data_list (it carries the project's name or was made from its work) and read it with data_read. Say in two or three sentences what it shows, then give its table and describe its charts.`,
+        board &&
+          `- “${board.title}” (id ${board.id}): the project's Hermes Whiteboard board. Find it with whiteboard_list and read it with whiteboard_read. Write each section as a heading, with its items as a list.`,
+        "If you are not sure which report or board is the project's, ask me before you write."
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    makeReport: 'Make a report',
+    needTwo: "A report needs at least two finished cards on the project's board.",
+    openLibrary: 'Open the Library',
+    reportAsk: (project, report, table) =>
+      `Make a new Hermes Data report with data_create, named “${report}”, from the finished work of the project “${project}”. Use exactly the table below: the same columns and the same rows, in the same order. Then propose one or two fitting charts with data_propose, for example how many cards were finished each day.\n\n\`\`\`json\n${table}\n\`\`\``,
+    reportFailed: 'The report could not be prepared.',
+    reportName: project => `${project} — finished work`,
+    reportPage: project => `${project} — report`,
+    save: 'Save to Library',
+    saveFailed: 'The project could not be saved to the Library.',
+    saved: project => `“${project}” is saved to the Library.`,
+    saving: 'Saving…',
+    statuses: {
+      blocked: 'Blocked',
+      done: 'Done',
+      ready: 'Ready',
+      review: 'In review',
+      running: 'Running',
+      scheduled: 'Scheduled',
+      todo: 'To do',
+      triage: 'Triage'
+    },
+    summary: {
+      board: 'Kanban board',
+      done: 'Done',
+      noDone: 'No card finished yet.',
+      open: 'Still open',
+      saved: 'Saved',
+      step: 'Step',
+      title: project => `${project} — summary`
+    }
+  },
   steps: {
     automations: {
       help: 'Steps that start on their own: at a time, on a message or on an event.',

@@ -18,6 +18,7 @@ function plural(n: number, one: string, few: string, many: string): string {
 export const ru: WorkflowsCopy = {
   nav: 'Workflows',
   openPage: 'Workflows: открыть',
+  automateCard: 'Автоматизировать',
   newWorkflow: 'Новый workflow',
   page: {
     title: 'Workflows',

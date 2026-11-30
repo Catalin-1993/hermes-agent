@@ -23,6 +23,8 @@ import {
   ErrorState,
   host,
   isSubmitEnter,
+  KanbanCardActionItems,
+  type KanbanCardActionTarget,
   Loader,
   LogView,
   MessageTextContent,
@@ -65,6 +67,7 @@ import {
   type DiagnosticAction,
   type KanbanAttachment,
   type KanbanEvent,
+  type KanbanTask,
   type KanbanTaskDetail,
   SEVERITY_TONE,
   type TaskEstimate,
@@ -839,6 +842,18 @@ function FeedTabs({
   )
 }
 
+/** The open card as a plugin's menu entry receives it (`KANBAN_CARD_AREAS.actions`). */
+function actionTarget(task: KanbanTask, board: string): KanbanCardActionTarget {
+  return {
+    assignee: task.assignee ?? null,
+    body: task.body ?? '',
+    board,
+    id: task.id,
+    status: task.status,
+    title: task.title || task.id
+  }
+}
+
 export function TaskDrawer({
   columns,
   id,
@@ -1021,6 +1036,7 @@ export function TaskDrawer({
                       <Codicon name="copy" size="0.85rem" />
                       {k.copyTitle}
                     </DropdownMenuItem>
+                    <KanbanCardActionItems card={actionTarget(task, slug)} onDone={onClose} />
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={mutate(() => patchTask(task.id, { status: 'archived' }), onClose)}>
                       <Codicon name="archive" size="0.85rem" />

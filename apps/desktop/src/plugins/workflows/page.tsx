@@ -6,10 +6,11 @@
 
 import './workflows.css'
 
-import { cn, Codicon, host, useQuery, useQueryClient } from '@hermes/plugin-sdk'
+import { cn, Codicon, host, useQuery, useQueryClient, useValue } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { createWorkflow, fetchWorkflow, fetchWorkflows, keys, type WorkflowDetail, type WorkflowSummary } from './api'
+import { $openWorkflowId } from './automate-card'
 import { COPY, useWorkflowsLanguage } from './copy'
 import { EditorView } from './editor-view'
 import { ImportButton } from './import-button'
@@ -115,7 +116,8 @@ export function WorkflowsPage() {
     isLoading
   } = useQuery({ queryFn: fetchWorkflows, queryKey: keys.list, refetchInterval: 30_000 })
 
-  const [openId, setOpenId] = useState<null | string>(null)
+  const openId = useValue($openWorkflowId)
+  const setOpenId = (id: null | string) => $openWorkflowId.set(id)
 
   const current = openId && workflows?.some(w => w.id === openId) ? openId : (workflows?.[0]?.id ?? null)
 

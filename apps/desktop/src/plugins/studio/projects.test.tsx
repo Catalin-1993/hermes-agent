@@ -21,6 +21,7 @@ const project = (overrides: Partial<StudioProject> = {}): StudioProject => ({
   created_at: 1,
   goal: 'Lansare în 14 zile',
   id: 'sp_cafea',
+  library_folder: '',
   name: 'Magazin de cafea',
   step: 'work',
   updated_at: 1,

@@ -126,6 +126,8 @@ import { $viewport, type ViewportRect } from './viewport'
 
 /** Pane, status bar and titlebar slots; see `./areas` for the mount rules. */
 export * from './areas'
+/** The owner's Library (`library.createPage`, `library.createFolder`, `library.get`) and `askHermesBeside`. */
+export * from './library'
 export * from './page-kit'
 /** The plugin authoring contract (`HermesPlugin`, `PluginContext`, `ctx.*` door types). */
 export type * from './plugin-contract'

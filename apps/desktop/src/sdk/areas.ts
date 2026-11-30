@@ -9,6 +9,14 @@ export const STATUSBAR_AREAS = { left: 'statusBar.left', right: 'statusBar.right
  *  runs once per registration, not once per route. Page-owned controls that
  *  should exist only while a page is up go to `WORKSPACE_PAGE_HEADER_AREA`. */
 export const TITLEBAR_AREAS = { center: 'titleBar.center', left: 'titleBar.left', right: 'titleBar.right' } as const
+/** Entries in a Kanban card's "…" menu: register a `KANBAN_CARD_AREAS.actions` data contribution
+ *  `{ label, icon?, when?(card), run(card) }`. The card it runs on carries its title, description and board.
+ *  Core draws the entries after its own and closes the card once one runs. */
+export {
+  type KanbanCardActionContribution,
+  KanbanCardActionItems,
+  type KanbanCardActionTarget
+} from '@/contrib/kanban-card-actions'
 /** Per-card labels on Kanban tiles: register a `KANBAN_CARD_AREAS.badges`
  *  data contribution whose `decorate({ id, status, tenant, assignee },
  *  { tenants })` returns `{ label, tone?, tooltip? }` (or a few, or `null`). Core paints

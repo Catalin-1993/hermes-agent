@@ -1,7 +1,8 @@
 """Studio's projects: one record per project, beside the Kanban board that holds its work.
 
-A project is a name, an optional goal and colour, the slug of its Kanban board, and the step the owner has
-reached — idea, work, automations, results — so Studio can lead them on from where they stopped. The records
+A project is a name, an optional goal and colour, the slug of its Kanban board, the step the owner has
+reached — idea, work, automations, results — so Studio can lead them on from where they stopped, and the
+Library folder its results are saved in (made the first time one is saved). The records
 live in one JSON file in the profile's home (``studio/projects.json``), written whole and atomically.
 """
 
@@ -32,6 +33,7 @@ class Project:
     step: Step
     created_at: float
     updated_at: float
+    library_folder: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -50,6 +52,7 @@ def _parse(raw: dict) -> Optional[Project]:
         id=raw["id"], name=str(raw.get("name") or ""), goal=str(raw.get("goal") or ""),
         color=str(raw.get("color") or ""), board=raw["board"], step=step,
         created_at=float(raw.get("created_at") or 0), updated_at=float(raw.get("updated_at") or 0),
+        library_folder=str(raw.get("library_folder") or ""),
     )
 
 
@@ -89,13 +92,14 @@ def create_project(*, name: str, goal: str, color: str, board: str) -> Project:
 
 
 def update_project(project_id: str, *, name: Optional[str] = None, goal: Optional[str] = None,
-                   step: Optional[Step] = None) -> Optional[Project]:
+                   step: Optional[Step] = None, library_folder: Optional[str] = None) -> Optional[Project]:
     """The project with the given fields changed, or None when there is no such project."""
     entries = _read()
+    fields = (("name", name), ("goal", goal), ("step", step), ("library_folder", library_folder))
     for index, entry in enumerate(entries):
         project = _parse(entry)
         if project and project.id == project_id:
-            changes = {key: value for key, value in (("name", name), ("goal", goal), ("step", step)) if value is not None}
+            changes = {key: value for key, value in fields if value is not None}
             updated = replace(project, **changes, updated_at=time.time())
             entries[index] = {**entry, **updated.to_dict()}
             _write(entries)

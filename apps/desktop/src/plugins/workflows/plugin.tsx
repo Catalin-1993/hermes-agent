@@ -12,6 +12,8 @@
 import {
   type HermesPlugin,
   host,
+  KANBAN_CARD_AREAS,
+  type KanbanCardActionContribution,
   PALETTE_AREA,
   type PaletteContribution,
   type RouteContribution,
@@ -21,10 +23,9 @@ import {
 } from '@hermes/plugin-sdk'
 
 import { bindWorkflowsApi, fetchEvents, type WorkflowEvent } from './api'
+import { automateCard, WORKFLOWS_ROUTE } from './automate-card'
 import { COPY, LANGUAGE_KEYS, selectLanguage } from './copy'
 import { WorkflowsPage } from './page'
-
-export const WORKFLOWS_ROUTE = '/workflows'
 
 const POLL_MS = 15_000
 
@@ -126,6 +127,16 @@ const plugin: HermesPlugin = {
             keywords: ['workflow', 'workflows', COPY.nav, COPY.page.title, 'canvas', 'automation'],
             run: () => host.navigate(WORKFLOWS_ROUTE)
           } satisfies PaletteContribution
+        },
+        {
+          // On every Kanban card, while Kanban is on too: the card's work, made into a workflow.
+          id: 'automate-card',
+          area: KANBAN_CARD_AREAS.actions,
+          data: {
+            icon: 'type-hierarchy-sub',
+            label: COPY.automateCard,
+            run: automateCard
+          } satisfies KanbanCardActionContribution
         }
       ])
 

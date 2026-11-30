@@ -83,3 +83,32 @@ def test_waiting_lists_the_cards_that_stopped_for_a_person_and_the_runs_at_an_ap
     assert [(i["kind"], i["id"]) for i in items] == [("card", "t1"), ("card", "t2"), ("run", run_id)]
     assert items[0]["project"] == project["id"] and items[0]["board"] == "cafea"
     assert items[2]["title"] == "Raport zilnic"
+
+
+def test_a_projects_cards_carry_what_was_done_and_when(board):
+    project = plugin_api.create_project(plugin_api.CreateBody(name="Cafea"))["project"]
+    board.cards["cafea"] = [
+        {"id": "t1", "title": "Pagina principală", "status": "done", "assignee": "default",
+         "completed_at": 1793026652, "result": "Pagina   e  gata,\n cu meniul nou."},
+        {"id": "t2", "title": "Coș de cumpărături", "status": "running", "completed_at": None, "result": None},
+    ]
+
+    cards = plugin_api.project_cards(project["id"])["cards"]
+
+    assert cards[0] == {"id": "t1", "title": "Pagina principală", "status": "done", "assignee": "default",
+                        "completed_at": 1793026652.0, "result": "Pagina e gata, cu meniul nou."}
+    assert cards[1]["completed_at"] is None and cards[1]["result"] == ""
+    with pytest.raises(HTTPException) as missing:
+        plugin_api.project_cards("sp_missing")
+    assert missing.value.status_code == 404
+
+
+def test_a_project_keeps_the_library_folder_its_results_are_saved_in(board):
+    project = plugin_api.create_project(plugin_api.CreateBody(name="Cafea"))["project"]
+    assert project["library_folder"] == ""
+
+    plugin_api.update_project(project["id"], plugin_api.UpdateBody(library_folder="fd_0123456789abcdef"))
+
+    assert plugin_api.list_projects()["projects"][0]["library_folder"] == "fd_0123456789abcdef"
+    with pytest.raises(ValueError):
+        plugin_api.UpdateBody(library_folder="../../etc")

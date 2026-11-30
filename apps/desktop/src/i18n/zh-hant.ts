@@ -444,6 +444,7 @@ export const zhHantOverrides = {
       subtitle: '描述你需要的內容。Brain 會在你眼前把它寫進新頁面，並在儲存前徵求你的同意。',
       kindLabel: '要建立什麼',
       kinds: {
+        board: '白板',
         deck: '投影片',
         document: '文件',
         plan: '計畫',
@@ -451,6 +452,7 @@ export const zhHantOverrides = {
         interactive: '互動'
       },
       placeholders: {
+        board: '整理……的白板',
         deck: '一份介紹……的簡報',
         document: '一頁關於……的簡報',
         plan: '一個……的計畫',
@@ -458,6 +460,7 @@ export const zhHantOverrides = {
         interactive: '一個能……的小工具'
       },
       examples: {
+        board: ['新應用程式的發布時間線', '團隊外訓的點子'],
         deck: ['新產品的 6 頁推介', '本季團隊進度報告'],
         document: ['我們新網站的專案簡報', '每週會議的筆記範本'],
         plan: ['一款 App 的 4 週上線計畫', '30 天學西班牙文的計畫'],
@@ -468,6 +471,7 @@ export const zhHantOverrides = {
       cancel: '取消',
       create: '建立',
       kindHints: {
+        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: '寫成計畫：目標、含負責人與日期的步驟、風險。',

@@ -5905,6 +5905,7 @@ export const frOverrides = {
         'Décrivez ce qu’il vous faut. Brain l’écrit dans une nouvelle page sous vos yeux, et demande avant d’enregistrer quoi que ce soit.',
       kindLabel: 'Que créer',
       kinds: {
+        board: 'Tableau',
         deck: 'Diapositives',
         document: 'Document',
         plan: 'Plan',
@@ -5912,6 +5913,7 @@ export const frOverrides = {
         interactive: 'Interactif'
       },
       placeholders: {
+        board: 'Un tableau qui organise…',
         deck: 'Une présentation qui expose…',
         document: 'Une note d’une page sur…',
         plan: 'Un plan pour…',
@@ -5919,6 +5921,7 @@ export const frOverrides = {
         interactive: 'Un petit outil qui…'
       },
       examples: {
+        board: ['Un calendrier de lancement pour notre application', 'Des idées pour le séminaire d’équipe'],
         deck: ['Un pitch de 6 diapositives pour notre nouveau produit', 'Un point d’équipe pour ce trimestre'],
         document: ['Un brief de projet pour notre nouveau site', 'Un modèle de notes pour les réunions hebdo'],
         plan: ['Un plan de lancement d’une app en 4 semaines', 'Un plan de 30 jours pour apprendre l’espagnol'],
@@ -5932,6 +5935,7 @@ export const frOverrides = {
       cancel: 'Annuler',
       create: 'Créer',
       kindHints: {
+        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: 'Présente-le comme un plan : objectifs, étapes avec responsables et dates, risques.',

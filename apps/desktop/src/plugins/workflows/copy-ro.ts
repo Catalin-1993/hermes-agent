@@ -15,6 +15,8 @@ import type {
 export const ro = {
   nav: 'Workflows',
   openPage: 'Workflows: deschide',
+  /** The entry in a Kanban card's menu that turns the card into a workflow. */
+  automateCard: 'Automatizează asta',
   newWorkflow: 'Workflow nou',
   page: {
     title: 'Workflows',

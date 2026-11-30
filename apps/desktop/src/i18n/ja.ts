@@ -4116,6 +4116,7 @@ export const jaOverrides = {
       subtitle: '必要なものを説明してください。Brain が目の前で新しいページに書き、保存する前に確認します。',
       kindLabel: '作るもの',
       kinds: {
+        board: 'ボード',
         deck: 'スライド',
         document: 'ドキュメント',
         plan: '計画',
@@ -4123,6 +4124,7 @@ export const jaOverrides = {
         interactive: 'インタラクティブ'
       },
       placeholders: {
+        board: '…を整理するボード',
         deck: '…を紹介するスライド',
         document: '…についての1ページの概要',
         plan: '…するための計画',
@@ -4130,6 +4132,7 @@ export const jaOverrides = {
         interactive: '…する小さなツール'
       },
       examples: {
+        board: ['新しいアプリのリリース計画', 'チーム合宿のアイデア'],
         deck: ['新製品の6枚ピッチ', '今四半期のチーム報告'],
         document: ['新しいウェブサイトのプロジェクト概要', '週次ミーティングのメモテンプレート'],
         plan: ['アプリの4週間ローンチ計画', '30日でスペイン語を学ぶ計画'],
@@ -4140,6 +4143,7 @@ export const jaOverrides = {
       cancel: 'キャンセル',
       create: '作成',
       kindHints: {
+        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: '計画の形にしてください：目標、担当者と日付付きのステップ、リスク。',

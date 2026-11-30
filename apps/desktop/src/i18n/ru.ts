@@ -4213,6 +4213,7 @@ export const ruOverrides = {
         'Опишите, что нужно. Brain напишет это на новой странице у вас на глазах и спросит, прежде чем что-то сохранить.',
       kindLabel: 'Что создать',
       kinds: {
+        board: 'Доска',
         deck: 'Слайды',
         document: 'Документ',
         plan: 'План',
@@ -4220,6 +4221,7 @@ export const ruOverrides = {
         interactive: 'Интерактив'
       },
       placeholders: {
+        board: 'Доска, которая раскладывает…',
         deck: 'Презентация о…',
         document: 'Краткая справка о…',
         plan: 'План, чтобы…',
@@ -4227,6 +4229,7 @@ export const ruOverrides = {
         interactive: 'Небольшой инструмент, который…'
       },
       examples: {
+        board: ['План запуска нашего приложения', 'Идеи для выездной встречи команды'],
         deck: ['Питч нового продукта на 6 слайдов', 'Отчёт команды за этот квартал'],
         document: ['Бриф проекта для нашего нового сайта', 'Шаблон заметок для еженедельных встреч'],
         plan: ['План запуска приложения на 4 недели', 'План на 30 дней, чтобы выучить испанский'],
@@ -4237,6 +4240,7 @@ export const ruOverrides = {
       cancel: 'Отмена',
       create: 'Создать',
       kindHints: {
+        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: 'Оформи это как план: цели, шаги с ответственными и сроками, риски.',

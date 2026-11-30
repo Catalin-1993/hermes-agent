@@ -74,18 +74,28 @@ def create_board(*, name: str, goal: str, color: str) -> str:
     return slug
 
 
+#: How much of a finished card's result a report or a summary carries.
+RESULT_CHARS = 1000
+
+
+def _completed_at(value) -> float | None:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
 def _read_cards(slug: str) -> list[dict]:
     listed = json.loads(_hermes(["--board", slug, "list", "--json"]) or "[]")
     return [
         {"id": str(card["id"]), "title": str(card.get("title") or ""), "status": str(card.get("status") or ""),
-         "assignee": card.get("assignee")}
+         "assignee": card.get("assignee"), "completed_at": _completed_at(card.get("completed_at")),
+         "result": " ".join(str(card.get("result") or "").split())[:RESULT_CHARS]}
         for card in listed if isinstance(card, dict) and card.get("id")
     ]
 
 
 def cards(slug: str, home: str) -> list[dict]:
-    """The cards on a board that are not archived, as ``{"id", "title", "status", "assignee"}``, kept per
-    profile ``home`` — passed in, since this runs on worker threads that do not carry the request's profile."""
+    """The cards on a board that are not archived, as ``{"id", "title", "status", "assignee", "completed_at",
+    "result"}``, kept per profile ``home`` — passed in, since this runs on worker threads that do not carry the
+    request's profile."""
     key = (home, slug)
     with _cards_lock:
         kept = _cards.get(key)
@@ -111,3 +121,8 @@ def cards_by_board(slugs: list[str]) -> dict[str, list[dict]]:
         return {}
     with ThreadPoolExecutor(max_workers=min(4, len(slugs))) as pool:
         return dict(zip(slugs, pool.map(read, slugs)))
+
+
+def board_cards(slug: str) -> list[dict]:
+    """The cards of one board for the request's own profile; raises ``KanbanError`` when Kanban cannot read it."""
+    return cards(slug, str(get_hermes_home()))

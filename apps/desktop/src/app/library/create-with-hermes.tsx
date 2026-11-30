@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { useRoutePageAvailable } from '@/app/contrib/embedded-route'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -24,7 +25,7 @@ export function CreateWithHermesButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-export type CreateKind = 'deck' | 'document' | 'interactive' | 'plan' | 'research'
+export type CreateKind = 'board' | 'deck' | 'document' | 'interactive' | 'plan' | 'research'
 
 export interface CreateRequest {
   kind: CreateKind
@@ -36,8 +37,13 @@ const KINDS: { icon: string; id: CreateKind }[] = [
   { icon: 'checklist', id: 'plan' },
   { icon: 'search', id: 'research' },
   { icon: 'graph-line', id: 'interactive' },
-  { icon: 'play-circle', id: 'deck' }
+  { icon: 'play-circle', id: 'deck' },
+  // A Whiteboard board Brain makes with the Whiteboard's own tool, described on the page — offered while the
+  // Whiteboard plugin is on.
+  { icon: 'lightbulb-sparkle', id: 'board' }
 ]
+
+const WHITEBOARD_ROUTE = '/whiteboard'
 
 interface CreateWithHermesDialogProps {
   onCreate: (request: CreateRequest) => Promise<void>
@@ -52,6 +58,8 @@ export function CreateWithHermesDialog({ onCreate, onOpenChange, open }: CreateW
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const field = useRef<HTMLTextAreaElement | null>(null)
+  const whiteboard = useRoutePageAvailable(WHITEBOARD_ROUTE)
+  const kinds = whiteboard ? KINDS : KINDS.filter(entry => entry.id !== 'board')
 
   useEffect(() => {
     if (open) {
@@ -91,8 +99,12 @@ export function CreateWithHermesDialog({ onCreate, onOpenChange, open }: CreateW
         </DialogHeader>
 
         <div className="flex flex-col gap-3 px-6">
-          <div aria-label={copy.kindLabel} className="grid grid-cols-5 gap-1.5" role="radiogroup">
-            {KINDS.map(entry => (
+          <div
+            aria-label={copy.kindLabel}
+            className={cn('grid gap-1.5', kinds.length > 5 ? 'grid-cols-6' : 'grid-cols-5')}
+            role="radiogroup"
+          >
+            {kinds.map(entry => (
               <button
                 aria-checked={kind === entry.id}
                 className={cn(

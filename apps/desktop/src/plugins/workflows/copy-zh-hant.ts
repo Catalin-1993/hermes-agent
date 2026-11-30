@@ -6,6 +6,7 @@ import type { WorkflowsCopy } from './copy-ro'
 export const zhHant: WorkflowsCopy = {
   nav: '工作流程',
   openPage: '工作流程：開啟',
+  automateCard: '自動化這項',
   newWorkflow: '新增工作流程',
   page: {
     title: '工作流程',

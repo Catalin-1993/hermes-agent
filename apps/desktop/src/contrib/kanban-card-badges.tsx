@@ -15,12 +15,14 @@ import type { Contribution } from './types'
  *
  *   data kind (`data`):  kanban.card.badges  (KanbanCardBadgeContribution)
  *
+ * Its sibling area, `kanban.card.actions`, lives in `kanban-card-actions.tsx`.
+ *
  * The host owns everything visible: the card, the badge row's place in it,
  * the chip's look and its tooltip. A plugin only answers `decorate(card)` with
  * text and a palette tone; the host validates, orders and caps the answers
  * and paints them. Plugins cannot reorder, hide or restyle each other.
  */
-export const KANBAN_CARD_AREAS = { badges: 'kanban.card.badges' } as const
+export const KANBAN_CARD_AREAS = { actions: 'kanban.card.actions', badges: 'kanban.card.badges' } as const
 
 /** The badge palette: the app's twelve identity hues (`PROFILE_SWATCHES`), in
  *  hue order, so `KANBAN_CARD_BADGE_HUES[hash % 12]` spreads values evenly. */

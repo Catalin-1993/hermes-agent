@@ -381,6 +381,7 @@ export const arOverrides = {
       subtitle: 'صِف ما تحتاجه. يكتبه Brain في صفحة جديدة أمامك، ويسألك قبل أن يحفظ أي شيء.',
       kindLabel: 'ماذا تريد أن تنشئ',
       kinds: {
+        board: 'لوحة',
         deck: 'شرائح',
         document: 'مستند',
         plan: 'خطة',
@@ -388,6 +389,7 @@ export const arOverrides = {
         interactive: 'تفاعلي'
       },
       placeholders: {
+        board: 'لوحة ترتّب…',
         deck: 'عرض يقدّم…',
         document: 'ملخص من صفحة واحدة عن…',
         plan: 'خطة من أجل…',
@@ -395,6 +397,7 @@ export const arOverrides = {
         interactive: 'أداة صغيرة تقوم بـ…'
       },
       examples: {
+        board: ['جدول إطلاق تطبيقنا الجديد', 'أفكار للقاء الفريق'],
         deck: ['عرض من 6 شرائح لمنتجنا الجديد', 'تحديث الفريق لهذا الربع'],
         document: ['ملخص مشروع لموقعنا الجديد', 'قالب ملاحظات للاجتماعات الأسبوعية'],
         plan: ['خطة إطلاق تطبيق خلال 4 أسابيع', 'خطة 30 يومًا لتعلّم الإسبانية'],
@@ -405,6 +408,7 @@ export const arOverrides = {
       cancel: 'إلغاء',
       create: 'إنشاء',
       kindHints: {
+        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: 'اجعلها خطة: أهداف، وخطوات بمسؤولين ومواعيد، ومخاطر.',

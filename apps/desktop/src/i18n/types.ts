@@ -4722,13 +4722,13 @@ export interface Translations extends NoticeTranslations {
       title: string
       subtitle: string
       kindLabel: string
-      kinds: Record<'deck' | 'document' | 'interactive' | 'plan' | 'research', string>
-      placeholders: Record<'deck' | 'document' | 'interactive' | 'plan' | 'research', string>
-      examples: Record<'deck' | 'document' | 'interactive' | 'plan' | 'research', string[]>
+      kinds: Record<'board' | 'deck' | 'document' | 'interactive' | 'plan' | 'research', string>
+      placeholders: Record<'board' | 'deck' | 'document' | 'interactive' | 'plan' | 'research', string>
+      examples: Record<'board' | 'deck' | 'document' | 'interactive' | 'plan' | 'research', string[]>
       consentHint: string
       cancel: string
       create: string
-      kindHints: Record<'deck' | 'document' | 'interactive' | 'plan' | 'research', string>
+      kindHints: Record<'board' | 'deck' | 'document' | 'interactive' | 'plan' | 'research', string>
       fromTemplate: string
       instruction: (title: string, id: string) => string
     }

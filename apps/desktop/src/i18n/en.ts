@@ -5349,6 +5349,7 @@ export const en: Translations = {
         'Describe what you need. Brain writes it into a new page while you watch — and asks before it saves anything.',
       kindLabel: 'What to make',
       kinds: {
+        board: 'Board',
         deck: 'Slides',
         document: 'Document',
         plan: 'Plan',
@@ -5356,6 +5357,7 @@ export const en: Translations = {
         interactive: 'Interactive'
       },
       placeholders: {
+        board: 'A board that maps out…',
         deck: 'A deck that presents…',
         document: 'A one-page brief about…',
         plan: 'A plan to…',
@@ -5363,6 +5365,7 @@ export const en: Translations = {
         interactive: 'A small tool that…'
       },
       examples: {
+        board: ['A launch timeline for our new app', 'Ideas for the team offsite'],
         deck: ['A 6-slide pitch for our new product', 'A team update for this quarter'],
         document: ['A project brief for our new website', 'Meeting notes template for weekly syncs'],
         plan: ['A 4-week launch plan for a mobile app', 'A 30-day plan to learn Spanish'],
@@ -5373,6 +5376,7 @@ export const en: Translations = {
       cancel: 'Cancel',
       create: 'Create',
       kindHints: {
+        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: 'Shape it as a plan: goals, steps with owners and dates, and risks.',

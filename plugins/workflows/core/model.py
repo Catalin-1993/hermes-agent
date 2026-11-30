@@ -267,14 +267,15 @@ def normalize(raw: Any) -> dict:
     }
 
 
-def starter(name: str = "") -> dict:
-    """A new workflow: a manual trigger, one agent step after it."""
+def starter(name: str = "", task: str = "") -> dict:
+    """A new workflow: a manual trigger, one agent step after it — with its task already written when the
+    workflow is made from something that says what to do (a Kanban card's "Automate this")."""
     trigger, agent = new_id("n"), new_id("n")
     return normalize({
         "name": name or "Workflow nou",
         "nodes": [
             {"id": trigger, "kind": TRIGGER, "x": 0, "y": 0, "config": {"type": "manual"}},
-            {"id": agent, "kind": "agent", "x": 340, "y": 0, "config": {"task": ""}},
+            {"id": agent, "kind": "agent", "x": 340, "y": 0, "config": {"task": task}},
         ],
         "edges": [{"source": trigger, "target": agent}],
     })

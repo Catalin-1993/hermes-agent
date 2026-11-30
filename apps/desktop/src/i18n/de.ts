@@ -5897,6 +5897,7 @@ export const deOverrides = {
         'Beschreibe, was du brauchst. Brain schreibt es in eine neue Seite, während du zusiehst – und fragt, bevor es etwas speichert.',
       kindLabel: 'Was erstellt werden soll',
       kinds: {
+        board: 'Board',
         deck: 'Folien',
         document: 'Dokument',
         plan: 'Plan',
@@ -5904,6 +5905,7 @@ export const deOverrides = {
         interactive: 'Interaktiv'
       },
       placeholders: {
+        board: 'Ein Board, das … ordnet',
         deck: 'Eine Präsentation, die … vorstellt',
         document: 'Ein einseitiges Briefing über…',
         plan: 'Ein Plan, um…',
@@ -5911,6 +5913,7 @@ export const deOverrides = {
         interactive: 'Ein kleines Tool, das…'
       },
       examples: {
+        board: ['Ein Zeitplan für den Start unserer App', 'Ideen für das Team-Offsite'],
         deck: ['Ein 6-Folien-Pitch für unser neues Produkt', 'Ein Team-Update für dieses Quartal'],
         document: ['Ein Projektbriefing für unsere neue Website', 'Vorlage für wöchentliche Besprechungsnotizen'],
         plan: ['Ein 4-Wochen-Launchplan für eine App', 'Ein 30-Tage-Plan, um Spanisch zu lernen'],
@@ -5924,6 +5927,7 @@ export const deOverrides = {
       cancel: 'Abbrechen',
       create: 'Erstellen',
       kindHints: {
+        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: 'Gestalte es als Plan: Ziele, Schritte mit Verantwortlichen und Terminen, Risiken.',

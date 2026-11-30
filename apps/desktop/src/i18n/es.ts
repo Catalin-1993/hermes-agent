@@ -5879,6 +5879,7 @@ export const esOverrides = {
         'Describe lo que necesitas. Brain lo escribe en una página nueva mientras miras, y te pregunta antes de guardar nada.',
       kindLabel: 'Qué crear',
       kinds: {
+        board: 'Pizarra',
         deck: 'Diapositivas',
         document: 'Documento',
         plan: 'Plan',
@@ -5886,6 +5887,7 @@ export const esOverrides = {
         interactive: 'Interactivo'
       },
       placeholders: {
+        board: 'Una pizarra que organiza…',
         deck: 'Una presentación que exponga…',
         document: 'Un resumen de una página sobre…',
         plan: 'Un plan para…',
@@ -5893,6 +5895,7 @@ export const esOverrides = {
         interactive: 'Una pequeña herramienta que…'
       },
       examples: {
+        board: ['Un calendario de lanzamiento para nuestra app', 'Ideas para la jornada del equipo'],
         deck: [
           'Una presentación de 6 diapositivas de nuestro nuevo producto',
           'Una actualización del equipo de este trimestre'
@@ -5909,6 +5912,7 @@ export const esOverrides = {
       cancel: 'Cancelar',
       create: 'Crear',
       kindHints: {
+        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: 'Dale forma de plan: objetivos, pasos con responsables y fechas, y riesgos.',

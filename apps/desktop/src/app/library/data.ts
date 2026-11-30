@@ -70,6 +70,8 @@ export const createLibraryPage = (params: {
   icon?: string
   markdown?: string
   parent_id?: string
+  /** Which library to write in; the one the owner is browsing when left out. */
+  space?: LibrarySpace
   title?: string
   visibility?: LibraryVisibility
 }) => rpc<{ item: LibraryItem }>('library.create_page', { space: $librarySpace.get(), ...params }).then(r => r.item)
@@ -112,10 +114,10 @@ export const createSavedSearch = (title: string, query: LibrarySmartQuery) =>
 
 export const deleteSavedSearch = (id: string) => rpc<{ ok: boolean }>('library.smart_delete', { id })
 
-export const createLibraryFolder = (title: string, parentId?: null | string) =>
+export const createLibraryFolder = (title: string, parentId?: null | string, space?: LibrarySpace) =>
   rpc<{ item: LibraryItem }>('library.create_folder', {
     parent_id: parentId || undefined,
-    space: $librarySpace.get(),
+    space: space ?? $librarySpace.get(),
     title
   }).then(r => r.item)
 

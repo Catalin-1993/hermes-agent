@@ -1,6 +1,7 @@
 /**
  * Studio's data: the plugin's own `/api/plugins/studio/*` router (`plugins/studio/dashboard/plugin_api.py`),
- * reached through `ctx.rest` — the owner's projects, each beside its Kanban board, and what waits on them.
+ * reached through `ctx.rest` — the owner's projects, each beside its Kanban board, the cards on that board, and
+ * what waits on them.
  */
 
 import type { PluginRestOptions } from '@hermes/plugin-sdk'
@@ -34,9 +35,23 @@ export interface StudioProject {
   created_at: number
   goal: string
   id: string
+  /** The Library folder the project's results are saved in; '' until the first save. */
+  library_folder: string
   name: string
   step: ProjectStep
   updated_at: number
+}
+
+/** A card on a project's board: its column, who did it, and — once done — when, and what came of it. */
+export interface ProjectCard {
+  assignee: null | string
+  /** Seconds since the epoch; null while the card is not done. */
+  completed_at: null | number
+  id: string
+  /** Kanban's summary of what the finished card produced ('' when it gave none). */
+  result: string
+  status: string
+  title: string
 }
 
 /** A Kanban card that stopped for the owner (Blocked, or waiting for their Review), or a workflow run stopped
@@ -53,9 +68,15 @@ export const fetchProjects = () => call<{ projects: StudioProject[] }>('/project
 export const createProject = (body: { color: string; goal: string; name: string }) =>
   call<{ project: StudioProject }>('/projects', { body, method: 'POST' }).then(data => data.project)
 
-export const updateProject = (id: string, body: { goal?: string; name?: string; step?: ProjectStep }) =>
+export const updateProject = (
+  id: string,
+  body: { goal?: string; library_folder?: string; name?: string; step?: ProjectStep }
+) =>
   call<{ project: StudioProject }>(`/projects/${encodeURIComponent(id)}`, { body, method: 'PATCH' }).then(
     data => data.project
   )
 
 export const fetchWaiting = () => call<{ items: WaitingItem[] }>('/waiting').then(data => data.items)
+
+export const fetchProjectCards = (id: string) =>
+  call<{ cards: ProjectCard[] }>(`/projects/${encodeURIComponent(id)}/cards`).then(data => data.cards)

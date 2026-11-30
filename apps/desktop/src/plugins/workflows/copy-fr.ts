@@ -6,6 +6,7 @@ import type { WorkflowsCopy } from './copy-ro'
 export const fr: WorkflowsCopy = {
   nav: 'Workflows',
   openPage: 'Workflows : ouvrir',
+  automateCard: 'Automatiser ceci',
   newWorkflow: 'Nouveau workflow',
   page: {
     title: 'Workflows',

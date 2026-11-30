@@ -1,16 +1,20 @@
 /**
  * What sits above a step's page while a project is open: the project, the four steps with the one reached
  * marked, and — on the step the project has reached — the one action that moves it on. A beginner always sees
- * where they are and what comes next; any step can still be opened from here.
+ * where they are and what comes next; any step can still be opened from here. On Results, the last step, the
+ * bar carries instead what a result becomes: a Data report of the finished work, and the project in the Library.
  */
 
-import { Button, cn, Codicon, useMutation, useQueryClient } from '@hermes/plugin-sdk'
+import { Button, cn, Codicon, host, useMutation, useQueryClient, useRoutePageAvailable } from '@hermes/plugin-sdk'
 
 import { PROJECT_STEPS, projectsKey, type ProjectStep, type StudioProject, updateProject } from './api'
 import { type StudioCopy, useStudioCopy } from './copy'
 import { openTab } from './navigation'
 import { openBoard } from './project'
+import { makeReport, saveToLibrary } from './save'
 import { TABS } from './tabs'
+
+const ROUTE = Object.fromEntries(TABS.map(tab => [tab.id, tab.route ?? '']))
 
 const ICON = Object.fromEntries(TABS.map(tab => [tab.id, tab.icon]))
 
@@ -59,6 +63,68 @@ function StepChip({
       {/* On a narrow bar only the open step keeps its name; the others keep their mark. */}
       <span className={cn(!here && 'hidden @[36rem]/project-bar:inline')}>{copy.tabs[step]}</span>
     </button>
+  )
+}
+
+const errorText = (error: unknown, fallback: string) =>
+  error instanceof Error && error.message ? error.message : fallback
+
+/** Results' actions: "Make a report" while Data is on, and "Save to Library". */
+function ResultActions({ copy, project }: { copy: StudioCopy; project: StudioProject }) {
+  const queryClient = useQueryClient()
+  const report = useRoutePageAvailable(ROUTE.results)
+  const board = useRoutePageAvailable(ROUTE.idea)
+
+  const ask = useMutation({
+    mutationFn: () => makeReport(project, copy),
+    onError: error => host.notify({ kind: 'error', message: errorText(error, copy.results.reportFailed) }),
+    onSuccess: asked => {
+      if (!asked) {
+        host.notify({ kind: 'info', message: copy.results.needTwo })
+      }
+    }
+  })
+
+  const save = useMutation({
+    mutationFn: () => saveToLibrary(project, copy, { board, report }),
+    onError: error => host.notify({ kind: 'error', message: errorText(error, copy.results.saveFailed) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: projectsKey })
+      host.notify({
+        action: { label: copy.results.openLibrary, onClick: () => openTab('library') },
+        kind: 'success',
+        message: copy.results.saved(project.name)
+      })
+    }
+  })
+
+  return (
+    <span className="flex shrink-0 items-center gap-1.5">
+      {report && (
+        <Button
+          aria-label={copy.results.makeReport}
+          disabled={ask.isPending}
+          onClick={() => ask.mutate()}
+          size="sm"
+          variant="ghost"
+        >
+          <Codicon name="graph" size="0.75rem" />
+          <span className="hidden @[44rem]/project-bar:inline">{copy.results.makeReport}</span>
+        </Button>
+      )}
+      <Button
+        aria-label={copy.results.save}
+        disabled={save.isPending}
+        onClick={() => save.mutate()}
+        size="sm"
+        variant="secondary"
+      >
+        <Codicon name="library" size="0.75rem" />
+        <span className="hidden @[44rem]/project-bar:inline">
+          {save.isPending ? copy.results.saving : copy.results.save}
+        </span>
+      </Button>
+    </span>
   )
 }
 
@@ -119,6 +185,7 @@ export function ProjectBar({ project, tab }: { project: StudioProject; tab: Proj
           <Codicon name="arrow-right" size="0.75rem" />
         </Button>
       )}
+      {tab === 'results' && <ResultActions copy={copy} project={project} />}
     </div>
   )
 }

@@ -32,6 +32,8 @@ router = APIRouter()
 
 class CreateBody(BaseModel):
     name: str = ""
+    #: The agent step's task for a new workflow made from something that says what to do (a Kanban card).
+    task: str = ""
     workflow: Optional[dict] = None
 
 
@@ -144,7 +146,7 @@ def list_workflows() -> dict:
 @router.post("/workflows")
 def create_workflow(body: CreateBody) -> dict:
     doc = model.normalize({**body.workflow, "name": body.name or body.workflow.get("name", "")}) if body.workflow \
-        else model.starter(body.name.strip())
+        else model.starter(body.name.strip(), body.task.strip())
     workflow = _sync_triggers(store.create_workflow(doc))
     return _detail(workflow)
 
