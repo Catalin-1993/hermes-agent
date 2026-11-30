@@ -25,18 +25,20 @@
   /* Light pages: near-black, no tint. */
   --intro-brain-ink: linear-gradient(150deg, #050506 0%, #1c1c1f 100%);
   --intro-brain-opacity: 1;
+  /* The figure is drawn a little under its box, about the brain's own middle, so the greeting leads. */
+  --intro-brain-scale: 0.86;
 }
 
 .dark {
   /* Dark pages: the figure is a lit object — a silver web over a darker body, fading toward its foot. */
   --intro-brain-ink: linear-gradient(170deg, #f5f5f4 0%, #d6d6d4 45%, #9d9d9b 100%);
   --intro-brain-opacity: 1;
+  --intro-brain-scale: 0.97;
 }
 
 /* Larger by scale, not by size: the page's layout stays exactly the light theme's, so nothing scrolls. */
 .dark .intro-brain {
-  scale: 1.16;
-  transform-origin: 40% 30%;
+  scale: var(--intro-brain-scale);
   translate: calc(var(--intro-brain-size) * 0.2 + 7rem) -1rem;
 }
 
@@ -79,6 +81,8 @@
   margin-left: calc(var(--intro-brain-size) * var(--intro-brain-overlap) * -1);
   /* Pushed on to the right of the column: the figure leans toward the edge, the copy keeps the left. */
   translate: calc(var(--intro-brain-size) * 0.2 + 7rem) -3.4rem;
+  scale: var(--intro-brain-scale);
+  transform-origin: 50% 46%;
   animation: intro-brain-breathe 9s ease-in-out infinite;
 }
 
@@ -172,7 +176,7 @@
 /* The copy sits a little above the figure's middle. */
 .intro-greeting,
 .intro-body {
-  translate: -2rem -2.4rem;
+  translate: -2.75rem -3.6rem;
 }
 
 /* Where the copy crosses the figure's faded edge, a halo of the page's own colour keeps it clean. */
@@ -259,5 +263,604 @@
 @keyframes thread-handoff {
   from {
     opacity: 0;
+  }
+}
+
+/* ── The memory around the brain (intro-orbit.tsx) ───────────────────────────
+   Tilted orbits share the figure's centre; on them sit the four kinds of memory, each a
+   sunflower burst of its strongest records around a small glass hub, tethered into the brain
+   by a filament a slow pulse runs down. The layer takes the figure's own box, so it moves and
+   scales with it, but none of its filters: the drawing's contrast curve would grey the tints.
+   At rest it is quiet — silver dust and faint colour; a hovered cluster lights in its own tint
+   while the others step back, and a card beside the pointer names what is there. */
+
+:root {
+  --intro-orbit-ring: #18181b;
+  --intro-orbit-ring-opacity: 0.11;
+  --intro-orbit-star: #3f3f46;
+}
+
+.dark {
+  --intro-orbit-ring: #e7e5e4;
+  --intro-orbit-ring-opacity: 0.11;
+  --intro-orbit-star: #d6d3d1;
+}
+
+.intro-orbit [data-mode='entities'] {
+  --intro-orbit-tint: var(--memory-entities);
+}
+
+.intro-orbit [data-mode='world'] {
+  --intro-orbit-tint: var(--memory-world);
+}
+
+.intro-orbit [data-mode='experience'] {
+  --intro-orbit-tint: var(--memory-experience);
+}
+
+.intro-orbit [data-mode='observation'] {
+  --intro-orbit-tint: var(--memory-observation);
+}
+
+/* The figure's box, again: same cell, same lean, same scale. It sits over the drawing so the glints it
+   lights are the drawing's own; the orbits are masked where they cross the brain, so they pass behind it. */
+.intro-orbit {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / 5;
+  width: var(--intro-brain-size);
+  aspect-ratio: 512 / 474;
+  margin-left: calc(var(--intro-brain-size) * var(--intro-brain-overlap) * -1);
+  translate: calc(var(--intro-brain-size) * 0.2 + 7rem) -3.4rem;
+  scale: var(--intro-brain-scale);
+  transform-origin: 50% 46%;
+  /* Breathes with the figure, so a tether never slips off the glint it lands on. */
+  animation: intro-brain-breathe 9s ease-in-out infinite;
+}
+
+.dark .intro-orbit {
+  translate: calc(var(--intro-brain-size) * 0.2 + 7rem) -1rem;
+}
+
+.intro-orbit-rings {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.intro-orbit-ring {
+  fill: none;
+  stroke: url(#intro-orbit-ring-fade);
+  stroke-width: 0.75;
+  opacity: var(--intro-orbit-ring-opacity);
+  stroke-dasharray: 1 0;
+  animation: intro-orbit-fade 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(300ms + var(--intro-orbit-i) * 120ms);
+}
+
+.intro-orbit-dust {
+  fill: var(--intro-orbit-ring);
+  opacity: calc(var(--intro-orbit-ring-opacity) * 2.6);
+}
+
+.intro-orbit-satellite {
+  fill: none;
+  stroke: var(--intro-orbit-ring);
+  stroke-width: 0.75;
+  opacity: calc(var(--intro-orbit-ring-opacity) * 2.4);
+}
+
+.intro-orbit-tether {
+  fill: none;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+  opacity: 0.8;
+  transition: opacity 260ms ease;
+  animation: intro-orbit-draw 1600ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation-delay: calc(700ms + var(--intro-orbit-i) * 160ms);
+}
+
+/* A short bright bead that runs from the cluster into the brain: memory being drawn on. */
+.intro-orbit-pulse {
+  fill: none;
+  stroke: var(--intro-orbit-tint);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 10 390;
+  stroke-dashoffset: 400;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px var(--intro-orbit-tint));
+  animation: intro-orbit-pulse 5.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  animation-delay: calc(2.4s + var(--intro-orbit-i) * 1.3s);
+}
+
+.intro-orbit-cluster {
+  position: absolute;
+  translate: -50% -50%;
+  transition:
+    opacity 260ms ease,
+    filter 260ms ease;
+}
+
+.intro-orbit-cluster-body {
+  position: relative;
+  animation: intro-orbit-arrive 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(650ms + var(--intro-orbit-i) * 140ms);
+}
+
+.intro-orbit-burst {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.intro-orbit-spin {
+  /* The view box's reference box starts at the user origin, which is the hub: turn about it. */
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: intro-orbit-spin 220s linear infinite;
+}
+
+.intro-orbit [data-mode='world'] .intro-orbit-spin,
+.intro-orbit [data-mode='observation'] .intro-orbit-spin {
+  animation-direction: reverse;
+}
+
+.intro-orbit-halo {
+  opacity: 0.55;
+  transition: opacity 260ms ease;
+}
+
+.intro-orbit-ray {
+  stroke: var(--intro-orbit-tint);
+  stroke-width: 0.4;
+  opacity: 0.3;
+  transition: opacity 260ms ease;
+}
+
+.intro-orbit-link {
+  stroke: var(--intro-orbit-star);
+  stroke-width: 0.35;
+  opacity: 0.1;
+  transition: opacity 260ms ease;
+}
+
+.intro-orbit-star {
+  fill: color-mix(in srgb, var(--intro-orbit-tint) 72%, var(--intro-orbit-star));
+  opacity: 0.92;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    fill 260ms ease,
+    opacity 260ms ease,
+    scale 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .intro-orbit-twinkle {
+  filter: drop-shadow(0 0 2px var(--intro-orbit-tint));
+}
+
+.intro-orbit-twinkle {
+  animation: intro-orbit-twinkle 6s ease-in-out infinite;
+  animation-delay: var(--intro-orbit-twinkle-delay);
+}
+
+.intro-orbit-hit {
+  fill: transparent;
+  cursor: default;
+  pointer-events: auto;
+}
+
+/* A hovered record: lit, a touch larger. Hover paints at once; only the return eases. */
+.intro-orbit-hit:hover {
+  cursor: pointer;
+}
+
+.intro-orbit-star:has(+ .intro-orbit-hit:hover) {
+  fill: var(--intro-orbit-tint);
+  opacity: 1;
+  scale: 1.9;
+  transition: none;
+}
+
+.intro-orbit-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  translate: -50% -50%;
+  border-radius: 999px;
+  color: var(--intro-orbit-tint);
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--intro-orbit-tint) 22%, transparent), transparent 70%),
+    var(--shell-sheet-fill, var(--ui-bg-editor));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--intro-orbit-tint) 34%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--intro-orbit-tint) 7%, transparent),
+    0 0 18px -2px color-mix(in srgb, var(--intro-orbit-tint) 45%, transparent);
+  pointer-events: auto;
+  transition:
+    box-shadow 260ms ease,
+    scale 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.intro-orbit-hub:hover {
+  scale: 1.12;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--intro-orbit-tint) 70%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--intro-orbit-tint) 14%, transparent),
+    0 0 26px 0 color-mix(in srgb, var(--intro-orbit-tint) 60%, transparent);
+  transition: none;
+}
+
+/* One cluster in focus: it lights in its own colour, its tether brightens, the rest step back. */
+.intro-orbit[data-active] .intro-orbit-cluster {
+  opacity: 0.32;
+  filter: saturate(0.4);
+}
+
+.intro-orbit[data-active] .intro-orbit-tether-group {
+  opacity: 0.3;
+}
+
+.intro-orbit-tether-group {
+  transition: opacity 260ms ease;
+}
+
+.intro-orbit[data-active='entities'] :is(.intro-orbit-cluster, .intro-orbit-tether-group)[data-mode='entities'],
+.intro-orbit[data-active='world'] :is(.intro-orbit-cluster, .intro-orbit-tether-group)[data-mode='world'],
+.intro-orbit[data-active='experience'] :is(.intro-orbit-cluster, .intro-orbit-tether-group)[data-mode='experience'],
+.intro-orbit[data-active='observation'] :is(.intro-orbit-cluster, .intro-orbit-tether-group)[data-mode='observation'] {
+  opacity: 1;
+  filter: none;
+  transition: none;
+
+  .intro-orbit-halo {
+    opacity: 1;
+    transition: none;
+  }
+
+  .intro-orbit-ray {
+    opacity: 0.55;
+    transition: none;
+  }
+
+  /* Every link among the cluster's records, drawn out in hairlines. */
+  .intro-orbit-link {
+    stroke: var(--intro-orbit-tint);
+    stroke-width: 0.45;
+    opacity: 0.7;
+    transition: none;
+  }
+
+  .intro-orbit-star {
+    fill: var(--intro-orbit-tint);
+    opacity: 1;
+  }
+
+  .intro-orbit-tether {
+    opacity: 1;
+    stroke-width: 1.2;
+    transition: none;
+  }
+}
+
+/* While something is held under the pointer, nothing drifts out from beneath it. */
+.intro-orbit[data-active] :is(.intro-orbit-spin, .intro-orbit-twinkle, .intro-orbit-glint) {
+  animation-play-state: paused;
+}
+
+/* A narrow column stacks figure over copy: no room for orbits there. */
+@container (max-width: 30rem) {
+  .intro-orbit {
+    display: none;
+  }
+}
+
+@keyframes intro-orbit-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-orbit-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes intro-orbit-arrive {
+  from {
+    opacity: 0;
+    scale: 0.55;
+    filter: blur(6px);
+  }
+}
+
+@keyframes intro-orbit-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes intro-orbit-twinkle {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes intro-orbit-pulse {
+  0% {
+    stroke-dashoffset: 400;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  55% {
+    stroke-dashoffset: 10;
+    opacity: 0.9;
+  }
+  62%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+/* ── Synapses: where a memory plugs into the brain ──────────────────────────
+   The tether lands on one of the drawing's own glints. Every few seconds a bead runs down it; when it
+   arrives the glint flares in the memory's colour and the signal runs on, along short axons, to the
+   next glints deeper in. Hovering a cluster holds its synapse and axons lit. The glints nobody is
+   plugged into breathe now and then, warm, so the whole figure reads as alive. */
+
+.intro-orbit-synapse {
+  fill: color-mix(in srgb, var(--intro-orbit-tint) 55%, #fff);
+  filter: drop-shadow(0 0 2px var(--intro-orbit-tint)) drop-shadow(0 0 6px var(--intro-orbit-tint));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-orbit-synapse 5.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  animation-delay: calc(2.4s + var(--intro-orbit-i) * 1.3s);
+}
+
+.intro-orbit-flare {
+  fill: var(--intro-orbit-tint);
+  opacity: 0;
+  filter: blur(5px);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-orbit-flare 5.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  animation-delay: calc(2.4s + var(--intro-orbit-i) * 1.3s);
+}
+
+.intro-orbit-axon {
+  fill: none;
+  stroke: var(--intro-orbit-tint);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+  opacity: 0.24;
+  transition: opacity 260ms ease;
+}
+
+.intro-orbit-axon-pulse {
+  fill: none;
+  stroke: color-mix(in srgb, var(--intro-orbit-tint) 60%, #fff);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 22 78;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  filter: drop-shadow(0 0 2px var(--intro-orbit-tint));
+  animation: intro-orbit-axon 5.2s linear infinite;
+  animation-delay: calc(2.4s + var(--intro-orbit-i) * 1.3s + var(--intro-orbit-depth, 0) * 0.32s);
+}
+
+.intro-orbit-spark {
+  fill: color-mix(in srgb, var(--intro-orbit-tint) 50%, #fff);
+  opacity: 0;
+  filter: drop-shadow(0 0 3px var(--intro-orbit-tint));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-orbit-spark 5.2s ease-out infinite;
+  animation-delay: calc(2.4s + var(--intro-orbit-i) * 1.3s + var(--intro-orbit-depth, 0) * 0.32s);
+}
+
+/* A cluster held under the pointer: its synapse stays lit, the signal stands along its axons. */
+.intro-orbit[data-active] .intro-orbit-tether-group[data-mode] {
+  .intro-orbit-axon {
+    opacity: 0.08;
+  }
+}
+
+.intro-orbit[data-active='entities'] .intro-orbit-tether-group[data-mode='entities'],
+.intro-orbit[data-active='world'] .intro-orbit-tether-group[data-mode='world'],
+.intro-orbit[data-active='experience'] .intro-orbit-tether-group[data-mode='experience'],
+.intro-orbit[data-active='observation'] .intro-orbit-tether-group[data-mode='observation'] {
+  .intro-orbit-axon {
+    opacity: 0.85;
+    stroke-width: 0.9;
+    transition: none;
+  }
+
+  .intro-orbit-flare {
+    animation: none;
+    opacity: 0.7;
+    scale: 1.5;
+  }
+
+  .intro-orbit-synapse {
+    animation: none;
+    scale: 1.5;
+  }
+
+  .intro-orbit-spark {
+    animation: none;
+    opacity: 1;
+    scale: 1.2;
+  }
+
+  .intro-orbit-glint {
+    animation: none;
+    fill: color-mix(in srgb, var(--intro-orbit-tint) 35%, transparent);
+    stroke-opacity: 1;
+    opacity: 1;
+  }
+}
+
+/* ── The brain's own glints, each a memory of its region's kind ─────────────
+   A thin tinted ring sits on each glint the drawing already has, so its region reads at a glance; the
+   rings breathe out of step. Hovering one names its memory (the card) and marks it with its kind's badge. */
+.intro-orbit-glint {
+  fill: transparent;
+  stroke: var(--intro-orbit-tint);
+  stroke-width: 0.7;
+  stroke-opacity: 0.55;
+  opacity: 0.55;
+  transition: opacity 260ms ease;
+  animation: intro-orbit-glint 9s ease-in-out infinite;
+  animation-delay: var(--intro-orbit-glint-delay);
+}
+
+@keyframes intro-orbit-glint {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+/* A light marked as its kind's: a small dark disc, the kind's colour on its rim and in its glyph. Inside a
+   turning cluster it turns back as fast as the cluster turns, so the glyph always stands upright. */
+.intro-orbit-badge {
+  color: var(--intro-orbit-tint);
+  pointer-events: none;
+}
+
+.intro-orbit-badge-face {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-orbit-badge-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.intro-orbit-spin .intro-orbit-badge-face {
+  animation:
+    intro-orbit-badge-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both,
+    intro-orbit-spin 220s linear infinite reverse;
+}
+
+.intro-orbit [data-mode='world'] .intro-orbit-spin .intro-orbit-badge-face,
+.intro-orbit [data-mode='observation'] .intro-orbit-spin .intro-orbit-badge-face {
+  animation-direction: normal, normal;
+}
+
+.intro-orbit[data-active] .intro-orbit-badge-face {
+  animation-play-state: running, paused;
+}
+
+.intro-orbit-badge-disc {
+  fill: var(--shell-sheet-fill, var(--ui-bg-editor));
+  stroke: var(--intro-orbit-tint);
+  stroke-width: 0.8;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--intro-orbit-tint) 70%, transparent));
+}
+
+@keyframes intro-orbit-badge-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes intro-orbit-synapse {
+  0%,
+  50%,
+  100% {
+    scale: 1;
+  }
+  58% {
+    scale: 1.9;
+  }
+}
+
+@keyframes intro-orbit-flare {
+  0%,
+  50% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  58% {
+    opacity: 0.85;
+    scale: 1.6;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+
+@keyframes intro-orbit-axon {
+  0%,
+  56% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  76% {
+    stroke-dashoffset: 22;
+    opacity: 0.9;
+  }
+  80%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes intro-orbit-spark {
+  0%,
+  72% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  77% {
+    opacity: 1;
+    scale: 1.6;
+  }
+  92%,
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-orbit-synapse,
+  .intro-orbit-flare,
+  .intro-orbit-axon-pulse,
+  .intro-orbit-spark,
+  .intro-orbit-glint,
+  .intro-orbit-pulse,
+  .intro-orbit-twinkle,
+  .intro-orbit-spin {
+    animation: none;
+  }
+
+  .intro-orbit-tether {
+    stroke-dashoffset: 0;
   }
 }

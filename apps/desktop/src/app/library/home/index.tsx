@@ -163,6 +163,8 @@ interface LibraryMemoryProps {
 export function LibraryMemory({ actions, tabs, tools }: LibraryMemoryProps) {
   const copy = useI18n().t.library.home
   const { graph, message, mode, overview, phase } = useAtlas()
+  // A picked memory takes the side column's place; closing it brings the summary back.
+  const selection = useStore($atlasSelection)
 
   const onSelect = useCallback(
     (node: AtlasNode | null) =>
@@ -191,8 +193,8 @@ export function LibraryMemory({ actions, tabs, tools }: LibraryMemoryProps) {
       <LibraryHeader actions={actions} tabs={tabs} tools={tools} />
       <div className="library-home-frame min-h-0 flex-1 px-8 pb-6" data-library-home>
       <div className="library-home h-full">
-        <section className="library-home-graph relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-editor)">
-          <div className="flex flex-wrap items-center gap-3 px-4 pt-3.5">
+        <section className="library-home-graph relative flex min-h-0 flex-col" data-memory-kind={mode}>
+          <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
             <div className="mr-auto">
               <div className="text-[0.9375rem] font-semibold tracking-tight text-(--ui-text-primary)">{copy.memory}</div>
               <div className="text-[0.6875rem] text-(--ui-text-tertiary)">{copy.graphHint}</div>
@@ -237,7 +239,7 @@ export function LibraryMemory({ actions, tabs, tools }: LibraryMemoryProps) {
           </div>
 
           {phase === 'ready' && graph && graph.nodes.length > 0 && (
-            <div className="pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-3 text-[0.6875rem] text-(--ui-text-tertiary)">
+            <div className="pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pb-1 text-[0.6875rem] text-(--ui-text-tertiary)">
               <span className="tabular-nums">{copy.graphCount(graph.nodes.length, graph.links.length)}</span>
               <span className="flex items-center gap-1.5">
                 {copy.few}
@@ -256,15 +258,18 @@ export function LibraryMemory({ actions, tabs, tools }: LibraryMemoryProps) {
           )}
         </section>
 
-        <aside className="library-home-side relative min-h-0 overflow-hidden rounded-2xl border border-(--ui-stroke-tertiary)">
-          <div className="size-full overflow-y-auto">
-            {overview && phase === 'ready' ? (
-              <AtlasSide overview={overview} />
-            ) : (
-              <div className="px-5 py-4 text-xs leading-relaxed text-(--ui-text-tertiary)">{copy.sideIdle}</div>
-            )}
-          </div>
-          <AtlasDetail />
+        <aside className="library-home-side relative min-h-0 overflow-hidden border-l border-(--ui-stroke-quaternary)">
+          {selection ? (
+            <AtlasDetail />
+          ) : (
+            <div className="size-full overflow-y-auto">
+              {overview && phase === 'ready' ? (
+                <AtlasSide overview={overview} />
+              ) : (
+                <div className="px-5 py-4 text-xs leading-relaxed text-(--ui-text-tertiary)">{copy.sideIdle}</div>
+              )}
+            </div>
+          )}
         </aside>
       </div>
       </div>

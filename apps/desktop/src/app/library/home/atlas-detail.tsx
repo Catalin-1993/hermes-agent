@@ -2,12 +2,13 @@ import { useStore } from '@nanostores/react'
 import type * as React from 'react'
 import { useEffect, useState } from 'react'
 
+import { MemoryGlyph } from '@/components/memory/memory-card'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Loader } from '@/components/ui/loader'
 import { useI18n } from '@/i18n'
 
-import { $atlasSelection, type AtlasSelection, fetchAtlasDetail } from './atlas-data'
+import { $atlasMode, $atlasSelection, type AtlasSelection, fetchAtlasDetail } from './atlas-data'
 import { SECTION_TITLE, when } from './atlas-side'
 
 type Record_ = Record<string, unknown>
@@ -19,20 +20,32 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 /** The record's own text: fact texts carry " | When: … | Involving: …" tails, shown as fields instead. */
 const mainText = (text: string) => text.split(' | ')[0]
 
-function Field({ children, label }: { children: React.ReactNode; label: string }) {
+/** One quiet line of facts: the label in the margin, the value beside it. */
+function Row({ children, label }: { children: React.ReactNode; label: string }) {
   return (
-    <div className="py-2">
-      <div className="mb-1 text-[0.6875rem] text-(--ui-text-tertiary)">{label}</div>
-      <div className="text-[0.8125rem] leading-relaxed text-(--ui-text-primary)">{children}</div>
-    </div>
+    <>
+      <dt className="text-(--ui-text-tertiary)">{label}</dt>
+      <dd className="m-0 min-w-0 text-(--ui-text-primary)">{children}</dd>
+    </>
+  )
+}
+
+function Rows({ children }: { children: React.ReactNode }) {
+  return (
+    <dl className="mt-5 mb-0 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 border-t border-(--ui-stroke-quaternary) pt-4 text-xs leading-relaxed">
+      {children}
+    </dl>
   )
 }
 
 function Chips({ items }: { items: string[] }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1">
       {items.map(item => (
-        <span className="rounded-full bg-(--ui-bg-tertiary) px-2 py-0.5 text-xs text-(--ui-text-secondary)" key={item}>
+        <span
+          className="rounded-full bg-[color-mix(in_srgb,var(--memory-tint,var(--ui-accent))_12%,transparent)] px-2 py-0.5 text-[0.6875rem] text-(--ui-text-secondary)"
+          key={item}
+        >
           {item}
         </span>
       ))}
@@ -40,57 +53,66 @@ function Chips({ items }: { items: string[] }) {
   )
 }
 
+const longDate = (value: string) => new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+
 function MemoryBody({ item }: { item: Record_ }) {
   const copy = useI18n().t.library.home
   const text = str(item.text)
   const tails = text.split(' | ').slice(1)
   const entities = list(item.entities).map(String)
+  const date = str(item.mentioned_at || item.date)
+  const context = str(item.context)
 
   return (
     <>
       <p className="m-0 text-[0.9375rem] leading-relaxed text-(--ui-text-primary)">{mainText(text)}</p>
       {tails.length > 0 && (
-        <ul className="mt-3 mb-0 list-none space-y-1 p-0 text-xs leading-relaxed text-(--ui-text-secondary)">
+        <ul className="mt-2.5 mb-0 list-none space-y-0.5 p-0 text-xs leading-relaxed text-(--ui-text-tertiary)">
           {tails.map(line => (
             <li key={line}>{line}</li>
           ))}
         </ul>
       )}
-      <div className="mt-3 divide-y divide-(--ui-stroke-quaternary)">
-        {str(item.type) && <Field label={copy.detail.type}>{copy.modes[item.type as 'world'] ?? str(item.type)}</Field>}
-        {str(item.mentioned_at || item.date) && (
-          <Field label={copy.detail.remembered}>{new Date(str(item.mentioned_at || item.date)).toLocaleString()}</Field>
-        )}
-        {str(item.context) && str(item.context) !== 'N/A' && <Field label={copy.detail.context}>{str(item.context)}</Field>}
+      <Rows>
+        {date && <Row label={copy.detail.remembered}>{longDate(date)}</Row>}
+        {context && context !== 'N/A' && <Row label={copy.detail.context}>{context}</Row>}
         {entities.length > 0 && (
-          <Field label={copy.detail.entities}>
+          <Row label={copy.detail.entities}>
             <Chips items={entities} />
-          </Field>
+          </Row>
         )}
-      </div>
+      </Rows>
     </>
   )
 }
 
 function EntityBody({ item }: { item: Record_ }) {
   const copy = useI18n().t.library.home
-  const observations = list(item.observations).map(row => (typeof row === 'string' ? row : str((row as Record_)?.text)))
+
+  const observations = list(item.observations)
+    .map(row => (typeof row === 'string' ? row : str((row as Record_)?.text)))
+    .filter(Boolean)
 
   return (
-    <div className="divide-y divide-(--ui-stroke-quaternary)">
-      <Field label={copy.detail.mentions}>{num(item.mention_count)}</Field>
-      {str(item.first_seen) && <Field label={copy.detail.firstSeen}>{new Date(str(item.first_seen)).toLocaleString()}</Field>}
-      {str(item.last_seen) && <Field label={copy.detail.lastSeen}>{when(str(item.last_seen))}</Field>}
-      {observations.filter(Boolean).length > 0 && (
-        <Field label={copy.detail.observations}>
-          <ul className="m-0 list-disc space-y-1.5 pl-4">
-            {observations.filter(Boolean).map(text => (
-              <li key={text}>{mainText(text)}</li>
+    <>
+      <Rows>
+        <Row label={copy.detail.mentions}>{num(item.mention_count)}</Row>
+        {str(item.first_seen) && <Row label={copy.detail.firstSeen}>{longDate(str(item.first_seen))}</Row>}
+        {str(item.last_seen) && <Row label={copy.detail.lastSeen}>{when(str(item.last_seen))}</Row>}
+      </Rows>
+      {observations.length > 0 && (
+        <>
+          <h4 className={`${SECTION_TITLE} mt-6`}>{copy.detail.observations}</h4>
+          <ul className="m-0 list-none space-y-2.5 p-0 text-[0.8125rem] leading-relaxed text-(--ui-text-primary)">
+            {observations.map(text => (
+              <li className="border-l border-[color-mix(in_srgb,var(--memory-tint,var(--ui-accent))_45%,transparent)] pl-3" key={text}>
+                {mainText(text)}
+              </li>
             ))}
           </ul>
-        </Field>
+        </>
       )}
-    </div>
+    </>
   )
 }
 
@@ -101,17 +123,15 @@ function DocumentBody({ item }: { item: Record_ }) {
 
   return (
     <>
-      <div className="divide-y divide-(--ui-stroke-quaternary)">
-        {str(params.context) && <Field label={copy.detail.context}>{str(params.context)}</Field>}
-        <Field label={copy.detail.saved}>{new Date(str(item.updated_at || item.created_at)).toLocaleString()}</Field>
-        <Field label={copy.detail.extracted}>{copy.memoriesCount(num(item.memory_unit_count))}</Field>
-      </div>
+      <Rows>
+        {str(params.context) && <Row label={copy.detail.context}>{str(params.context)}</Row>}
+        <Row label={copy.detail.saved}>{longDate(str(item.updated_at || item.created_at))}</Row>
+        <Row label={copy.detail.extracted}>{copy.memoriesCount(num(item.memory_unit_count))}</Row>
+      </Rows>
       {text && (
         <>
-          <h4 className={`${SECTION_TITLE} mt-4`}>{copy.detail.transcript}</h4>
-          <div className="rounded-xl bg-(--ui-bg-tertiary) p-3 font-mono text-[0.75rem] leading-relaxed whitespace-pre-wrap text-(--ui-text-secondary)">
-            {text}
-          </div>
+          <h4 className={`${SECTION_TITLE} mt-6`}>{copy.detail.transcript}</h4>
+          <div className="font-mono text-[0.75rem] leading-relaxed whitespace-pre-wrap text-(--ui-text-secondary)">{text}</div>
         </>
       )}
     </>
@@ -124,16 +144,11 @@ const BODY: Record<AtlasSelection['kind'], (props: { item: Record_ }) => React.R
   memory: MemoryBody
 }
 
-const ICON: Record<AtlasSelection['kind'], string> = {
-  document: 'comment-discussion',
-  entity: 'person',
-  memory: 'circle-filled'
-}
-
-/** One memory, entity or conversation in full, over the right column. */
+/** One memory, entity or conversation in full, in the right column's place. */
 export function AtlasDetail() {
   const copy = useI18n().t.library.home
   const selection = useStore($atlasSelection)
+  const mode = useStore($atlasMode)
   const [item, setItem] = useState<null | Record_>(null)
   const [failed, setFailed] = useState(false)
 
@@ -169,25 +184,23 @@ export function AtlasDetail() {
   }
 
   const Body = BODY[selection.kind]
-  const title = selection.kind === 'entity' ? str(item?.canonical_name) || selection.label : selection.label
+  // A memory or entity is drawn in its kind's colour, as in the graph; a conversation has none.
+  const kind = selection.kind === 'entity' ? 'entities' : selection.kind === 'memory' ? mode : null
+  const name = selection.kind === 'entity' ? str(item?.canonical_name) || selection.label : null
 
   return (
-    <div className="library-home-detail absolute inset-0 z-10 flex flex-col bg-(--ui-bg-editor)">
-      <div className="flex items-center gap-2 border-b border-(--ui-stroke-quaternary) px-4 py-3">
-        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-(--ui-bg-tertiary) text-(--ui-accent)">
-          <Codicon name={ICON[selection.kind]} size="0.75rem" />
+    <div className="library-home-detail flex size-full flex-col" data-memory-kind={kind ?? undefined}>
+      <div className="flex items-center gap-2 px-5 pt-4 pb-1">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.6875rem] font-medium text-[var(--memory-tint,var(--ui-text-tertiary))]">
+          {kind && <MemoryGlyph mode={kind} />}
+          {kind ? copy.modes[kind] : copy.detail.kinds[selection.kind]}
         </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-[0.6875rem] text-(--ui-text-tertiary)">{copy.detail.kinds[selection.kind]}</div>
-          <div className="truncate text-[0.8125rem] font-medium text-(--ui-text-primary)">
-            {selection.kind === 'memory' ? copy.detail.kinds.memory : title}
-          </div>
-        </div>
         <Button aria-label={copy.detail.close} onClick={() => $atlasSelection.set(null)} size="icon-sm" variant="ghost">
           <Codicon name="close" size="0.875rem" />
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-5">
+        {name && <h3 className="mt-0 mb-3 text-base font-semibold tracking-tight text-(--ui-text-primary)">{name}</h3>}
         {item ? (
           <Body item={item} />
         ) : failed ? (

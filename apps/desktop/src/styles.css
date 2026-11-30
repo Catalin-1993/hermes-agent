@@ -90,7 +90,17 @@
     .kanban-arc,
     .glyph-spinner__strip,
     .decode-cursor-blink,
-    .intro-brain
+    .intro-brain,
+    .intro-orbit,
+    .intro-orbit-spin,
+    .intro-orbit-twinkle,
+    .intro-orbit-pulse,
+    .intro-orbit-synapse,
+    .intro-orbit-flare,
+    .intro-orbit-axon-pulse,
+    .intro-orbit-spark,
+    .intro-orbit-glint,
+    .intro-orbit-badge-face
   ),
 :root[data-renderer-animations-paused] .arc-border::before,
 :root[data-renderer-animations-paused]

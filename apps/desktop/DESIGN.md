@@ -900,6 +900,18 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   prompt line stays clear of the fade above the composer. It arrives once, then
   breathes slowly. Both loops pause with the hidden-window gate and still under
   reduced motion.
+  Around the figure, tilted orbits carry the agent's real memory (`intro-orbit.tsx`, read once per
+  profile through `memory_atlas.*`, never waking a resting memory): one cluster per kind — entities,
+  world facts, experience, observations — of its strongest records, tethered to one of the drawing's own
+  glints. The brain is shared out by direction: each kind owns the glints facing its cluster, wired into a
+  web; each glint holds one of that kind's next records and a pulse cascades through the web. The strongest
+  dots and any hovered light wear the kind's glyph; hovering a cluster draws all its links. Hovering
+  lights a cluster in its own tint and shows a card with the record; with no graph memory, nothing is drawn.
+  Memory's look is shared (`components/memory/memory-card.tsx` + `.css`): one colour per kind
+  (`data-memory-kind` → `--memory-tint`), a line glyph per kind, and the glass card under the pointer.
+  The Library's memory graph uses it too, without the brain: no frame or surface, stars in the kind's colour,
+  the strongest badged with its glyph; a hovered star badges, ripples once and grows its links out to its
+  neighbours. A picked record replaces the side column, not an overlay: kind, words, then quiet rows.
   When the splash gives way to a conversation, the transcript fades in where
   it stood (`useIntroHandoff`, opacity only — stick-to-bottom measures rects).
 

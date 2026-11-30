@@ -9,8 +9,9 @@ import {
   type SimulationLinkDatum,
   type SimulationNodeDatum
 } from 'd3-force'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { MEMORY_GLYPHS, MemoryCard, MemoryRecord } from '@/components/memory/memory-card'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
@@ -19,10 +20,11 @@ import { useI18n } from '@/i18n'
 import { $atlasSelection, type AtlasLink, type AtlasMode, type AtlasNode, selectionKindFor } from './atlas-data'
 
 /*
- * The memory drawn the way the Home screen draws Brain: a constellation in a dark room. Memories are stars — a bright
- * core in a soft halo — and the most connected carry the warm amber glint of the brain's brightest points. Links are
- * silver filaments, faintly tinted by kind, with pulses of light travelling along them. The whole figure drifts and
- * breathes slowly; with reduced motion it is drawn once, still.
+ * The memory drawn the way the Home screen draws it around the brain: a constellation straight on the page. Each kind of
+ * memory has its colour (memory-card.css) — stars warm from silver into it as they gather links, the strongest wear the
+ * kind's glyph on a small badge, and links are hairline filaments with pulses of that colour running along them.
+ * Hovering a star badges it, sends a ripple out from it and draws its links out from it to its neighbours; the card
+ * beside it is the Home screen's. The figure drifts and breathes slowly; with reduced motion it is drawn once, still.
  */
 
 interface GNode extends AtlasNode, SimulationNodeDatum {
@@ -65,6 +67,7 @@ interface Pulse {
 type Rgb = readonly [number, number, number]
 
 interface Palette {
+  /** The page under the canvas: the graph has no surface of its own. */
   bg: Rgb
   dark: boolean
   /** The filaments and the stars' cool end: silver on dark, graphite on light. */
@@ -72,7 +75,7 @@ interface Palette {
   kinds: Record<string, Rgb>
   text: Rgb
   textMuted: Rgb
-  /** The glint: the brain's amber. */
+  /** The kind's colour (memory-card.css), and its white-hot middle. */
   warm: Rgb
   warmCore: Rgb
 }
@@ -99,7 +102,10 @@ const FIT_EVENT = 'atlas-fit'
 const KIND_TINT = 0.32
 // Settled, the figure only drifts: 30 frames a second is plenty and halves the cost.
 const IDLE_FRAME_MS = 1000 / 30
-const DUST = 90
+const DUST = 70
+// The strongest few wear their kind's glyph even at rest, as the Home screen's clusters do.
+const BADGES = 4
+const RIPPLE_MS = 700
 
 let probe: CanvasRenderingContext2D | null = null
 
@@ -127,15 +133,29 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map(i => a[i] + (b[i] 
 const rgba = ([r, g, b]: Rgb, alpha = 1) =>
   `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${Math.max(0, Math.min(1, alpha))})`
 
-function readPalette(el: Element): Palette {
+/** The colour actually painted behind the canvas: the first ancestor with a background of its own. */
+function pageColor(el: Element, fallback: Rgb): Rgb {
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    const color = getComputedStyle(node).backgroundColor
+
+    if (color && color !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(color)) {
+      return toRgb(color, fallback)
+    }
+  }
+
+  return fallback
+}
+
+function readPalette(el: Element, mode: AtlasMode): Palette {
   const css = getComputedStyle(el)
   const v = (name: string, fallback: Rgb) => toRgb(css.getPropertyValue(name).trim(), fallback)
   const text = v('--ui-text-primary', [17, 24, 39])
   const dark = luminance(text) > 0.5
   const ink: Rgb = dark ? [214, 214, 212] : mix(text, [120, 120, 128], 0.35)
+  const tint = v(`--memory-${mode}`, dark ? [255, 176, 86] : [214, 120, 30])
 
   return {
-    bg: v('--ui-bg-editor', dark ? [20, 20, 22] : [255, 255, 255]),
+    bg: pageColor(el, dark ? [20, 20, 22] : [255, 255, 255]),
     dark,
     ink,
     kinds: Object.fromEntries(
@@ -143,14 +163,13 @@ function readPalette(el: Element): Palette {
     ),
     text,
     textMuted: v('--ui-text-tertiary', [107, 114, 128]),
-    // The same two stops the Home screen's brain glints with (intro.css); deeper on a light page, to read on white.
-    warm: dark ? [255, 176, 86] : [214, 120, 30],
-    warmCore: dark ? [255, 226, 180] : [236, 150, 60]
+    warm: tint,
+    warmCore: dark ? mix(tint, [255, 255, 255], 0.55) : mix(tint, [255, 255, 255], 0.2)
   }
 }
 
-/** A star's color: the figure's silver, warming toward amber as it gathers links. */
-const starColor = (p: Palette, heat: number) => mix(p.ink, p.warm, heat ** 1.6)
+/** A star's color: the figure's silver, taking on its kind's colour as it gathers links. */
+const starColor = (p: Palette, heat: number) => mix(p.ink, p.warm, 0.35 + 0.65 * heat ** 1.2)
 
 const shortLabel = (node: AtlasNode, max: number) => {
   const text = (node.label || node.text).replace(/\.{3}$/, '…').trim()
@@ -231,9 +250,11 @@ function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: A
     .force('collide', forceCollide<GNode>(n => n.r + 10))
     .stop()
 
-  const strongest = new Set([...gnodes].sort((a, b) => b.weight - a.weight).slice(0, TOP_LABELS).map(n => n.id))
+  const byWeight = [...gnodes].sort((a, b) => b.weight - a.weight)
+  const strongest = new Set(byWeight.slice(0, TOP_LABELS).map(n => n.id))
+  const badged = new Set(byWeight.slice(0, BADGES).map(n => n.id))
 
-  return { byId, links: glinks, neighbours, nodes: gnodes, sim, strongest }
+  return { badged, byId, links: glinks, neighbours, nodes: gnodes, sim, strongest }
 }
 
 /** Stars come out from the centre of the figure: each node's turn, by its distance from the middle. */
@@ -273,6 +294,13 @@ function curve(l: GLink, ax: number, ay: number, bx: number, by: number) {
   return { cx, cy }
 }
 
+/** The first `t` of a filament, from `a`: the part already drawn out when a star's links grow from it. */
+function partial(t: number, ax: number, ay: number, cx: number, cy: number, bx: number, by: number) {
+  const end = along(t, ax, ay, cx, cy, bx, by)
+
+  return { cx: ax + (cx - ax) * t, cy: ay + (cy - ay) * t, x: end.x, y: end.y }
+}
+
 function along(t: number, ax: number, ay: number, cx: number, cy: number, bx: number, by: number) {
   const u = 1 - t
 
@@ -293,7 +321,8 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
   const copy = t.library.home
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const [hover, setHover] = useState<{ node: AtlasNode; x: number; y: number } | null>(null)
+  const [hover, setHover] = useState<{ node: AtlasNode; r: number; x: number; y: number } | null>(null)
+  const heaviest = useMemo(() => Math.max(1, ...nodes.map(node => node.weight)), [nodes])
   useEffect(() => {
     const wrap = wrapRef.current
     const canvas = canvasRef.current
@@ -309,7 +338,10 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     // Entities are few and named: they may come closer than a cloud of facts.
     const maxFit = entities ? 2.4 : 2.2
     const fontFamily = getComputedStyle(wrap).fontFamily || 'system-ui, sans-serif'
-    let palette = readPalette(wrap)
+    let palette = readPalette(wrap, mode)
+    const glyph = new Path2D(MEMORY_GLYPHS[mode])
+    // When the pointer last came onto a star: its ripple runs from then.
+    let hoveredAt = 0
     let size = { h: wrap.clientHeight, w: wrap.clientWidth }
     let camera: Camera = { k: 1, x: size.w / 2, y: size.h / 2 }
     let target: Camera = camera
@@ -411,77 +443,70 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
 
     const drawBackdrop = (now: number) => {
       const p = palette
-      const glow = ctx.createRadialGradient(size.w / 2, size.h / 2, 0, size.w / 2, size.h / 2, Math.max(size.w, size.h) * 0.62)
 
-      glow.addColorStop(0, rgba(p.dark ? p.ink : p.warm, p.dark ? 0.045 : 0.035))
-      glow.addColorStop(1, rgba(p.dark ? p.ink : p.warm, 0))
-      ctx.fillStyle = glow
-      ctx.fillRect(0, 0, size.w, size.h)
-
+      // No surface and no glow: only a little dust, straight on the page.
       for (const d of dust) {
         const twinkle = still ? 0.6 : 0.5 + 0.5 * Math.sin(now * 0.0011 + d.phase)
 
-        ctx.fillStyle = rgba(p.ink, (p.dark ? 0.16 : 0.12) * twinkle)
+        ctx.fillStyle = rgba(p.ink, (p.dark ? 0.12 : 0.09) * twinkle)
         ctx.beginPath()
         ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
         ctx.fill()
       }
     }
 
+    /** A star as the Home screen draws one: a small core in its colour inside a soft light of the same. */
     const drawStar = (n: GNode, x: number, y: number, r: number, alpha: number, now: number, focused: boolean) => {
       const p = palette
-      const color = starColor(p, n.heat)
-      const twinkle = still ? 1 : 0.82 + 0.18 * Math.sin(now * 0.0016 + n.phase * 2)
-      const halo = r * (focused ? 7 : 5.2)
-
-      // The soft light around it.
+      const color = focused ? p.warm : starColor(p, n.heat)
+      const twinkle = still ? 1 : 0.85 + 0.15 * Math.sin(now * 0.0016 + n.phase * 2)
+      const halo = r * (focused ? 5.5 : 3.6)
       const light = ctx.createRadialGradient(x, y, 0, x, y, halo)
 
-      light.addColorStop(0, rgba(color, (p.dark ? 0.42 : 0.26) * alpha * twinkle))
-      light.addColorStop(0.35, rgba(color, (p.dark ? 0.14 : 0.08) * alpha * twinkle))
+      light.addColorStop(0, rgba(color, (p.dark ? 0.34 : 0.2) * alpha * twinkle))
+      light.addColorStop(0.4, rgba(color, (p.dark ? 0.1 : 0.06) * alpha * twinkle))
       light.addColorStop(1, rgba(color, 0))
       ctx.fillStyle = light
       ctx.beginPath()
       ctx.arc(x, y, halo, 0, Math.PI * 2)
       ctx.fill()
 
-      // The brightest carry the brain's glint: a fine four-point flare, slowly breathing.
-      if (n.heat > 0.72 || focused) {
-        const flare = r * (3.4 + 1.6 * (n.heat - 0.72) / 0.28) * (still ? 1 : 0.85 + 0.15 * Math.sin(now * 0.0009 + n.phase))
-        const tone = focused ? p.warmCore : mix(p.warmCore, p.warm, 0.4)
-
-        ctx.lineWidth = Math.max(0.5, r * 0.16)
-
-        for (const [dx, dy] of [
-          [1, 0],
-          [0, 1]
-        ]) {
-          const ray = ctx.createLinearGradient(x - dx * flare, y - dy * flare, x + dx * flare, y + dy * flare)
-
-          ray.addColorStop(0, rgba(tone, 0))
-          ray.addColorStop(0.5, rgba(tone, 0.75 * alpha))
-          ray.addColorStop(1, rgba(tone, 0))
-          ctx.strokeStyle = ray
-          ctx.beginPath()
-          ctx.moveTo(x - dx * flare, y - dy * flare)
-          ctx.lineTo(x + dx * flare, y + dy * flare)
-          ctx.stroke()
-        }
-      }
-
-      // The core: white-hot at the middle, its own color at the rim. Faint stars sit further back.
+      const depth = 0.6 + 0.4 * Math.min(1, n.heat * 1.6 + (focused ? 1 : 0))
       const core = ctx.createRadialGradient(x, y, 0, x, y, r)
-      // On a light page a white middle reads as a ring, so the core there is solid ink.
-      const hot = p.dark ? mix(color, [255, 255, 255], 0.75) : color
-      const depth = 0.55 + 0.45 * Math.min(1, n.heat * 1.6 + (focused ? 1 : 0))
+      const hot = p.dark ? mix(color, [255, 255, 255], 0.55) : color
 
       core.addColorStop(0, rgba(hot, alpha * depth))
-      core.addColorStop(0.55, rgba(color, alpha * depth))
-      core.addColorStop(1, rgba(color, alpha * depth * (p.dark ? 0.35 : 0.8)))
+      core.addColorStop(0.6, rgba(color, alpha * depth))
+      core.addColorStop(1, rgba(color, alpha * depth * (p.dark ? 0.55 : 0.85)))
       ctx.fillStyle = core
       ctx.beginPath()
       ctx.arc(x, y, r, 0, Math.PI * 2)
       ctx.fill()
+    }
+
+    /** The kind's badge: a disc of the page's colour, a rim and the glyph in the kind's. `size` is its radius. */
+    const drawBadge = (x: number, y: number, size: number, alpha: number, lit: number) => {
+      const p = palette
+
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.shadowColor = rgba(p.warm, (0.35 + 0.45 * lit) * alpha)
+      ctx.shadowBlur = (6 + 10 * lit) * camera.k
+      ctx.fillStyle = rgba(p.bg, 0.96 * alpha)
+      ctx.beginPath()
+      ctx.arc(0, 0, size, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.shadowBlur = 0
+      ctx.strokeStyle = rgba(p.warm, (0.55 + 0.45 * lit) * alpha)
+      ctx.lineWidth = Math.max(0.8, size * 0.12)
+      ctx.stroke()
+      ctx.scale(size / 5.6, size / 5.6)
+      ctx.strokeStyle = rgba(p.warm, alpha)
+      ctx.lineWidth = 0.9
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      ctx.stroke(glyph)
+      ctx.restore()
     }
 
     /** The selected node, when the selection is one of this graph's. */
@@ -534,14 +559,31 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
         const base = (p.dark ? 0.07 : 0.09) + l.strength * (p.dark ? 0.14 : 0.16)
         const alpha = on ? base + (0.62 - base) * focusAmount : base * (1 - 0.7 * focusAmount)
         const { cx, cy } = curve(l, a.x, a.y, b.x, b.y)
-        const color = on ? mix(p.kinds[l.type] ?? p.kinds.semantic, p.warmCore, 0.45 * focusAmount) : (p.kinds[l.type] ?? p.kinds.semantic)
+        const color = on ? mix(p.kinds[l.type] ?? p.kinds.semantic, p.warm, 0.7 * focusAmount) : (p.kinds[l.type] ?? p.kinds.semantic)
 
-        ctx.strokeStyle = rgba(color, alpha * reveal)
-        ctx.lineWidth = (on ? 0.7 + 0.6 * focusAmount : 0.55 + 0.35 * l.strength) / k
+        // The resting filament, dimmed while another star holds the focus.
+        ctx.strokeStyle = rgba(color, (on ? base * (1 - focusAmount) : alpha) * reveal)
+        ctx.lineWidth = (0.45 + 0.3 * l.strength) / k
         ctx.beginPath()
         ctx.moveTo(a.x, a.y)
         ctx.quadraticCurveTo(cx, cy, b.x, b.y)
         ctx.stroke()
+
+        // A focused star's links draw out from it to each neighbour as the focus comes in.
+        if (on && focusAmount > 0.01) {
+          const out = l.source === shown
+          const from = out ? a : b
+          const to = out ? b : a
+          const bent = curve(l, from.x, from.y, to.x, to.y)
+          const grown = partial(easeOut(focusAmount), from.x, from.y, out ? cx : bent.cx, out ? cy : bent.cy, to.x, to.y)
+
+          ctx.strokeStyle = rgba(color, 0.75 * focusAmount * reveal)
+          ctx.lineWidth = (0.7 + 0.4 * l.strength) / k
+          ctx.beginPath()
+          ctx.moveTo(from.x, from.y)
+          ctx.quadraticCurveTo(grown.cx, grown.cy, grown.x, grown.y)
+          ctx.stroke()
+        }
       }
 
       // Pulses of light travelling the filaments, each with a short fading tail.
@@ -602,9 +644,29 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
         const reveal = appear(n, now)
         const near = n === shown || lit?.has(n.id)
         const alpha = reveal * (near ? 1 : 1 - 0.72 * focusAmount)
-        const r = n.r * (0.4 + 0.6 * reveal) * (n === shown ? 1 + 0.25 * focusAmount : 1)
+        const lift = n === shown ? 0.3 * focusAmount : lit?.has(n.id) ? 0.15 * focusAmount : 0
+        const r = n.r * (0.4 + 0.6 * reveal) * (1 + lift)
 
         drawStar(n, x, y, r, alpha, now, n === shown && focusAmount > 0.5)
+
+        // The hovered star wears its kind's badge, large, and sends one ripple out; the strongest wear it small.
+        if (n === shown && focusAmount > 0.01) {
+          const age = still ? RIPPLE_MS : now - hoveredAt
+
+          if (age < RIPPLE_MS) {
+            const t = age / RIPPLE_MS
+
+            ctx.strokeStyle = rgba(p.warm, 0.5 * (1 - t) * focusAmount)
+            ctx.lineWidth = 1 / k
+            ctx.beginPath()
+            ctx.arc(x, y, (9 + 22 * easeOut(t)) / k, 0, Math.PI * 2)
+            ctx.stroke()
+          }
+
+          drawBadge(x, y, (6 + 3 * easeOut(focusAmount)) / k, alpha * focusAmount, 1)
+        } else if (graph.badged.has(n.id)) {
+          drawBadge(x, y, Math.max(4.4 / k, r + 2.4 / k), alpha, near ? focusAmount : 0)
+        }
 
         if (n.id === selectedId) {
           const breathe = still ? 0 : Math.sin(now * 0.003) * 1.2
@@ -655,7 +717,9 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
 
         const { x, y } = pos.get(n.id)!
         // Past the star's flare, where it has one, so the name does not sit on the glint.
-        const sx = camera.x + x * camera.k + n.r * camera.k * (n.heat > 0.72 ? 2.4 : 1) + 11
+        // Past the star's badge, where it wears one, so the name never sits on the glyph.
+        const badge = focused ? 9 : graph.badged.has(n.id) ? 5 : 0
+        const sx = camera.x + x * camera.k + n.r * camera.k + badge + 11
         const sy = camera.y + y * camera.k
         const text = shortLabel(n, focused ? 64 : entities ? 26 : 30)
 
@@ -825,11 +889,20 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
 
       if (next !== hovered) {
         hovered = next
+        hoveredAt = performance.now()
         canvas.style.cursor = next ? 'pointer' : 'grab'
-        setHover(next ? { node: next, x: sx, y: sy } : null)
+
+        if (next) {
+          // The card stands beside the star itself, not the pointer, and stays put while the pointer is on it.
+          const box = canvas.getBoundingClientRect()
+          const { x, y } = at(next, hoveredAt)
+
+          setHover({ node: next, r: (next.r + 9) * camera.k, x: box.left + camera.x + x * camera.k, y: box.top + camera.y + y * camera.k })
+        } else {
+          setHover(null)
+        }
+
         redraw()
-      } else if (next) {
-        setHover({ node: next, x: sx, y: sy })
       }
     }
 
@@ -899,7 +972,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
 
     const reread = () => {
       lastColors = colorKey()
-      palette = readPalette(wrap)
+      palette = readPalette(wrap, mode)
       redraw()
     }
 
@@ -952,15 +1025,19 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     <div className="relative size-full min-h-0 overflow-hidden" ref={wrapRef}>
       <canvas aria-label={copy.graphLabel} className="absolute inset-0 block touch-none" ref={canvasRef} role="img" />
       {hover && (
-        <div
-          className="library-home-tip pointer-events-none absolute z-10 max-w-72 rounded-xl border border-(--ui-stroke-tertiary) px-3 py-2 text-xs leading-relaxed text-(--ui-text-primary) shadow-lg"
-          style={{ left: Math.min(hover.x + 16, (wrapRef.current?.clientWidth ?? 0) - 300), top: hover.y + 16 }}
+        <MemoryCard
+          anchor={{ bottom: hover.y + hover.r, left: hover.x - hover.r, right: hover.x + hover.r, top: hover.y - hover.r }}
+          kind={mode}
         >
-          <div className="line-clamp-4">{hover.node.text || hover.node.label}</div>
-          <div className="mt-1 text-[0.6875rem] text-(--ui-text-tertiary)">
-            {mode === 'entities' ? copy.mentions(hover.node.weight) : copy.links(hover.node.weight)}
-          </div>
-        </div>
+          <MemoryRecord
+            date={hover.node.date}
+            kind={mode}
+            label={hover.node.label}
+            strength={hover.node.weight / heaviest}
+            text={hover.node.text}
+            weight={hover.node.weight}
+          />
+        </MemoryCard>
       )}
       <div className="absolute right-3 bottom-3">
         <Tip label={copy.fit}>

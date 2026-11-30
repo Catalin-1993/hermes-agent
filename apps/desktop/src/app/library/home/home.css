@@ -14,7 +14,8 @@
 
 .library-home-graph {
   --atlas-ink: color-mix(in srgb, var(--ui-text-primary) 65%, #787880);
-  --atlas-warm: #d6781e;
+  /* The graph has no surface: it stands straight on the page, in the current kind's colour (memory-card.css). */
+  --atlas-warm: var(--memory-tint, #d6781e);
 
   grid-area: graph;
   min-height: 26rem;
@@ -37,11 +38,10 @@
   }
 }
 
-/* The graph's stars and filaments (atlas-graph.tsx): silver warming to the Home brain's amber glint. The key under
-   the graph uses the same stops, and a filament's kind is only a tint over the silver. */
+/* The graph's stars and filaments (atlas-graph.tsx): silver taking on the kind's colour. The key under the graph uses
+   the same stops, and a filament's kind is only a tint over the silver. */
 .dark .library-home-graph {
   --atlas-ink: #d6d6d4;
-  --atlas-warm: #ffb056;
 }
 
 .library-home-heat {
@@ -51,11 +51,6 @@
 
 .library-home-kind {
   background: color-mix(in srgb, var(--atlas-ink) 68%, var(--atlas-kind));
-}
-
-.library-home-tip {
-  background: color-mix(in srgb, var(--ui-bg-elevated) 86%, transparent);
-  backdrop-filter: blur(10px) saturate(1.2);
 }
 
 .library-home-detail {

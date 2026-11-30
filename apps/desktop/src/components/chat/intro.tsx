@@ -6,6 +6,8 @@ import { useI18n } from '@/i18n'
 import { capitalize, normalize } from '@/lib/text'
 
 import introCopyJsonl from './intro-copy.jsonl?raw'
+import { useIntroMemory } from './intro-memory'
+import { IntroOrbit } from './intro-orbit'
 
 type IntroCopy = {
   headline: string
@@ -184,6 +186,7 @@ export function Intro({ personality, seed }: IntroProps) {
   // Fixed for the life of the splash — a greeting that flips mid-glance reads as a glitch.
   const [part] = useState(() => dayPart(new Date().getHours()))
   const { t } = useI18n()
+  const memory = useIntroMemory()
   const rotationSeed = mountSeed + (seed ?? 0)
   const copy = resolveCopy(personality, rotationSeed)
   const key = normalizeKey(personality)
@@ -229,6 +232,8 @@ export function Intro({ personality, seed }: IntroProps) {
             </filter>
           </svg>
         </div>
+
+        <IntroOrbit clusters={memory} />
 
         <p className="intro-greeting">{t.introGreeting[part]}</p>
         <p className="intro-body m-0 leading-normal tracking-tight">{body}</p>
