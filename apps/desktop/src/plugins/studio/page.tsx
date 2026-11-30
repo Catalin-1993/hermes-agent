@@ -32,9 +32,13 @@ function StudioTabs({ active, copy }: { active: StudioTabId; copy: StudioCopy })
           <PaneTab
             active={tab.id === active}
             aria-selected={tab.id === active}
+            // Six tabs share the header: on a narrow window every label gives way a little, rather than
+            // the last tab being cut off at the edge.
+            className="shrink"
             key={tab.id}
             onClick={() => openTab(tab.id)}
             role="tab"
+            title={copy.tabs[tab.id]}
           >
             <PaneTabLabel>
               <span className="flex min-w-0 items-center gap-1.5">
