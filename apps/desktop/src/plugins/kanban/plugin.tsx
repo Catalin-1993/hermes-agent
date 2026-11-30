@@ -89,6 +89,17 @@ const plugin: HermesPlugin = {
     ctx.i18n.register(KANBAN_LOCALES)
     ctx.onDispose(bindApi(ctx.rest, ctx.storage, ctx.socket, { os: ctx.os, t: ctx.i18n.t }))
 
+    // Another page that holds this board in a tab (Studio, for a project's work) asks for one board by
+    // dispatching `hermes:kanban:open-board` with `{ slug }` on window: the board opens, past the Projects list.
+    ctx.addEventListener(window, 'hermes:kanban:open-board', event => {
+      const slug = (event as CustomEvent<{ slug?: unknown }>).detail?.slug
+
+      if (typeof slug === 'string' && slug) {
+        $boardSlug.set(slug)
+        $projectsHome.set(false)
+      }
+    })
+
     // The plugin command pattern: ONE action id (`kanban.newTask`) wired into
     // two areas — a keybind (dispatch + rebindable panel row) and a palette row
     // whose `action` field points back at it, so ⌘K shows the live combo. The

@@ -15,13 +15,47 @@ interface StepCopy {
 }
 
 export interface StudioCopy {
+  bar: {
+    done: string
+    next: (step: string) => string
+    step: (n: number, total: number) => string
+  }
   home: {
+    howItWorks: string
     lead: string
     libraryHint: string
+    newProject: string
+    nothingWaits: string
     openLibrary: string
-    start: string
+    projects: string
     stepsLabel: string
     title: string
+    waiting: string
+  }
+  newProject: {
+    cancel: string
+    color: string
+    create: string
+    creating: string
+    failed: string
+    goal: string
+    goalPlaceholder: string
+    lead: string
+    name: string
+    namePlaceholder: string
+    noColor: string
+    title: string
+  }
+  switcher: {
+    label: string
+    newProject: string
+    none: string
+  }
+  waits: {
+    blocked: string
+    open: string
+    review: string
+    run: string
   }
   nav: string
   off: {
@@ -38,13 +72,47 @@ export interface StudioCopy {
 }
 
 const ro: StudioCopy = {
+  bar: {
+    done: 'Proiect dus la capăt',
+    next: step => `Gata, mergi la ${step}`,
+    step: (n, total) => `Pasul ${n} din ${total}`
+  },
   home: {
+    howItWorks: 'Cum merge',
     lead: 'Patru pași, într-un singur loc. Începi cu ideea, iar Hermes te ajută la fiecare pas.',
     libraryHint: 'Tot ce păstrezi ajunge în Bibliotecă.',
+    newProject: 'Proiect nou',
+    nothingWaits: 'Nimic nu te așteaptă acum.',
     openLibrary: 'Deschide Biblioteca',
-    start: 'Începe cu o idee',
+    projects: 'Proiectele tale',
     stepsLabel: 'Pașii unui proiect',
-    title: 'De la idee la rezultat'
+    title: 'De la idee la rezultat',
+    waiting: 'Te așteaptă'
+  },
+  newProject: {
+    cancel: 'Anulează',
+    color: 'Culoare',
+    create: 'Creează proiectul',
+    creating: 'Se creează…',
+    failed: 'Proiectul nu a putut fi creat.',
+    goal: 'Ce vrei să obții',
+    goalPlaceholder: 'Un magazin online care vinde din prima lună',
+    lead: 'Primește un board Kanban al lui. Începi cu ideea, pe tablă.',
+    name: 'Nume',
+    namePlaceholder: 'Magazin de cafea',
+    noColor: 'Fără culoare',
+    title: 'Proiect nou'
+  },
+  switcher: {
+    label: 'Proiectul deschis',
+    newProject: 'Proiect nou…',
+    none: 'Alege un proiect'
+  },
+  waits: {
+    blocked: 'Blocat, are nevoie de tine',
+    open: 'Deschide',
+    review: 'Gata, așteaptă să-l verifici',
+    run: 'Automatizare oprită la aprobarea ta'
   },
   nav: 'Studio',
   off: {
@@ -75,13 +143,47 @@ const ro: StudioCopy = {
 }
 
 const en: StudioCopy = {
+  bar: {
+    done: 'Project carried through',
+    next: step => `Done, go to ${step}`,
+    step: (n, total) => `Step ${n} of ${total}`
+  },
   home: {
+    howItWorks: 'How it works',
     lead: 'Four steps, in one place. Start with the idea, and Hermes helps at every step.',
     libraryHint: 'Everything you keep goes to the Library.',
+    newProject: 'New project',
+    nothingWaits: 'Nothing waits on you right now.',
     openLibrary: 'Open the Library',
-    start: 'Start with an idea',
+    projects: 'Your projects',
     stepsLabel: 'The steps of a project',
-    title: 'From idea to result'
+    title: 'From idea to result',
+    waiting: 'Waiting for you'
+  },
+  newProject: {
+    cancel: 'Cancel',
+    color: 'Colour',
+    create: 'Create project',
+    creating: 'Creating…',
+    failed: 'The project could not be created.',
+    goal: 'What you want to reach',
+    goalPlaceholder: 'An online shop that sells from the first month',
+    lead: 'It gets its own Kanban board. You start with the idea, on the board.',
+    name: 'Name',
+    namePlaceholder: 'Coffee shop',
+    noColor: 'No colour',
+    title: 'New project'
+  },
+  switcher: {
+    label: 'Open project',
+    newProject: 'New project…',
+    none: 'Choose a project'
+  },
+  waits: {
+    blocked: 'Blocked, needs you',
+    open: 'Open',
+    review: 'Done, waiting for your review',
+    run: 'Automation stopped at your approval'
   },
   nav: 'Studio',
   off: {

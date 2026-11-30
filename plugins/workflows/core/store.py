@@ -334,6 +334,18 @@ def last_outputs(workflow_id: str, before_run: str) -> dict[str, dict]:
     return {r["node_id"]: {"output": r["output"], "data": json.loads(r["data"]) if r["data"] else None} for r in rows}
 
 
+def waiting_runs() -> list[dict]:
+    """Runs stopped at a step that waits on a person (an Approval, an Answer), oldest first."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT r.id, r.workflow_id, r.started_at, r.waiting_node, w.name "
+            "FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id "
+            "WHERE r.status = 'waiting' ORDER BY r.started_at",
+        ).fetchall()
+    return [{"run_id": r["id"], "workflow_id": r["workflow_id"], "workflow": r["name"] or "",
+             "waiting_node": r["waiting_node"], "since": r["started_at"]} for r in rows]
+
+
 def events_since(since: float) -> list[dict]:
     """Runs that ended or began to wait, and Output notifications, after ``since``: what the app announces."""
     with connect() as conn:

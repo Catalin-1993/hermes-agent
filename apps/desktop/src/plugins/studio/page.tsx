@@ -19,37 +19,47 @@ import {
 } from '@hermes/plugin-sdk'
 import { useState } from 'react'
 
+import { PROJECT_STEPS, type ProjectStep } from './api'
 import { type StudioCopy, useStudioCopy } from './copy'
 import { StudioHome } from './home'
 import { $studioTab, openPluginSettings, openTab } from './navigation'
+import { NewProjectDialog } from './new-project'
+import { $newProjectOpen, useProjects } from './project'
+import { ProjectBar } from './project-bar'
+import { ProjectSwitcher } from './switcher'
 import { type StudioTab, type StudioTabId, TABS } from './tabs'
+
+const isStep = (id: StudioTabId): id is ProjectStep => (PROJECT_STEPS as readonly string[]).includes(id)
 
 function StudioTabs({ active, copy }: { active: StudioTabId; copy: StudioCopy }) {
   return (
     <WorkspacePageHeaderControl bare id="studio:tabs">
-      <PaneTabStrip role="tablist" titlebar>
-        {TABS.map(tab => (
-          <PaneTab
-            active={tab.id === active}
-            aria-label={copy.tabs[tab.id]}
-            aria-selected={tab.id === active}
-            // Six tabs share the header: on a narrow window every label gives way a little, rather than
-            // the last tab being cut off at the edge.
-            className="shrink"
-            key={tab.id}
-            onClick={() => openTab(tab.id)}
-            role="tab"
-            title={copy.tabs[tab.id]}
-          >
-            <PaneTabLabel>
-              <span className="flex min-w-0 items-center gap-1.5">
-                <Codicon className="shrink-0" name={tab.icon} size="0.75rem" />
-                {!tab.compact && <span className="truncate">{copy.tabs[tab.id]}</span>}
-              </span>
-            </PaneTabLabel>
-          </PaneTab>
-        ))}
-      </PaneTabStrip>
+      <div className="flex h-full min-w-0 items-center gap-1">
+        <ProjectSwitcher />
+        <PaneTabStrip role="tablist" titlebar>
+          {TABS.map(tab => (
+            <PaneTab
+              active={tab.id === active}
+              aria-label={copy.tabs[tab.id]}
+              aria-selected={tab.id === active}
+              // Six tabs share the header: on a narrow window every label gives way a little, rather than
+              // the last tab being cut off at the edge.
+              className="shrink"
+              key={tab.id}
+              onClick={() => openTab(tab.id)}
+              role="tab"
+              title={copy.tabs[tab.id]}
+            >
+              <PaneTabLabel>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <Codicon className="shrink-0" name={tab.icon} size="0.75rem" />
+                  {!tab.compact && <span className="truncate">{copy.tabs[tab.id]}</span>}
+                </span>
+              </PaneTabLabel>
+            </PaneTab>
+          ))}
+        </PaneTabStrip>
+      </div>
     </WorkspacePageHeaderControl>
   )
 }
@@ -69,16 +79,26 @@ function PluginOff({ copy, tab }: { copy: StudioCopy; tab: StudioTab }) {
 }
 
 function TabBody({ copy, tab }: { copy: StudioCopy; tab: StudioTab }) {
+  const { current } = useProjects()
+
   if (!tab.route) {
     return <StudioHome />
   }
 
-  return <EmbeddedRoute fallback={<PluginOff copy={copy} tab={tab} />} path={tab.route} />
+  return (
+    <>
+      {current && isStep(tab.id) && <ProjectBar project={current} tab={tab.id} />}
+      <div className="relative min-h-0 flex-1">
+        <EmbeddedRoute fallback={<PluginOff copy={copy} tab={tab} />} path={tab.route} />
+      </div>
+    </>
+  )
 }
 
 export function StudioPage() {
   const copy = useStudioCopy()
   const active = useValue($studioTab)
+  const newProjectOpen = useValue($newProjectOpen)
   const [opened, setOpened] = useState<StudioTabId[]>([active])
 
   // A tab joins the kept-alive set the first time it is opened.
@@ -97,12 +117,11 @@ export function StudioPage() {
             key={tab.id}
             role="tabpanel"
           >
-            <div className="relative min-h-0 flex-1">
-              <TabBody copy={copy} tab={tab} />
-            </div>
+            <TabBody copy={copy} tab={tab} />
           </div>
         ))}
       </div>
+      <NewProjectDialog onClose={() => $newProjectOpen.set(false)} open={newProjectOpen} />
     </div>
   )
 }

@@ -21,9 +21,11 @@ import {
   type SidebarNavPrefsContribution
 } from '@hermes/plugin-sdk'
 
+import { bindStudioApi } from './api'
 import { copyFor, STUDIO_LOCALES } from './copy'
 import { followAddress, openTab } from './navigation'
 import { StudioPage } from './page'
+import { bindProjectStorage } from './project'
 import { HIDDEN_NAV, STUDIO_ROUTE } from './tabs'
 
 const plugin: HermesPlugin = {
@@ -33,6 +35,8 @@ const plugin: HermesPlugin = {
     'One place from an idea to a result: the Whiteboard, the Kanban board, Workflows and Data as tabs of one page, with the Library beside them.',
   register(ctx) {
     ctx.i18n.register(STUDIO_LOCALES)
+    ctx.onDispose(bindStudioApi(ctx.rest))
+    ctx.onDispose(bindProjectStorage(ctx.storage))
 
     ctx.registerMany([
       {

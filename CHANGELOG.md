@@ -34,6 +34,19 @@ stau sus.
   eliberezi, vederea revine singură. Tragerea constelației revine și ea la eliberare. Un click simplu nu mai
   face zoom, deci nu mai rămâi blocat într-un zoom.
 
+### Studio: proiecte, ghidul „Proiect nou” și „Te așteaptă” — 30 noiembrie 2026
+
+**Adăugat:**
+- **Proiecte în Studio.** Butonul „Proiect nou” cere un nume, ce vrei să obții și o culoare. Proiectul
+  primește board-ul lui Kanban și te duce direct la primul pas, tabla de idei.
+- **Selectorul de proiect**, în stânga taburilor: alegi proiectul, iar tabul Lucru deschide direct
+  board-ul lui, fără să mai treci prin lista de proiecte din Kanban.
+- **Bara proiectului**, deasupra fiecărui pas: proiectul, „Pasul 2 din 4” și cei patru pași, cu ✓ la cei
+  terminați. Pe pasul la care ai ajuns, butonul „Gata, mergi la …” mută proiectul mai departe.
+- **Acasă** arată acum ce te așteaptă (carduri blocate sau de verificat din proiectele tale și
+  automatizări oprite la aprobarea ta) și proiectele tale, fiecare deschis la pasul la care ai rămas.
+  „Cum merge” apare doar cât timp nu ai niciun proiect.
+
 ### Studio: ideea, lucrul, automatizările și rezultatele într-un singur loc — 30 noiembrie 2026
 
 **Adăugat:**

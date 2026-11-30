@@ -1,52 +1,55 @@
 /**
- * Studio's Home tab: what Studio is for in one line, the one action that starts a project, and the
- * four steps from an idea to a result — each a row that opens its tab, or, while its plugin is off,
- * says so and leads to the switch.
+ * Studio's Home tab, one calm column: what Studio is for and the one action that starts a project; what
+ * waits on the owner across their projects (a card that stopped for them, a run at their approval), each
+ * opening the tab where they act on it; their projects, each opening at the step it reached; and, until the
+ * first project exists, how the four steps go — each step's row says so when its plugin is off.
  */
 
-import { Badge, Button, cn, Codicon, RowButton, useRoutePageAvailable } from '@hermes/plugin-sdk'
+import { Badge, Button, cn, Codicon, RowButton, useQuery, useRoutePageAvailable } from '@hermes/plugin-sdk'
+import type { ReactNode } from 'react'
 
+import { fetchWaiting, PROJECT_STEPS, type StudioProject, type WaitingItem, waitingKey } from './api'
 import { type StudioCopy, useStudioCopy } from './copy'
 import { openPluginSettings, openTab } from './navigation'
+import { $newProjectOpen, $projectId, openBoard, selectProject, useProjects } from './project'
+import { ProjectDot } from './project-bar'
 import { STEPS, type StudioTab } from './tabs'
 
 // The display face plugin pages set their page title in (Workflows, Portfolio).
 const DISPLAY = 'font-[family-name:var(--dt-font-display)] font-normal'
+const WAITING_POLL_MS = 30_000
 
 type StepId = keyof StudioCopy['steps']
 
-function StepRow({ copy, index, tab }: { copy: StudioCopy; index: number; tab: StudioTab }) {
-  const available = useRoutePageAvailable(tab.route ?? '')
-  const id = tab.id as StepId
-  const open = () => (available ? openTab(tab.id) : openPluginSettings(tab.plugin ?? ''))
-
+/** One row of a Home list: a lead mark, a title over a quiet line, and what a click does, at the right. */
+function HomeRow({
+  action,
+  lead,
+  line,
+  onClick,
+  title
+}: {
+  action: ReactNode
+  lead: ReactNode
+  line: ReactNode
+  onClick: () => void
+  title: ReactNode
+}) {
   return (
     <li>
       <RowButton
-        className="group -mx-3 grid w-[calc(100%+1.5rem)] cursor-pointer grid-cols-[1.25rem_2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors duration-100 hover:bg-(--chrome-action-hover) focus-visible:outline-hidden focus-visible:ring-[0.1875rem] focus-visible:ring-ring/50"
-        data-studio-step={tab.id}
-        onClick={open}
+        className="group -mx-3 grid w-[calc(100%+1.5rem)] cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-100 hover:bg-(--chrome-action-hover) focus-visible:outline-hidden focus-visible:ring-[0.1875rem] focus-visible:ring-ring/50"
+        onClick={onClick}
       >
-        <span className="text-[0.75rem] text-(--ui-text-tertiary) tabular-nums">{index + 1}</span>
-        <span
-          className={cn(
-            'grid size-9 place-items-center rounded-lg bg-(--ui-bg-quaternary)',
-            available ? 'text-(--ui-text-primary)' : 'text-(--ui-text-tertiary)'
-          )}
-        >
-          <Codicon name={tab.icon} size="1rem" />
-        </span>
+        {lead}
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="flex items-center gap-2 text-[0.875rem] font-medium text-(--ui-text-primary)">
-            <span className="truncate">{copy.steps[id].title}</span>
-            {!available && <Badge variant="muted">{copy.off.badge}</Badge>}
+          <span className="flex min-w-0 items-center gap-2 text-[0.875rem] font-medium text-(--ui-text-primary)">
+            {title}
           </span>
-          <span className="truncate text-[0.75rem] text-(--ui-text-tertiary)">
-            {available ? copy.steps[id].help : copy.off.title(copy.tools[id])}
-          </span>
+          <span className="truncate text-[0.75rem] text-(--ui-text-tertiary)">{line}</span>
         </span>
         <span className="flex items-center gap-1 text-[0.75rem] text-(--ui-text-tertiary) transition-colors group-hover:text-(--ui-text-secondary)">
-          {available ? copy.tabs[tab.id] : copy.off.turnOn}
+          {action}
           <Codicon name="chevron-right" size="0.75rem" />
         </span>
       </RowButton>
@@ -54,8 +57,130 @@ function StepRow({ copy, index, tab }: { copy: StudioCopy; index: number; tab: S
   )
 }
 
+function Tile({ children, tone }: { children: ReactNode; tone?: string }) {
+  return (
+    <span
+      className={cn(
+        'grid size-9 place-items-center rounded-lg bg-(--ui-bg-quaternary)',
+        tone ?? 'text-(--ui-text-primary)'
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
+function Section({ children, count, title }: { children: ReactNode; count?: number; title: string }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="m-0 flex items-center gap-2 text-[0.8125rem] font-medium text-(--ui-text-secondary)">
+        {title}
+        {count ? <Badge variant="warn">{count}</Badge> : null}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function StepRow({ copy, index, tab }: { copy: StudioCopy; index: number; tab: StudioTab }) {
+  const available = useRoutePageAvailable(tab.route ?? '')
+  const id = tab.id as StepId
+
+  return (
+    <HomeRow
+      action={available ? copy.tabs[tab.id] : copy.off.turnOn}
+      lead={
+        <Tile tone={available ? undefined : 'text-(--ui-text-tertiary)'}>
+          <Codicon name={tab.icon} size="1rem" />
+        </Tile>
+      }
+      line={available ? copy.steps[id].help : copy.off.title(copy.tools[id])}
+      onClick={() => (available ? openTab(tab.id) : openPluginSettings(tab.plugin ?? ''))}
+      title={
+        <>
+          <span className="text-(--ui-text-tertiary) tabular-nums">{index + 1}</span>
+          <span className="truncate">{copy.steps[id].title}</span>
+          {!available && <Badge variant="muted">{copy.off.badge}</Badge>}
+        </>
+      }
+    />
+  )
+}
+
+const WAIT_ICON: Record<'blocked' | 'review' | 'run', string> = {
+  blocked: 'question',
+  review: 'eye',
+  run: 'type-hierarchy-sub'
+}
+
+function WaitingRow({ copy, item, projects }: { copy: StudioCopy; item: WaitingItem; projects: StudioProject[] }) {
+  const project = item.kind === 'card' ? projects.find(entry => entry.id === item.project) : undefined
+  const reason = item.kind === 'card' ? copy.waits[item.status] : copy.waits.run
+
+  const open = () => {
+    if (item.kind === 'run') {
+      openTab('automations')
+
+      return
+    }
+
+    if (project) {
+      $projectId.set(project.id)
+    }
+
+    openBoard(item.board)
+    openTab('work')
+  }
+
+  return (
+    <HomeRow
+      action={copy.waits.open}
+      lead={
+        <Tile tone="text-(--ui-yellow)">
+          <Codicon name={WAIT_ICON[item.kind === 'card' ? item.status : 'run']} size="1rem" />
+        </Tile>
+      }
+      line={project ? `${project.name} · ${reason}` : reason}
+      onClick={open}
+      title={<span className="truncate">{item.title || copy.tabs.automations}</span>}
+    />
+  )
+}
+
+function ProjectRow({ copy, project }: { copy: StudioCopy; project: StudioProject }) {
+  const at = PROJECT_STEPS.indexOf(project.step)
+
+  return (
+    <HomeRow
+      action={`${copy.bar.step(at + 1, PROJECT_STEPS.length)} · ${copy.tabs[project.step]}`}
+      lead={
+        <Tile>
+          <ProjectDot color={project.color} />
+        </Tile>
+      }
+      line={project.goal || copy.steps[project.step].help}
+      onClick={() => {
+        selectProject(project)
+        openTab(project.step)
+      }}
+      title={<span className="truncate">{project.name}</span>}
+    />
+  )
+}
+
 export function StudioHome() {
   const copy = useStudioCopy()
+  const { loading, projects } = useProjects()
+
+  const waiting = useQuery({
+    enabled: projects.length > 0,
+    queryFn: fetchWaiting,
+    queryKey: waitingKey,
+    refetchInterval: WAITING_POLL_MS
+  })
+
+  const items = waiting.data ?? []
+  const beginner = !loading && projects.length === 0
 
   return (
     <div className="h-full overflow-y-auto">
@@ -65,17 +190,45 @@ export function StudioHome() {
             {copy.home.title}
           </h1>
           <p className="m-0 max-w-md text-[0.875rem] leading-relaxed text-(--ui-text-secondary)">{copy.home.lead}</p>
-          <Button className="mt-2" onClick={() => openTab('idea')} size="lg">
-            <Codicon name="lightbulb-sparkle" size="0.875rem" />
-            {copy.home.start}
+          <Button className="mt-2" onClick={() => $newProjectOpen.set(true)} size="lg">
+            <Codicon name="add" size="0.875rem" />
+            {copy.home.newProject}
           </Button>
         </header>
 
-        <ol aria-label={copy.home.stepsLabel} className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {STEPS.map((tab, index) => (
-            <StepRow copy={copy} index={index} key={tab.id} tab={tab} />
-          ))}
-        </ol>
+        {projects.length > 0 && (
+          <Section count={items.length} title={copy.home.waiting}>
+            {items.length ? (
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {items.map(item => (
+                  <WaitingRow copy={copy} item={item} key={`${item.kind}:${item.id}`} projects={projects} />
+                ))}
+              </ul>
+            ) : (
+              <p className="m-0 text-[0.75rem] text-(--ui-text-tertiary)">{copy.home.nothingWaits}</p>
+            )}
+          </Section>
+        )}
+
+        {projects.length > 0 && (
+          <Section title={copy.home.projects}>
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {projects.map(project => (
+                <ProjectRow copy={copy} key={project.id} project={project} />
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {beginner && (
+          <Section title={copy.home.howItWorks}>
+            <ol aria-label={copy.home.stepsLabel} className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {STEPS.map((tab, index) => (
+                <StepRow copy={copy} index={index} key={tab.id} tab={tab} />
+              ))}
+            </ol>
+          </Section>
+        )}
 
         <p className="m-0 flex items-center gap-2 text-[0.75rem] text-(--ui-text-tertiary)">
           <Codicon className="shrink-0" name="library" size="0.75rem" />
