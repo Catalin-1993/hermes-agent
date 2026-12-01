@@ -4598,6 +4598,13 @@ export const ruOverrides = {
     morning: 'Доброе утро',
     afternoon: 'Добрый день',
     evening: 'Добрый вечер'
+  },
+  introLaunchers: {
+    apps: 'Приложения',
+    projects: 'Проекты',
+    browseConnectors: 'Обзор коннекторов',
+    newProject: 'Новый проект',
+    chats: count => `${count} чатов`
   }
 } satisfies TranslationOverrides
 

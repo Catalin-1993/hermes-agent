@@ -6294,6 +6294,13 @@ export const frOverrides = {
     morning: 'Bonjour',
     afternoon: 'Bon après-midi',
     evening: 'Bonsoir'
+  },
+  introLaunchers: {
+    apps: 'Apps',
+    projects: 'Projets',
+    browseConnectors: 'Parcourir les connecteurs',
+    newProject: 'Nouveau projet',
+    chats: count => `${count} discussions`
   }
 } satisfies TranslationOverrides
 

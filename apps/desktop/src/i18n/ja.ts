@@ -4501,6 +4501,13 @@ export const jaOverrides = {
     morning: 'おはようございます',
     afternoon: 'こんにちは',
     evening: 'こんばんは'
+  },
+  introLaunchers: {
+    apps: 'アプリ',
+    projects: 'プロジェクト',
+    browseConnectors: 'コネクタを見る',
+    newProject: '新しいプロジェクト',
+    chats: count => `${count}チャット`
   }
 } satisfies TranslationOverrides
 

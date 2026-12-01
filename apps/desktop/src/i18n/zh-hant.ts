@@ -850,6 +850,13 @@ export const zhHantOverrides = {
     morning: '早安',
     afternoon: '午安',
     evening: '晚上好'
+  },
+  introLaunchers: {
+    apps: '應用程式',
+    projects: '專案',
+    browseConnectors: '瀏覽連接器',
+    newProject: '新增專案',
+    chats: count => `${count}個對話`
   }
 } satisfies TranslationOverrides
 

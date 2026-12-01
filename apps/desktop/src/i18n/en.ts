@@ -5721,5 +5721,12 @@ export const en: Translations = {
     morning: 'Good morning',
     afternoon: 'Good afternoon',
     evening: 'Good evening'
+  },
+  introLaunchers: {
+    apps: 'Apps',
+    projects: 'Projects',
+    browseConnectors: 'Browse connectors',
+    newProject: 'New project',
+    chats: count => (count === 1 ? '1 chat' : `${count} chats`)
   }
 }

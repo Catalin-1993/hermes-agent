@@ -906,15 +906,35 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   glints. The brain is shared out by direction: each kind owns the glints facing its cluster, wired into a
   web; each glint holds one of that kind's next records and a pulse cascades through the web. The strongest
   dots and any hovered light wear the kind's glyph; hovering a cluster draws all its links. Hovering
-  lights a cluster in its own tint and shows a card with the record; with no graph memory, nothing is drawn.
+  lights a cluster in its own tint and shows a card with the record; with no graph memory, only the orbits
+  and the two doors are drawn.
   At rest the memory is near-monochrome and quiet, each line as bright as the record it reaches is strong.
-  Brain and memory share one view (`.intro-figure` > `.intro-view`), and every gesture on it is temporary:
-  hold a memory to zoom in on it (it stays exactly under the pointer, the speed building from nothing), drag
-  one to move the constellation, and on letting go the view springs home with a small recoil; a plain click
-  changes nothing, and Escape goes home too. The copy fades while the view is away. A quick pass of the
+  Two doors ride the outer orbit, below and beside the brain rather than over it (`intro-launchers.tsx`):
+  **Apps** (teal — every `sidebar.nav` contribution, so each new plugin page arrives there by itself, plus
+  Browse connectors) and **Projects** (rose — the project tree, plus New project). Each is drawn like a memory
+  cluster: a small lit hub with the kind's glyph and a bright arc running round it, its items spread well apart
+  round it as a burst (apps as small glyph discs, projects as stars in their own colour) with rays and dust,
+  and its name under the hub. At rest it is as quiet as the memory — near-monochrome, a little faded; its
+  colour comes up only under the pointer. There is no menu: each item is a button — a click opens that app
+  or project, its name shows beside it on hover, and the last, open-ring item adds (Browse connectors, New
+  project). A press that became a spin or a hold opens nothing. The earlier glass-bead look is parked in
+  `docs/intro-launchers-orb-variant.md`.
+  Brain and memory share one view (`.intro-figure` > `.intro-view`). Drag a memory, a door or any orbit
+  (an unseen band along each) sideways to spin the orbits round the brain — the near side follows the hand,
+  the far side runs the other way — and let go: Motion's inertia carries the turn on as hard as it was
+  flung and slows it by itself, settling home when it ends within ~34° of it; a press catches a turning
+  orbit. Everything on the orbits rides the turn, shrinking and dimming toward the back and sinking into
+  the brain as it passes behind; the tethers are drawn only near home, where their regions face them.
+  Hold a memory or a door to zoom in on it (it stays exactly under the pointer, the speed building from
+  nothing). Let go while still on the galaxy or door it holds and the zoom stays, so its items can be used;
+  the moment the pointer leaves it (or the window, or the window loses focus) the view springs home. Let go
+  anywhere else and it springs home with a small recoil; a plain click changes nothing, and Escape brings
+  view and orbits home. A gesture is followed on the window, so a release outside the figure or the window,
+  a lost focus or a re-rendered target always ends it — a hold can never stay zooming on its own. The copy fades while the view is away. A quick pass of the
   pointer leans the galaxies (`.intro-orbit`) a few degrees in depth while the brain takes only 15% of it
   (heard on the window: the splash lets the pointer through). On hover a cluster's links are hairlines and
-  the weakest drop out, so its stars stay in front. Reduced motion jumps and does not lean.
+  the weakest drop out, so its stars stay in front. Reduced motion jumps, does not lean, and turns the
+  orbits only under the hand.
   Memory's look is shared (`components/memory/memory-card.tsx` + `.css`): one colour per kind
   (`data-memory-kind` → `--memory-tint`), a line glyph per kind, and the glass card under the pointer.
   The Library's memory graph uses it too, without the brain: no frame or surface, stars in the kind's colour,

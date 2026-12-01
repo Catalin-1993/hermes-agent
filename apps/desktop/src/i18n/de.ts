@@ -6289,6 +6289,13 @@ export const deOverrides = {
     morning: 'Guten Morgen',
     afternoon: 'Guten Tag',
     evening: 'Guten Abend'
+  },
+  introLaunchers: {
+    apps: 'Apps',
+    projects: 'Projekte',
+    browseConnectors: 'Connectors durchsuchen',
+    newProject: 'Neues Projekt',
+    chats: count => `${count} Chats`
   }
 } satisfies TranslationOverrides
 

@@ -5025,4 +5025,11 @@ export interface Translations extends NoticeTranslations {
     afternoon: string
     evening: string
   }
+  introLaunchers: {
+    apps: string
+    projects: string
+    browseConnectors: string
+    newProject: string
+    chats: (count: number) => string
+  }
 }

@@ -787,6 +787,13 @@ export const arOverrides = {
     morning: 'صباح الخير',
     afternoon: 'طاب يومك',
     evening: 'مساء الخير'
+  },
+  introLaunchers: {
+    apps: 'التطبيقات',
+    projects: 'المشاريع',
+    browseConnectors: 'تصفّح الموصلات',
+    newProject: 'مشروع جديد',
+    chats: count => `${count} محادثات`
   }
 } satisfies TranslationOverrides
 

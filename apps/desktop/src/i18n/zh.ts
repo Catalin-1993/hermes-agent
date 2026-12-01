@@ -5472,6 +5472,13 @@ export const zhOverrides = {
     morning: '早上好',
     afternoon: '下午好',
     evening: '晚上好'
+  },
+  introLaunchers: {
+    apps: '应用',
+    projects: '项目',
+    browseConnectors: '浏览连接器',
+    newProject: '新建项目',
+    chats: count => `${count}个对话`
   }
 } satisfies TranslationOverrides
 
