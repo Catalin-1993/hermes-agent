@@ -1344,6 +1344,31 @@ from loading. A plugin that must also run on older builds either feature-detects
 through a namespace import (`import * as sdk from '@hermes/plugin-sdk'`, then
 `sdk.WorkspacePageHeaderControl ?? …`) or keeps the raw `Contribute` form above.
 
+A page that gathers other pages as its own tabs (Studio) draws each one with
+`EmbeddedRoute`. By default the embedded page's `WorkspacePageHeaderControl`
+stays inline at its top. Pass `headerArea` for the page in front, and paint that
+area in your own header row with `Slot`, so the gathered page's row joins yours.
+Pass it to the front page only: a page kept alive behind another tab then keeps
+its row inline and hidden, and never adds controls to your header.
+
+```javascript
+import { EmbeddedRoute, Slot } from '@hermes/plugin-sdk'
+
+// In the host's header row:
+jsx(Slot, { area: 'my-host:page-header' })
+// For each gathered tab:
+jsx(EmbeddedRoute, { headerArea: front ? 'my-host:page-header' : undefined, path: '/whiteboard' })
+```
+
+Studio also tells the pages it gathers which project is open, so a page can keep
+one document per project. The page asks with a `hermes-studio:hello` window event
+whose `detail` is `{}`, and Studio sets `project` on it (`{ id, name }`, or `null`
+while no project is open) before `dispatchEvent` returns. After that, Studio fires
+`hermes-studio:project` (with `detail` set to `{ id, name }`, or `null`) whenever
+the open project changes. A page acts on them only while it is drawn inside
+`[data-studio]` and `project` was set. A Studio too old to answer, or the page
+opened on its own, leaves the page with its own picker.
+
 ### Sidebar nav visibility and order (`SIDEBAR_NAV_PREFS_AREA`)
 
 A plugin hides or re-orders the sidebar's top nav rows by **contributing a

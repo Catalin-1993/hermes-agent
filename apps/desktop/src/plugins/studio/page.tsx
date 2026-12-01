@@ -1,25 +1,24 @@
 /**
- * The Studio page, in three levels. One header row holds the open project, its places — Home (the project's
- * dashboard) and the four steps, a check on each the project has passed — the action the open place offers, and
- * the tools behind one "…". Home and a step with a zone of its own are drawn by Studio
- * (dashboard.tsx, work-zone.tsx); a step without one yet draws its plugin's page. A tool is a plugin's whole page,
- * opened over the place the owner is on and closed back to it. A place or tool once opened stays alive behind
- * the others, so a board or a canvas keeps its place while the owner looks elsewhere.
+ * The Studio page, in three levels. One header row holds the open project (the one picker: the project menu), its
+ * places — Home (the project's dashboard) and the three steps, a check on each the project has passed — the row of
+ * the plugin page in front, and the step's "Done, go to…". Home and a step with a zone of its own are drawn by
+ * Studio (dashboard.tsx, work-zone.tsx); a step without one draws its plugin's page, whose own header row joins
+ * Studio's (`EmbeddedRoute` `headerArea`). A tool is a plugin's whole page, opened over the place the owner is on
+ * from where it is offered (the automations' editor, the full Kanban, the Library) and closed back to it. A place or
+ * tool once opened stays alive behind the others, so a board or a canvas keeps its place while the owner looks
+ * elsewhere.
  */
 
 import {
   Button,
   cn,
   Codicon,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   EmbeddedRoute,
   EmptyState,
   PaneTab,
   PaneTabLabel,
   PaneTabStrip,
+  Slot,
   useValue,
   WorkspacePageHeaderControl
 } from '@hermes/plugin-sdk'
@@ -27,46 +26,21 @@ import { type ReactNode, useState } from 'react'
 
 import { PROJECT_STEPS, type ProjectStep, type StudioProject } from './api'
 import { type StudioCopy, useStudioCopy } from './copy'
-import { useZonesCopy, type ZonesCopy } from './copy-zones'
+import { useZonesCopy } from './copy-zones'
 import { Dashboard } from './dashboard'
 import { StudioHome } from './home'
-import { $studioTab, $studioTool, closeTool, openPluginSettings, openTab, openTool } from './navigation'
+import { $studioTab, $studioTool, closeTool, openPluginSettings, openTab } from './navigation'
 import { NewProjectDialog } from './new-project'
-import { $newProjectOpen, useProjects } from './project'
+import { $newProjectOpen, useAnnounceProject, useProjects } from './project'
 import { ProjectActions } from './project-actions'
 import { ProjectSwitcher } from './switcher'
-import { type StudioTab, type StudioTabId, type StudioTool, TABS, type ToolId, toolOf, TOOLS } from './tabs'
+import { type StudioTab, type StudioTabId, type StudioTool, TABS, type ToolId, toolOf } from './tabs'
 import { WorkZone } from './work-zone'
 
 const isStep = (id: StudioTabId): id is ProjectStep => (PROJECT_STEPS as readonly string[]).includes(id)
 
-/** The tools — each plugin's whole page — behind one "…" in the header, opened over the place the owner is on. */
-function ToolsMenu({ active, copy }: { active: null | ToolId; copy: ZonesCopy }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          aria-label={copy.header.tools}
-          className="shrink-0 [-webkit-app-region:no-drag]"
-          size="icon-sm"
-          title={copy.header.tools}
-          variant="ghost"
-        >
-          <Codicon name="ellipsis" size="0.875rem" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-52">
-        {TOOLS.map(tool => (
-          <DropdownMenuItem key={tool.id} onSelect={() => openTool(tool.id)}>
-            <Codicon name={tool.icon} size="0.8125rem" />
-            <span className="flex-1">{copy.tool.names[tool.id]}</span>
-            {tool.id === active && <Codicon name="check" size="0.75rem" />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
+/** Where the plugin page in front puts its own header row: in Studio's, after the places. */
+const PAGE_HEADER_AREA = 'studio:page-header'
 
 /** One place in the header: its icon (a check once the project has passed that step), its name when there is
  *  room for every name — never one name cut short. */
@@ -95,9 +69,8 @@ function PlaceTab({ active, copy, done, tab }: { active: boolean; copy: StudioCo
   )
 }
 
-/** Studio's one header row: the project, its places, what the open place offers, and the tools. */
+/** Studio's one header row: the project, its places, the front page's own row, and the step's next move. */
 function StudioHeader({ active, copy, tool }: { active: StudioTabId; copy: StudioCopy; tool: null | ToolId }) {
-  const zones = useZonesCopy()
   const { current } = useProjects()
   const reached = current ? PROJECT_STEPS.indexOf(current.step) : -1
 
@@ -117,8 +90,12 @@ function StudioHeader({ active, copy, tool }: { active: StudioTabId; copy: Studi
           ))}
         </PaneTabStrip>
         <span className="min-w-2 flex-1" />
+        {!tool && (
+          <div className="flex h-full min-w-0 shrink items-center" data-studio-page-row="">
+            <Slot area={PAGE_HEADER_AREA} />
+          </div>
+        )}
         {current && isStep(active) && !tool && <ProjectActions project={current} tab={active} />}
-        <ToolsMenu active={tool} copy={zones} />
       </div>
     </WorkspacePageHeaderControl>
   )
@@ -157,8 +134,9 @@ function PickProject() {
   )
 }
 
-/** What each place draws, by kind: Home, a zone of Studio's own, or the plugin page of a step. */
-function TabBody({ copy, tab }: { copy: StudioCopy; tab: StudioTab }) {
+/** What each place draws, by kind: Home, a zone of Studio's own, or the plugin page of a step — whose own header
+ *  row joins Studio's while the step is in front. */
+function TabBody({ copy, front, tab }: { copy: StudioCopy; front: boolean; tab: StudioTab }) {
   const { current } = useProjects()
 
   const zones: Partial<Record<StudioTabId, (project: StudioProject) => ReactNode>> = {
@@ -177,7 +155,11 @@ function TabBody({ copy, tab }: { copy: StudioCopy; tab: StudioTab }) {
   return (
     <>
       <div className="relative min-h-0 flex-1">
-        <EmbeddedRoute fallback={<PluginOff copy={copy} tool={tool} />} path={tool.route} />
+        <EmbeddedRoute
+          fallback={<PluginOff copy={copy} tool={tool} />}
+          headerArea={front ? PAGE_HEADER_AREA : undefined}
+          path={tool.route}
+        />
       </div>
     </>
   )
@@ -234,6 +216,8 @@ export function StudioPage() {
   const opened = useKeptAlive(active)
   const tools = useKeptAlive(tool)
 
+  useAnnounceProject()
+
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-(--ui-surface-background)" data-studio="">
       <StudioHeader active={active} copy={copy} tool={tool} />
@@ -245,7 +229,7 @@ export function StudioPage() {
             key={tab.id}
             role="tabpanel"
           >
-            <TabBody copy={copy} tab={tab} />
+            <TabBody copy={copy} front={tab.id === active && !tool} tab={tab} />
           </div>
         ))}
         <ToolSheet copy={copy} opened={tools} tool={tool} />

@@ -1,8 +1,9 @@
 /**
- * Studio's places, as two tables. The TABS are its own levels: Home (the project's dashboard) and the four steps
- * from an idea to a result. The TOOLS are the pages it gathers — each plugin's whole page, opened on demand over
- * the dashboard. A step whose zone Studio draws itself (`zone`) keeps its tool for the full page; a step without
- * one yet draws its tool's page as the tab, and that tool opens there.
+ * Studio's places, as two tables. The TABS are its own levels: Home (the project's dashboard) and the three steps
+ * from an idea to a result. The TOOLS are the pages it gathers — each plugin's whole page. A step whose zone Studio
+ * draws itself (`zone`) keeps its tool for the full page, opened from inside the zone; a step without one draws its
+ * tool's page as the tab, and that tool opens there. A tool with no step (Workflows, the Library) opens over the
+ * place the owner is on, from where it is offered: the Work zone's automations, the dashboard's Library.
  *
  * Everything else — which sidebar rows Studio hides, where a gathered page's own address leads, which tab and
  * tool a Studio address opens — is read from these tables.
@@ -10,7 +11,7 @@
 
 export const STUDIO_ROUTE = '/studio'
 
-export type StudioTabId = 'automations' | 'home' | 'idea' | 'results' | 'work'
+export type StudioTabId = 'home' | 'idea' | 'results' | 'work'
 
 export type ToolId = 'data' | 'kanban' | 'library' | 'whiteboard' | 'workflows'
 
@@ -38,22 +39,25 @@ export interface StudioTab {
 export const TOOLS: readonly StudioTool[] = [
   { icon: 'lightbulb-sparkle', id: 'whiteboard', plugin: 'whiteboard', route: '/whiteboard', tab: 'idea' },
   { icon: 'project', id: 'kanban', plugin: 'kanban', route: '/kanban' },
-  { icon: 'type-hierarchy-sub', id: 'workflows', plugin: 'workflows', route: '/workflows', tab: 'automations' },
+  // The automations live in the Work zone; their editor opens over it.
+  { icon: 'type-hierarchy-sub', id: 'workflows', plugin: 'workflows', route: '/workflows' },
   { icon: 'graph', id: 'data', plugin: 'data', route: '/data', tab: 'results' },
   // The Library keeps its own sidebar row: it is the owner's whole library, not only Studio's.
   { icon: 'library', id: 'library', route: '/artifacts' }
 ]
 
 export const TABS: readonly StudioTab[] = [
-  // The house reads without a word, and leaves the header's room to the four named steps.
+  // The house reads without a word, and leaves the header's room to the three named steps.
   { compact: true, icon: 'home', id: 'home' },
   { icon: 'lightbulb-sparkle', id: 'idea', tool: 'whiteboard' },
   { icon: 'project', id: 'work', tool: 'kanban', zone: true },
-  { icon: 'type-hierarchy-sub', id: 'automations', tool: 'workflows' },
   { icon: 'graph', id: 'results', tool: 'data' }
 ]
 
-/** The four steps from an idea to a result, in order. */
+/** Places an earlier Studio had, and the place that holds them now: its automations are the Work zone's panel. */
+const LEGACY_TABS: Readonly<Record<string, StudioTabId>> = { automations: 'work' }
+
+/** The three steps from an idea to a result, in order. */
 export const STEPS: readonly StudioTab[] = TABS.filter(tab => tab.tool)
 
 export const DEFAULT_TAB: StudioTabId = 'home'
@@ -90,6 +94,9 @@ export function studioHref(tab: StudioTabId, tool: null | ToolId = null): string
 /** The address of a tab alone. */
 export const tabHref = (id: StudioTabId): string => studioHref(id)
 
+/** The Work zone with its automations open beside the board. */
+export const automationsHref = (): string => `${studioHref('work')}&panel=automations`
+
 /** Where opening a tool leads: the tab that draws it, or the tool over the tab the owner is on. */
 export function toolHref(id: ToolId, from: StudioTabId): string {
   const tab = toolOf(id).tab
@@ -110,9 +117,17 @@ function readHash(hash: string): { path: string; query: URLSearchParams } {
 /** The tab a Studio address opens; the default tab for any other address or an unknown tab. */
 export function tabFromHash(hash: string): StudioTabId {
   const { path, query } = readHash(hash)
-  const tab = query.get('tab') ?? ''
+  const asked = query.get('tab') ?? ''
+  const tab = LEGACY_TABS[asked] ?? asked
 
   return path === STUDIO_ROUTE && TAB_IDS.has(tab) ? (tab as StudioTabId) : DEFAULT_TAB
+}
+
+/** Whether a Studio address asks for the automations beside the board — its own, or an earlier Automations tab's. */
+export function automationsFromHash(hash: string): boolean {
+  const { path, query } = readHash(hash)
+
+  return path === STUDIO_ROUTE && (query.get('panel') === 'automations' || query.get('tab') === 'automations')
 }
 
 /** The tool a Studio address opens over its tab; null for none, an unknown one, or one its tab draws. */

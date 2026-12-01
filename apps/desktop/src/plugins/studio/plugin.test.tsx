@@ -1,5 +1,6 @@
+import { WorkspacePageHeaderControl } from '@hermes/plugin-sdk'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 // The real plugin context and registry, so Studio registers the way the loader registers it.
@@ -36,7 +37,14 @@ function fakeWhiteboard() {
       area: 'routes',
       data: { path: '/whiteboard' },
       id: 'page',
-      render: () => <p>the whiteboard page</p>
+      render: () => (
+        <>
+          <WorkspacePageHeaderControl bare id="whiteboard:topbar">
+            <button type="button">Group my notes</button>
+          </WorkspacePageHeaderControl>
+          <p>the whiteboard page</p>
+        </>
+      )
     })
   )
 }
@@ -113,6 +121,27 @@ describe('the Studio page', () => {
     expect(within(panel).getByText('the whiteboard page')).toBeTruthy()
   })
 
+  it("puts the front step's own row in Studio's header row, and takes it out when another place is in front", () => {
+    turnOn('studio', studio.register)
+    fakeWhiteboard()
+    $studioTab.set('idea')
+
+    const { container } = renderPage()
+    const row = () => container.querySelector<HTMLElement>('[data-studio-page-row]')!
+
+    expect(within(row()).getByRole('button', { name: 'Group my notes' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Group my notes' })).toHaveLength(1)
+
+    act(() => $studioTab.set('home'))
+
+    expect(within(row()).queryByRole('button', { name: 'Group my notes' })).toBeNull()
+    // Kept alive behind Home, its row stays with it, inline and hidden.
+    const idea = container.querySelector<HTMLElement>('[data-studio-tab="idea"]')!
+
+    expect(idea.classList.contains('hidden')).toBe(true)
+    expect(within(idea).getByRole('button', { name: 'Group my notes', hidden: true })).toBeTruthy()
+  })
+
   it('says a step is off, with the way to its switch, while its plugin is not on', () => {
     turnOn('studio', studio.register)
     $studioTab.set('idea')
@@ -144,13 +173,11 @@ describe('the Studio page', () => {
     $studioTab.set('work')
 
     renderPage()
+    // The zones offer it (the Work zone's Full Kanban); here, its address.
     act(() => {
-      fireEvent.pointerDown(screen.getByRole('button', { name: "The plugins' full pages" }), { button: 0 })
+      window.location.hash = '#/studio?tab=work&tool=kanban'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
-    act(() => screen.getByRole('menuitem', { name: 'Board' }).click())
-
-    expect(window.location.hash).toBe('#/studio?tab=work&tool=kanban')
-    act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))
     expect(screen.getByText('the kanban page')).toBeTruthy()
 
     act(() => screen.getByRole('button', { name: 'Back' }).click())

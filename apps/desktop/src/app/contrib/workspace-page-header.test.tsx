@@ -125,3 +125,44 @@ describe('workspace page header host', () => {
     expect(registry.getArea(WORKSPACE_PAGE_HEADER_AREA)).toHaveLength(0)
   })
 })
+
+describe('a page drawn inside another page', () => {
+  it("projects the front page's controls into the host's own header area, and keeps a kept-alive page inline", async () => {
+    const { EmbeddedRoute } = await import('./embedded-route')
+    const { Slot } = await import('@/contrib/react/slot')
+    const { ROUTES_AREA } = await import('../routes')
+
+    const page = (label: string) => () => (
+      <WorkspacePageHeaderControl bare id={`probe:${label}`}>
+        <button type="button">{label}</button>
+      </WorkspacePageHeaderControl>
+    )
+
+    const disposers = [
+      registry.register({ area: ROUTES_AREA, data: { path: '/front' }, id: 'front', render: page('front-ctl') }),
+      registry.register({ area: ROUTES_AREA, data: { path: '/behind' }, id: 'behind', render: page('behind-ctl') })
+    ]
+
+    const { container } = render(
+      <div>
+        <header data-testid="host-header">
+          <Slot area="host:page-header" />
+        </header>
+        <EmbeddedRoute headerArea="host:page-header" path="/front" />
+        <div data-testid="behind">
+          <EmbeddedRoute path="/behind" />
+        </div>
+      </div>
+    )
+
+    const header = within(screen.getByTestId('host-header'))
+
+    expect(header.getAllByRole('button', { name: 'front-ctl' })).toHaveLength(1)
+    expect(header.queryByRole('button', { name: 'behind-ctl' })).toBeNull()
+    expect(within(screen.getByTestId('behind')).getAllByRole('button', { name: 'behind-ctl' })).toHaveLength(1)
+    expect(within(container).getAllByRole('button', { name: 'front-ctl' })).toHaveLength(1)
+    expect(registry.getArea(WORKSPACE_PAGE_HEADER_AREA)).toHaveLength(0)
+
+    disposers.forEach(dispose => dispose())
+  })
+})

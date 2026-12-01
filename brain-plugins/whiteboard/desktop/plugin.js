@@ -394,6 +394,7 @@ const MESSAGES = {
     'top.needNotes': 'Add a few notes first',
     'top.planningHint': 'Lays out boards, groups notes, unpacks results and writes the brief.',
     'top.planningModel': 'Planning model',
+    'top.more': 'More',
     'top.settings': 'Settings',
     'top.tidyTip': 'Hermes suggests groups, owners and action items. You accept or skip each one.',
     'ago.days': (n) => `${n} d ago`,
@@ -657,6 +658,7 @@ const MESSAGES = {
     'top.needNotes': 'Ajoutez d’abord quelques notes',
     'top.planningHint': 'Met en forme les tableaux, regroupe les notes, décompose les résultats et rédige la synthèse.',
     'top.planningModel': 'Modèle de planification',
+    'top.more': 'Plus',
     'top.settings': 'Réglages',
     'top.tidyTip': 'Hermes propose des groupes, des responsables et des tâches. Vous acceptez ou ignorez chaque proposition.',
     'ago.days': (n) => `il y a ${n} j`,
@@ -1147,6 +1149,7 @@ const MESSAGES = {
     'top.needNotes': '先放几条便签',
     'top.planningHint': '负责排版、分组、拆解结果和写提纲。',
     'top.planningModel': '规划模型',
+    'top.more': '更多',
     'top.settings': '设置',
     'top.tidyTip': 'Hermes 会给出分组、负责人和行动项建议，你逐条接受或跳过。',
     'ago.days': (n) => `${n} 天前`,
@@ -1919,6 +1922,67 @@ function hydrate(pluginStorage) {
   $models.set(cleanModels(pluginStorage.get(MODELS_KEY, null)))
   undoStack = []
   redoStack = []
+}
+
+// Brain: inside Studio the board follows the open project — one board per project, remembered here by the
+// project's id. A project seen for the first time takes the board that is open unless another project has it,
+// else a new board named after it. Studio answers `hermes-studio:hello` with the open project and says when it
+// changes with `hermes-studio:project` (apps/desktop/src/plugins/studio/project.ts).
+const STUDIO_BOARDS_KEY = 'studio-boards'
+const STUDIO_HELLO = 'hermes-studio:hello'
+const STUDIO_PROJECT = 'hermes-studio:project'
+
+function followStudioProject(project) {
+  if (!project?.id || !storage) {
+    return
+  }
+
+  const bound = storage.get(STUDIO_BOARDS_KEY, null) || {}
+  const known = new Set($index.get().boards.map(meta => meta.id))
+  let id = known.has(bound[project.id]) ? bound[project.id] : null
+
+  if (!id) {
+    const taken = new Set(Object.entries(bound).filter(([owner, board]) => owner !== project.id && known.has(board)).map(([, board]) => board))
+    const current = $board.get().id
+
+    id = known.has(current) && !taken.has(current) ? current : createBoard(project.name).id
+    storage.set(STUDIO_BOARDS_KEY, { ...bound, [project.id]: id })
+  }
+
+  if (!switchBoard(id)) {
+    storage.set(STUDIO_BOARDS_KEY, { ...bound, [project.id]: createBoard(project.name).id })
+  }
+}
+
+/** Whether the page is drawn inside Studio; while it is, the board follows Studio's open project. */
+function useStudioProject(ref) {
+  const [inStudio, setInStudio] = useState(false)
+
+  useEffect(() => {
+    if (!ref.current?.closest('[data-studio]')) {
+      return undefined
+    }
+
+    const hello = {}
+
+    window.dispatchEvent(new CustomEvent(STUDIO_HELLO, { detail: hello }))
+
+    // A Studio too old to answer has no project menu to stand in for the page's own picker: keep the picker.
+    if (!('project' in hello)) {
+      return undefined
+    }
+
+    setInStudio(true)
+    followStudioProject(hello.project)
+
+    const onProject = event => followStudioProject(event.detail)
+
+    window.addEventListener(STUDIO_PROJECT, onProject)
+
+    return () => window.removeEventListener(STUDIO_PROJECT, onProject)
+  }, [ref])
+
+  return inStudio
 }
 
 function switchBoard(id) {
@@ -6910,7 +6974,7 @@ function ModelPicker({ hint, label, role }) {
   })
 }
 
-function TopBar({ board }) {
+function TopBar({ board, inStudio }) {
   const t = usePluginI18n('whiteboard')
   const index = useValue($index)
   const sharing = useValue($chatSharing)
@@ -7003,7 +7067,10 @@ function TopBar({ board }) {
     className: 'wb-top',
     'data-nodrag': true,
     children: [
-      renaming
+      // Brain: in Studio the project menu is the one picker, so the board's own picker is not drawn.
+      inStudio
+        ? null
+        : renaming
         ? jsx('div', {
             style: { width: 280 },
             children: jsx(EditableText, {
@@ -7199,13 +7266,17 @@ function TopBar({ board }) {
         type: 'button',
         children: [t('panel.suggestions'), pending > 0 ? jsx('span', { className: 'wb-badge', children: String(pending) }) : null]
       }),
+      inStudio
+        ? null
+        : jsx(Tip, {
+            label: t('top.export'),
+            children: jsx('button', { className: 'wb-btn wb-icon', 'data-menu-trigger': true, onClick: event => toggleMenu('export', event, 'right'), type: 'button', children: jsx(icons.Download, { size: 15 }) })
+          }),
+      // Brain: in Studio one "…" holds the export, the board's links and the settings.
       jsx(Tip, {
-        label: t('top.export'),
-        children: jsx('button', { className: 'wb-btn wb-icon', 'data-menu-trigger': true, onClick: event => toggleMenu('export', event, 'right'), type: 'button', children: jsx(icons.Download, { size: 15 }) })
-      }),
-      jsx(Tip, {
-        label: t('top.settings'),
+        label: inStudio ? t('top.more') : t('top.settings'),
         children: jsx('button', {
+          'aria-label': inStudio ? t('top.more') : t('top.settings'),
           className: 'wb-btn wb-icon',
           'data-menu-trigger': true,
           onClick: event => {
@@ -7216,7 +7287,7 @@ function TopBar({ board }) {
             toggleMenu('settings', event, 'right')
           },
           type: 'button',
-          children: jsx(icons.Settings, { size: 15 })
+          children: inStudio ? jsx(icons.MoreHorizontal, { size: 15 }) : jsx(icons.Settings, { size: 15 })
         })
       }),
       menu === 'export'
@@ -7237,6 +7308,27 @@ function TopBar({ board }) {
             className: 'wb-menu',
             style: at({ width: 300 }),
             children: [
+              ...(inStudio
+                ? [
+                    jsxs('button', { onClick: () => void run('run.exportBoard', async () => { const path = await exportBoard('md'); return path ? t('export.savedTo', path) : '' }), type: 'button', children: [jsx(icons.Download, { size: 15 }), t('export.saveMarkdown')] }, 'save-md'),
+                    jsxs('button', { onClick: () => void run('run.copyBoard', async () => { await copyBoard('md'); return t('export.copiedMarkdown') }), type: 'button', children: [jsx(icons.Copy, { size: 15 }), t('export.copyMarkdown')] }, 'copy-md'),
+                    jsxs('button', { onClick: () => void run('run.copyTable', async () => { await copyBoard('table'); return t('export.copiedTable') }), type: 'button', children: [jsx(icons.Copy, { size: 15 }), t('export.copyTable')] }, 'copy-table'),
+                    jsxs('button', { onClick: () => void run('run.exportTable', async () => { const path = await exportBoard('csv'); return path ? t('export.savedTo', path) : '' }), type: 'button', children: [jsx(icons.Download, { size: 15 }), t('export.saveCsv')] }, 'save-csv'),
+                    board.fromKanban?.slug
+                      ? jsxs('button', {
+                          onClick: () => void run('run.refreshKanban', async () => {
+                            const out = await refreshFromKanban()
+
+                            return out.added + out.moved > 0 ? t('top.pulledBack', out.added, out.moved) : t('menu.kanbanInLine')
+                          }),
+                          type: 'button',
+                          children: [jsx(Line, { name: 'kanban' }), t('menu.refreshKanban')]
+                        }, 'refresh')
+                      : null,
+                    board.chat?.id ? null : jsxs('button', { 'data-menu-trigger': true, onClick: () => setMenu('link'), type: 'button', children: [jsx(Line, { name: 'chat' }), t('menu.linkThisBoard')] }, 'link'),
+                    jsx('div', { className: 'wb-sep' }, 'sep')
+                  ]
+                : []),
               jsxs('label', {
                 children: [
                   jsx('input', { checked: sharing, onChange: event => setChatSharing(event.target.checked), style: { accentColor: `hsl(${HERMES_HUE} 85% 48%)`, marginTop: 3 }, type: 'checkbox' }),
@@ -8514,8 +8606,34 @@ function Toast() {
     : null
 }
 
-function useShortcuts() {
+/** Brain: whether the page is on screen. Studio keeps the board alive, hidden, while another of its places is in
+ *  front; a hidden board must not answer the keyboard nor hold the titlebar's arrows. */
+function useShown(ref) {
+  const [shown, setShown] = useState(true)
+
   useEffect(() => {
+    const node = ref.current
+
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      return undefined
+    }
+
+    const observer = new IntersectionObserver(([entry]) => setShown(entry.isIntersecting))
+
+    observer.observe(node)
+
+    return () => observer.disconnect()
+  }, [ref])
+
+  return shown
+}
+
+function useShortcuts(active) {
+  useEffect(() => {
+    if (!active) {
+      return undefined
+    }
+
     const onKey = event => {
       const typing = event.target.closest?.('input, textarea, [contenteditable="true"]')
 
@@ -8570,7 +8688,7 @@ function useShortcuts() {
     window.addEventListener('keydown', onKey)
 
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [active])
 }
 
 function WhiteboardPage() {
@@ -8578,25 +8696,39 @@ function WhiteboardPage() {
   const board = useValue($board)
   const panel = useValue($panel)
   const compose = useValue($compose)
+  const pageRef = useRef(null)
+  const shown = useShown(pageRef)
+  const inStudio = useStudioProject(pageRef)
 
-  useShortcuts()
+  useShortcuts(shown)
 
-  // Brain: while the board is open, the titlebar's back / forward arrows are Undo / Redo (the app's history comes
-  // back the moment the page closes). Re-claimed on every board change, which is when the stacks change.
+  // Brain: while the board is on screen, the titlebar's back / forward arrows are Undo / Redo (the app's history
+  // comes back the moment it is hidden or closed). Re-claimed on every board change, which is when the stacks change,
+  // and each time the board comes back on screen, so another page's claim never outlives it.
+  // A click or focus inside the board takes them back too: beside another page in a split, the arrows follow the
+  // page being worked in.
+  const arrowsRef = useRef(null)
+
   useEffect(() => {
-    if (typeof claimHistoryArrows !== 'function') {
+    arrowsRef.current = null
+
+    if (!shown || typeof claimHistoryArrows !== 'function') {
       return undefined
     }
 
-    return claimHistoryArrows({
+    arrowsRef.current = {
       back: () => void undo(),
       backLabel: t('tool.undo'),
       canBack: undoStack.length > 0,
       canForward: redoStack.length > 0,
       forward: () => void redo(),
       forwardLabel: t('tool.redo')
-    })
-  }, [board, t])
+    }
+
+    return claimHistoryArrows(arrowsRef.current)
+  }, [board, shown, t])
+
+  const reclaim = () => arrowsRef.current && claimHistoryArrows(arrowsRef.current)
 
   // While the page is open, ask Kanban now and then where this board's cards are.
   const onKanban = Boolean(board.fromKanban?.slug) || board.items.some(item => item.kanban?.id)
@@ -8645,9 +8777,12 @@ function WhiteboardPage() {
 
   return jsxs('div', {
     className: 'wb-page',
+    onFocusCapture: reclaim,
+    onPointerDownCapture: reclaim,
+    ref: pageRef,
     style: T.surface,
     children: [
-      jsx(TopBar, { board }),
+      jsx(TopBar, { board, inStudio }),
       jsxs('div', {
         className: panel ? 'wb-with-panel' : undefined,
         style: { display: 'flex', flex: 1, minHeight: 0, position: 'relative' },

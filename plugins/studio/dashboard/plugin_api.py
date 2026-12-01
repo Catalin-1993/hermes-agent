@@ -1,7 +1,8 @@
 """Studio plugin — backend routes, mounted at /api/plugins/studio/.
 
 Thin handlers over ``plugins.studio.core``: the owner's projects (list, create — which makes the project's
-Kanban board — and update, which is how the owner moves a project on a step or keeps its Library folder), the
+Kanban board — update, which is how the owner renames a project, moves it on a step or keeps its Library folder,
+and delete, which forgets the project and leaves its board), the
 cards of a project's board and what the Work zone does to one card (read it, add one, answer it, settle its
 review), the automations, and what waits on the owner.
 """
@@ -86,6 +87,13 @@ def update_project(project_id: str, body: UpdateBody) -> dict:
     if updated is None:
         raise HTTPException(404, "No such project.")
     return {"project": updated.to_dict()}
+
+
+@router.delete("/projects/{project_id}")
+def delete_project(project_id: str) -> dict:
+    if not projects.delete_project(project_id):
+        raise HTTPException(404, "No such project.")
+    return {"ok": True}
 
 
 def _project(project_id: str) -> Project:

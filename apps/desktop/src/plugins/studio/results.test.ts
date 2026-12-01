@@ -106,7 +106,7 @@ describe('a project’s results, from the cards on its board', () => {
     const summary = projectSummary(project, CARDS, ro, new Date(2026, 10, 30))
 
     expect(summary).toContain('# Magazin de cafea\n\nLansare în 14 zile')
-    expect(summary).toContain('**Pasul:** Rezultate (Pasul 4 din 4)')
+    expect(summary).toContain('**Pasul:** Rezultate (Pasul 3 din 3)')
     expect(summary).toContain('## Terminat (2)\n\n- **Pagina principală** — Pagina e gata. (2026-11-02)')
     expect(summary).toContain('## Încă deschis (1)\n\n- Plăți · Blocat')
   })

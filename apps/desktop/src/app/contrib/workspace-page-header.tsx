@@ -18,6 +18,11 @@ import { WORKSPACE_PAGE_HEADER_AREA } from '../routes'
  *  default is false, so any other host fails safe to rendering inline. */
 export const WorkspacePageHeaderHostContext = createContext(false)
 
+/** The area a hosted control projects into: the workspace page header, or the
+ *  area a page that gathers other pages paints in its own header row
+ *  (`EmbeddedRoute`'s `headerArea`). Read only where the host context is true. */
+export const PageHeaderAreaContext = createContext(WORKSPACE_PAGE_HEADER_AREA)
+
 /** Page-owned control: projected into the workspace page header when this
  *  subtree is hosted by it — standing in the header as its active tab, or
  *  `bare` when the control brings its own tabs — and rendered inline, in
@@ -31,8 +36,10 @@ export function WorkspacePageHeaderControl({
   children: ReactNode
   id: string
 }) {
+  const area = useContext(PageHeaderAreaContext)
+
   return useContext(WorkspacePageHeaderHostContext) ? (
-    <Contribute area={WORKSPACE_PAGE_HEADER_AREA} id={id}>
+    <Contribute area={area} id={id}>
       {bare ? children : <PaneTab active>{children}</PaneTab>}
     </Contribute>
   ) : (

@@ -25,7 +25,7 @@ import { bindStudioApi } from './api'
 import { copyFor, STUDIO_LOCALES } from './copy'
 import { followAddress, openTab } from './navigation'
 import { StudioPage } from './page'
-import { bindProjectStorage } from './project'
+import { bindProjectAnnouncer, bindProjectStorage } from './project'
 import { HIDDEN_NAV, STUDIO_ROUTE } from './tabs'
 
 const plugin: HermesPlugin = {
@@ -37,6 +37,7 @@ const plugin: HermesPlugin = {
     ctx.i18n.register(STUDIO_LOCALES)
     ctx.onDispose(bindStudioApi(ctx.rest))
     ctx.onDispose(bindProjectStorage(ctx.storage))
+    ctx.onDispose(bindProjectAnnouncer())
 
     ctx.registerMany([
       {

@@ -12,8 +12,8 @@ import type { CardDetail, ProjectCard, StudioProject } from './api'
 import { agents, finishedPerDay, lanes } from './board-model'
 import { STUDIO_LOCALES } from './copy'
 import { Dashboard } from './dashboard'
-import { $studioTab } from './navigation'
-import { studioRedirect, toolFromHash } from './tabs'
+import { $automationsOpen, $studioTab, followAddress } from './navigation'
+import { studioRedirect, tabFromHash, toolFromHash } from './tabs'
 import { WorkZone } from './work-zone'
 import { $openCard } from './zone-state'
 
@@ -130,6 +130,7 @@ afterEach(() => {
   disposeLocales()
   Object.assign(api, { answered: [], created: [], details: {}, reviewed: [] })
   $openCard.set(null)
+  $automationsOpen.set(false)
   $studioTab.set('home')
 })
 
@@ -142,6 +143,21 @@ describe('where an address leads', () => {
     expect(toolFromHash('#/studio?tab=work&tool=kanban')).toBe('kanban')
     // The Whiteboard is drawn by its own tab, never over another.
     expect(toolFromHash('#/studio?tool=whiteboard')).toBeNull()
+  })
+
+  it('opens the Workflows editor over the place the owner is on: the automations have no tab of their own', () => {
+    expect(studioRedirect('#/workflows', 'work')).toBe('/studio?tab=work&tool=workflows')
+    expect(toolFromHash('#/studio?tab=work&tool=workflows')).toBe('workflows')
+  })
+
+  it("takes an earlier Automations tab's address to the Work zone, with the automations open", () => {
+    expect(tabFromHash('#/studio?tab=automations')).toBe('work')
+
+    window.location.hash = '#/studio?tab=automations'
+    followAddress()
+
+    expect($studioTab.get()).toBe('work')
+    expect($automationsOpen.get()).toBe(true)
   })
 })
 
@@ -237,6 +253,31 @@ describe('the Work zone', () => {
     fireEvent.click(await within(panel).findByRole('button', { name: 'Approve' }))
 
     await waitFor(() => expect(api.reviewed).toEqual([{ approve: true, card: 't_menu', note: '' }]))
+  })
+
+  it('shows the automations beside the board, opens their editor, and gives the column back to a card', async () => {
+    mount(<WorkZone project={project} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /Automations · 1/ }))
+
+    const panel = await screen.findByRole('complementary', { name: 'Automations' })
+
+    expect(await within(panel).findByText('Raport săptămânal')).toBeTruthy()
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Open the editor' }))
+    expect(window.location.hash).toBe('#/studio?tool=workflows')
+
+    fireEvent.click(screen.getByRole('button', { name: /Coș de cumpărături/ }))
+    expect(screen.queryByRole('complementary', { name: 'Automations' })).toBeNull()
+  })
+
+  it('opens the full Kanban from the zone', async () => {
+    $studioTab.set('work')
+    mount(<WorkZone project={project} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Full Kanban' }))
+
+    expect(window.location.hash).toBe('#/studio?tab=work&tool=kanban')
   })
 
   it('shows only the blocked cards when asked', async () => {

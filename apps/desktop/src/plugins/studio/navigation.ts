@@ -7,6 +7,8 @@
 import { atom, host, pluginSettingsHref } from '@hermes/plugin-sdk'
 
 import {
+  automationsFromHash,
+  automationsHref,
   studioHref,
   studioRedirect,
   type StudioTabId,
@@ -19,9 +21,17 @@ import {
 
 export const $studioTab = atom<StudioTabId>(tabFromHash(window.location.hash))
 export const $studioTool = atom<null | ToolId>(toolFromHash(window.location.hash))
+/** The Work zone's automations panel is open. An address can open it; closing it is the zone's own. */
+export const $automationsOpen = atom(automationsFromHash(window.location.hash))
 
 export function openTab(id: StudioTabId): void {
   host.navigate(tabHref(id))
+}
+
+/** The Work zone, with its automations beside the board. */
+export function openAutomations(): void {
+  $automationsOpen.set(true)
+  host.navigate(automationsHref())
 }
 
 /** A plugin's whole page: over the tab the owner is on, or as the step tab that draws it. */
@@ -53,4 +63,8 @@ export function followAddress(): void {
 
   $studioTab.set(tabFromHash(hash))
   $studioTool.set(toolFromHash(hash))
+
+  if (automationsFromHash(hash)) {
+    $automationsOpen.set(true)
+  }
 }

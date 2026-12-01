@@ -24,10 +24,11 @@ function call<T>(path: string, opts?: PluginRestOptions): Promise<T> {
   return rest ? rest<T>(path, opts) : Promise.reject(new Error('studio api not ready'))
 }
 
-/** The steps of a project, in order; each is also the Studio tab where it is done. */
-export type ProjectStep = Extract<StudioTabId, 'automations' | 'idea' | 'results' | 'work'>
+/** The steps of a project, in order; each is also the Studio tab where it is done. The automations are part of
+ *  the Work step (the backend reads a project an earlier Studio left at `automations` as `work`). */
+export type ProjectStep = Extract<StudioTabId, 'idea' | 'results' | 'work'>
 
-export const PROJECT_STEPS: readonly ProjectStep[] = ['idea', 'work', 'automations', 'results']
+export const PROJECT_STEPS: readonly ProjectStep[] = ['idea', 'work', 'results']
 
 export interface StudioProject {
   board: string
@@ -128,3 +129,7 @@ export const reviewCard = (project: string, card: string, body: { approve: boole
   call<{ ok: true }>(`${cardPath(project, card)}/review`, { body, method: 'POST' })
 
 export const fetchAutomations = () => call<Automations>('/automations')
+
+/** Forget a project; its Kanban board and what it made stay. */
+export const deleteProject = (id: string) =>
+  call<{ ok: true }>(`/projects/${encodeURIComponent(id)}`, { method: 'DELETE' })

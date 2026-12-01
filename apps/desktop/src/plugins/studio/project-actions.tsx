@@ -1,8 +1,7 @@
 /**
- * The action the open place offers in Studio's header, beside its tabs: on the step the project has reached, the
- * one that moves it on ("Done, go to Work"); on Results, what a result becomes — a Data report of the finished
- * work, and the project in its Library folder. Nothing else: the steps themselves (and which are done) are the
- * header's tabs, and the project is the menu at their head.
+ * The one action Studio itself offers in its header, after the front page's own row: on the step the project has
+ * reached, the one that moves it on ("Done, go to Work"). What is done to the project as a whole — its report, its
+ * Library folder — is in the project menu at the head of the header (switcher.tsx).
  */
 
 import { Button, Codicon, useMutation, useQueryClient } from '@hermes/plugin-sdk'
@@ -11,7 +10,6 @@ import { PROJECT_STEPS, projectsKey, type ProjectStep, type StudioProject, updat
 import { type StudioCopy, useStudioCopy } from './copy'
 import { openTab } from './navigation'
 import { openBoard } from './project'
-import { useMakeReport, useReportAvailable, useSaveToLibrary } from './save-hooks'
 
 /** A small mark in the project's colour (or the quiet text colour when it has none). */
 export function ProjectDot({ color }: { color: string }) {
@@ -29,14 +27,12 @@ function Action({
   disabled,
   icon,
   label,
-  onClick,
-  variant = 'ghost'
+  onClick
 }: {
   disabled?: boolean
   icon: string
   label: string
   onClick: () => void
-  variant?: 'ghost' | 'secondary'
 }) {
   return (
     <Button
@@ -46,7 +42,7 @@ function Action({
       onClick={onClick}
       size="sm"
       title={label}
-      variant={variant}
+      variant="secondary"
     >
       <Codicon name={icon} size="0.75rem" />
       <span className="hidden @[52rem]/studio-tabs:inline">{label}</span>
@@ -81,39 +77,12 @@ function NextStep({ copy, project }: { copy: StudioCopy; project: StudioProject 
       icon="arrow-right"
       label={copy.bar.next(copy.tabs[next])}
       onClick={() => advance.mutate(next)}
-      variant="secondary"
     />
-  )
-}
-
-function ResultActions({ copy, project }: { copy: StudioCopy; project: StudioProject }) {
-  const report = useReportAvailable()
-  const ask = useMakeReport(project)
-  const save = useSaveToLibrary(project)
-
-  return (
-    <>
-      {report && (
-        <Action disabled={ask.isPending} icon="graph" label={copy.results.makeReport} onClick={() => ask.mutate()} />
-      )}
-      <Action
-        disabled={save.isPending}
-        icon="library"
-        label={save.isPending ? copy.results.saving : copy.results.save}
-        onClick={() => save.mutate()}
-        variant="secondary"
-      />
-    </>
   )
 }
 
 export function ProjectActions({ project, tab }: { project: StudioProject; tab: ProjectStep }) {
   const copy = useStudioCopy()
 
-  return (
-    <>
-      {tab === 'results' && <ResultActions copy={copy} project={project} />}
-      {tab === project.step && <NextStep copy={copy} project={project} />}
-    </>
-  )
+  return tab === project.step ? <NextStep copy={copy} project={project} /> : null
 }

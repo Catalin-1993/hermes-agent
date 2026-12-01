@@ -14,6 +14,7 @@ import { $studioTab } from './navigation'
 import { NewProjectDialog } from './new-project'
 import { $projectId } from './project'
 import { ProjectActions } from './project-actions'
+import { ProjectSwitcher } from './switcher'
 
 const project = (overrides: Partial<StudioProject> = {}): StudioProject => ({
   board: 'cafea',
@@ -32,7 +33,8 @@ const api = vi.hoisted(() => ({
   projects: [] as StudioProject[],
   waiting: [] as WaitingItem[],
   created: [] as { color: string; goal: string; name: string }[],
-  updated: [] as { id: string; step?: string }[]
+  updated: [] as { id: string; step?: string }[],
+  deleted: [] as string[]
 }))
 
 vi.mock('./api', async importOriginal => ({
@@ -41,6 +43,12 @@ vi.mock('./api', async importOriginal => ({
     api.created.push(body)
 
     return { ...project(), board: 'nou', id: 'sp_nou', name: body.name, step: 'idea' } satisfies StudioProject
+  }),
+  deleteProject: vi.fn(async (id: string) => {
+    api.deleted.push(id)
+    api.projects = api.projects.filter(entry => entry.id !== id)
+
+    return { ok: true }
   }),
   fetchProjects: vi.fn(async () => api.projects),
   fetchWaiting: vi.fn(async () => api.waiting),
@@ -73,7 +81,7 @@ afterEach(() => {
   disposeLocales()
   window.removeEventListener('hermes:kanban:open-board', onOpenBoard)
   boardsAsked.length = 0
-  Object.assign(api, { created: [], projects: [], updated: [], waiting: [] })
+  Object.assign(api, { created: [], deleted: [], projects: [], updated: [], waiting: [] })
   $projectId.set(null)
   $studioTab.set('home')
 })
@@ -103,13 +111,13 @@ describe("Studio's Home", () => {
   })
 
   it('opens a project at the step it reached', async () => {
-    api.projects = [project({ step: 'automations' })]
+    api.projects = [project({ step: 'results' })]
 
     mount(<StudioHome />)
     fireEvent.click(await screen.findByText('Magazin de cafea'))
 
     expect($projectId.get()).toBe('sp_cafea')
-    expect(window.location.hash).toBe('#/studio?tab=automations')
+    expect(window.location.hash).toBe('#/studio?tab=results')
   })
 })
 
@@ -151,8 +159,30 @@ describe("the header's action", () => {
   })
 
   it('offers no move on a step the project has not reached', () => {
-    mount(<ProjectActions project={project({ step: 'idea' })} tab="automations" />)
+    mount(<ProjectActions project={project({ step: 'idea' })} tab="results" />)
 
     expect(screen.queryByRole('button', { name: /Done, go to/ })).toBeNull()
+  })
+})
+
+describe('the project menu', () => {
+  it('deletes the open project after asking, and Studio is left with none open', async () => {
+    api.projects = [project()]
+    $projectId.set('sp_cafea')
+    mount(<ProjectSwitcher />)
+
+    const trigger = await screen.findByRole('button', { name: 'Open project' })
+
+    await waitFor(() => expect(trigger.textContent).toContain('Magazin de cafea'))
+    act(() => fireEvent.pointerDown(trigger, { button: 0 }))
+    act(() => screen.getByRole('menuitem', { name: /Delete project/ }).click())
+
+    const dialog = await screen.findByRole('dialog')
+
+    expect(api.deleted).toEqual([])
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' })))
+
+    await waitFor(() => expect(api.deleted).toEqual(['sp_cafea']))
+    expect($projectId.get()).toBeNull()
   })
 })

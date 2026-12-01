@@ -3,7 +3,8 @@
 // re-exports it.
 
 /** Another page drawn inside this one (a plugin that gathers pages as its own tabs): the same view its
- *  route draws, its header controls kept inline. `useRoutePageAvailable(path)` says whether a page is
+ *  route draws, its header controls kept inline — or, with `headerArea`, projected into that area, which the
+ *  host paints in its own header row with `<Slot area>`. `useRoutePageAvailable(path)` says whether a page is
  *  registered there — false while its plugin is off. */
 export { EmbeddedRoute, useRoutePageAvailable } from '@/app/contrib/embedded-route'
 /** A chart drawn as data — the same native renderer, palette and tools as a ```chart block in chat.
@@ -19,3 +20,5 @@ export { FIGURE_CARD_CLASS } from '@/components/assistant-ui/figure-card'
 export { Loader, type LoaderType } from '@/components/ui/loader'
 /** Tabs as the shell draws them; inside `WorkspacePageHeaderControl bare` they stand in the page header. */
 export { PaneTab, PaneTabLabel, PaneTabStrip } from '@/components/ui/pane-tab'
+/** Paints an area's contributions in place — where an embedded page's header controls land (`headerArea`). */
+export { Slot } from '@/contrib/react/slot'

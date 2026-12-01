@@ -5,14 +5,14 @@
  */
 
 import { Codicon, Input, isSubmitEnter, library, relativeTime, StatusDot, useQuery } from '@hermes/plugin-sdk'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import type { Automations, ProjectCard, StudioProject } from './api'
 import { agents } from './board-model'
 import { useStudioCopy } from './copy'
 import { useStudioLanguage, type ZonesCopy } from './copy-zones'
 import { Quiet, Row, Section, SectionLink } from './dashboard-parts'
-import { openTab, openTool } from './navigation'
+import { openAutomations, openTab, openTool } from './navigation'
 import { libraryKey, useSaveToLibrary } from './save-hooks'
 import { openCard, useAddCard } from './zone-state'
 
@@ -73,12 +73,24 @@ const RUN_TONE: Record<string, 'bad' | 'good' | 'muted' | 'warn'> = {
   waiting: 'warn'
 }
 
-function AutomationList({ automations, copy }: { automations?: Automations; copy: ZonesCopy }) {
+/** The automations, each with what starts it and how it last ran — on the dashboard (leading into the Work zone's
+ *  panel), and as that panel (with its own actions at the right of the title). */
+export function AutomationList({
+  action,
+  automations,
+  copy,
+  onOpen
+}: {
+  action?: ReactNode
+  automations?: Automations
+  copy: ZonesCopy
+  onOpen?: () => void
+}) {
   const language = useStudioLanguage()
   const flows = automations?.workflows ?? []
 
   return (
-    <Section onOpen={() => openTab('automations')} title={copy.automations.title}>
+    <Section action={action} onOpen={onOpen} title={copy.automations.title}>
       {flows.length ? (
         <ul className="m-0 flex list-none flex-col p-0">
           {flows.map(flow => {
@@ -206,7 +218,7 @@ export function DashboardSide({
   return (
     <aside className="flex min-w-0 flex-[1_1_20rem] flex-col gap-9">
       <Idea cards={cards} copy={copy} project={project} />
-      <AutomationList automations={automations} copy={copy} />
+      <AutomationList automations={automations} copy={copy} onOpen={openAutomations} />
       <Agents cards={cards} copy={copy} />
       <ProjectLibrary copy={copy} project={project} />
     </aside>

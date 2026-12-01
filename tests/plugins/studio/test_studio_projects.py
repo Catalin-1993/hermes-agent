@@ -7,7 +7,7 @@ import json
 import pytest
 from fastapi import HTTPException
 
-from plugins.studio.core import kanban
+from plugins.studio.core import kanban, projects
 from plugins.studio.dashboard import plugin_api
 from plugins.workflows.core import model, store
 
@@ -76,6 +76,29 @@ def test_a_new_project_gets_its_own_board_and_starts_at_the_idea(board):
     assert first["project"]["step"] == "idea"
     listed = plugin_api.list_projects()["projects"]
     assert [p["id"] for p in listed] == [second["project"]["id"], first["project"]["id"]]
+
+
+def test_a_project_left_at_the_old_automations_step_opens_at_work(board):
+    made = plugin_api.create_project(plugin_api.CreateBody(name="Vechi"))["project"]
+    path = projects._path()
+    stored = json.loads(path.read_text())
+    stored["projects"][0]["step"] = "automations"
+    path.write_text(json.dumps(stored))
+
+    assert plugin_api.list_projects()["projects"][0]["step"] == "work"
+    assert plugin_api.update_project(made["id"], plugin_api.UpdateBody(name="Nou"))["project"]["step"] == "work"
+
+
+def test_deleting_a_project_forgets_only_it_and_keeps_its_board(board):
+    gone = plugin_api.create_project(plugin_api.CreateBody(name="Gone"))["project"]
+    kept = plugin_api.create_project(plugin_api.CreateBody(name="Kept"))["project"]
+
+    assert plugin_api.delete_project(gone["id"]) == {"ok": True}
+    assert [p["id"] for p in plugin_api.list_projects()["projects"]] == [kept["id"]]
+    assert "gone" in board.boards
+    with pytest.raises(HTTPException) as missing:
+        plugin_api.delete_project(gone["id"])
+    assert missing.value.status_code == 404
 
 
 def test_moving_a_project_on_a_step_is_kept_and_puts_it_first(board):

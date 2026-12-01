@@ -11,6 +11,9 @@ import type { ToolId } from './tabs'
 export interface ZonesCopy {
   agents: { blocked: (n: number) => string; idle: string; none: string; title: string; working: string }
   automations: {
+    close: string
+    /** The Workflows editor, opened over the Work zone. */
+    editor: string
     last: Record<string, string>
     never: string
     none: string
@@ -39,7 +42,6 @@ export interface ZonesCopy {
     yourAnswerPlaceholder: string
   }
   failed: string
-  header: { tools: string }
   idea: { added: string; hint: string; none: string; placeholder: string; title: string }
   library: { empty: string; open: string; title: string }
   newCard: {
@@ -78,6 +80,8 @@ export interface ZonesCopy {
     empty: string
     filters: { all: string; blocked: string; review: string }
     lanes: Record<LaneId, string>
+    /** The full Kanban page, opened over the zone. */
+    full: string
     more: (n: number) => string
     newCard: string
     title: string
@@ -93,6 +97,8 @@ const ro: ZonesCopy = {
     working: 'lucrează'
   },
   automations: {
+    close: 'Ascunde automatizările',
+    editor: 'Deschide editorul',
     last: {
       cancelled: 'oprită',
       failed: 'eșuată',
@@ -138,7 +144,6 @@ const ro: ZonesCopy = {
     yourAnswerPlaceholder: 'Scrie răspunsul…'
   },
   failed: 'Nu s-a putut încărca.',
-  header: { tools: 'Paginile complete ale pluginurilor' },
   idea: {
     added: 'Ideea e pe board, la „De sortat”.',
     hint: 'O idee nouă devine un card „de sortat”.',
@@ -197,6 +202,7 @@ const ro: ZonesCopy = {
     filters: { all: 'Toate', blocked: 'Blocate', review: 'De verificat' },
     lanes: { doing: 'În lucru', done: 'Terminate', review: 'De verificat', sort: 'De sortat', todo: 'De făcut' },
     more: n => `+${n}`,
+    full: 'Kanban complet',
     newCard: 'Card nou',
     title: 'Lucrul'
   }
@@ -211,6 +217,8 @@ const en: ZonesCopy = {
     working: 'working'
   },
   automations: {
+    close: 'Hide the automations',
+    editor: 'Open the editor',
     last: {
       cancelled: 'stopped',
       failed: 'failed',
@@ -256,7 +264,6 @@ const en: ZonesCopy = {
     yourAnswerPlaceholder: 'Write your answer…'
   },
   failed: 'Could not load.',
-  header: { tools: "The plugins' full pages" },
   idea: {
     added: 'The idea is on the board, under “To sort”.',
     hint: 'A new idea becomes a card to sort.',
@@ -315,6 +322,7 @@ const en: ZonesCopy = {
     filters: { all: 'All', blocked: 'Blocked', review: 'To review' },
     lanes: { doing: 'Running', done: 'Done', review: 'To review', sort: 'To sort', todo: 'To do' },
     more: n => `+${n}`,
+    full: 'Full Kanban',
     newCard: 'New card',
     title: 'Work'
   }

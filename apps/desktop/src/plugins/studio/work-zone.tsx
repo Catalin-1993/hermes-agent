@@ -1,8 +1,9 @@
 /**
  * The Work zone — the Work step's second level. The project's board in the five lanes a person follows, narrowed
- * to what is blocked, what waits for review or one agent's cards; the card picked opens in the panel beside it
- * (card-panel.tsx), where the owner answers, approves or sends it back. A new card is one dialog away; the full
- * Kanban page is in the header's tools and in the card's panel.
+ * to what is blocked, what waits for review or one agent's cards; the card picked opens in the column beside it
+ * (card-panel.tsx), where the owner answers, approves or sends it back. The same column holds the automations —
+ * what starts on its own, and how it last ran — with the Workflows editor one click away. A new card is one dialog
+ * away; the full Kanban page opens from the zone's row and from the card's panel.
  */
 
 import {
@@ -21,16 +22,28 @@ import {
   Loader,
   relativeTime,
   Textarea,
+  Tip,
   useQuery,
   useValue
 } from '@hermes/plugin-sdk'
 import { useState } from 'react'
 
-import { cardsKey, fetchProjectCards, type ProjectCard, type StudioProject } from './api'
+import {
+  type Automations,
+  automationsKey,
+  cardsKey,
+  fetchAutomations,
+  fetchProjectCards,
+  type ProjectCard,
+  type StudioProject
+} from './api'
 import { agents, LANES, lanes } from './board-model'
 import { CardPanel } from './card-panel'
 import { useStudioCopy } from './copy'
 import { useStudioLanguage, useZonesCopy, type ZonesCopy } from './copy-zones'
+import { SectionLink } from './dashboard-parts'
+import { AutomationList } from './dashboard-side'
+import { $automationsOpen, openTool } from './navigation'
 import { $openCard, useAddCard } from './zone-state'
 
 const POLL_MS = 30_000
@@ -174,10 +187,51 @@ function NewCardDialog({ copy, onClose, project }: { copy: ZonesCopy; onClose: (
   )
 }
 
-function Board({ cards, copy, project }: { cards: ProjectCard[]; copy: ZonesCopy; project: StudioProject }) {
+/** The column beside the board shows the automations: the card in it gives way. */
+function showAutomations(): void {
+  $openCard.set(null)
+  $automationsOpen.set(true)
+}
+
+function AutomationsPanel({ automations, copy }: { automations?: Automations; copy: ZonesCopy }) {
+  return (
+    <AutomationList
+      action={
+        <>
+          <SectionLink onClick={() => openTool('workflows')}>{copy.automations.editor}</SectionLink>
+          <Tip label={copy.automations.close}>
+            <Button
+              aria-label={copy.automations.close}
+              onClick={() => $automationsOpen.set(false)}
+              size="icon-sm"
+              variant="ghost"
+            >
+              <Codicon name="close" size="0.75rem" />
+            </Button>
+          </Tip>
+        </>
+      }
+      automations={automations}
+      copy={copy}
+    />
+  )
+}
+
+function Board({
+  automations,
+  cards,
+  copy,
+  project
+}: {
+  automations?: Automations
+  cards: ProjectCard[]
+  copy: ZonesCopy
+  project: StudioProject
+}) {
   const [filter, setFilter] = useState<Filter>('all')
   const [adding, setAdding] = useState(false)
   const open = useValue($openCard)
+  const automationsOpen = useValue($automationsOpen) && !open
   const shown = lanes(cards.filter(card => matches(filter, card)))
   const count = (status: string) => cards.filter(card => card.status === status).length
 
@@ -203,6 +257,18 @@ function Board({ cards, copy, project }: { cards: ProjectCard[]; copy: ZonesCopy
           </FilterChip>
         ))}
         <span className="flex-1" />
+        <FilterChip
+          active={automationsOpen}
+          onClick={() => (automationsOpen ? $automationsOpen.set(false) : showAutomations())}
+        >
+          <Codicon name="zap" size="0.75rem" />
+          {copy.automations.title} · {automations?.workflows.length ?? 0}
+        </FilterChip>
+        <Tip label={copy.work.full}>
+          <Button aria-label={copy.work.full} onClick={() => openTool('kanban')} size="icon-sm" variant="ghost">
+            <Codicon name="screen-full" size="0.75rem" />
+          </Button>
+        </Tip>
         <Button onClick={() => setAdding(true)} size="sm">
           <Codicon name="add" size="0.75rem" />
           {copy.work.newCard}
@@ -234,12 +300,15 @@ function Board({ cards, copy, project }: { cards: ProjectCard[]; copy: ZonesCopy
 export function WorkZone({ project }: { project: StudioProject }) {
   const copy = useZonesCopy()
   const open = useValue($openCard)
+  const automationsOpen = useValue($automationsOpen)
 
   const cards = useQuery({
     queryFn: () => fetchProjectCards(project.id),
     queryKey: cardsKey(project.id),
     refetchInterval: POLL_MS
   })
+
+  const automations = useQuery({ queryFn: fetchAutomations, queryKey: automationsKey, refetchInterval: POLL_MS })
 
   if (cards.isPending) {
     return (
@@ -266,8 +335,18 @@ export function WorkZone({ project }: { project: StudioProject }) {
 
   return (
     <div className="flex h-full min-h-0 flex-wrap" data-studio-work="">
-      <Board cards={cards.data} copy={copy} project={project} />
-      <CardPanel card={card} project={project} />
+      <Board automations={automations.data} cards={cards.data} copy={copy} project={project} />
+      {automationsOpen && !card ? (
+        <aside
+          aria-label={copy.automations.title}
+          className="min-w-0 flex-[1_1_22rem] overflow-y-auto border-l border-(--ui-stroke-tertiary) px-6 py-5"
+          data-studio-automations=""
+        >
+          <AutomationsPanel automations={automations.data} copy={copy} />
+        </aside>
+      ) : (
+        <CardPanel card={card} project={project} />
+      )}
     </div>
   )
 }

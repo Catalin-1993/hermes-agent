@@ -81,7 +81,7 @@ function Waiting({ copy, items }: { copy: ZonesCopy; items: WaitingItem[] }) {
                 key={`${item.kind}:${item.id}`}
                 lead={<Mark icon={WAIT[kind].icon} tone={WAIT[kind].tone} />}
                 line={item.kind === 'card' ? studio.waits[item.status] : studio.waits.run}
-                title={item.title || studio.tabs.automations}
+                title={item.title || copy.automations.title}
               />
             )
           })}

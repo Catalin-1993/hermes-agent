@@ -24,6 +24,32 @@ stau sus.
 
 ## Nelansat
 
+### Studio: patru locuri, un singur rând de antet — 1 decembrie 2026
+
+**Schimbat:**
+- **Patru locuri în loc de cinci:** Acasă, Idee, Lucru, Rezultate. Automatizările au intrat în Lucru: butonul
+  „⚡ Automatizări” din rândul de filtre le arată lângă board, cu ce le pornește și cum a mers ultima rulare.
+  „Deschide editorul” duce în Workflows, iar „Înapoi” te întoarce. Un proiect lăsat la pasul Automatizări se
+  deschide la Lucru, iar adresele vechi ale tabului duc tot acolo, cu automatizările deschise.
+- **Un singur rând de antet.** Rândul paginii din față (tabla la Idee, raportul la Rezultate) intră în rândul
+  Studio, după locuri. Fiecare păstrează o acțiune principală și un „⋯”: la Idee, „Grupează notițele” și
+  „Sugestii”; la Rezultate, „Găsește povestea” și „+ Grafic”. Exportul, legăturile și setările stau în „⋯”.
+- **Meniul proiectului e singura listă de alegere.** Pe lângă proiecte și Proiect nou, are acum
+  Redenumește, Fă raport, Salvează în Bibliotecă și Șterge proiectul. Ștergerea scoate proiectul din Studio,
+  iar board-ul Kanban, tabla, raportul și automatizările lui rămân în paginile lor.
+- **Fiecare proiect are tabla lui și raportul lui.** Când schimbi proiectul, se schimbă și tabla și raportul.
+  Primul proiect deschis preia tabla și raportul deschise atunci, iar unul nou le primește pe ale lui, cu
+  numele proiectului. Deschise singure, Whiteboard și Data își păstrează lista lor de table și rapoarte.
+
+- **Whiteboard, varianta Brain** (`brain-plugins/whiteboard/`): în Studio nu mai are lista lui de table, ci
+  urmează proiectul deschis, iar exportul, legarea de chat și setările stau într-un „⋯”. Săgețile din bara de
+  sus sunt Undo/Redo doar cât tabla e pe ecran, și tot atunci răspund scurtăturile ei de tastatură
+  (N, P, Backspace, Cmd+Z…), nu și când ești pe alt tab.
+
+**Eliminat:**
+- Meniul „⋯ Instrumente” din antet. Kanban complet se deschide din zona Lucru, Workflows din panoul
+  automatizărilor, Biblioteca de pe Acasă. Tabla și Data sunt chiar pașii Idee și Rezultate.
+
 ### Studio: un singur dashboard, cu zona Lucru — 1 decembrie 2026
 
 **Adăugat:**

@@ -1,7 +1,7 @@
 """Studio's projects: one record per project, beside the Kanban board that holds its work.
 
 A project is a name, an optional goal and colour, the slug of its Kanban board, the step the owner has
-reached — idea, work, automations, results — so Studio can lead them on from where they stopped, and the
+reached — idea, work, results — so Studio can lead them on from where they stopped, and the
 Library folder its results are saved in (made the first time one is saved). The records
 live in one JSON file in the profile's home (``studio/projects.json``), written whole and atomically.
 """
@@ -19,8 +19,10 @@ from typing import Literal, Optional, get_args
 
 from hermes_constants import get_hermes_home
 
-Step = Literal["idea", "work", "automations", "results"]
+Step = Literal["idea", "work", "results"]
 STEPS: tuple[Step, ...] = get_args(Step)
+#: Steps an earlier Studio stored, read as the step that holds them now: automations live in the Work zone.
+LEGACY_STEPS: dict[str, Step] = {"automations": "work"}
 
 
 @dataclass(frozen=True)
@@ -45,7 +47,7 @@ def _path() -> Path:
 
 def _parse(raw: dict) -> Optional[Project]:
     """A stored record, or None for one this version cannot read (it is kept on disk, never rewritten away)."""
-    step = raw.get("step")
+    step = LEGACY_STEPS.get(raw.get("step"), raw.get("step"))
     if not isinstance(raw.get("id"), str) or not isinstance(raw.get("board"), str) or step not in STEPS:
         return None
     return Project(
@@ -105,3 +107,13 @@ def update_project(project_id: str, *, name: Optional[str] = None, goal: Optiona
             _write(entries)
             return updated
     return None
+
+
+def delete_project(project_id: str) -> bool:
+    """Forget the project; its Kanban board and what it made stay where they are. False when there is none."""
+    entries = _read()
+    kept = [entry for entry in entries if entry.get("id") != project_id]
+    if len(kept) == len(entries):
+        return False
+    _write(kept)
+    return True

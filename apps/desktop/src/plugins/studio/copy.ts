@@ -7,6 +7,7 @@
 
 import { type PluginLocaleBundles, usePluginI18n } from '@hermes/plugin-sdk'
 
+import type { ProjectStep } from './api'
 import type { StudioTabId } from './tabs'
 
 /** A Library page Brain is asked to write into: its title and id. */
@@ -52,10 +53,20 @@ export interface StudioCopy {
     noColor: string
     title: string
   }
+  /** The project menu at the head of the header: the projects, and what is done to the open one. */
   switcher: {
+    cancel: string
+    delete: string
+    deleteBody: (project: string) => string
+    deleteConfirm: string
+    deleted: (project: string) => string
+    deleting: string
     label: string
     newProject: string
     none: string
+    rename: string
+    renameSave: string
+    renameTitle: string
   }
   waits: {
     blocked: string
@@ -100,10 +111,10 @@ export interface StudioCopy {
       title: (project: string) => string
     }
   }
-  steps: Record<'automations' | 'idea' | 'results' | 'work', StepCopy>
+  steps: Record<ProjectStep, StepCopy>
   tabs: Record<StudioTabId, string>
   /** The plugin behind each step, as the owner knows it from Capabilities ▸ Plugins. */
-  tools: Record<'automations' | 'idea' | 'results' | 'work', string>
+  tools: Record<ProjectStep, string>
 }
 
 const ro: StudioCopy = {
@@ -114,7 +125,7 @@ const ro: StudioCopy = {
   },
   home: {
     howItWorks: 'Cum merge',
-    lead: 'Patru pași, într-un singur loc. Începi cu ideea, iar Hermes te ajută la fiecare pas.',
+    lead: 'Trei pași, într-un singur loc. Începi cu ideea, iar Hermes te ajută la fiecare pas.',
     libraryHint: 'Tot ce păstrezi ajunge în Bibliotecă.',
     newProject: 'Proiect nou',
     nothingWaits: 'Nimic nu te așteaptă acum.',
@@ -139,9 +150,19 @@ const ro: StudioCopy = {
     title: 'Proiect nou'
   },
   switcher: {
+    cancel: 'Anulează',
+    delete: 'Șterge proiectul…',
+    deleteBody: project =>
+      `„${project}” dispare din Studio. Board-ul Kanban, tabla, raportul și automatizările lui rămân, în paginile lor.`,
+    deleteConfirm: 'Șterge',
+    deleted: project => `„${project}” a fost șters din Studio.`,
+    deleting: 'Se șterge…',
     label: 'Proiectul deschis',
     newProject: 'Proiect nou…',
-    none: 'Alege un proiect'
+    none: 'Alege un proiect',
+    rename: 'Redenumește…',
+    renameSave: 'Salvează',
+    renameTitle: 'Redenumește proiectul'
   },
   waits: {
     blocked: 'Blocat, are nevoie de tine',
@@ -204,22 +225,20 @@ const ro: StudioCopy = {
     }
   },
   steps: {
-    automations: {
-      help: 'Pași care pornesc singuri: la o oră, la un mesaj sau la un eveniment.',
-      title: 'Automatizează ce se repetă'
-    },
     idea: { help: 'Scrii liber pe tablă, iar Hermes îți grupează notițele.', title: 'Stabilește ideea' },
     results: { help: 'Cifre calculate din datele tale, în grafice clare.', title: 'Vezi rezultatul' },
-    work: { help: 'Ideea devine sarcini, iar agenții le fac. Tu aprobi.', title: 'Împarte munca' }
+    work: {
+      help: 'Ideea devine sarcini, iar agenții le fac. Tu aprobi. Ce se repetă pornește singur.',
+      title: 'Împarte munca'
+    }
   },
   tabs: {
-    automations: 'Automatizări',
     home: 'Acasă',
     idea: 'Idee',
     results: 'Rezultate',
     work: 'Lucru'
   },
-  tools: { automations: 'Workflows', idea: 'Whiteboard', results: 'Data', work: 'Kanban' }
+  tools: { idea: 'Whiteboard', results: 'Data', work: 'Kanban' }
 }
 
 const en: StudioCopy = {
@@ -230,7 +249,7 @@ const en: StudioCopy = {
   },
   home: {
     howItWorks: 'How it works',
-    lead: 'Four steps, in one place. Start with the idea, and Hermes helps at every step.',
+    lead: 'Three steps, in one place. Start with the idea, and Hermes helps at every step.',
     libraryHint: 'Everything you keep goes to the Library.',
     newProject: 'New project',
     nothingWaits: 'Nothing waits on you right now.',
@@ -255,9 +274,19 @@ const en: StudioCopy = {
     title: 'New project'
   },
   switcher: {
+    cancel: 'Cancel',
+    delete: 'Delete project…',
+    deleteBody: project =>
+      `“${project}” leaves Studio. Its Kanban board, whiteboard, report and automations stay, on their own pages.`,
+    deleteConfirm: 'Delete',
+    deleted: project => `“${project}” was deleted from Studio.`,
+    deleting: 'Deleting…',
     label: 'Open project',
     newProject: 'New project…',
-    none: 'Choose a project'
+    none: 'Choose a project',
+    rename: 'Rename…',
+    renameSave: 'Save',
+    renameTitle: 'Rename project'
   },
   waits: {
     blocked: 'Blocked, needs you',
@@ -320,22 +349,20 @@ const en: StudioCopy = {
     }
   },
   steps: {
-    automations: {
-      help: 'Steps that start on their own: at a time, on a message or on an event.',
-      title: 'Automate what repeats'
-    },
     idea: { help: 'Write freely on the board, and Hermes groups your notes.', title: 'Settle the idea' },
     results: { help: 'Numbers computed from your data, in clear charts.', title: 'See the result' },
-    work: { help: 'The idea becomes tasks, and agents do them. You approve.', title: 'Split the work' }
+    work: {
+      help: 'The idea becomes tasks, and agents do them. You approve. What repeats starts on its own.',
+      title: 'Split the work'
+    }
   },
   tabs: {
-    automations: 'Automations',
     home: 'Home',
     idea: 'Idea',
     results: 'Results',
     work: 'Work'
   },
-  tools: { automations: 'Workflows', idea: 'Whiteboard', results: 'Data', work: 'Kanban' }
+  tools: { idea: 'Whiteboard', results: 'Data', work: 'Kanban' }
 }
 
 const BUNDLES: Record<string, StudioCopy> = { en, ro }

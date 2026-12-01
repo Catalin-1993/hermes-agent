@@ -11,7 +11,8 @@ import type { ReactNode } from 'react'
 
 import { fetchWaiting, PROJECT_STEPS, type StudioProject, type WaitingItem, waitingKey } from './api'
 import { type StudioCopy, useStudioCopy } from './copy'
-import { openPluginSettings, openTab, openTool } from './navigation'
+import { useZonesCopy } from './copy-zones'
+import { openAutomations, openPluginSettings, openTab, openTool } from './navigation'
 import { $newProjectOpen, $projectId, openBoard, selectProject, useProjects } from './project'
 import { ProjectDot } from './project-actions'
 import { STEPS, type StudioTab, toolOf } from './tabs'
@@ -117,12 +118,13 @@ const WAIT_ICON: Record<'blocked' | 'review' | 'run', string> = {
 }
 
 function WaitingRow({ copy, item, projects }: { copy: StudioCopy; item: WaitingItem; projects: StudioProject[] }) {
+  const zones = useZonesCopy()
   const project = item.kind === 'card' ? projects.find(entry => entry.id === item.project) : undefined
   const reason = item.kind === 'card' ? copy.waits[item.status] : copy.waits.run
 
   const open = () => {
     if (item.kind === 'run') {
-      openTab('automations')
+      openAutomations()
 
       return
     }
@@ -146,7 +148,7 @@ function WaitingRow({ copy, item, projects }: { copy: StudioCopy; item: WaitingI
       }
       line={project ? `${project.name} · ${reason}` : reason}
       onClick={open}
-      title={<span className="truncate">{item.title || copy.tabs.automations}</span>}
+      title={<span className="truncate">{item.title || zones.automations.title}</span>}
     />
   )
 }
