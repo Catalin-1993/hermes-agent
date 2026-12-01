@@ -41,6 +41,11 @@ stau sus.
   Primul proiect deschis preia tabla și raportul deschise atunci, iar unul nou le primește pe ale lui, cu
   numele proiectului. Deschise singure, Whiteboard și Data își păstrează lista lor de table și rapoarte.
 
+- **Data, varianta Brain** (`brain-plugins/data/`): o copie a plugin-ului Adolanium/hermes-data (licență MIT),
+  modificată pentru Brain. Acțiunile paginii stau în rândul din antet, iar în Studio în rândul Studio, cu raportul
+  care urmează proiectul deschis. Bara de jos e bara de chat a aplicației (atașamente, mod de aprobare, dictare),
+  fundalul urmează tema, iar Undo/Redo sunt săgețile din bara de sus. Se instalează cu
+  `hermes plugins install catalin-1993/hermes-agent/brain-plugins/data`.
 - **Whiteboard, varianta Brain** (`brain-plugins/whiteboard/`): în Studio nu mai are lista lui de table, ci
   urmează proiectul deschis, iar exportul, legarea de chat și setările stau într-un „⋯”. Săgețile din bara de
   sus sunt Undo/Redo doar cât tabla e pe ecran, și tot atunci răspund scurtăturile ei de tastatură
