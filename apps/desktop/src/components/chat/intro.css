@@ -429,10 +429,11 @@
   transition: opacity 260ms ease;
 }
 
+/* --intro-orbit-link-density (0–1, intro-orbit.tsx) thins every link as a cluster gains more of them. */
 .intro-orbit-link {
   stroke: var(--intro-orbit-star);
-  stroke-width: calc(0.25 + 0.3 * var(--intro-orbit-w, 0.5));
-  opacity: calc(0.05 + 0.1 * var(--intro-orbit-w, 0.5));
+  stroke-width: calc((0.25 + 0.3 * var(--intro-orbit-w, 0.5)) * (0.6 + 0.4 * var(--intro-orbit-link-density, 1)));
+  opacity: calc((0.05 + 0.1 * var(--intro-orbit-w, 0.5)) * var(--intro-orbit-link-density, 1));
   transition: opacity 260ms ease;
 }
 
@@ -554,8 +555,8 @@
      away entirely (opacity under zero is none), the rest scale with their strength. */
   .intro-orbit-link {
     stroke: var(--intro-orbit-tint);
-    stroke-width: calc(0.18 + 0.22 * var(--intro-orbit-w, 0.5));
-    opacity: calc((var(--intro-orbit-w, 0.5) - 0.22) * 0.6);
+    stroke-width: calc((0.18 + 0.22 * var(--intro-orbit-w, 0.5)) * (0.6 + 0.4 * var(--intro-orbit-link-density, 1)));
+    opacity: calc((var(--intro-orbit-w, 0.5) - 0.22) * 0.6 * var(--intro-orbit-link-density, 1));
     transition: none;
   }
 
@@ -876,6 +877,14 @@
   left: 0;
   width: 0;
   height: 0;
+}
+
+/* Picked up and carried along the orbits: lit and a touch larger, under a closed hand. */
+.intro-orbit-body[data-carried] > * {
+  scale: 1.08;
+  opacity: 1;
+  filter: none;
+  cursor: grabbing;
 }
 
 /* Take hold of an orbit anywhere along it to spin them: a wide band no one sees. */

@@ -1,10 +1,14 @@
-import { animate, motion, type MotionValue, useMotionValue, useTransform } from 'motion/react'
+import { useStore } from '@nanostores/react'
+import { animate, motion, motionValue, type MotionValue, useMotionValue, useTransform } from 'motion/react'
 import type * as React from 'react'
-import { type CSSProperties, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import type { AtlasMode, AtlasNode } from '@/app/library/home/atlas-data'
 import { GlyphPath, MemoryCard, MemoryGlyph, MemoryRecord, MemorySummary } from '@/components/memory/memory-card'
+import { $introSeats, type IntroSeat, setIntroSeat } from '@/store/intro-seats'
 
+import { brainChannel, useBrainField } from './intro-brain-channels'
+import { type DriftPoint, useDrift } from './intro-drift'
 import { IntroLauncher, LAUNCHER_KINDS, type LauncherKind } from './intro-launchers'
 import type { MemoryCluster } from './intro-memory'
 
@@ -101,8 +105,10 @@ const SPIN_POWER = 0.65
 const SPIN_TIME_CONSTANT = 900
 /** How far back the hand's speed is read when it lets go: a hand that stopped before letting go throws nothing. */
 const FLING_WINDOW_MS = 90
-/** Within this many degrees of home, a spin comes to rest at home, so the tethers plug back in. */
-const SPIN_MAGNET = 34
+/** Within this many degrees of home, a throw heading home comes to rest at home, so the tethers plug back in. */
+const SPIN_MAGNET = 18
+/** Slower than this at release (degrees per second), the orbits stay where the hand left them. */
+const SPIN_MIN_THROW = 40
 /** How far from home (degrees) a tether is still drawn: it fades out over this turn and back in on return. */
 const TETHER_FADE = 24
 
@@ -227,22 +233,43 @@ function useOrbitPoint({ angle, centre, rx, spin }: OnOrbit) {
   return { x, y }
 }
 
+/** A movable thing's place on the orbits: its home angle and its orbit's radius, both live, so a hand can carry it
+ *  round and across the orbits without a render. */
+interface Seat {
+  angle: MotionValue<number>
+  rx: MotionValue<number>
+}
+
+interface Riding {
+  centre: Point
+  seat: Seat
+  spin: MotionValue<number>
+}
+
+const seatPoint = ({ centre, seat, spin }: Riding) => onOrbit(centre, seat.rx.get(), seat.angle.get() + spin.get())
+
 /** Something carried round an orbit — a memory cluster or a door — sized and dimmed by how near the front it is;
- *  passing behind the brain, it sinks into it. */
-function OrbitBody({ children, width, ...seat }: OnOrbit & { children: React.ReactNode; width: number }) {
-  const { x, y } = useOrbitPoint(seat)
-  const depth = useTransform(seat.spin, s => depthAt(seat.angle + s))
+ *  passing behind the brain, it sinks into it. `seatKey` lets a held press pick it up and move it. */
+function OrbitBody({
+  children,
+  seatKey,
+  width,
+  ...riding
+}: Riding & { children: React.ReactNode; seatKey: string; width: number }) {
+  const x = useTransform(() => seatPoint(riding).x)
+  const y = useTransform(() => seatPoint(riding).y)
+  const depth = useTransform(() => depthAt(riding.seat.angle.get() + riding.spin.get()))
   const scale = useTransform(depth, d => 0.72 + 0.32 * ((d + 1) / 2))
   const zIndex = useTransform(depth, d => 10 + Math.round((d + 1) * 5))
 
   const opacity = useTransform([x, depth], ([px, d]: number[]) => {
-    const behind = d < 0 ? -d * Math.max(0, 1 - Math.abs(px - seat.centre.x) / (width * 0.44)) : 0
+    const behind = d < 0 ? -d * Math.max(0, 1 - Math.abs(px - riding.centre.x) / (width * 0.44)) : 0
 
     return (0.55 + 0.45 * ((d + 1) / 2)) * (1 - 0.82 * behind)
   })
 
   return (
-    <motion.div className="intro-orbit-body" style={{ opacity, scale, x, y, zIndex }}>
+    <motion.div className="intro-orbit-body" data-seat={seatKey} style={{ opacity, scale, x, y, zIndex }}>
       {children}
     </motion.div>
   )
@@ -257,15 +284,15 @@ function OrbitMote({ className, r, ...seat }: OnOrbit & { className: string; r: 
 
 /** A cluster's tether into its synapse. It follows the cluster round, and is drawn only near home: the region it
  *  plugs into faces the cluster's home seat, so away from it the line would cross the brain. */
-function Tether({ mode, span, synapse, ...seat }: OnOrbit & { mode: AtlasMode; span: number; synapse: Point }) {
-  const d = useTransform(seat.spin, s => {
-    const at = onOrbit(seat.centre, seat.rx, seat.angle + s)
+function Tether({ mode, span, synapse, ...riding }: Riding & { mode: AtlasMode; span: number; synapse: Point }) {
+  const d = useTransform(() => {
+    const at = seatPoint(riding)
     const bend = { x: (at.x + synapse.x) / 2, y: Math.min(at.y, synapse.y) - span * 0.14 }
 
     return `M ${at.x} ${at.y} Q ${bend.x} ${bend.y} ${synapse.x} ${synapse.y}`
   })
 
-  const opacity = useTransform(seat.spin, s => Math.max(0, 1 - Math.abs(wrapTurn(s)) / TETHER_FADE))
+  const opacity = useTransform(riding.spin, s => Math.max(0, 1 - Math.abs(wrapTurn(s)) / TETHER_FADE))
 
   return (
     <motion.g style={{ opacity }}>
@@ -285,10 +312,12 @@ function Tether({ mode, span, synapse, ...seat }: OnOrbit & { mode: AtlasMode; s
 function useOrbitSpin() {
   const spin = useMotionValue(0)
 
-  const toHome = (target: number) => {
+  /** A throw that would come to rest just short of home, or just past it, heading that way, settles home. A slow
+   *  release never does: it stays where the hand left it, rather than turning back on its own. */
+  const toHome = (from: number, velocity: number) => (target: number) => {
     const home = Math.round(target / 360) * 360
 
-    return Math.abs(target - home) < SPIN_MAGNET ? home : target
+    return Math.abs(target - home) < SPIN_MAGNET && Math.sign(home - from) === Math.sign(velocity) ? home : target
   }
 
   return {
@@ -314,10 +343,14 @@ function useOrbitSpin() {
 
       const velocity = Math.max(-SPIN_MAX_VELOCITY, Math.min(SPIN_MAX_VELOCITY, handVelocity))
 
+      if (Math.abs(velocity) < SPIN_MIN_THROW) {
+        return
+      }
+
       // Inertia runs from the current turn: a single keyframe, as a list (a bare number would be a target equal
       // to where it is, and nothing would move).
       void animate(spin, [spin.get()], {
-        modifyTarget: toHome,
+        modifyTarget: toHome(spin.get(), velocity),
         power: SPIN_POWER,
         restDelta: 0.02,
         timeConstant: SPIN_TIME_CONSTANT,
@@ -378,6 +411,14 @@ type Hover = {
   rect: DOMRect
 }
 
+/** Links are drawn fainter the more of them there are: at this many each is at full strength, and never fainter
+ *  than the floor. */
+const LINK_DENSITY_EASE = 6
+const LINK_DENSITY_FLOOR = 0.22
+/** How far the passing pointer pushes a star, and from how near, in the burst's units (it is 200 across). */
+const DRIFT_PUSH = 5
+const DRIFT_RADIUS = 30
+
 /** The few strongest stars of a cluster wear their kind's badge even at rest. */
 const BADGED = 3
 
@@ -395,16 +436,76 @@ function ClusterBurst({
   span: number
 }) {
   const stars = useMemo(() => burst(cluster), [cluster])
-  const byId = useMemo(() => new Map(stars.map(star => [star.node.id, star])), [stars])
+  const indexOf = useMemo(() => new Map(stars.map((star, i) => [star.node.id, i])), [stars])
   const heaviest = Math.max(1, ...cluster.nodes.map(node => node.weight))
   const strongestLink = Math.max(1, ...cluster.links.map(link => link.weight))
+  const spinRef = useRef<SVGGElement>(null)
+
+  // The more links a cluster has, the fainter each is drawn, so a crowded memory reads as quiet as a sparse one.
+  const linkDensity = Math.min(
+    1,
+    Math.max(LINK_DENSITY_FLOOR, Math.sqrt(LINK_DENSITY_EASE / Math.max(1, cluster.links.length)))
+  )
+
+  const toLocal = useCallback((clientX: number, clientY: number) => {
+    const matrix = spinRef.current?.getScreenCTM()
+
+    if (!matrix) {
+      return null
+    }
+
+    // The spin group turns slowly, so the pointer is read in its own (turned) frame, where the stars are.
+    const point = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse())
+
+    return Math.hypot(point.x, point.y) < 130 ? { x: point.x, y: point.y } : null
+  }, [])
+
+  const apply = useCallback(
+    (offsets: readonly DriftPoint[]) => {
+      const group = spinRef.current
+
+      if (!group) {
+        return
+      }
+
+      const at = (i: number) => ({ x: stars[i].x + offsets[i].x, y: stars[i].y + offsets[i].y })
+
+      group.querySelectorAll<SVGElement>('[data-drift]').forEach(element => {
+        const offset = offsets[Number(element.dataset.drift)]
+
+        element.setAttribute('transform', `translate(${offset.x.toFixed(2)} ${offset.y.toFixed(2)})`)
+      })
+      group.querySelectorAll<SVGLineElement>('[data-ray]').forEach(line => {
+        const end = at(Number(line.dataset.ray))
+
+        line.setAttribute('x2', end.x.toFixed(2))
+        line.setAttribute('y2', end.y.toFixed(2))
+      })
+      group.querySelectorAll<SVGLineElement>('[data-from]').forEach(line => {
+        const a = at(Number(line.dataset.from))
+        const b = at(Number(line.dataset.to))
+
+        line.setAttribute('x1', a.x.toFixed(2))
+        line.setAttribute('y1', a.y.toFixed(2))
+        line.setAttribute('x2', b.x.toFixed(2))
+        line.setAttribute('y2', b.y.toFixed(2))
+      })
+    },
+    [stars]
+  )
+
+  useDrift({ apply, base: stars, push: DRIFT_PUSH, radius: DRIFT_RADIUS, toLocal })
 
   return (
     <div
       className="intro-orbit-cluster-body"
       style={{ '--intro-orbit-i': index, height: span, width: span } as CSSProperties}
     >
-      <svg className="intro-orbit-burst" viewBox="-100 -100 200 200">
+      <svg
+        className="intro-orbit-burst"
+        style={{ '--intro-orbit-link-density': linkDensity.toFixed(3) } as CSSProperties}
+        viewBox="-100 -100 200 200"
+      >
         <defs>
           <radialGradient id={`intro-orbit-halo-${cluster.mode}`}>
             <stop offset="0" stopOpacity="0.22" style={{ stopColor: 'var(--intro-orbit-tint)' }} />
@@ -412,10 +513,11 @@ function ClusterBurst({
           </radialGradient>
         </defs>
         <circle className="intro-orbit-halo" fill={`url(#intro-orbit-halo-${cluster.mode})`} r="98" />
-        <g className="intro-orbit-spin">
-          {stars.map(star => (
+        <g className="intro-orbit-spin" ref={spinRef}>
+          {stars.map((star, i) => (
             <line
               className="intro-orbit-ray"
+              data-ray={i}
               key={`ray-${star.node.id}`}
               style={{ '--intro-orbit-w': (star.node.weight / heaviest).toFixed(3) } as CSSProperties}
               x1="0"
@@ -425,18 +527,20 @@ function ClusterBurst({
             />
           ))}
           {cluster.links.map(link => {
-            const a = byId.get(link.source)
-            const b = byId.get(link.target)
+            const a = indexOf.get(link.source)
+            const b = indexOf.get(link.target)
 
-            return a && b ? (
+            return a !== undefined && b !== undefined ? (
               <line
                 className="intro-orbit-link"
+                data-from={a}
+                data-to={b}
                 key={`${link.source}-${link.target}-${link.type}`}
                 style={{ '--intro-orbit-w': (link.weight / strongestLink).toFixed(3) } as CSSProperties}
-                x1={a.x}
-                x2={b.x}
-                y1={a.y}
-                y2={b.y}
+                x1={stars[a].x}
+                x2={stars[b].x}
+                y1={stars[a].y}
+                y2={stars[b].y}
               />
             ) : null
           })}
@@ -446,6 +550,7 @@ function ClusterBurst({
                 className={i < 5 ? 'intro-orbit-star intro-orbit-twinkle' : 'intro-orbit-star'}
                 cx={star.x}
                 cy={star.y}
+                data-drift={i}
                 r={star.r}
                 style={{ '--intro-orbit-twinkle-delay': `${(hash(star.node.id) * -6).toFixed(2)}s` } as CSSProperties}
               />
@@ -453,6 +558,7 @@ function ClusterBurst({
                 className="intro-orbit-hit"
                 cx={star.x}
                 cy={star.y}
+                data-drift={i}
                 onPointerEnter={event =>
                   onHover({
                     cluster,
@@ -468,13 +574,14 @@ function ClusterBurst({
           ))}
           {stars.map((star, i) =>
             i < BADGED || star.node.id === held ? (
-              <KindBadge
-                key={`badge-${star.node.id}`}
-                mode={cluster.mode}
-                size={star.node.id === held ? 7.5 : Math.max(4.6, star.r + 1.6)}
-                x={star.x}
-                y={star.y}
-              />
+              <g data-drift={i} key={`badge-${star.node.id}`}>
+                <KindBadge
+                  mode={cluster.mode}
+                  size={star.node.id === held ? 7.5 : Math.max(4.6, star.r + 1.6)}
+                  x={star.x}
+                  y={star.y}
+                />
+              </g>
             ) : null
           )}
         </g>
@@ -495,12 +602,14 @@ const MAX_ZOOM = 5
 const HOLD_MS = 220
 /** How far the pointer may wander and still be a click, in pixels. */
 const SLOP = 4
+/** How far a held press must move to pick up what it holds, rather than keep zooming on it, in pixels. */
+const CARRY_SLOP = 10
 /** The hold's top zoom speed (natural log of the factor per second) and how fast it gets there. */
 const HOLD_RATE = 1.5
 const HOLD_RAMP_MS = 380
 /** The memory's lean: degrees per unit of sway, and the most a quick pass may ask. The brain leans only
  *  this share of it, so it holds nearly still while the galaxies around it swing. */
-const LEAN_DEG = 0.7
+const LEAN_DEG = 0.595
 const KICK_MAX = 12
 const BRAIN_LEAN = 0.15
 
@@ -550,6 +659,13 @@ function overHeld(element: Element, x: number, y: number): boolean {
   return Math.hypot(x - (box.left + box.width / 2), y - (box.top + box.height / 2)) <= Math.max(radius, 18)
 }
 
+/** Picks up a galaxy or a door by its seat, carries it to a point (figure units, unzoomed) and sets it down. */
+interface Carrier {
+  drop: () => void
+  move: (point: Point) => void
+  pick: (seat: string) => void
+}
+
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /** The owner's own look at the figure. Hold a memory or a door to zoom in on it (it stays under the pointer);
@@ -566,18 +682,25 @@ function useFigureView(
   viewRef: React.RefObject<HTMLDivElement | null>,
   setHover: (hover: Hover | null) => void,
   setDragging: (dragging: boolean) => void,
-  spinner: OrbitSpin
+  spinner: OrbitSpin,
+  carrier: Carrier
 ) {
   const motion = useRef<Motion | null>(null)
   const frame = useRef(0)
   const last = useRef(0)
 
   const gesture = useRef<{
+    /** Whether a held galaxy or door is being carried along the orbits. */
+    carrying: boolean
+    /** Whether the press has been held long enough to zoom or to pick up what it pressed. */
+    long: boolean
     /** What a hold zooms in on, if the press landed on something that can be held. */
     held: Element | null
     hold: number
-    /** The pointer's last x on screen, and which way a drag turns the orbits (the far side runs backwards). */
+    /** The pointer's last x on screen. */
     lastX: number
+    /** The movable thing under the press, if any: a hold and a drag carry it. */
+    seat: null | string
     /** The turn so far and when, for the hand's speed at release. */
     trail: Array<{ at: number; turned: number }>
     moved: boolean
@@ -585,7 +708,6 @@ function useFigureView(
     rate: number
     startX: number
     startY: number
-    turnSign: number
     zooming: boolean
   } | null>(null)
 
@@ -866,8 +988,34 @@ function useFigureView(
   const onMove = (event: PointerEvent) => {
     const g = gesture.current
 
+    if (!g) {
+      return
+    }
+
+    // A long press that then moves picks up what it pressed: the zoom lets go, and it follows the hand along the
+    // orbits, onto whichever one is nearest.
+    if (
+      g.long &&
+      g.seat &&
+      !g.carrying &&
+      Math.hypot(event.clientX - g.startX, event.clientY - g.startY) > CARRY_SLOP
+    ) {
+      g.carrying = true
+      g.zooming = false
+      kept.current = null
+      glide(home(), SPRING_BACK)
+      setDragging(true)
+      carrier.pick(g.seat)
+    }
+
+    if (g.carrying) {
+      carrier.move(worldAt(local(event.clientX, event.clientY), state().camera))
+
+      return
+    }
+
     // A hold keeps the point it pressed, so the zoom stays on it even if the hand drifts.
-    if (!g || g.zooming) {
+    if (g.long) {
       return
     }
 
@@ -880,9 +1028,10 @@ function useFigureView(
     }
 
     if (g.moved) {
-      // Degrees per screen pixel, from the figure's size on screen (the theme and the zoom scale it).
+      // Degrees per screen pixel, from the figure's size on screen (the theme and the zoom scale it). One way
+      // everywhere: the near side of the orbits always goes the way the hand goes, wherever the press landed.
       const width = figureRef.current?.getBoundingClientRect().width || 1
-      const degrees = (g.turnSign * (event.clientX - g.lastX) * SPIN_PER_WIDTH) / (width * state().camera.k)
+      const degrees = (-(event.clientX - g.lastX) * SPIN_PER_WIDTH) / (width * state().camera.k)
       const now = performance.now()
 
       spinner.turn(degrees)
@@ -909,6 +1058,13 @@ function useFigureView(
     gesture.current = null
     window.clearTimeout(g.hold)
     setDragging(false)
+
+    // Let go of something carried: it stays where it was set down (taken away, it still stays: it is on an orbit).
+    if (g.carrying) {
+      carrier.drop()
+
+      return
+    }
 
     // Let go of a hold while still on what it zoomed in on: the zoom stays. Anywhere else, or taken away: home.
     if (g.zooming) {
@@ -960,31 +1116,37 @@ function useFigureView(
 
     const m = state()
     const point = local(event.clientX, event.clientY)
-    // A memory or a door zooms when held; an orbit only spins.
+    // A memory or a door zooms when held; an orbit only spins. A galaxy or a door can be picked up and moved.
     const held = target.closest('.intro-orbit-grab') ? null : target.closest(HELD)
+    const seat = held?.closest('[data-seat]')?.getAttribute('data-seat') ?? null
 
     const g = {
+      carrying: false,
       held,
       hold: 0,
       lastX: event.clientX,
+      long: false,
       moved: false,
       point,
       rate: 0,
+      seat,
       startX: event.clientX,
       startY: event.clientY,
       trail: [{ at: performance.now(), turned: 0 }],
-      // The front of the orbits is their low side: a drag there carries it with the hand, the far side the other way.
-      turnSign: point.y >= (figureRef.current?.offsetHeight ?? 0) * CENTRE.y ? -1 : 1,
       zooming: false
     }
 
     g.hold = window.setTimeout(() => {
-      if (held && gesture.current === g && !g.moved && !reducedMotion()) {
-        g.zooming = true
+      if (held && gesture.current === g && !g.moved) {
+        g.long = true
         consumed.current = true
         setHover(null)
-        m.spring = FOLLOW
-        run()
+
+        if (!reducedMotion()) {
+          g.zooming = true
+          m.spring = FOLLOW
+          run()
+        }
       }
     }, HOLD_MS)
     gesture.current = g
@@ -1008,20 +1170,121 @@ function useFigureView(
   return { isGestureClick: () => consumed.current, onPointerDown }
 }
 
+/** Everything that can be moved on the orbits, by seat key: the memory's kinds and the doors. */
+const SEAT_KEYS = [...(Object.keys(SEATS) as AtlasMode[]), ...LAUNCHER_KINDS] as const
+const DEFAULT_SEATS: Record<string, IntroSeat> = { ...SEATS, ...LAUNCHER_SEATS }
+
+/** The seats: where each movable thing sits (the owner's moves, else its default), live for the bodies, and the
+ *  carrier a held press uses to pick one up, carry it along the orbits and set it down where it stays. */
+function useSeats(box: { height: number; width: number } | null, spinner: OrbitSpin) {
+  const saved = useStore($introSeats)
+
+  const [seats] = useState(
+    () =>
+      Object.fromEntries(
+        SEAT_KEYS.map(key => [key, { angle: motionValue(DEFAULT_SEATS[key].angle), rx: motionValue(0) }])
+      ) as Record<string, Seat>
+  )
+
+  const seatOf = useCallback(
+    (key: string): IntroSeat => {
+      const seat = saved[key]
+
+      return seat && seat.orbit >= 0 && seat.orbit < ORBITS.length ? seat : DEFAULT_SEATS[key]
+    },
+    [saved]
+  )
+
+  const carried = useRef<{ key: string; orbit: number } | null>(null)
+
+  useLayoutEffect(() => {
+    if (!box) {
+      return
+    }
+
+    for (const key of SEAT_KEYS) {
+      if (carried.current?.key !== key) {
+        seats[key].angle.set(seatOf(key).angle)
+        seats[key].rx.set(box.width * ORBITS[seatOf(key).orbit])
+      }
+    }
+  }, [box, seatOf, seats])
+
+  const lift = (key: string, on: boolean) =>
+    document.querySelector(`.intro-orbit-body[data-seat='${key}']`)?.toggleAttribute('data-carried', on)
+
+  const carrier: Carrier = {
+    drop: () => {
+      const held = carried.current
+
+      carried.current = null
+
+      if (held) {
+        lift(held.key, false)
+        setIntroSeat(held.key, { angle: wrapTurn(seats[held.key].angle.get()), orbit: held.orbit })
+      }
+    },
+    move: point => {
+      const held = carried.current
+
+      if (!held || !box) {
+        return
+      }
+
+      // The point in the orbits' own frame: untilted, unflattened. Its distance picks the nearest orbit, its
+      // direction the place on it.
+      const dx = point.x - box.width * CENTRE.x
+      const dy = point.y - box.height * CENTRE.y
+      const x = dx * Math.cos(TILT) + dy * Math.sin(TILT)
+      const y = (-dx * Math.sin(TILT) + dy * Math.cos(TILT)) / FLATTEN
+      const reach = Math.hypot(x, y) / box.width
+
+      const orbit = ORBITS.reduce(
+        (best, share, i) => (Math.abs(share - reach) < Math.abs(ORBITS[best] - reach) ? i : best),
+        0
+      )
+
+      seats[held.key].angle.set((Math.atan2(y, x) * 180) / Math.PI - spinner.spin.get())
+
+      if (orbit !== held.orbit) {
+        held.orbit = orbit
+
+        void animate(seats[held.key].rx, box.width * ORBITS[orbit], { damping: 26, stiffness: 320, type: 'spring' })
+      }
+    },
+    pick: key => {
+      carried.current = { key, orbit: seatOf(key).orbit }
+      lift(key, true)
+    }
+  }
+
+  return { carrier, seatOf, seats }
+}
+
 /** The orbits, the memory clusters on them, the tethers into the brain's own glints and the two doors — apps and
  *  projects — on the outer orbit. Sits in the figure's own box, over the drawing, so the glints it lights are the
  *  drawing's. */
-export function IntroOrbit({ children, clusters }: { children: React.ReactNode; clusters: MemoryCluster[] }) {
+export function IntroOrbit({
+  art,
+  children,
+  clusters
+}: {
+  /** The drawing, so the lines across the brain can follow its channels. */
+  art?: string
+  children: React.ReactNode
+  clusters: MemoryCluster[]
+}) {
   const [hover, setHover] = useState<Hover | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   const figureRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
   const spinner = useOrbitSpin()
-
-  const { isGestureClick, onPointerDown } = useFigureView(figureRef, viewRef, setHover, setDragging, spinner)
-
+  const field = useBrainField(art)
   const [box, setBox] = useState<{ height: number; width: number } | null>(null)
+  const { carrier, seatOf, seats: liveSeats } = useSeats(box, spinner)
+
+  const { isGestureClick, onPointerDown } = useFigureView(figureRef, viewRef, setHover, setDragging, spinner, carrier)
 
   useLayoutEffect(() => {
     const element = ref.current
@@ -1071,10 +1334,9 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
       Math.hypot((point.x - centre.x) / (box.width / 2), (point.y - centre.y) / (box.height / 2))
 
     const placed = clusters.map(cluster => {
-      const seat = SEATS[cluster.mode]
-      const rx = box.width * ORBITS[seat.orbit]
+      const seat = seatOf(cluster.mode)
 
-      return { angle: seat.angle, at: onOrbit(centre, rx, seat.angle), cluster, rx }
+      return { at: onOrbit(centre, box.width * ORBITS[seat.orbit], seat.angle), cluster }
     })
 
     // The brain is shared out by direction: every glint belongs to the kind whose cluster lies that way,
@@ -1092,7 +1354,7 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
       return best
     })
 
-    const seats = placed.map(({ angle, at, cluster, rx }, i) => {
+    const seats = placed.map(({ at, cluster }, i) => {
       const nearest = (points: Point[]) =>
         points.reduce((best, point, index) => (distance(point, at) < distance(points[best], at) ? index : best), 0)
 
@@ -1108,27 +1370,25 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
       const open = members.filter(point => point.x >= box.width * CLEAR_OF_COPY)
       const synapse = open.length > 0 ? open[nearest(open)] : members[nearest(members)]
       const pool = cluster.reserve.length > 0 ? cluster.reserve : cluster.nodes
-      const web = regionWeb(members, members.indexOf(synapse), pool, cluster.mode)
 
-      return { angle, at, cluster, rx, synapse, web }
+      // Each line across the brain follows its channels rather than cutting straight.
+      const web = regionWeb(members, members.indexOf(synapse), pool, cluster.mode).map(glint => ({
+        ...glint,
+        path: glint.parent ? brainChannel(glint.parent, glint, box, field) : ''
+      }))
+
+      return { at, cluster, synapse, web }
     })
-
-    const doors = LAUNCHER_KINDS.map(kind => ({
-      angle: LAUNCHER_SEATS[kind].angle,
-      kind,
-      rx: box.width * ORBITS[LAUNCHER_SEATS[kind].orbit]
-    }))
 
     return {
       centre,
-      doors,
       height: box.height,
       rings,
       seats,
       span: Math.round(box.width * CLUSTER_SPAN),
       width: box.width
     }
-  }, [box, clusters])
+  }, [box, clusters, field, seatOf])
 
   return (
     // The figure takes the memories' presses (the splash itself lets the pointer through).
@@ -1244,7 +1504,7 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
                     transform={`rotate(${TILT_DEG} ${geometry.centre.x} ${geometry.centre.y})`}
                   />
                 ))}
-                {geometry.seats.map(({ angle, cluster, rx, synapse, web }, i) => {
+                {geometry.seats.map(({ cluster, synapse, web }, i) => {
                   return (
                     <g
                       className="intro-orbit-tether-group"
@@ -1253,10 +1513,9 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
                       style={{ '--intro-orbit-i': i } as CSSProperties}
                     >
                       <Tether
-                        angle={angle}
                         centre={geometry.centre}
                         mode={cluster.mode}
-                        rx={rx}
+                        seat={liveSeats[cluster.mode]}
                         span={geometry.span}
                         spin={spinner.spin}
                         synapse={synapse}
@@ -1274,15 +1533,8 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
                               } as CSSProperties
                             }
                           >
-                            <path
-                              className="intro-orbit-axon"
-                              d={`M ${glint.parent.x} ${glint.parent.y} L ${glint.x} ${glint.y}`}
-                            />
-                            <path
-                              className="intro-orbit-axon-pulse"
-                              d={`M ${glint.parent.x} ${glint.parent.y} L ${glint.x} ${glint.y}`}
-                              pathLength={100}
-                            />
+                            <path className="intro-orbit-axon" d={glint.path} />
+                            <path className="intro-orbit-axon-pulse" d={glint.path} pathLength={100} />
                             <circle className="intro-orbit-spark" cx={glint.x} cy={glint.y} r={2} />
                           </g>
                         ) : null
@@ -1326,12 +1578,12 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
                   )
                 })}
               </svg>
-              {geometry.seats.map(({ angle, cluster, rx }, i) => (
+              {geometry.seats.map(({ cluster }, i) => (
                 <OrbitBody
-                  angle={angle}
                   centre={geometry.centre}
                   key={cluster.mode}
-                  rx={rx}
+                  seat={liveSeats[cluster.mode]}
+                  seatKey={cluster.mode}
                   spin={spinner.spin}
                   width={geometry.width}
                 >
@@ -1346,12 +1598,12 @@ export function IntroOrbit({ children, clusters }: { children: React.ReactNode; 
                   </div>
                 </OrbitBody>
               ))}
-              {geometry.doors.map(({ angle, kind, rx }, i) => (
+              {LAUNCHER_KINDS.map((kind, i) => (
                 <OrbitBody
-                  angle={angle}
                   centre={geometry.centre}
                   key={kind}
-                  rx={rx}
+                  seat={liveSeats[kind]}
+                  seatKey={kind}
                   spin={spinner.spin}
                   width={geometry.width}
                 >

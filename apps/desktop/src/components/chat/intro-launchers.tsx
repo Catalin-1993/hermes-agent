@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { type CSSProperties, useMemo } from 'react'
+import { type CSSProperties, useCallback, useMemo, useRef } from 'react'
 
 import {
   CAPABILITIES_ROUTE,
@@ -12,6 +12,8 @@ import { useContributions } from '@/contrib/react/use-contributions'
 import { useI18n } from '@/i18n'
 import { $interfaceMode, shownInMode } from '@/store/interface-mode'
 import { $projectTree, goToProject, openProjectCreate } from '@/store/projects'
+
+import { type DriftPoint, useDrift } from './intro-drift'
 
 /* The two doors that ride the outer orbit, drawn like the memory clusters: the apps the owner has (every plugin that
    pairs a page with a sidebar row) and their projects. Each is a small galaxy whose stars are the items themselves:
@@ -76,6 +78,10 @@ const DUST = 22
 /** The burst leaves its foot clear for the door's name: items keep to this arc (degrees, 0 = right, clockwise). */
 const ARC_FROM = 125
 const ARC_SPAN = 290
+
+/** How far the passing pointer pushes an item or a mote, and from how near, in pixels. */
+const DRIFT_PUSH = 6
+const DRIFT_RADIUS = 36
 
 /** A stable 0–1 value per string, so a door's burst looks the same every time. */
 function hash(value: string): number {
@@ -201,11 +207,72 @@ export function IntroLauncher({ isGestureClick, kind, span }: LauncherProps) {
     [half, kind]
   )
 
+  const ref = useRef<HTMLDivElement>(null)
+  const points = useMemo(() => [...satellites, ...dust], [dust, satellites])
+
+  const toLocal = useCallback(
+    (clientX: number, clientY: number) => {
+      const box = ref.current?.getBoundingClientRect()
+
+      if (!box) {
+        return null
+      }
+
+      // The door is scaled by its depth on the orbits and by the zoom: read the pointer at the door's own size.
+      const scale = box.width / span
+      const x = (clientX - (box.left + box.width / 2)) / scale
+      const y = (clientY - (box.top + box.height / 2)) / scale
+
+      return Math.hypot(x, y) < half * 1.2 ? { x, y } : null
+    },
+    [half, span]
+  )
+
+  const apply = useCallback(
+    (offsets: readonly DriftPoint[]) => {
+      const door = ref.current
+
+      if (!door) {
+        return
+      }
+
+      const at = (i: number) => ({ x: points[i].x + offsets[i].x, y: points[i].y + offsets[i].y })
+
+      door.querySelectorAll<HTMLElement>('.intro-launcher-satellite').forEach((element, i) => {
+        element.style.translate = `calc(-50% + ${offsets[i].x.toFixed(2)}px) calc(-50% + ${offsets[i].y.toFixed(2)}px)`
+      })
+      door.querySelectorAll<SVGCircleElement>('.intro-launcher-dust').forEach((mote, i) => {
+        const offset = offsets[satellites.length + i]
+
+        mote.setAttribute('transform', `translate(${offset.x.toFixed(2)} ${offset.y.toFixed(2)})`)
+      })
+      door.querySelectorAll<SVGLineElement>('.intro-launcher-ray').forEach((line, i) => {
+        const end = at(i)
+
+        line.setAttribute('x2', end.x.toFixed(2))
+        line.setAttribute('y2', end.y.toFixed(2))
+      })
+      door.querySelectorAll<SVGLineElement>('.intro-launcher-link').forEach((line, i) => {
+        const a = at(i)
+        const b = at(i + 1)
+
+        line.setAttribute('x1', a.x.toFixed(2))
+        line.setAttribute('y1', a.y.toFixed(2))
+        line.setAttribute('x2', b.x.toFixed(2))
+        line.setAttribute('y2', b.y.toFixed(2))
+      })
+    },
+    [points, satellites.length]
+  )
+
+  useDrift({ apply, base: points, push: DRIFT_PUSH, radius: DRIFT_RADIUS, toLocal })
+
   return (
     <div
       aria-label={label}
       className="intro-launcher"
       data-kind={kind}
+      ref={ref}
       role="group"
       style={{ height: span, width: span }}
     >

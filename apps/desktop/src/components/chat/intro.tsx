@@ -202,7 +202,7 @@ export function Intro({ personality, seed }: IntroProps) {
       data-slot="aui_intro"
     >
       <div className="intro-hero w-full min-w-0">
-        <IntroOrbit clusters={memory}>
+        <IntroOrbit art={BRAIN_ART} clusters={memory}>
           <div
             aria-hidden
             className="intro-brain"

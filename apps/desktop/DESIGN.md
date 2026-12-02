@@ -904,7 +904,9 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   profile through `memory_atlas.*`, never waking a resting memory): one cluster per kind — entities,
   world facts, experience, observations — of its strongest records, tethered to one of the drawing's own
   glints. The brain is shared out by direction: each kind owns the glints facing its cluster, wired into a
-  web; each glint holds one of that kind's next records and a pulse cascades through the web. The strongest
+  web; each glint holds one of that kind's next records and a pulse cascades through the web. The web's lines
+  never cut straight: each bends round the brain's curve and is drawn onto the drawing's own strands nearby,
+  then smoothed (`intro-brain-channels.ts`; where the drawing's pixels cannot be read, the curve alone). The strongest
   dots and any hovered light wear the kind's glyph; hovering a cluster draws all its links. Hovering
   lights a cluster in its own tint and shows a card with the record; with no graph memory, only the orbits
   and the two doors are drawn.
@@ -920,10 +922,13 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   project). A press that became a spin or a hold opens nothing. The earlier glass-bead look is parked in
   `docs/intro-launchers-orb-variant.md`.
   Brain and memory share one view (`.intro-figure` > `.intro-view`). Drag a memory, a door or any orbit
-  (an unseen band along each) sideways to spin the orbits round the brain — the near side follows the hand,
-  the far side runs the other way — and let go: Motion's inertia carries the turn on as hard as it was
-  flung and slows it by itself, settling home when it ends within ~34° of it; a press catches a turning
-  orbit. Everything on the orbits rides the turn, shrinking and dimming toward the back and sinking into
+  (an unseen band along each) sideways to spin the orbits round the brain — one way everywhere: the near
+  side always goes the way the hand goes, wherever the press landed — and let go: Motion's inertia carries a
+  throw on as hard as it was flung and slows it by itself; a throw heading home that would stop within ~18°
+  of it settles home, and a slow release stays exactly where the hand left it. A press catches a turning
+  orbit. Long-press a galaxy or a door and then move: it is picked up (lit, a touch larger), follows the hand
+  along the orbits onto whichever is nearest, and stays where it is set down (`store/intro-seats.ts`, kept
+  in this renderer); the brain's regions re-share themselves round its new seat. Everything on the orbits rides the turn, shrinking and dimming toward the back and sinking into
   the brain as it passes behind; the tethers are drawn only near home, where their regions face them.
   Hold a memory or a door to zoom in on it (it stays exactly under the pointer, the speed building from
   nothing). Let go while still on the galaxy or door it holds and the zoom stays, so its items can be used;
@@ -931,8 +936,12 @@ from their root base tokens; do not multiply the global tokens or nest CSS zoom.
   anywhere else and it springs home with a small recoil; a plain click changes nothing, and Escape brings
   view and orbits home. A gesture is followed on the window, so a release outside the figure or the window,
   a lost focus or a re-rendered target always ends it — a hold can never stay zooming on its own. The copy fades while the view is away. A quick pass of the
-  pointer leans the galaxies (`.intro-orbit`) a few degrees in depth while the brain takes only 15% of it
-  (heard on the window: the splash lets the pointer through). On hover a cluster's links are hairlines and
+  pointer leans the galaxies (`.intro-orbit`) a few degrees in depth (0.595° per unit of sway) while the brain
+  takes only 15% of it (heard on the window: the splash lets the pointer through). The pointer passing through
+  a galaxy or a door also stirs its stars like particles (`intro-drift.ts`): the near ones drift a few pixels
+  away and a little round it, slowly, and settle back when it has gone — never out of their group. A
+  cluster's links are drawn fainter and thinner the more of them it has (√(6/n), never under 22%), so a
+  crowded memory reads as quiet as a sparse one. On hover a cluster's links are hairlines and
   the weakest drop out, so its stars stay in front. Reduced motion jumps, does not lean, and turns the
   orbits only under the hand.
   Memory's look is shared (`components/memory/memory-card.tsx` + `.css`): one colour per kind
