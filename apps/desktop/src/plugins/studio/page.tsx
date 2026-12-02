@@ -22,7 +22,7 @@ import {
   useValue,
   WorkspacePageHeaderControl
 } from '@hermes/plugin-sdk'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
 import { PROJECT_STEPS, type ProjectStep, type StudioProject } from './api'
 import { type StudioCopy, useStudioCopy } from './copy'
@@ -35,6 +35,7 @@ import { $newProjectOpen, useAnnounceProject, useProjects } from './project'
 import { ProjectActions } from './project-actions'
 import { ProjectSwitcher } from './switcher'
 import { type StudioTab, type StudioTabId, type StudioTool, TABS, type ToolId, toolOf } from './tabs'
+import { useFit } from './use-fit'
 import { WorkZone } from './work-zone'
 
 const isStep = (id: StudioTabId): id is ProjectStep => (PROJECT_STEPS as readonly string[]).includes(id)
@@ -42,8 +43,8 @@ const isStep = (id: StudioTabId): id is ProjectStep => (PROJECT_STEPS as readonl
 /** Where the plugin page in front puts its own header row: in Studio's, after the places. */
 const PAGE_HEADER_AREA = 'studio:page-header'
 
-/** One place in the header: its icon (a check once the project has passed that step), its name when there is
- *  room for every name — never one name cut short. */
+/** One place in the header: its icon (a check once the project has passed that step), its name while the row has
+ *  room for every name — never one name cut short (see use-fit.ts). */
 function PlaceTab({ active, copy, done, tab }: { active: boolean; copy: StudioCopy; done: boolean; tab: StudioTab }) {
   return (
     <PaneTab
@@ -62,7 +63,7 @@ function PlaceTab({ active, copy, done, tab }: { active: boolean; copy: StudioCo
             name={done ? 'check' : tab.icon}
             size="0.75rem"
           />
-          {!tab.compact && <span className="hidden @[36rem]/studio-tabs:inline">{copy.tabs[tab.id]}</span>}
+          {!tab.compact && <span className="group-data-[tight-tabs]/fit:hidden">{copy.tabs[tab.id]}</span>}
         </span>
       </PaneTabLabel>
     </PaneTab>
@@ -73,12 +74,23 @@ function PlaceTab({ active, copy, done, tab }: { active: boolean; copy: StudioCo
 function StudioHeader({ active, copy, tool }: { active: StudioTabId; copy: StudioCopy; tool: null | ToolId }) {
   const { current } = useProjects()
   const reached = current ? PROJECT_STEPS.indexOf(current.step) : -1
+  const row = useRef<HTMLDivElement>(null)
+  const fit = useFit(row)
 
   return (
     <WorkspacePageHeaderControl bare id="studio:tabs">
-      <div className="@container/studio-tabs flex h-full w-full min-w-0 items-center gap-1 pr-2">
+      <div
+        className="group/fit flex h-full w-full min-w-0 items-center gap-1 pr-1"
+        data-studio-fit={fit}
+        data-tight-action={fit >= 1 ? '' : undefined}
+        data-tight-dot={fit >= 5 ? '' : undefined}
+        data-tight-page={fit >= 2 ? '' : undefined}
+        data-tight-project={fit >= 4 ? '' : undefined}
+        data-tight-tabs={fit >= 3 ? '' : undefined}
+        ref={row}
+      >
         <ProjectSwitcher />
-        <PaneTabStrip role="tablist" titlebar>
+        <PaneTabStrip className="shrink-0" role="tablist" titlebar>
           {TABS.map(tab => (
             <PlaceTab
               active={tab.id === active}
@@ -91,7 +103,7 @@ function StudioHeader({ active, copy, tool }: { active: StudioTabId; copy: Studi
         </PaneTabStrip>
         <span className="min-w-2 flex-1" />
         {!tool && (
-          <div className="flex h-full min-w-0 shrink items-center" data-studio-page-row="">
+          <div className="flex h-full shrink-0 items-center" data-studio-page-row="">
             <Slot area={PAGE_HEADER_AREA} />
           </div>
         )}

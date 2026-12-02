@@ -15,9 +15,10 @@ import {
   SelectValue,
   Textarea
 } from '@hermes/plugin-sdk'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
 import { CHAT } from './chat-copy'
+import { canDictate, DictationBar, MicButton, useDictation } from './chat-dictation'
 import { type AgentPick, type ChatLine, isQuestion } from './chat-model'
 import type { KanbanTask } from './types'
 import { ago, Avatar, useKanban } from './ui'
@@ -231,7 +232,8 @@ export interface ComposerProps {
   team: boolean
 }
 
-/** Hermes' floating composer: the text, then a row of controls ending in the round send button. */
+/** Hermes' chat bar, as the app's own draws it: one thin row — the words, the mic, the round send button — on the
+ *  composer's fill, hairline, corner and shadow. Who a team question goes to is chosen quietly above the bar. */
 export function Composer({ agents, onSend, placeholder, route, team }: ComposerProps) {
   const [text, setText] = useState('')
   const [to, setTo] = useState(AUTO)
@@ -240,13 +242,16 @@ export function Composer({ agents, onSend, placeholder, route, team }: ComposerP
   const [error, setError] = useState(false)
   const ready = Boolean(text.trim()) && !busy
   const pick = team && to === AUTO && text.trim() ? route(text) : null
+  const textRef = useRef(text)
 
-  const send = async () => {
+  textRef.current = text
+
+  const send = async (value = text) => {
     setBusy(true)
     setNote('')
 
     try {
-      setNote((await onSend(text.trim(), to)) ?? '')
+      setNote((await onSend(value.trim(), to)) ?? '')
       setError(false)
       setText('')
     } catch (failure) {
@@ -257,12 +262,49 @@ export function Composer({ agents, onSend, placeholder, route, team }: ComposerP
     setBusy(false)
   }
 
+  const dictation = useDictation((words, andSend) => {
+    const joined = textRef.current.trim() ? `${textRef.current.trimEnd()} ${words}` : words
+
+    setText(joined)
+
+    if (andSend) {
+      void send(joined)
+    }
+  })
+
+  const dictating = dictation.status !== 'idle'
+
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="rounded-xl border border-(--composer-stroke) bg-(--composer-fill) shadow-(--composer-float-shadow)">
+    <div className="flex flex-col gap-1">
+      {team && (
+        <div className="flex min-w-0 items-center gap-1 px-1 text-[0.6875rem] text-(--ui-text-tertiary)">
+          <Select onValueChange={setTo} value={to}>
+            <SelectTrigger
+              aria-label={CHAT.to}
+              className="h-6 w-auto max-w-56 gap-1 rounded-full border-transparent bg-transparent px-2 text-[0.6875rem] text-(--ui-text-tertiary) shadow-none hover:bg-(--chrome-action-hover) hover:text-foreground"
+            >
+              <span>{CHAT.to}</span>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={AUTO}>{CHAT.auto}</SelectItem>
+              {agents.map(agent => (
+                <SelectItem key={agent} value={agent}>
+                  {agent}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="min-w-0 flex-1 truncate">{routeNote(pick)}</span>
+        </div>
+      )}
+      <div
+        className="flex items-end gap-1 rounded-(--composer-radius) border border-(--composer-stroke) bg-[var(--brain-bar-fill,var(--composer-fill))] py-1.5 pr-1.5 pl-3 shadow-(--composer-float-shadow)"
+        data-chat-bar=""
+      >
         <Textarea
           aria-label={placeholder}
-          className="max-h-40 min-h-11 resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[0.875rem] shadow-none focus-visible:ring-0"
+          className="field-sizing-content max-h-40 min-h-7 min-w-0 flex-1 resize-none border-0 bg-transparent p-0 py-1 text-[0.875rem] leading-5 shadow-none focus-visible:ring-0"
           onChange={event => setText(event.target.value)}
           onKeyDown={event => {
             if (event.key === 'Enter' && !event.shiftKey && ready) {
@@ -271,39 +313,33 @@ export function Composer({ agents, onSend, placeholder, route, team }: ComposerP
             }
           }}
           placeholder={placeholder}
+          rows={1}
           value={text}
         />
-        <div className="flex items-center gap-2 px-2 pb-2">
-          {team && (
-            <Select onValueChange={setTo} value={to}>
-              <SelectTrigger
-                aria-label={CHAT.to}
-                className="h-7 max-w-56 rounded-full border-(--ui-stroke-tertiary) bg-transparent px-2.5 text-[0.75rem]"
-              >
-                <span className="mr-1 text-(--ui-text-tertiary)">{CHAT.to}</span>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={AUTO}>{CHAT.auto}</SelectItem>
-                {agents.map(agent => (
-                  <SelectItem key={agent} value={agent}>
-                    {agent}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <span className="min-w-0 flex-1 truncate text-[0.6875rem] text-(--ui-text-tertiary)">{routeNote(pick)}</span>
-          <button
-            aria-label={CHAT.send}
-            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 disabled:cursor-default disabled:bg-foreground/30"
-            disabled={!ready}
-            onClick={() => void send()}
-            type="button"
-          >
-            <Codicon name="arrow-up" size="0.875rem" />
-          </button>
-        </div>
+        {dictating ? (
+          <DictationBar
+            dictation={dictation}
+            labels={{
+              cancel: CHAT.voiceCancel,
+              finish: CHAT.voiceFinish,
+              send: CHAT.voiceSend,
+              transcribing: CHAT.voiceBusy
+            }}
+          />
+        ) : (
+          <>
+            {canDictate() && <MicButton dictation={dictation} label={CHAT.voice} />}
+            <button
+              aria-label={CHAT.send}
+              className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 disabled:cursor-default disabled:bg-foreground/30"
+              disabled={!ready}
+              onClick={() => void send()}
+              type="button"
+            >
+              <Codicon name="arrow-up" size="0.875rem" />
+            </button>
+          </>
+        )}
       </div>
       {note && (
         <span className={cn('px-1 text-[0.6875rem]', error ? 'text-destructive' : 'text-(--ui-text-tertiary)')}>

@@ -1,10 +1,22 @@
 /**
- * The pieces of the Chat room: the channel's header with its members, the Room notes card, a thread's first
+ * The pieces of the Chat room: the channel's header with its members and its Room notes, a thread's first
  * message standing in the channel with its replies, the approval card a waiting thread carries (the same actions
  * as the Inbox, from `inbox-writes`), the "… is working" line above the composer, and the thread panel on the right.
  */
 
-import { Button, cn, Codicon, MessageTextContent, Textarea, Tip, useQuery, useValue } from '@hermes/plugin-sdk'
+import {
+  Button,
+  cn,
+  Codicon,
+  MessageTextContent,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Textarea,
+  Tip,
+  useQuery,
+  useValue
+} from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { $boardSlug, $boardView, fetchJournal, journalKey, useKanbanScope } from './api'
@@ -20,16 +32,29 @@ import { ago, Avatar, columnLabel, useKanban } from './ui'
 
 const AVATAR_STACK = 5
 
-export function ChannelHeader({ agents, name, prefix = '#' }: { agents: ChatAgent[]; name: string; prefix?: string }) {
+export function ChannelHeader({
+  agents,
+  name,
+  notes,
+  prefix = '#'
+}: {
+  agents: ChatAgent[]
+  name: string
+  /** Sits right after the name, before the members: the channel's Room notes. */
+  notes?: ReactNode
+  prefix?: string
+}) {
   return (
     <header
-      className="flex shrink-0 items-center gap-3 border-b border-(--ui-stroke-tertiary) px-5 py-2.5"
+      className="flex shrink-0 items-center gap-2 border-b border-(--ui-stroke-tertiary) px-5 py-2"
       data-chat-channel=""
     >
-      <h2 className="flex min-w-0 flex-1 items-center gap-1 text-[0.9375rem] font-semibold text-foreground">
+      <h2 className="flex min-w-0 items-center gap-1 text-[0.9375rem] font-semibold text-foreground">
         <span className="text-(--ui-text-tertiary)">{prefix}</span>
         <span className="truncate">{name}</span>
       </h2>
+      {notes}
+      <span className="flex-1" />
       <Tip label={agents.map(agent => agent.name).join(', ')}>
         <span className="flex items-center gap-2 text-[0.75rem] text-(--ui-text-tertiary)">
           <span className="flex -space-x-1.5">
@@ -57,78 +82,88 @@ function NoteBlock({ children, label }: { children: ReactNode; label: string }) 
   )
 }
 
-/** The project's objective, the latest decisions from its journal, and what is open — folded away on a click. */
-export function RoomNotesCard({ tasks }: { tasks: KanbanTask[] }) {
+/** The project's objective, the latest decisions from its journal, and what is open: a small button in the channel's
+ *  header (with what needs you on it), and the notes themselves in a popover — they never push the conversation. */
+export function RoomNotes({ tasks }: { tasks: KanbanTask[] }) {
   const scope = useKanbanScope()
   const slug = useValue($boardSlug)
-  // Open on a wide window; folded on a phone, where it would push the conversation off the screen.
-  const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768)
   const { data: goals } = useGoals()
   const { data: journal } = useQuery({ queryFn: fetchJournal, queryKey: journalKey(scope, slug), staleTime: 30_000 })
   const notes = roomNotes(goals?.goals, journal?.entries, tasks)
   const { needYou, running, waiting } = notes.open
 
   return (
-    <section
-      className="rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) text-[0.8125rem]"
-      data-room-notes=""
-    >
-      <button
-        aria-expanded={open}
-        className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left"
-        onClick={() => setOpen(!open)}
-        type="button"
-      >
-        <Codicon className="text-(--ui-text-tertiary)" name="note" size="0.85rem" />
-        <span className="flex-1 font-semibold text-foreground">{CHAT.notes.title}</span>
-        <Codicon className="text-(--ui-text-tertiary)" name={open ? 'chevron-up' : 'chevron-down'} size="0.8rem" />
-      </button>
-      {open && (
-        <div className="grid gap-4 border-t border-(--ui-stroke-tertiary) px-3 py-3 @2xl:grid-cols-[1.2fr_1.4fr_0.8fr]">
-          <NoteBlock label={CHAT.notes.objective}>
-            {notes.objective ? (
-              <>
-                <p className="font-medium text-foreground">{notes.objective.title}</p>
-                {notes.objective.why && (
-                  <p className="line-clamp-2 text-[0.75rem] text-(--ui-text-tertiary)">{notes.objective.why}</p>
-                )}
-              </>
-            ) : (
-              <button
-                className="cursor-pointer text-left text-(--ui-text-tertiary) hover:text-foreground"
-                onClick={() => $boardView.set('goals')}
-                type="button"
-              >
-                {CHAT.notes.noObjective}
-              </button>
-            )}
-          </NoteBlock>
-          <NoteBlock label={CHAT.notes.decisions}>
-            {notes.decisions.length ? (
-              <ul className="flex flex-col gap-1">
-                {notes.decisions.map(entry => (
-                  <li className="flex min-w-0 items-baseline gap-1.5" key={entry.path}>
-                    <span className="shrink-0 text-[0.6875rem] text-(--ui-text-tertiary)">
-                      {CHAT.notes.outcome[entry.outcome] ?? entry.outcome}
-                    </span>
-                    <span className="min-w-0 truncate text-foreground">{entry.title}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-(--ui-text-tertiary)">{CHAT.notes.noDecisions}</p>
-            )}
-          </NoteBlock>
-          <NoteBlock label={CHAT.notes.open}>
-            <span style={{ color: needYou ? columnMeta('blocked').tone : undefined }}>
-              {CHAT.notes.needYou(needYou)}
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2 text-[0.6875rem] text-(--ui-text-tertiary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground data-[state=open]:bg-(--chrome-action-hover) data-[state=open]:text-foreground"
+          data-room-notes=""
+          type="button"
+        >
+          <Codicon name="note" size="0.75rem" />
+          {CHAT.notes.title}
+          {needYou > 0 && (
+            <span
+              className="rounded-full px-1.5 text-[0.625rem] leading-4 font-semibold tabular-nums"
+              style={{
+                backgroundColor: `color-mix(in srgb, ${columnMeta('blocked').tone} 18%, transparent)`,
+                color: columnMeta('blocked').tone
+              }}
+            >
+              {needYou}
             </span>
-            <span className="text-(--ui-text-secondary)">{CHAT.notes.running(running)}</span>
-            <span className="text-(--ui-text-tertiary)">{CHAT.notes.waiting(waiting)}</span>
-          </NoteBlock>
+          )}
+          <Codicon name="chevron-down" size="0.625rem" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[min(40rem,calc(100vw-2rem))] p-0 text-[0.8125rem]">
+        <div className="@container">
+          <div className="grid gap-4 px-3 py-3 @xl:grid-cols-[1.2fr_1.4fr_0.8fr]">
+            <NoteBlock label={CHAT.notes.objective}>
+              {notes.objective ? (
+                <>
+                  <p className="font-medium text-foreground">{notes.objective.title}</p>
+                  {notes.objective.why && (
+                    <p className="line-clamp-2 text-[0.75rem] text-(--ui-text-tertiary)">{notes.objective.why}</p>
+                  )}
+                </>
+              ) : (
+                <button
+                  className="cursor-pointer text-left text-(--ui-text-tertiary) hover:text-foreground"
+                  onClick={() => $boardView.set('goals')}
+                  type="button"
+                >
+                  {CHAT.notes.noObjective}
+                </button>
+              )}
+            </NoteBlock>
+            <NoteBlock label={CHAT.notes.decisions}>
+              {notes.decisions.length ? (
+                <ul className="flex flex-col gap-1">
+                  {notes.decisions.map(entry => (
+                    <li className="flex min-w-0 items-baseline gap-1.5" key={entry.path}>
+                      <span className="shrink-0 text-[0.6875rem] text-(--ui-text-tertiary)">
+                        {CHAT.notes.outcome[entry.outcome] ?? entry.outcome}
+                      </span>
+                      <span className="min-w-0 truncate text-foreground">{entry.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-(--ui-text-tertiary)">{CHAT.notes.noDecisions}</p>
+              )}
+            </NoteBlock>
+            <NoteBlock label={CHAT.notes.open}>
+              <span style={{ color: needYou ? columnMeta('blocked').tone : undefined }}>
+                {CHAT.notes.needYou(needYou)}
+              </span>
+              <span className="text-(--ui-text-secondary)">{CHAT.notes.running(running)}</span>
+              <span className="text-(--ui-text-tertiary)">{CHAT.notes.waiting(waiting)}</span>
+            </NoteBlock>
+          </div>
         </div>
-      )}
-    </section>
+      </PopoverContent>
+    </Popover>
   )
 }
 

@@ -257,6 +257,7 @@ function Board({
           </FilterChip>
         ))}
         <span className="flex-1" />
+        {/* The other ways to see the same work, side by side; the one way to add to it stands apart. */}
         <FilterChip
           active={automationsOpen}
           onClick={() => (automationsOpen ? $automationsOpen.set(false) : showAutomations())}
@@ -265,10 +266,12 @@ function Board({
           {copy.automations.title} · {automations?.workflows.length ?? 0}
         </FilterChip>
         <Tip label={copy.work.full}>
-          <Button aria-label={copy.work.full} onClick={() => openTool('kanban')} size="icon-sm" variant="ghost">
-            <Codicon name="screen-full" size="0.75rem" />
+          <Button aria-label={copy.work.full} onClick={() => openTool('kanban')} size="sm" variant="ghost">
+            <Codicon name="link-external" size="0.75rem" />
+            {copy.work.kanban}
           </Button>
         </Tip>
+        <span aria-hidden className="mx-1 h-4 w-px bg-(--ui-stroke-tertiary)" />
         <Button onClick={() => setAdding(true)} size="sm">
           <Codicon name="add" size="0.75rem" />
           {copy.work.newCard}

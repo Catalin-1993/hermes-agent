@@ -148,12 +148,15 @@ export function ProjectSwitcher() {
         <DropdownMenuTrigger asChild>
           <Button
             aria-label={copy.switcher.label}
-            className="max-w-48 shrink-0 [-webkit-app-region:no-drag]"
+            className="max-w-48 shrink-0 group-data-[tight-project]/fit:max-w-24 [-webkit-app-region:no-drag]"
             size="sm"
+            title={current?.name}
             variant="ghost"
           >
             {current && <ProjectDot color={current.color} />}
-            <span className="truncate">{current ? current.name : copy.switcher.none}</span>
+            <span className="truncate group-data-[tight-dot]/fit:hidden">
+              {current ? current.name : copy.switcher.none}
+            </span>
             <Codicon className="shrink-0" name="chevron-down" size="0.75rem" />
           </Button>
         </DropdownMenuTrigger>

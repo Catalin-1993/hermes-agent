@@ -1,9 +1,10 @@
 /**
  * Chat: the project's room, the way a team chat reads. On the left the channel (#general: the whole team) and a
- * direct line to each agent. In the middle the Room notes (objective, recent decisions, what is open) and every
+ * direct line to each agent. In the middle every
  * conversation as one message — a task's first message — with its replies underneath; a conversation that waits on
  * you carries its card (approve, send back, answer, unblock — the Inbox's own actions). A click opens the thread on
- * the right with every message and a reply box. Above the composer, who is working right now. Asking in the channel
+ * the right with every message and a reply box. The Room notes (objective, recent decisions, what is open) are one
+ * small button in the channel's header. Above the composer, who is working right now. Asking in the channel
  * routes the question to the agent it fits (the one you @name, else the one whose role matches, else the lead).
  */
 
@@ -39,7 +40,7 @@ import {
   waitingPhase
 } from './chat-model'
 import { AUTO, Composer, lastText, Line, ListRow, SectionLabel, startsGroup, Waiting } from './chat-parts'
-import { ChannelHeader, RoomNotesCard, RootMessage, ThreadPanel, WorkingLine } from './chat-room'
+import { ChannelHeader, RoomNotes, RootMessage, ThreadPanel, WorkingLine } from './chat-room'
 import { approvalKind, threadRoots, workingNames, workingText } from './chat-room-model'
 import { useDecide } from './inbox-writes'
 import type { KanbanBoard, KanbanTask } from './types'
@@ -280,12 +281,7 @@ function Room({
       {agent ? (
         <ChannelHeader agents={[agent]} name={agent.display_name || agent.name} prefix="@" />
       ) : (
-        <ChannelHeader agents={agents} name={CHAT.channel} />
-      )}
-      {!agent && (
-        <div className="@container mx-auto w-full max-w-3xl shrink-0 px-4 pt-3">
-          <RoomNotesCard tasks={tasks} />
-        </div>
+        <ChannelHeader agents={agents} name={CHAT.channel} notes={<RoomNotes tasks={tasks} />} />
       )}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3" ref={box}>
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-1">

@@ -275,7 +275,7 @@ describe('the Work zone', () => {
     $studioTab.set('work')
     mount(<WorkZone project={project} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Full Kanban' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Full Kanban — the whole page' }))
 
     expect(window.location.hash).toBe('#/studio?tab=work&tool=kanban')
   })

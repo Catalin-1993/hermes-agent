@@ -501,6 +501,10 @@ export const fetchActivity = () => call<KanbanActivity>(withBoard('/activity', {
 
 export const fetchProfiles = () => call<{ profiles: KanbanProfile[] }>('/profiles')
 
+/** The Chat bar's dictation: a recorded clip (a data URL) in, the words out — the app's own transcription. */
+export const transcribe = (dataUrl: string, mimeType: string) =>
+  call<{ transcript: string }>('/transcribe', { body: { data_url: dataUrl, mime_type: mimeType }, method: 'POST' })
+
 export const rulesKey = (scope: string, slug: string) => ['kanban', 'rules', scope, slug] as const
 
 export const fetchRules = () => call<RulesState>(withBoard('/rules'))

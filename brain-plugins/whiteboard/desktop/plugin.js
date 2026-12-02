@@ -138,6 +138,7 @@ const MESSAGES = {
     'panel.noSuggestions': 'Hermes had no suggestions this page could use. Try again, or add a few more notes.',
     'plan.noBoard': 'Hermes did not send a board this page can draw. Try saying it another way.',
     'plan.runPlan': 'Run the plan',
+    'plan.runShort': 'Run',
     'plan.runRoute': 'Run the route',
     'proposal.accept': 'Accept',
     'proposal.acceptAll': 'Accept all',
@@ -222,6 +223,8 @@ const MESSAGES = {
     'compose.permAllowBody': 'Approve actions without asking',
     'panel.suggestions': 'Suggestions',
     'panel.groupMine': 'Group my notes',
+    'panel.groupShort': 'Group',
+    'panel.readingShort': 'Reading…',
     'panel.reading': 'Hermes is reading your notes',
     'panel.empty': 'Nothing waiting. Click Group my notes, or let a chat suggest changes once chats can read your boards. Every suggestion waits here until you accept or skip it.',
     'status.planDelivered': 'Plan delivered',
@@ -508,6 +511,8 @@ const MESSAGES = {
     'compose.permAllowBody': 'Approuver les actions sans demander',
     'panel.suggestions': 'Suggestions',
     'panel.groupMine': 'Grouper mes notes',
+    'panel.groupShort': 'Grouper',
+    'panel.readingShort': 'Lecture…',
     'panel.reading': 'Hermes lit vos notes',
     'panel.empty': 'Rien en attente. Cliquez sur Grouper mes notes, ou laissez une conversation proposer des changements une fois que les conversations peuvent lire vos tableaux. Chaque suggestion attend ici que vous l’acceptiez ou l’ignoriez.',
     'tool.note': 'Note (N, ou double-clic sur le tableau)',
@@ -771,6 +776,7 @@ const MESSAGES = {
     'panel.noSuggestions': 'Hermes n’avait aucune suggestion utilisable sur cette page. Réessayez ou ajoutez quelques notes de plus.',
     'plan.noBoard': 'Hermes n’a pas renvoyé de tableau que cette page peut dessiner. Essayez de formuler autrement.',
     'plan.runPlan': 'Lancer le plan',
+    'plan.runShort': 'Lancer',
     'plan.runRoute': 'Lancer le parcours',
     'proposal.accept': 'Accepter',
     'proposal.acceptAll': 'Tout accepter',
@@ -893,6 +899,7 @@ const MESSAGES = {
     'panel.noSuggestions': 'Hermes 这次没有给出本页可用的建议。请重试，或再补充几张便签。',
     'plan.noBoard': 'Hermes 没有返回本页可绘制的白板。请换个说法再试。',
     'plan.runPlan': '运行计划',
+    'plan.runShort': '运行',
     'plan.runRoute': '运行路线',
     'proposal.accept': '接受',
     'proposal.acceptAll': '全部接受',
@@ -977,6 +984,8 @@ const MESSAGES = {
     'compose.permAllowBody': '无需询问直接批准操作',
     'panel.suggestions': '建议',
     'panel.groupMine': '帮我分组',
+    'panel.groupShort': '分组',
+    'panel.readingShort': '阅读中…',
     'panel.reading': 'Hermes 正在读你的便签',
     'panel.empty': '这里还没有内容。点「帮我分组」，或者在允许聊天读取白板后让对话提建议。所有建议都先停在这里，等你接受或跳过。',
     'status.planDelivered': '计划已交付',
@@ -5898,6 +5907,15 @@ const CSS = `
 .wb-actions .wb-btn.wb-icon { width: 26px; padding: 0; justify-content: center; }
 .wb-actions .wb-run { height: 26px; font-size: 11.5px; }
 
+/* Brain: compact actions — an icon and one short word (a count where there is one). The words go first when the
+   header is tight: Studio's row says so with [data-tight-page] (apps/desktop/src/plugins/studio/use-fit.ts). */
+.wb-actions .wb-btn { height: 24px; padding: 0 7px; gap: 4px; font-size: 11px; }
+.wb-actions .wb-btn.wb-icon { width: 24px; padding: 0; }
+.wb-actions .wb-btn svg { width: 14px; height: 14px; }
+.wb-actions .wb-badge { min-width: 14px; height: 14px; padding: 0 4px; font: 600 9.5px/14px var(--font-sans, system-ui); }
+.wb-actions .wb-btn.wb-pressed { color: var(--ui-text-primary); background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); }
+[data-tight-page] .wb-actions .wb-lbl { display: none; }
+
 /* Brain: the page follows the app theme — the reading sheet's colour with a faint dot grid in the theme's ink. */
 .wb-page, .wb-top { background: var(--shell-sheet-fill, var(--ui-bg-editor, var(--ui-surface-background))) !important; }
 .wb-canvas, :root.dark .wb-canvas {
@@ -6008,6 +6026,7 @@ const LINE = {
   text: 'M5 6V4h14v2M12 4v16M9 20h6',
   undo: 'M9 7L5 11l4 4M5 11h10a5 5 0 0 1 0 10h-2',
   bolt: 'M13 3L5 14h6l-1 7 8-11h-6Z',
+  ideas: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z',
   lasso: 'M5 5h3M11 5h3M17 5h2v2M19 10v3M19 16v3h-2M14 19h-3M8 19H5v-2M5 14v-3M5 8V5',
   pen: 'M4 20l4-1L19 8l-3-3L5 16Z M14 7l3 3',
   play: 'M8 5l11 7-11 7Z',
@@ -7247,7 +7266,7 @@ function TopBar({ board, inStudio }) {
         : open > 0
           ? jsx(Tip, {
               label: t('plan.intro', open),
-              children: jsxs('button', { className: 'wb-btn wb-go', onClick: () => requestRun(), type: 'button', children: [jsx(Line, { name: 'play' }), routed ? t('plan.runRoute') : t('plan.runPlan'), jsx('span', { className: 'wb-badge', children: String(open) })] })
+              children: jsxs('button', { 'aria-label': routed ? t('plan.runRoute') : t('plan.runPlan'), className: 'wb-btn wb-go', onClick: () => requestRun(), type: 'button', children: [jsx(Line, { name: 'play' }), jsx('span', { className: 'wb-lbl', children: t('plan.runShort') }), jsx('span', { className: 'wb-badge', children: String(open) })] })
             })
           : null,
       jsx(Tip, {
@@ -7257,14 +7276,20 @@ function TopBar({ board, inStudio }) {
           disabled: tidy.busy || notes < 2,
           onClick: () => void tidyNotes(),
           type: 'button',
-          children: [jsx(Line, { name: 'wand' }), tidy.busy ? t('panel.reading') : t('panel.groupMine')]
+          'aria-label': t('panel.groupMine'),
+          children: [jsx(Line, { name: 'wand' }), jsx('span', { className: 'wb-lbl', children: tidy.busy ? t('panel.readingShort') : t('panel.groupShort') })]
         })
       }),
-      jsxs('button', {
-        className: 'wb-btn',
-        onClick: () => $panel.set(!panel),
-        type: 'button',
-        children: [t('panel.suggestions'), pending > 0 ? jsx('span', { className: 'wb-badge', children: String(pending) }) : null]
+      jsx(Tip, {
+        label: t('panel.suggestions'),
+        children: jsxs('button', {
+          'aria-label': t('panel.suggestions'),
+          'aria-pressed': panel,
+          className: `wb-btn${panel ? ' wb-pressed' : ''}`,
+          onClick: () => $panel.set(!panel),
+          type: 'button',
+          children: [jsx(Line, { name: 'ideas' }), pending > 0 ? jsx('span', { className: 'wb-badge', children: String(pending) }) : null]
+        })
       }),
       inStudio
         ? null

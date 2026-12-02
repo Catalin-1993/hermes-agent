@@ -22,7 +22,7 @@ export function ProjectDot({ color }: { color: string }) {
   )
 }
 
-/** A header action: its icon always, its words when the header has room for them. */
+/** A header action: its icon always, its words while the header row has room for them (use-fit.ts). */
 function Action({
   disabled,
   icon,
@@ -45,7 +45,7 @@ function Action({
       variant="secondary"
     >
       <Codicon name={icon} size="0.75rem" />
-      <span className="hidden @[52rem]/studio-tabs:inline">{label}</span>
+      <span className="group-data-[tight-action]/fit:hidden">{label}</span>
     </Button>
   )
 }

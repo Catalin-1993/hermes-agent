@@ -23,7 +23,7 @@ import {
 } from 'react'
 
 import { ShellMenuItems } from '@/app/context-menu/shell-menu-items'
-import { TITLEBAR_DRAG_HANDLE_WIDTH } from '@/app/shell/titlebar'
+import { TITLEBAR_DRAG_HANDLE_WIDTH, TITLEBAR_PAGE_HEADER_HANDLE_WIDTH } from '@/app/shell/titlebar'
 import { ActionsContextMenu, type MenuKit, renderActionItem } from '@/components/ui/actions-menu'
 import { Codicon } from '@/components/ui/codicon'
 import { DecodeText } from '@/components/ui/decode-text'
@@ -937,7 +937,12 @@ export function TreeGroup({
               data-window-drag-handle=""
               style={{
                 height: titlebarHeight,
-                width: headerVisible && tabsInTitlebar ? TITLEBAR_DRAG_HANDLE_WIDTH : undefined
+                width:
+                  headerVisible && tabsInTitlebar
+                    ? pageHeader
+                      ? TITLEBAR_PAGE_HEADER_HANDLE_WIDTH
+                      : TITLEBAR_DRAG_HANDLE_WIDTH
+                    : undefined
               }}
             />
           )}

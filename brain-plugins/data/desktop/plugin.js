@@ -46,6 +46,7 @@ const MESSAGES = {
     'top.redo': 'Redo (Shift Cmd Z)',
     'top.findStory': 'Find the story',
     'top.findMore': 'Find more',
+    'top.findShort': 'Find',
     'top.chart': 'Chart',
     'top.export': 'Export',
     'top.more': 'More',
@@ -138,6 +139,7 @@ const MESSAGES = {
     'top.redo': '重做（Shift Cmd Z）',
     'top.findStory': '找出故事',
     'top.findMore': '再找找',
+    'top.findShort': '找',
     'top.chart': '图表',
     'top.export': '导出',
     'top.more': '更多',
@@ -4110,6 +4112,14 @@ const CSS = `
 .dt-actions { display: flex; flex-shrink: 0; align-items: center; gap: 2px; }
 .dt-actions .dt-btn { height: 26px; padding: 0 8px; border-radius: 7px; font-size: 11.5px; }
 .dt-actions .dt-btn.dt-icon { width: 26px; padding: 0; justify-content: center; }
+
+/* Brain: compact actions — an icon and one short word (a count where there is one). The words go first when the
+   header is tight: Studio's row says so with [data-tight-page] (apps/desktop/src/plugins/studio/use-fit.ts). */
+.dt-actions .dt-btn { height: 24px; padding: 0 7px; gap: 4px; font-size: 11px; }
+.dt-actions .dt-btn.dt-icon { width: 24px; padding: 0; }
+.dt-actions .dt-btn svg { width: 14px; height: 14px; }
+.dt-actions .dt-badge { min-width: 14px; height: 14px; padding: 0 4px; font: 600 9.5px/14px var(--font-sans, system-ui); }
+[data-tight-page] .dt-actions .dt-lbl { display: none; }
 .dt-btn.dt-pressed { color: var(--ui-text-primary); background: color-mix(in srgb, var(--ui-text-primary) 7%, transparent); }
 
 /* Brain: the page follows the app theme — the reading sheet's colour with a faint dot grid in the theme's ink; the
@@ -5005,17 +5015,21 @@ function TopBar({ inStudio, onPaste, report, sheetRef }) {
           className: 'dt-actions',
           children: [
             report.table
-              ? jsxs('button', {
-                  className: 'dt-btn dt-gold',
-                  'data-spot': 'story',
-                  disabled: work.busy,
-                  onClick: () => void findStory({ more: report.cards.length > 0 || pending > 0 }),
-                  type: 'button',
-                  children: [jsx(Line, { name: 'spark' }), report.cards.length > 0 || pending > 0 ? t('top.findMore') : t('top.findStory'), pending > 0 ? jsx('span', { className: 'dt-badge', children: pending }) : null]
+              ? jsx(Tip, {
+                  label: report.cards.length > 0 || pending > 0 ? t('top.findMore') : t('top.findStory'),
+                  children: jsxs('button', {
+                    'aria-label': report.cards.length > 0 || pending > 0 ? t('top.findMore') : t('top.findStory'),
+                    className: 'dt-btn dt-gold',
+                    'data-spot': 'story',
+                    disabled: work.busy,
+                    onClick: () => void findStory({ more: report.cards.length > 0 || pending > 0 }),
+                    type: 'button',
+                    children: [jsx(Line, { name: 'spark' }), jsx('span', { className: 'dt-lbl', children: t('top.findShort') }), pending > 0 ? jsx('span', { className: 'dt-badge', children: pending }) : null]
+                  })
                 })
               : null,
             report.table
-              ? jsxs('button', { className: `dt-btn${menu === 'build' ? ' dt-pressed' : ''}`, 'data-menu-trigger': true, onClick: event => toggle('build', event), type: 'button', children: [jsx(icons.Plus, { size: 15 }), t('top.chart')] })
+              ? jsx(Tip, { label: t('top.chart'), children: jsxs('button', { 'aria-label': t('top.chart'), className: `dt-btn${menu === 'build' ? ' dt-pressed' : ''}`, 'data-menu-trigger': true, onClick: event => toggle('build', event), type: 'button', children: [jsx(icons.Plus, { size: 15 }), jsx('span', { className: 'dt-lbl', children: t('top.chart') })] }) })
               : null,
             inStudio
               ? null

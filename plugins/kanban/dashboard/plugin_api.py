@@ -33,6 +33,7 @@ from hermes_cli import kanban_db_activity as kba
 from hermes_cli import kanban_journal
 from hermes_cli import kanban_workflow
 from hermes_cli.web_read_coalescing import coalesced_read
+from hermes_cli.web_models import AudioTranscriptionRequest
 from hermes_cli import kanban_db_connect as kbc
 from hermes_cli import kanban_db_notify as kbn
 from hermes_cli import kanban_db_dispatch as kbd
@@ -407,6 +408,17 @@ def get_task(
                 {"id": c.id, "title": c.title, "status": c.status, "latest_summary": child_summaries.get(c.id), "result": c.result}
                 for c in children],
             "runs": [asdict(r) for r in kanban_db.list_runs(conn, task_id, state_type=run_state_type, state_name=run_state_name)]}
+
+
+# --- POST /transcribe -------------------------------------------------------
+
+@router.post("/transcribe")
+async def transcribe(payload: AudioTranscriptionRequest):
+    """Dictation in the Chat bar: the recorded clip in, the words out — the app's own transcription
+    (``/api/audio/transcribe``), so the Chat bar and the chat bar hear the same words."""
+    from hermes_cli.web_routers.audio import transcribe_audio_upload
+
+    return await transcribe_audio_upload(payload)
 
 
 # --- POST /tasks ------------------------------------------------------------

@@ -24,6 +24,29 @@ stau sus.
 
 ## Nelansat
 
+### Antet strâns după lățime, butoane mai mici, chatul Kanban ca în Home — 2 decembrie 2026
+
+**Reparat:**
+- **Antetul Studio nu mai taie butoane când îl îngustezi sau deschizi panoul din dreapta.** Înainte, numele
+  locurilor și cuvintele de pe butoane se ascundeau la lățimi fixe, fără să țină cont de ce conține rândul
+  (numele proiectului, un număr pe buton, pagina din față). Acum aplicația măsoară rândul și strânge treptat:
+  mai întâi cuvintele de pe „Gata, mergi la…”, apoi cele de pe butoanele paginii, apoi numele locurilor, apoi
+  numele proiectului (rămâne doar punctul lui). Când e din nou loc, le redă pe rând. Verificat pe un layout real
+  la lățimi între 1100 și 340 px.
+
+**Schimbat:**
+- **Butoanele din rândul Whiteboard și Data sunt mai mici:** o iconiță și un cuvânt scurt („Run 3”, „Group”,
+  „Find”, „Chart”), cu numărătoarea unde e cazul; „Suggestions” e o iconiță cu număr. Textul întreg e în
+  tooltip. Grupul de butoane Whiteboard are 234 px în loc de 400.
+- **Zona Lucru:** „Kanban” e acum un buton cu text, lângă „Automatizări”, despărțit printr-o linie de „Card nou”.
+- **Distanța dintre „⋯” și butonul panoului din dreapta e pe jumătate** (24 px în loc de 48) pe toate paginile
+  care își desenează propriul antet.
+- **Chatul Kanban:** bara de scris e un singur rând subțire, ca în Home (aceeași culoare, margine, colț și
+  umbră), cu microfon pentru dictare și butonul rotund de trimitere. Alegerea cui răspunde („To: Best agent
+  (auto)” sau un agent) stă discret deasupra barei.
+- **„Room notes” e un buton mic în antetul canalului**, între „general” și avatarele membrilor, cu numărul
+  celor care te așteaptă; notițele se deschid într-o fereastră și nu mai împing conversația în jos.
+
 ### Studio: patru locuri, un singur rând de antet — 1 decembrie 2026
 
 **Schimbat:**

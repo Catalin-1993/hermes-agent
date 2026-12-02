@@ -172,6 +172,29 @@ describe('TreeGroup', () => {
       expect(container!.querySelector('[data-zone-tabstrip]')).toBeNull()
     })
 
+    it('leaves a page header half the gutter a tab strip gets before the titlebar buttons', () => {
+      mountCrowdedStrip(800)
+      act(() => {
+        registry.register({
+          area: 'panes',
+          id: 'terminal',
+          title: 'Kanban',
+          data: {
+            placement: 'main',
+            headerVeto: true,
+            headerContent: () => <button type="button">Board picker</button>
+          },
+          render: () => <div>Board content</div>
+        })
+      })
+
+      const handle = [...container!.querySelectorAll<HTMLElement>('[data-window-drag-handle]')].find(
+        node => node.style.width !== ''
+      )
+
+      expect(handle?.style.width).toBe('24px')
+    })
+
     it('keeps a fixed drag handle outside the tablist when tabs share the titlebar', () => {
       const { handles } = mountCrowdedStrip(800)
       const fixed = handles.filter(handle => !handle.closest('[role="tablist"]') && handle.style.width !== '')

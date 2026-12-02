@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerPluginLocales } from '@/i18n/plugin-i18n'
 
 import type * as KanbanApi from './api'
-import { addComment, createTask, patchTask, recordDecision } from './api'
+import { addComment, createTask, patchTask, recordDecision, transcribe } from './api'
 import { BoardChat } from './chat-view'
 import { KANBAN_LOCALES } from './i18n'
 import type { KanbanBoard } from './types'
@@ -17,6 +17,7 @@ import type { KanbanBoard } from './types'
 vi.mock('./api', async importOriginal => ({
   ...(await importOriginal<typeof KanbanApi>()),
   addComment: vi.fn(async () => ({})),
+  transcribe: vi.fn(async () => ({ transcript: 'ce culori folosim' })),
   createTask: vi.fn(async () => ({ task: { id: 'q1', status: 'ready', title: 'Question' } })),
   fetchGoals: vi.fn(async () => ({
     goals: [{ id: 1, status: 'active', title: 'Portofoliul înapoi la plan', why: 'ETH e prea mare.' }]
@@ -102,8 +103,6 @@ describe('chat room', () => {
     show()
 
     expect(await screen.findByText('Am terminat raportul despre ETH.')).toBeTruthy()
-    expect(screen.getByText('Portofoliul înapoi la plan')).toBeTruthy()
-    expect(screen.getByText('Plafon ETH')).toBeTruthy()
 
     fireEvent.click(screen.getByText('1 reply'))
     const panel = await screen.findByLabelText('Close thread').then(button => button.closest('aside')!)
@@ -113,6 +112,77 @@ describe('chat room', () => {
     fireEvent.click(within(panel as HTMLElement).getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(addComment).toHaveBeenCalledWith('r1', 'Mergi mai departe.'))
+  })
+
+  it("keeps the Room notes in the channel's header, closed until asked, with what needs you on the button", async () => {
+    show()
+
+    const notes = await screen.findByRole('button', { name: /Room notes/ })
+    const header = notes.closest('header')!
+
+    expect(screen.queryByText('Portofoliul înapoi la plan')).toBeNull()
+
+    fireEvent.click(notes)
+
+    expect(await screen.findByText('Portofoliul înapoi la plan')).toBeTruthy()
+    expect(screen.getByText('Plafon ETH')).toBeTruthy()
+    // Between the channel's name and its members, not above the conversation.
+    expect(header.querySelector('h2')!.compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(
+      notes.compareDocumentPosition(within(header).getByText(/member/)) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('draws the chat bar as one thin row, with who answers chosen above it', async () => {
+    show()
+
+    const bar = (await screen.findAllByRole('textbox')).at(-1)!.closest('[data-chat-bar]') as HTMLElement
+    const choice = screen.getByRole('combobox', { name: 'To' })
+
+    expect(bar).toBeTruthy()
+    expect(within(bar).getByRole('button', { name: 'Send' })).toBeTruthy()
+    expect(within(bar).queryByRole('combobox')).toBeNull()
+    expect(choice.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // No microphone to ask for here, so no mic is drawn.
+    expect(screen.queryByRole('button', { name: 'Dictate' })).toBeNull()
+  })
+
+  it('dictates into the bar: the mic records, ✓ puts the words in', async () => {
+    class Recorder {
+      mimeType = 'audio/webm'
+      ondataavailable: ((event: { data: Blob }) => void) | null = null
+      onstop: (() => void) | null = null
+      state = 'inactive'
+      start() {
+        this.state = 'recording'
+      }
+      stop() {
+        this.state = 'inactive'
+        this.ondataavailable?.({ data: new Blob(['sound']) })
+        this.onstop?.()
+      }
+    }
+
+    vi.stubGlobal('MediaRecorder', Recorder)
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: () => undefined }] })) }
+    })
+
+    try {
+      show()
+      fireEvent.click(await screen.findByRole('button', { name: 'Dictate' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Put the words in the bar' }))
+
+      await waitFor(() => expect(transcribe).toHaveBeenCalled())
+      await waitFor(() =>
+        expect((screen.getAllByRole('textbox').at(-1) as HTMLTextAreaElement).value).toBe('ce culori folosim')
+      )
+      expect(createTask).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(navigator, 'mediaDevices')
+    }
   })
 
   it('approves a review right in the channel, as the Inbox does', async () => {

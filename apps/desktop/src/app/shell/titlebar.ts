@@ -6,6 +6,9 @@ export const TITLEBAR_HEIGHT = 34
 export const TOUCH_TITLEBAR_HEIGHT = 44
 /** Permanent native drag target beside a top-edge tab strip. */
 export const TITLEBAR_DRAG_HANDLE_WIDTH = 48
+/** The same handle when the zone's header is a page's own row (Studio, Kanban, Data…): that row already fills the
+ *  band and ends in its own buttons, so half the gutter keeps them from floating away from the titlebar's. */
+export const TITLEBAR_PAGE_HEADER_HANDLE_WIDTH = 24
 export const MACOS_TRAFFIC_LIGHTS_HEIGHT = 14
 /** Titlebar tool hit target (both axes). */
 export const TITLEBAR_CONTROL_SIZE = 24

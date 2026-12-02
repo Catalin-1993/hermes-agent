@@ -80,8 +80,9 @@ export interface ZonesCopy {
     empty: string
     filters: { all: string; blocked: string; review: string }
     lanes: Record<LaneId, string>
-    /** The full Kanban page, opened over the zone. */
+    /** The full Kanban page, opened over the zone: its tooltip, and `kanban`, the word on its button. */
     full: string
+    kanban: string
     more: (n: number) => string
     newCard: string
     title: string
@@ -202,7 +203,8 @@ const ro: ZonesCopy = {
     filters: { all: 'Toate', blocked: 'Blocate', review: 'De verificat' },
     lanes: { doing: 'În lucru', done: 'Terminate', review: 'De verificat', sort: 'De sortat', todo: 'De făcut' },
     more: n => `+${n}`,
-    full: 'Kanban complet',
+    full: 'Kanban complet — pagina întreagă',
+    kanban: 'Kanban',
     newCard: 'Card nou',
     title: 'Lucrul'
   }
@@ -322,7 +324,8 @@ const en: ZonesCopy = {
     filters: { all: 'All', blocked: 'Blocked', review: 'To review' },
     lanes: { doing: 'Running', done: 'Done', review: 'To review', sort: 'To sort', todo: 'To do' },
     more: n => `+${n}`,
-    full: 'Full Kanban',
+    full: 'Full Kanban — the whole page',
+    kanban: 'Kanban',
     newCard: 'New card',
     title: 'Work'
   }
