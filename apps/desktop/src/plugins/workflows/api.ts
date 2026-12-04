@@ -331,3 +331,34 @@ export const testHook = (id: string) => call<{ body: string; status: number }>(`
 export const fetchMediaStatus = () => call<MediaStatus>('/media/status')
 export const exportWorkflow = (id: string) => call<WorkflowExport>(`/workflows/${id}/export`)
 export const importWorkflow = (data: unknown) => call<WorkflowDetail>('/workflows/import', json({ data }))
+
+/** What the chat bar asks for: a new automation, a change to the open one, or the choice left to the model. */
+export type AssistMode = 'auto' | 'job' | 'workflow'
+
+export interface AssistTurn {
+  role: 'assistant' | 'owner'
+  text: string
+}
+
+export interface AssistRequest {
+  files: { data_url: string; name: string }[]
+  history: AssistTurn[]
+  language: string
+  message: string
+  mode: AssistMode
+  /** The workflow open on the page, which the request may change. */
+  workflow: null | WorkflowDoc
+}
+
+export interface AssistResult {
+  action: 'answer' | 'create' | 'update'
+  model: string
+  reply: string
+  workflow: null | WorkflowDoc
+}
+
+/** One model call: it may take a while, so it waits longer than the page's other requests. */
+export const assist = (request: AssistRequest) =>
+  call<AssistResult>('/assist', { ...json(request), timeoutMs: 200_000 })
+export const transcribe = (dataUrl: string, mimeType: string) =>
+  call<{ transcript: string }>('/transcribe', json({ data_url: dataUrl, mime_type: mimeType }))

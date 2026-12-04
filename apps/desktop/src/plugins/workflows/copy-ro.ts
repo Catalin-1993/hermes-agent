@@ -23,14 +23,53 @@ export const ro = {
   /** A schedule and one agent step: what a cron routine does, made as a workflow that can grow. */
   newScheduledJob: 'Job programat nou',
   scheduledJobName: 'Job programat',
+  /** The Automations page: how a new automation starts, the simple job's form, the chat bar and the panel. */
+  automations: {
+    start: {
+      title: 'Ce vrei să automatizezi?',
+      hint: 'Spune în bara de jos ce vrei și cum, sau alege de unde pornești.',
+      job: 'Job programat simplu',
+      jobHint: 'Un agent face o sarcină după program: zilnic, în zilele lucrătoare, săptămânal sau din oră în oră.',
+      workflow: 'Workflow complet',
+      workflowHint: 'Mai mulți pași legați: verificări, aprobări, mesaje și alte declanșatoare.',
+      recommended: 'Recomandat'
+    },
+    simple: {
+      title: 'Job programat',
+      hint: 'Un program și un agent care face sarcina.',
+      when: 'Când rulează',
+      what: 'Ce face agentul',
+      more: 'Ai nevoie de mai mulți pași? Adaugă-i din „Add”; jobul devine un workflow complet.'
+    },
+    chat: {
+      placeholder: 'Spune ce vrei să automatizezi și când…',
+      placeholderOpen: 'Cere o schimbare sau descrie o automatizare nouă…',
+      modes: { auto: 'Alege singur', job: 'Job programat', workflow: 'Workflow complet' },
+      enterHint: 'Enter pentru a crea',
+      working: 'Construiesc automatizarea',
+      stop: 'Oprește',
+      send: 'Trimite',
+      attach: 'Atașează',
+      files: 'Fișiere',
+      images: 'Imagini',
+      voice: 'Dictează',
+      voiceCancel: 'Renunță',
+      voiceFinish: 'Pune textul în bară',
+      voiceSend: 'Trimite',
+      voiceBusy: 'Transcriu…',
+      created: (name: string) => 'Am creat „' + name + '”.',
+      updated: (name: string) => 'Am actualizat „' + name + '”.',
+      failed: 'Nu am putut construi automatizarea.',
+      noAnswer: 'Nu am înțeles. Spune-mi ce trebuie să facă și când.',
+      remove: (name: string) => 'Scoate ' + name + '',
+      dismiss: 'Închide'
+    },
+    resize: 'Trage pentru a redimensiona · dublu-click: mărimea implicită'
+  },
   page: {
-    title: 'Workflows',
+    title: 'Automatizări',
     subtitle: 'Pași legați între ei, porniți de un declanșator.',
     search: 'Caută',
-    empty: 'Niciun workflow încă',
-    emptyHint:
-      'Un workflow leagă o sursă (un program, un webhook, un mesaj) de pașii care urmează: agenți, prompturi, condiții, aprobări și notificări.',
-    create: 'Creează primul workflow',
     noMatch: 'Niciun workflow nu se potrivește.',
     loadFailed: 'Nu am putut încărca workflow-urile.',
     pick: 'Alege un workflow din listă sau creează unul nou.',

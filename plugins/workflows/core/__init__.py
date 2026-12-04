@@ -10,4 +10,5 @@
 - ``schedule``: a schedule trigger as a Hermes cron job that starts the run.
 - ``launcher``: starts a run in its own process, so the request that asked for it never waits.
 - ``runner``: that process's entry point (``python -m plugins.workflows.core.runner``).
+- ``assist``: the Automations chat bar — the owner's words made into a workflow by the active model.
 """

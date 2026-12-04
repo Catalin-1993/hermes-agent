@@ -11,14 +11,52 @@ export const ja: WorkflowsCopy = {
   automationsNav: 'オートメーション',
   newScheduledJob: '新しいスケジュールジョブ',
   scheduledJobName: 'スケジュールジョブ',
+  automations: {
+    start: {
+      title: '何を自動化しますか？',
+      hint: '下のバーにしたいことと方法を書くか、始め方を選んでください。',
+      job: 'シンプルなスケジュールジョブ',
+      jobHint: 'エージェントが毎日・平日・毎週・毎時など決まった時間に1つのタスクを実行します。',
+      workflow: '完全なワークフロー',
+      workflowHint: '確認、承認、メッセージ、他のトリガーなど複数のステップをつなげます。',
+      recommended: 'おすすめ'
+    },
+    simple: {
+      title: 'スケジュールジョブ',
+      hint: 'スケジュールと、タスクを実行するエージェント。',
+      when: '実行するタイミング',
+      what: 'エージェントがすること',
+      more: 'ステップを増やしたい場合は「Add」から追加すると、完全なワークフローになります。'
+    },
+    chat: {
+      placeholder: '自動化したいことと、いつ実行するかを書いてください…',
+      placeholderOpen: '変更を頼むか、新しい自動化を説明してください…',
+      modes: { auto: 'おまかせ', job: 'スケジュールジョブ', workflow: '完全なワークフロー' },
+      enterHint: 'Enterで作成',
+      working: '自動化を作成中',
+      stop: '停止',
+      send: '送信',
+      attach: '添付',
+      files: 'ファイル',
+      images: '画像',
+      voice: '音声入力',
+      voiceCancel: '破棄',
+      voiceFinish: 'テキストをバーに入れる',
+      voiceSend: '送信',
+      voiceBusy: '文字起こし中…',
+      created: (name: string) => '「' + name + '」を作成しました。',
+      updated: (name: string) => '「' + name + '」を更新しました。',
+      failed: '自動化を作成できませんでした。',
+      noAnswer: 'よくわかりませんでした。何をいつするかを教えてください。',
+      remove: (name: string) => '' + name + ' を外す',
+      dismiss: '閉じる'
+    },
+    resize: 'ドラッグでサイズ変更・ダブルクリックで既定のサイズ'
+  },
   page: {
-    title: 'ワークフロー',
+    title: 'オートメーション',
     subtitle: 'トリガーで始まる、つながったステップ。',
     search: '検索',
-    empty: 'ワークフローはまだありません',
-    emptyHint:
-      'ワークフローは、ソース（スケジュール、Webhook、メッセージ）を後続のステップ（エージェント、プロンプト、条件、承認、通知）につなぎます。',
-    create: '最初のワークフローを作成',
     noMatch: '一致するワークフローはありません。',
     loadFailed: 'ワークフローを読み込めませんでした。',
     pick: '一覧からワークフローを選ぶか、新しく作成してください。',

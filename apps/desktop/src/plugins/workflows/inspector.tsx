@@ -32,6 +32,7 @@ import type { Editor } from './editor-state'
 import { Choice, TextInput } from './fields'
 import { KIND_ICON, KIND_TONE, nodeLabel, TRIGGER_ICON } from './kinds'
 import { ImageSettings, VideoSettings } from './media-settings'
+import { isSimpleJob } from './scheduled-job'
 import { BTN, BTN_DANGER, Field, FIELD, HINT, KindTile, LABEL, MONO, Section } from './ui'
 
 type Patch<K extends NodeKind> = (config: Partial<NodeConfigs[K]>) => void
@@ -769,6 +770,63 @@ function WorkflowInspector({ editor }: { editor: Editor }) {
   )
 }
 
+/** A simple scheduled job as one short form: its name, when it runs, and what the agent does. Its two steps are
+ *  still on the canvas; selecting one there shows that step's own settings. */
+function SimpleJobInspector({ editor }: { editor: Editor }) {
+  const { doc } = editor
+  const trigger = doc.nodes.find(n => n.kind === 'trigger') as WorkflowNode<'trigger'>
+  const agent = doc.nodes.find(n => n.kind === 'agent') as WorkflowNode<'agent'>
+  const texts = COPY.automations.simple
+
+  const patch =
+    (node: WorkflowNode) =>
+    (config: Record<string, unknown>, record = true) =>
+      editor.edit(d => updateNode(d, node.id, { config }), { record })
+
+  const problems = editor.meta.problems
+
+  return (
+    <>
+      <Section>
+        <div className="flex items-center gap-3">
+          <KindTile icon="clock" size="lg" tone={KIND_TONE.trigger} />
+          <div className="flex min-w-0 flex-col">
+            <span className="text-[0.875rem] font-medium text-(--ui-text-primary)">{texts.title}</span>
+            <span className={HINT}>{texts.hint}</span>
+          </div>
+        </div>
+        <Field label={COPY.inspector.name}>
+          <TextInput onChange={(name, record) => editor.edit(d => ({ ...d, name }), { record })} value={doc.name} />
+        </Field>
+        {problems.map(problem => (
+          <p
+            className="m-0 flex items-start gap-2 rounded-[10px] bg-[color-mix(in_srgb,var(--ui-yellow)_12%,transparent)] px-3 py-2 text-[0.75rem] text-(--ui-text-primary)"
+            key={problem.node_id}
+          >
+            <Codicon className="mt-0.5 shrink-0 text-(--ui-yellow)" name="warning" size="0.8125rem" />
+            {problemText(problem)}
+          </p>
+        ))}
+      </Section>
+      <Section title={texts.when}>
+        <ScheduleFields config={trigger.config} patch={patch(trigger)} />
+        {editor.meta.next_run && (
+          <p className={HINT}>{COPY.schedule.next(new Date(editor.meta.next_run).toLocaleString(COPY.dateLocale))}</p>
+        )}
+      </Section>
+      <Section title={texts.what}>
+        <AgentSettings config={agent.config} patch={patch(agent)} />
+      </Section>
+      <Section>
+        <p className={cn(HINT, 'flex gap-2')}>
+          <Codicon className="mt-0.5 shrink-0" name="lightbulb" size="0.75rem" />
+          {texts.more}
+        </p>
+      </Section>
+    </>
+  )
+}
+
 export function Inspector({
   editor,
   onRun
@@ -778,9 +836,9 @@ export function Inspector({
 }) {
   const node = editor.selection?.type === 'node' ? findNode(editor.doc, editor.selection.id) : undefined
 
-  return node ? (
-    <NodeInspector editor={editor} key={node.id} node={node} onRun={onRun} />
-  ) : (
-    <WorkflowInspector editor={editor} />
-  )
+  if (node) {
+    return <NodeInspector editor={editor} key={node.id} node={node} onRun={onRun} />
+  }
+
+  return isSimpleJob(editor.doc) ? <SimpleJobInspector editor={editor} /> : <WorkflowInspector editor={editor} />
 }

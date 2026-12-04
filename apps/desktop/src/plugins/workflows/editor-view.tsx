@@ -33,6 +33,8 @@ import {
   type WorkflowDetail,
   type WorkflowEdge
 } from './api'
+import { AsideHandle, useAsideStyle } from './aside-resize'
+import { AssistBar } from './assist-bar'
 import { WorkflowCanvas } from './canvas'
 import { COPY } from './copy'
 import { addNode, duplicateNode, findNode, newNodeId, removeEdge, removeNodes } from './doc'
@@ -297,11 +299,14 @@ function useShortcuts(editor: Editor) {
 export function EditorView({
   detail,
   onDeleted,
+  onMade,
   onOpen,
   switcher
 }: {
   detail: WorkflowDetail
   onDeleted: () => void
+  /** A new workflow the chat bar made. */
+  onMade: (detail: WorkflowDetail) => void
   onOpen: (detail: WorkflowDetail) => void
   /** "Workflows / name ▾": every workflow, at the start of the toolbar; double-click renames this one. */
   switcher: (title: SwitcherTitle) => ReactNode
@@ -335,6 +340,8 @@ export function EditorView({
   }>(null)
 
   const viewportRef = useRef<{ center: () => { x: number; y: number } } | null>(null)
+  const asideRef = useRef<HTMLElement>(null)
+  const asideStyle = useAsideStyle()
   const runStatus = useRunOverlay(openRun, overlay)
   const onKeyDown = useShortcuts(editor)
 
@@ -408,17 +415,42 @@ export function EditorView({
       </WorkspacePageHeaderControl>
 
       <div className="wf-body flex min-h-0 flex-1">
-        <div className="wf-canvas relative min-w-0 flex-1 overflow-hidden">
-          <WorkflowCanvas
-            agentLabel={agentLabel}
-            editor={editor}
-            onQuickAdd={(nodeId, branch, at) => setQuick({ at, branch, nodeId })}
-            runStatus={runStatus}
-            viewportRef={viewportRef}
-          />
+        <div className="wf-main flex min-w-0 flex-1 flex-col">
+          <div className="wf-canvas relative min-h-0 min-w-0 flex-1 overflow-hidden">
+            <WorkflowCanvas
+              agentLabel={agentLabel}
+              editor={editor}
+              onQuickAdd={(nodeId, branch, at) => setQuick({ at, branch, nodeId })}
+              runStatus={runStatus}
+              viewportRef={viewportRef}
+            />
+          </div>
+          {/* The chat bar: a new automation, or a change to this one as one undoable edit. */}
+          <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-3">
+            <AssistBar
+              current={editor.doc}
+              onCreated={onMade}
+              onUpdated={next => {
+                editor.edit(doc => ({
+                  ...doc,
+                  description: next.description,
+                  edges: next.edges,
+                  name: next.name,
+                  nodes: next.nodes
+                }))
+                editor.select(null)
+                setTab('settings')
+              }}
+            />
+          </div>
         </div>
 
-        <aside className="wf-aside flex w-[min(22.5rem,45%)] min-w-64 shrink-0 flex-col border-l border-(--card-well-stroke) bg-(--card-surface)">
+        <aside
+          className="wf-aside relative flex shrink-0 flex-col border-l border-(--card-well-stroke) bg-(--card-surface)"
+          ref={asideRef}
+          style={asideStyle}
+        >
+          <AsideHandle aside={asideRef} />
           <div className="shrink-0 border-b border-(--card-well-stroke) p-2">
             <div className="grid grid-cols-3 gap-0.5 rounded-[10px] bg-(--card-well) p-0.5" role="tablist">
               {TABS.map(t => (

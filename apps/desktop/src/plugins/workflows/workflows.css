@@ -152,6 +152,46 @@
   height: 1.75rem;
 }
 
+/* The settings panel opens at its default width; its edge is dragged to resize it (aside-resize.tsx), which sets
+   --wf-aside-w (beside the canvas) or --wf-aside-h (under it). */
+.wf-aside {
+  width: var(--wf-aside-w, min(22.5rem, 45%));
+  min-width: 16rem;
+}
+
+.wf-aside-handle {
+  position: absolute;
+  inset: 0 auto 0 -3px;
+  z-index: 5;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.wf-aside-handle::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ui-accent);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.wf-aside-handle:hover::after,
+.wf-aside-handle:focus-visible::after,
+.wf-aside-handle:active::after {
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-aside-handle::after {
+    transition: none;
+  }
+}
+
 /* The canvas and its settings panel side by side; when the page is too narrow for both, the panel
    goes under the canvas so neither is squeezed and the zoom bar never lands on the panel. */
 .wf-editor {
@@ -163,15 +203,33 @@
     flex-direction: column;
   }
 
+  .wf-body .wf-main {
+    min-height: 16rem;
+  }
+
   .wf-body .wf-canvas {
-    min-height: 12rem;
+    min-height: 10rem;
   }
 
   .wf-body .wf-aside {
     width: 100%;
     min-width: 0;
-    max-height: 45%;
+    height: var(--wf-aside-h, auto);
+    max-height: var(--wf-aside-h, 45%);
     border-left: 0;
     border-top: 1px solid var(--card-well-stroke);
+  }
+
+  .wf-aside-handle {
+    inset: -3px 0 auto;
+    width: auto;
+    height: 6px;
+    cursor: row-resize;
+  }
+
+  .wf-aside-handle::after {
+    inset: 2px 0 auto;
+    width: auto;
+    height: 2px;
   }
 }

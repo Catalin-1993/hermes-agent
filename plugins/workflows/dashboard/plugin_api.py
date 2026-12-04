@@ -2,7 +2,8 @@
 
 Thin handlers over ``plugins.workflows.core``: the owner's workflows (list, create, save, delete,
 versions), their runs (start, read, cancel, the reply to a waiting step), the agents a step can
-use, a rule check for the Condition editor, and the events the app announces. A run never runs in
+use, a rule check for the Condition editor, the events the app announces, and the chat bar
+(``/assist``: an automation from the owner's words; ``/transcribe``: the bar's dictation). A run never runs in
 this process: ``launcher`` starts it in its own and the request returns with the run's id.
 
 Triggers that come from outside keep their wiring in step with the document on every save: a schedule
@@ -20,12 +21,13 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from plugins.workflows.core import channels, engine, ingress, launcher, media, model, rules, schedule, store
+from hermes_cli.web_models import AudioTranscriptionRequest
+from plugins.workflows.core import assist, channels, engine, ingress, launcher, media, model, rules, schedule, store
 
 router = APIRouter()
 
@@ -59,6 +61,26 @@ class ImportBody(BaseModel):
 
 class RuleBody(BaseModel):
     rule: str
+
+
+class AssistTurn(BaseModel):
+    role: Literal["owner", "assistant"]
+    text: str
+
+
+class AssistFile(BaseModel):
+    name: str
+    data_url: str
+
+
+class AssistBody(BaseModel):
+    message: str
+    mode: Literal["auto", "job", "workflow"] = "auto"
+    #: The workflow open on the page, when there is one: the request may change it.
+    workflow: Optional[dict] = None
+    history: list[AssistTurn] = []
+    files: list[AssistFile] = []
+    language: str = "en"
 
 
 def _workflow_or_404(workflow_id: str) -> dict:
@@ -270,13 +292,45 @@ def cancel_run(run_id: str) -> dict:
     return {"ok": True}
 
 
-@router.get("/agents")
-def list_agents() -> dict:
+def _agents() -> list[dict]:
     from hermes_cli.profiles import list_profiles
 
-    agents = [{"name": p.name, "default": p.is_default, "model": p.model or ""}
-              for p in list_profiles(lazy_skill_count=True)]
-    return {"agents": agents}
+    return [{"name": p.name, "default": p.is_default, "model": p.model or ""}
+            for p in list_profiles(lazy_skill_count=True)]
+
+
+@router.get("/agents")
+def list_agents() -> dict:
+    return {"agents": _agents()}
+
+
+@router.post("/assist")
+def assist_request(body: AssistBody) -> dict:
+    """The chat bar: the owner's words (and files) in, a new or changed workflow — or a question — out. Nothing
+    is stored here: the page creates the workflow, or applies the change as one undoable edit and autosaves it."""
+    message = body.message.strip()
+    if not message:
+        raise HTTPException(400, "Scrie ce vrei să automatizezi.")
+    request = assist.Request(
+        message=message[:8_000], mode=body.mode,
+        current=model.normalize(body.workflow) if body.workflow else None,
+        history=tuple(assist.Turn(turn.role, turn.text[:4_000]) for turn in body.history),
+        attachments=tuple(assist.attachment(f.name, f.data_url) for f in body.files[:8]),
+        agents=tuple(agent["name"] for agent in _agents() if not agent["default"]),
+        language=body.language[:16] or "en")
+    try:
+        result = assist.run(request)
+    except Exception as exc:  # health: allow BLE001 -- the provider's own failure is the bar's message
+        raise HTTPException(502, str(exc)[:1_000] or exc.__class__.__name__) from exc
+    return {"action": result.action, "reply": result.reply, "workflow": result.workflow, "model": result.model}
+
+
+@router.post("/transcribe")
+async def transcribe(payload: AudioTranscriptionRequest):
+    """Dictation in the chat bar: the app's own transcription (``/api/audio/transcribe``), as Kanban's bar does."""
+    from hermes_cli.web_routers.audio import transcribe_audio_upload
+
+    return await transcribe_audio_upload(payload)
 
 
 @router.post("/rules/check")

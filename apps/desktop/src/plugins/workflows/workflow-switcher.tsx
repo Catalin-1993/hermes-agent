@@ -304,23 +304,23 @@ export function WorkflowSwitcher({
               className={SMALL_BTN}
               onClick={() => {
                 setOpen(false)
-                onCreate()
-              }}
-              type="button"
-            >
-              <Codicon name="add" size="0.75rem" />
-              {COPY.newWorkflow}
-            </button>
-            <button
-              className={SMALL_BTN}
-              onClick={() => {
-                setOpen(false)
                 onCreateScheduled()
               }}
               type="button"
             >
               <Codicon name="clock" size="0.75rem" />
               {COPY.newScheduledJob}
+            </button>
+            <button
+              className={SMALL_BTN}
+              onClick={() => {
+                setOpen(false)
+                onCreate()
+              }}
+              type="button"
+            >
+              <Codicon name="add" size="0.75rem" />
+              {COPY.newWorkflow}
             </button>
             <ImportButton className={cn(SMALL_BTN, 'col-span-2')} onImported={pick}>
               <Codicon name="cloud-upload" size="0.75rem" />

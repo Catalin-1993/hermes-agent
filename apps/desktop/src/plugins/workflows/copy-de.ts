@@ -11,14 +11,52 @@ export const de: WorkflowsCopy = {
   automationsNav: 'Automatisierungen',
   newScheduledJob: 'Neuer geplanter Job',
   scheduledJobName: 'Geplanter Job',
+  automations: {
+    start: {
+      title: 'Was möchtest du automatisieren?',
+      hint: 'Sag unten in der Leiste, was du willst und wie, oder wähle einen Start.',
+      job: 'Einfacher geplanter Job',
+      jobHint: 'Ein Agent erledigt eine Aufgabe nach Zeitplan: täglich, werktags, wöchentlich oder stündlich.',
+      workflow: 'Vollständiger Workflow',
+      workflowHint: 'Mehrere verbundene Schritte: Prüfungen, Freigaben, Nachrichten und andere Auslöser.',
+      recommended: 'Empfohlen'
+    },
+    simple: {
+      title: 'Geplanter Job',
+      hint: 'Ein Zeitplan und ein Agent, der die Aufgabe erledigt.',
+      when: 'Wann er läuft',
+      what: 'Was der Agent tut',
+      more: 'Mehr Schritte nötig? Füge sie über „Add“ hinzu; der Job wird zum vollständigen Workflow.'
+    },
+    chat: {
+      placeholder: 'Sag, was du automatisieren willst und wann…',
+      placeholderOpen: 'Bitte um eine Änderung oder beschreibe eine neue Automatisierung…',
+      modes: { auto: 'Selbst wählen lassen', job: 'Geplanter Job', workflow: 'Vollständiger Workflow' },
+      enterHint: 'Enter zum Erstellen',
+      working: 'Automatisierung wird erstellt',
+      stop: 'Stopp',
+      send: 'Senden',
+      attach: 'Anhängen',
+      files: 'Dateien',
+      images: 'Bilder',
+      voice: 'Diktieren',
+      voiceCancel: 'Verwerfen',
+      voiceFinish: 'Text in die Leiste',
+      voiceSend: 'Senden',
+      voiceBusy: 'Wird transkribiert…',
+      created: (name: string) => '„' + name + '“ erstellt.',
+      updated: (name: string) => '„' + name + '“ aktualisiert.',
+      failed: 'Die Automatisierung konnte nicht erstellt werden.',
+      noAnswer: 'Das habe ich nicht verstanden. Sag mir, was sie tun soll und wann.',
+      remove: (name: string) => '' + name + ' entfernen',
+      dismiss: 'Schließen'
+    },
+    resize: 'Ziehen zum Anpassen · Doppelklick: Standardgröße'
+  },
   page: {
-    title: 'Workflows',
+    title: 'Automatisierungen',
     subtitle: 'Miteinander verbundene Schritte, gestartet von einem Auslöser.',
     search: 'Suchen',
-    empty: 'Noch keine Workflows',
-    emptyHint:
-      'Ein Workflow verbindet eine Quelle (einen Zeitplan, einen Webhook, eine Nachricht) mit den folgenden Schritten: Agenten, Prompts, Bedingungen, Freigaben und Benachrichtigungen.',
-    create: 'Ersten Workflow erstellen',
     noMatch: 'Kein Workflow passt.',
     loadFailed: 'Die Workflows konnten nicht geladen werden.',
     pick: 'Wähle einen Workflow aus der Liste oder erstelle einen neuen.',

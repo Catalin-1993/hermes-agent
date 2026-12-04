@@ -10,63 +10,108 @@ import { cn, Codicon, host, useQuery, useQueryClient, useValue } from '@hermes/p
 import { type ReactNode, useState } from 'react'
 
 import { createWorkflow, fetchWorkflow, fetchWorkflows, keys, type WorkflowDetail, type WorkflowSummary } from './api'
+import { useDefaultAsideOnOpen } from './aside-resize'
+import { AssistBar } from './assist-bar'
 import { $openWorkflowId } from './automate-card'
 import { COPY, useWorkflowsLanguage } from './copy'
 import { EditorView } from './editor-view'
 import { ImportButton } from './import-button'
 import { createScheduledJob } from './scheduled-job'
-import { BTN, BTN_PRIMARY, DISPLAY, KindTile } from './ui'
+import { BTN_GHOST, DISPLAY, KindTile } from './ui'
 import { type SwitcherTitle, WorkflowSwitcher } from './workflow-switcher'
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-function Intro({
+/** One way to start, as a card: the simple scheduled job comes first and is the recommended one. */
+function StartCard({
+  hint,
+  icon,
+  onClick,
+  recommended,
+  title,
+  tone
+}: {
+  hint: string
+  icon: string
+  onClick: () => void
+  recommended?: boolean
+  title: string
+  tone: string
+}) {
+  return (
+    <button
+      className={cn(
+        'group flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-[14px] border p-4 text-left transition-colors',
+        recommended
+          ? 'border-[color-mix(in_srgb,var(--ui-accent)_45%,var(--card-stroke))] bg-[color-mix(in_srgb,var(--ui-accent)_6%,var(--card-surface))] hover:border-(--ui-accent)'
+          : 'border-(--card-stroke) bg-(--card-surface) hover:border-(--ui-text-quaternary)'
+      )}
+      onClick={onClick}
+      type="button"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <KindTile icon={icon} size="lg" tone={tone} />
+        {recommended && (
+          <span className="rounded-full bg-[color-mix(in_srgb,var(--ui-accent)_14%,transparent)] px-2 py-0.5 text-[0.65625rem] font-medium text-(--ui-accent)">
+            {COPY.automations.start.recommended}
+          </span>
+        )}
+      </span>
+      <span className="flex flex-col gap-1">
+        <span className="text-[0.9375rem] font-medium text-(--ui-text-primary)">{title}</span>
+        <span className="text-[0.78125rem] leading-relaxed text-(--ui-text-tertiary)">{hint}</span>
+      </span>
+    </button>
+  )
+}
+
+/** The page with no automation yet: the two ways to start, and the chat bar to just say what you want. */
+function Start({
   onCreate,
   onCreateScheduled,
-  onImported
+  onImported,
+  onMade
 }: {
   onCreate: () => void
   onCreateScheduled: () => void
   onImported: (detail: WorkflowDetail) => void
+  onMade: (detail: WorkflowDetail) => void
 }) {
+  const texts = COPY.automations.start
+
   return (
-    <div className="flex h-full items-center justify-center p-8">
-      <div className="flex max-w-lg flex-col items-center gap-5 text-center">
-        <div className="relative flex items-center gap-2">
-          <KindTile icon="zap" size="lg" tone="var(--ui-yellow)" />
-          <span className="h-px w-8 bg-(--card-stroke)" />
-          <KindTile icon="hubot" size="lg" tone="var(--ui-blue)" />
-          <span className="h-px w-8 bg-(--card-stroke)" />
-          <KindTile icon="repo-forked" size="lg" tone="var(--ui-purple)" />
-          <span className="h-px w-8 bg-(--card-stroke)" />
-          <KindTile icon="send" size="lg" tone="var(--ui-green)" />
-        </div>
-        <h1 className={cn(DISPLAY, 'm-0 text-[2.125rem] leading-[1.05] text-(--ui-text-primary)')}>
-          {COPY.page.empty}
-        </h1>
-        <p className="m-0 text-[0.875rem] leading-relaxed text-(--ui-text-secondary)">{COPY.page.emptyHint}</p>
-        <div className="flex items-center gap-2">
-          <button className={cn(BTN_PRIMARY, 'h-9 px-4')} onClick={onCreate} type="button">
-            <Codicon name="add" size="0.875rem" />
-            {COPY.page.create}
-          </button>
-          <button className={cn(BTN, 'h-9 px-4')} onClick={onCreateScheduled} type="button">
-            <Codicon name="clock" size="0.875rem" />
-            {COPY.newScheduledJob}
-          </button>
-          <ImportButton className={cn(BTN, 'h-9 px-4')} onImported={onImported}>
-            <Codicon name="cloud-upload" size="0.875rem" />
+    <div className="flex h-full flex-col">
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-8">
+        <div className="flex w-full max-w-xl flex-col items-center gap-6 text-center">
+          <div className="flex flex-col items-center gap-2">
+            <h1 className={cn(DISPLAY, 'm-0 text-[2.125rem] leading-[1.05] text-(--ui-text-primary)')}>{texts.title}</h1>
+            <p className="m-0 max-w-md text-[0.875rem] leading-relaxed text-(--ui-text-secondary)">{texts.hint}</p>
+          </div>
+          <div className="flex w-full flex-col gap-3 sm:flex-row">
+            <StartCard
+              hint={texts.jobHint}
+              icon="clock"
+              onClick={onCreateScheduled}
+              recommended
+              title={texts.job}
+              tone="var(--ui-yellow)"
+            />
+            <StartCard
+              hint={texts.workflowHint}
+              icon="type-hierarchy-sub"
+              onClick={onCreate}
+              title={texts.workflow}
+              tone="var(--ui-purple)"
+            />
+          </div>
+          <ImportButton className={cn(BTN_GHOST, 'h-8 px-3 text-[0.75rem]')} onImported={onImported}>
+            <Codicon name="cloud-upload" size="0.8125rem" />
             {COPY.files.import}
           </ImportButton>
         </div>
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-left">
-          {COPY.page.when.map(line => (
-            <li className="flex gap-2 text-[0.75rem] leading-relaxed text-(--ui-text-tertiary)" key={line}>
-              <Codicon className="mt-0.5 shrink-0" name="lightbulb" size="0.75rem" />
-              {line}
-            </li>
-          ))}
-        </ul>
+      </div>
+      <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-4">
+        <AssistBar current={null} onCreated={onMade} />
       </div>
     </div>
   )
@@ -75,11 +120,14 @@ function Intro({
 function OpenWorkflow({
   id,
   onDeleted,
+  onMade,
   onOpen,
   switcher
 }: {
   id: string
   onDeleted: () => void
+  /** A new workflow the chat bar made. */
+  onMade: (detail: WorkflowDetail) => void
   onOpen: (detail: WorkflowDetail) => void
   switcher: (title: SwitcherTitle) => ReactNode
 }) {
@@ -105,6 +153,7 @@ function OpenWorkflow({
       detail={data}
       key={`${id}:${generation}`}
       onDeleted={onDeleted}
+      onMade={onMade}
       onOpen={detail => {
         if (detail.id === id) {
           setGeneration(g => g + 1)
@@ -122,6 +171,8 @@ export function WorkflowsPage() {
   // language switch redraws the whole page (the open workflow and the list stay as they were).
   const language = useWorkflowsLanguage()
   const queryClient = useQueryClient()
+
+  useDefaultAsideOnOpen()
 
   const {
     data: workflows,
@@ -153,13 +204,20 @@ export function WorkflowsPage() {
   }
 
   const create = () => made(createWorkflow(COPY.newWorkflow))
+  // Made by the chat bar: already stored, so the list learns of it before the page opens it.
+  const madeElsewhere = (detail: WorkflowDetail) => void made(Promise.resolve(detail))
   // A simple scheduled job: a schedule and one agent step, opened on the canvas like any workflow.
   const createScheduled = () => made(createScheduledJob(COPY.scheduledJobName))
 
   if (!isLoading && !error && !workflows?.length) {
     return (
       <div className="h-full bg-(--ui-surface-background)" data-workflows="" key={language}>
-        <Intro onCreate={() => void create()} onCreateScheduled={() => void createScheduled()} onImported={open} />
+        <Start
+          onCreate={() => void create()}
+          onCreateScheduled={() => void createScheduled()}
+          onImported={open}
+          onMade={madeElsewhere}
+        />
       </div>
     )
   }
@@ -184,6 +242,7 @@ export function WorkflowsPage() {
             id={current}
             key={current}
             onDeleted={() => setOpenId(null)}
+            onMade={madeElsewhere}
             onOpen={open}
             switcher={switcher}
           />

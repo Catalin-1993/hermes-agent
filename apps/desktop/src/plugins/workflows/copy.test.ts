@@ -32,7 +32,7 @@ describe('the Workflows page speaks the app’s language', () => {
 
   it('reads English for a language without its own words, and a regional variant as its base', () => {
     expect(selectLanguage('pt')).toBe('en')
-    expect(COPY.page.empty).toBe(en.page.empty)
+    expect(COPY.page.loadFailed).toBe(en.page.loadFailed)
     expect(selectLanguage('ro-RO')).toBe('ro')
     expect(selectLanguage('zh-hant')).toBe('zh-hant')
     expect(selectLanguage('zh-CN')).toBe('zh')

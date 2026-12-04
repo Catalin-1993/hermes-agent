@@ -11,14 +11,52 @@ export const es: WorkflowsCopy = {
   automationsNav: 'Automatizaciones',
   newScheduledJob: 'Nueva tarea programada',
   scheduledJobName: 'Tarea programada',
+  automations: {
+    start: {
+      title: '¿Qué quieres automatizar?',
+      hint: 'Di en la barra de abajo qué quieres y cómo, o elige por dónde empezar.',
+      job: 'Tarea programada simple',
+      jobHint: 'Un agente hace una tarea según un horario: diaria, en días laborables, semanal o cada hora.',
+      workflow: 'Workflow completo',
+      workflowHint: 'Varios pasos enlazados: comprobaciones, aprobaciones, mensajes y otros disparadores.',
+      recommended: 'Recomendado'
+    },
+    simple: {
+      title: 'Tarea programada',
+      hint: 'Un horario y un agente que hace la tarea.',
+      when: 'Cuándo se ejecuta',
+      what: 'Qué hace el agente',
+      more: '¿Necesitas más pasos? Añádelos desde «Add»; la tarea pasa a ser un workflow completo.'
+    },
+    chat: {
+      placeholder: 'Di qué quieres automatizar y cuándo…',
+      placeholderOpen: 'Pide un cambio o describe una automatización nueva…',
+      modes: { auto: 'Que elija solo', job: 'Tarea programada', workflow: 'Workflow completo' },
+      enterHint: 'Enter para crear',
+      working: 'Creando la automatización',
+      stop: 'Detener',
+      send: 'Enviar',
+      attach: 'Adjuntar',
+      files: 'Archivos',
+      images: 'Imágenes',
+      voice: 'Dictar',
+      voiceCancel: 'Descartar',
+      voiceFinish: 'Poner el texto en la barra',
+      voiceSend: 'Enviar',
+      voiceBusy: 'Transcribiendo…',
+      created: (name: string) => 'Creé «' + name + '».',
+      updated: (name: string) => 'Actualicé «' + name + '».',
+      failed: 'No se pudo crear la automatización.',
+      noAnswer: 'No lo entendí. Dime qué debe hacer y cuándo.',
+      remove: (name: string) => 'Quitar ' + name + '',
+      dismiss: 'Cerrar'
+    },
+    resize: 'Arrastra para redimensionar · doble clic: tamaño predeterminado'
+  },
   page: {
-    title: 'Workflows',
+    title: 'Automatizaciones',
     subtitle: 'Pasos enlazados entre sí, iniciados por un disparador.',
     search: 'Buscar',
-    empty: 'Aún no hay workflows',
-    emptyHint:
-      'Un workflow enlaza una fuente (un horario, un webhook, un mensaje) con los pasos que siguen: agentes, prompts, condiciones, aprobaciones y notificaciones.',
-    create: 'Crea tu primer workflow',
     noMatch: 'Ningún workflow coincide.',
     loadFailed: 'No se pudieron cargar los workflows.',
     pick: 'Elige un workflow de la lista o crea uno nuevo.',

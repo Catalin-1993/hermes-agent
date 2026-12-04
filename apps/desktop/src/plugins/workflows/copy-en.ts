@@ -11,14 +11,52 @@ export const en: WorkflowsCopy = {
   automationsNav: 'Automations',
   newScheduledJob: 'New scheduled job',
   scheduledJobName: 'Scheduled job',
+  automations: {
+    start: {
+      title: 'What do you want to automate?',
+      hint: 'Say what you want and how in the bar below, or pick where to start.',
+      job: 'Simple scheduled job',
+      jobHint: 'An agent does one task on a schedule: daily, on weekdays, weekly or hourly.',
+      workflow: 'Full workflow',
+      workflowHint: 'Several linked steps: checks, approvals, messages and other triggers.',
+      recommended: 'Recommended'
+    },
+    simple: {
+      title: 'Scheduled job',
+      hint: 'A schedule and an agent that does the task.',
+      when: 'When it runs',
+      what: 'What the agent does',
+      more: 'Need more steps? Add them from “Add”; the job becomes a full workflow.'
+    },
+    chat: {
+      placeholder: 'Say what you want to automate, and when…',
+      placeholderOpen: 'Ask for a change, or describe a new automation…',
+      modes: { auto: 'Let it choose', job: 'Scheduled job', workflow: 'Full workflow' },
+      enterHint: 'Enter to create',
+      working: 'Building the automation',
+      stop: 'Stop',
+      send: 'Send',
+      attach: 'Attach',
+      files: 'Files',
+      images: 'Images',
+      voice: 'Dictate',
+      voiceCancel: 'Discard',
+      voiceFinish: 'Put the words in the bar',
+      voiceSend: 'Send',
+      voiceBusy: 'Transcribing…',
+      created: (name: string) => 'Created “' + name + '”.',
+      updated: (name: string) => 'Updated “' + name + '”.',
+      failed: 'Could not build the automation.',
+      noAnswer: 'I did not get that. Tell me what it should do, and when.',
+      remove: (name: string) => 'Remove ' + name + '',
+      dismiss: 'Dismiss'
+    },
+    resize: 'Drag to resize · double-click: default size'
+  },
   page: {
-    title: 'Workflows',
+    title: 'Automations',
     subtitle: 'Steps linked together, started by a trigger.',
     search: 'Search',
-    empty: 'No workflows yet',
-    emptyHint:
-      'A workflow links a source (a schedule, a webhook, a message) to the steps that follow: agents, prompts, conditions, approvals and notifications.',
-    create: 'Create your first workflow',
     noMatch: 'No workflow matches.',
     loadFailed: 'Could not load the workflows.',
     pick: 'Pick a workflow from the list or create a new one.',

@@ -11,14 +11,52 @@ export const fr: WorkflowsCopy = {
   automationsNav: 'Automatisations',
   newScheduledJob: 'Nouvelle tâche planifiée',
   scheduledJobName: 'Tâche planifiée',
+  automations: {
+    start: {
+      title: 'Que voulez-vous automatiser ?',
+      hint: 'Dites dans la barre du bas ce que vous voulez et comment, ou choisissez un point de départ.',
+      job: 'Tâche planifiée simple',
+      jobHint: 'Un agent fait une tâche selon un horaire : chaque jour, en semaine, chaque semaine ou chaque heure.',
+      workflow: 'Workflow complet',
+      workflowHint: 'Plusieurs étapes liées : vérifications, validations, messages et autres déclencheurs.',
+      recommended: 'Recommandé'
+    },
+    simple: {
+      title: 'Tâche planifiée',
+      hint: 'Un horaire et un agent qui fait la tâche.',
+      when: 'Quand elle s’exécute',
+      what: 'Ce que fait l’agent',
+      more: 'Besoin de plus d’étapes ? Ajoutez-les depuis « Add » ; la tâche devient un workflow complet.'
+    },
+    chat: {
+      placeholder: 'Dites ce que vous voulez automatiser, et quand…',
+      placeholderOpen: 'Demandez une modification ou décrivez une nouvelle automatisation…',
+      modes: { auto: 'Laisser choisir', job: 'Tâche planifiée', workflow: 'Workflow complet' },
+      enterHint: 'Entrée pour créer',
+      working: 'Création de l’automatisation',
+      stop: 'Arrêter',
+      send: 'Envoyer',
+      attach: 'Joindre',
+      files: 'Fichiers',
+      images: 'Images',
+      voice: 'Dicter',
+      voiceCancel: 'Annuler',
+      voiceFinish: 'Mettre le texte dans la barre',
+      voiceSend: 'Envoyer',
+      voiceBusy: 'Transcription…',
+      created: (name: string) => '« ' + name + ' » créée.',
+      updated: (name: string) => '« ' + name + ' » mise à jour.',
+      failed: 'Impossible de créer l’automatisation.',
+      noAnswer: 'Je n’ai pas compris. Dites-moi ce qu’elle doit faire, et quand.',
+      remove: (name: string) => 'Retirer ' + name + '',
+      dismiss: 'Fermer'
+    },
+    resize: 'Glisser pour redimensionner · double-clic : taille par défaut'
+  },
   page: {
-    title: 'Workflows',
+    title: 'Automatisations',
     subtitle: 'Des étapes reliées entre elles, lancées par un déclencheur.',
     search: 'Rechercher',
-    empty: 'Aucun workflow pour l’instant',
-    emptyHint:
-      'Un workflow relie une source (un horaire, un webhook, un message) aux étapes qui suivent : agents, prompts, conditions, approbations et notifications.',
-    create: 'Créer votre premier workflow',
     noMatch: 'Aucun workflow ne correspond.',
     loadFailed: 'Impossible de charger les workflows.',
     pick: 'Choisissez un workflow dans la liste ou créez-en un.',
