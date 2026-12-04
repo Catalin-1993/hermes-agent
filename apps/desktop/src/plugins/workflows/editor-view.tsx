@@ -68,9 +68,12 @@ function SaveBadge({ state }: { state: Editor['saveState'] }) {
   }[state]
 
   return (
-    <span className={cn('flex items-center gap-1 text-[0.71875rem]', view.tone)}>
+    <span
+      className={cn('flex shrink-0 items-center gap-1 text-[0.71875rem]', view.tone, state === 'saved' && 'wf-saved')}
+      title={view.text}
+    >
       <Codicon name={view.icon} size="0.75rem" spinning={state === 'saving'} />
-      {view.text}
+      <span className="wf-compact-hide">{view.text}</span>
     </span>
   )
 }
@@ -87,15 +90,21 @@ function RunMenu({ editor, onRun }: { editor: Editor; onRun: (mode: RunSummary['
 
   return (
     <div className="flex items-center">
-      <button className={cn(TOOL_PRIMARY, 'rounded-l-[8px]')} onClick={() => onRun('all')} type="button">
+      <button
+        aria-label={COPY.toolbar.run}
+        className={cn(TOOL_PRIMARY, 'rounded-l-[7px]')}
+        onClick={() => onRun('all')}
+        title={COPY.toolbar.run}
+        type="button"
+      >
         <Codicon name="play" size="0.8125rem" />
-        {COPY.toolbar.run}
+        <span className="wf-run-label">{COPY.toolbar.run}</span>
       </button>
       <Popover onOpenChange={setOpen} open={open}>
         <PopoverTrigger asChild>
           <button
             aria-label={COPY.toolbar.more}
-            className={cn(TOOL_PRIMARY, 'rounded-r-[8px] border-l border-primary-foreground/20 px-1.5')}
+            className={cn(TOOL_PRIMARY, 'rounded-r-[7px] border-l border-primary-foreground/20 px-1.5')}
             type="button"
           >
             <Codicon name="chevron-down" size="0.75rem" />
@@ -250,7 +259,7 @@ function useShortcuts(editor: Editor) {
     (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
 
-      if (target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) {
+      if (target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [data-slot="composer-root"]')) {
         return
       }
 
@@ -391,9 +400,9 @@ export function EditorView({
           <span className="flex-1" />
           <Popover onOpenChange={setAddOpen} open={addOpen}>
             <PopoverTrigger asChild>
-              <button className={TOOL_BTN} type="button">
+              <button aria-label={COPY.toolbar.add} className={TOOL_BTN} title={COPY.toolbar.add} type="button">
                 <Codicon name="add" size="0.8125rem" />
-                {COPY.toolbar.add}
+                <span className="wf-compact-hide">{COPY.toolbar.add}</span>
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-auto p-0">
@@ -430,30 +439,26 @@ export function EditorView({
             {corner && <div className="wf-overlay absolute top-3 left-3 z-10">{corner}</div>}
             {/* The chat bar floats over the board, which runs on under it: a new automation, or a change to this
                 one as one undoable edit. */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-4">
-              <div className="wf-overlay pointer-events-auto w-full max-w-(--composer-width)">
-                <AssistBar
-                  current={editor.doc}
-                  onCreated={onMade}
-                  onUpdated={next => {
-                    editor.edit(doc => ({
-                      ...doc,
-                      description: next.description,
-                      edges: next.edges,
-                      name: next.name,
-                      nodes: next.nodes
-                    }))
-                    editor.select(null)
-                    setTab('settings')
-                  }}
-                />
-              </div>
-            </div>
+            <AssistBar
+              current={editor.doc}
+              onCreated={onMade}
+              onUpdated={next => {
+                editor.edit(doc => ({
+                  ...doc,
+                  description: next.description,
+                  edges: next.edges,
+                  name: next.name,
+                  nodes: next.nodes
+                }))
+                editor.select(null)
+                setTab('settings')
+              }}
+            />
           </div>
         </div>
 
         <aside
-          className="wf-aside relative flex shrink-0 flex-col border-l border-(--card-well-stroke) bg-(--card-surface)"
+          className="wf-aside relative flex shrink-0 flex-col border-l border-(--card-well-stroke) bg-(--wf-panel)"
           ref={asideRef}
           style={asideStyle}
         >

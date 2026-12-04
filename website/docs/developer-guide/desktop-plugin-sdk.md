@@ -507,6 +507,37 @@ composer with no chrome of its own — the seat for a suggestion pill or a statu
 hint that should sit outside the input frame (the next-prompt plugin renders its
 "next prompt" pill there).
 
+### The chat bar in a page — `EmbeddedChatBar` {#embedded-chat-bar}
+
+A page that talks to the model (the Automations page does) embeds the app's own chat bar
+instead of drawing a lookalike: the same + menu (camera, images, files, folders, paste,
+URL, snippets, agents), approval pill, model pill with the app's model menu, dictation
+with its live waves, and the voice button. It lives in a composer scope of its own, so
+it never shares a draft or an attachment with the chat, and it never pops out.
+
+```tsx
+import { EmbeddedChatBar, type EmbeddedModel } from '@hermes/plugin-sdk'
+
+<div className="relative h-full">
+  {/* docks at the bottom centre of the nearest positioned ancestor */}
+  <EmbeddedChatBar
+    busy={busy}
+    id="my-plugin:ask"            // keys the draft, chips and focus target
+    model={model}                 // EmbeddedModel | null — null = the profile's own model
+    onCancel={stop}
+    onSelectModel={setModel}
+    onSubmit={async (text, attachments) => send(text, attachments)}  // true = taken, the bar clears
+  />
+</div>
+```
+
+`onSubmit` gets the words and `EmbeddedChatAttachment[]` (`kind`, `label`, and a
+`path`, a `dataUrl` or the `refText` the chat would send). The page owns what a send
+means and which model it runs with; a backend that honours the picked model through
+`PluginLlm` needs the `llm.provider_override` / `llm.model_override` capabilities in
+`plugin.yaml` (granted at `hermes plugins enable <id>`). `modelMenuFooter` adds rows
+under the model menu.
+
 ### Composer context menu — rows on a right-click in the input {#composer-context-menu}
 
 `COMPOSER_AREAS.contextMenu` adds rows to the menu the app opens when the user
@@ -2557,6 +2588,7 @@ pipeline as a trust boundary.
 | Plugin contract | `HermesPlugin`, `PluginContext`, `PluginContribution`, `PluginStorage`, `PluginFiles`, `PluginFolder`, `PluginFileEntry`, `PluginFilesResult`, `PluginOs`, `PluginPet`, `PetSayOptions`, `PetMessageTone`, `PluginAppActionId`, `PluginAppActionInfo`, `PluginRunActionResult`, `PLUGIN_APP_ACTIONS`, `PluginRestOptions`, `PluginNativeNotificationInput`, `PluginNotificationAction`, `HermesOpenTarget`, `Contribution` |
 | Area constants | `PANES_AREA`, `ROUTES_AREA`, `SIDEBAR_NAV_AREA`, `STATUSBAR_AREAS`, `TITLEBAR_AREAS`, `WORKSPACE_PAGE_HEADER_AREA`, `PALETTE_AREA`, `KEYBINDS_AREA`, `THEMES_AREA`, `COMPOSER_AREAS`, `MODEL_MENU_ROW_AREA`, `KANBAN_CARD_AREAS`, `SESSION_ROW_AREAS`, `SIDEBAR_NAV_PREFS_AREA`, `APPEARANCE_AREAS`, `SETTINGS_PLUGINS_AREA` |
 | Area payloads | `PluginSettingsPage`, `PluginSettingsSubpage` (+ `pluginSettingsHref`), `RouteContribution`, `SidebarNavContribution`, `StatusbarItem`, `TitlebarTool`, `PaletteContribution`, `KeybindContribution`, `ComposerMiddleware`, `ComposerAttachmentProvider`, `ComposerContextMenuProvider` (+ `ComposerContextMenuItem`, `ComposerContextMenuContext`, `ComposerContextMenuAction`), `SessionRowSlotContribution`, `KanbanCardBadgeContribution` (+ `KanbanCard`, `KanbanCardBoard`, `KanbanCardBadge`, `KanbanCardBadgeTone`, `KANBAN_CARD_BADGE_HUES`, `KANBAN_CARD_BADGE_LIMITS`), `KanbanCardActionContribution` (+ `KanbanCardActionTarget`, `useKanbanCardActions`), `SidebarNavPrefsContribution` |
+| Composer | `EmbeddedChatBar` (+ `EmbeddedChatAttachment`, `EmbeddedModel`) — see [the chat bar in a page](#embedded-chat-bar) |
 | React / state | `useValue`, `atom`, `computed`, `useQuery`, `useMutation`, `useQueryClient`, `queryClient`, `Contribute`, `WorkspacePageHeaderControl` |
 | Theming | `useTheme`, `requestTheme`, `setAccentOverride`, `$accentOverride`, `retintTheme`, `themeHue`, `DesktopTheme`, `DesktopThemeColors`, plus OKLCH math (`hexToOklch`, `oklchToHex`, `oklchToSrgb255`, `mixOklab`, `maxChroma`, `hueDelta`, `normalizeHex`) and sRGB measures (`contrastRatio` — `number | null`, null for unparseable input — `readableOn`) |
 | UI kit | `Button`, `Input`, `Textarea`, `Select*`, `Switch`, `Checkbox`, `SegmentedControl`, `Tabs*`, `Dialog*`, `ConfirmDialog`, `DropdownMenu*`, `ContextMenu*`, `Popover*`, `Tip`/`Tooltip*`, `Badge`, `Kbd`/`KbdGroup`, `SearchField`, `ScrollArea`, `Separator`, `Skeleton`, `GlyphSpinner`, `Loader`, `EmptyState`, `ErrorState`, `CopyButton`, `StatusDot`, `LogView`, `Codicon`, `DecodeText`, `SandboxedFrame` |

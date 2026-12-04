@@ -136,6 +136,7 @@ export function ChatBar({
   busy,
   cwd,
   disabled,
+  docked = false,
   focusKey,
   freshDraftKey,
   gateway,
@@ -188,10 +189,9 @@ export function ChatBar({
 
   const autoSpeak = useStore($autoSpeakReplies)
   const textDirection = useForcedTextDirection()
-  // The turn is parked on the user (clarify / approval / sudo / secret). Esc must
-  // not interrupt it — there's nothing actively running to stop, and stopping
-  // would discard a question the user may want to come back to. The blocking
-  // prompt owns its own dismissal (Skip, Reject, dialog close).
+  // The turn is parked on the user (clarify / approval / sudo / secret). Esc must not interrupt it — nothing is
+  // running to stop, and stopping would discard a question the user may want to come back to. The blocking prompt
+  // owns its own dismissal (Skip, Reject, dialog close).
   const awaitingInput = useStore(scope.$awaitingInput)
   const blockingPrompt = useStore(useMemo(() => sessionBlockingPrompt(sessionId ?? null), [sessionId]))
   const activeQueueSessionKey = useComposerQueueScopeKey(queueSessionKey, sessionId, freshDraftKey)
@@ -250,7 +250,7 @@ export function ChatBar({
     popoutAllowed,
     popoutPosition,
     poppedOut
-  } = useComposerPopout({ composerRef })
+  } = useComposerPopout({ composerRef, docked })
 
   // Coordinator-owned: the draft engine reads the live queue-edit snapshot off
   // this ref (to suppress its stash while editing a queued prompt) and the queue

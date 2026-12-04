@@ -340,12 +340,26 @@ export interface AssistTurn {
   text: string
 }
 
+/** A chip of the chat bar: a local file (its path, read by the plugin's backend) or an image held in memory. */
+export interface AssistFile {
+  data_url?: string
+  name: string
+  path?: string
+}
+
+/** The model the bar runs with; null = the profile's own model. */
+export interface AssistModel {
+  model: string
+  provider: string
+}
+
 export interface AssistRequest {
-  files: { data_url: string; name: string }[]
+  files: AssistFile[]
   history: AssistTurn[]
   language: string
   message: string
   mode: AssistMode
+  model: AssistModel | null
   /** The workflow open on the page, which the request may change. */
   workflow: null | WorkflowDoc
 }
@@ -353,6 +367,8 @@ export interface AssistRequest {
 export interface AssistResult {
   action: 'answer' | 'create' | 'update'
   model: string
+  /** The picked model is not allowed for the plugin yet, so the profile's model answered. */
+  model_denied?: boolean
   reply: string
   workflow: null | WorkflowDoc
 }
@@ -360,5 +376,3 @@ export interface AssistResult {
 /** One model call: it may take a while, so it waits longer than the page's other requests. */
 export const assist = (request: AssistRequest) =>
   call<AssistResult>('/assist', { ...json(request), timeoutMs: 200_000 })
-export const transcribe = (dataUrl: string, mimeType: string) =>
-  call<{ transcript: string }>('/transcribe', json({ data_url: dataUrl, mime_type: mimeType }))

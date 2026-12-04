@@ -249,6 +249,53 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
   }, [])
 
+  // The board resized (a narrower window, the panel dragged or moved under the board) and the steps no longer stand
+  // in the band between the top controls and the chat bar: they are framed again.
+  const latest = useRef({ doc, fit, view })
+
+  latest.current = { doc, fit, view }
+
+  useEffect(() => {
+    const element = container.current
+
+    if (!element) {
+      return
+    }
+
+    let frame = 0
+
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const { doc: now, fit: refit, view: at } = latest.current
+
+        if (!now.nodes.length) {
+          return
+        }
+
+        const box = bounds(now)
+        const { height, width } = element.getBoundingClientRect()
+
+        const outside =
+          at.x + box.minX * at.zoom < 0 ||
+          at.y + box.minY * at.zoom < SAFE_TOP ||
+          at.x + box.maxX * at.zoom > width ||
+          at.y + box.maxY * at.zoom > height - SAFE_BOTTOM
+
+        if (outside) {
+          refit()
+        }
+      })
+    })
+
+    observer.observe(element)
+
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+
   // A step selected outside the view (just added, or picked from a problem) slides into it.
   const selectedId = selection?.type === 'node' ? selection.id : null
 
@@ -507,7 +554,7 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
       </div>
 
       {/* The view controls stand at the board's top-right, out of the way of the chat bar along the bottom. */}
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-[10px] border border-(--card-stroke) bg-[color-mix(in_srgb,var(--card-surface)_88%,transparent)] p-0.5 shadow-(--card-shadow) backdrop-blur-md">
+      <div className="absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-[10px] border border-(--card-stroke) bg-(--wf-panel) p-0.5 shadow-(--card-shadow)">
         <IconButton
           className="size-7 rounded-[7px]"
           icon="zoom-out"
@@ -516,7 +563,7 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
           onPointerDown={e => e.stopPropagation()}
         />
         <button
-          className="h-7 min-w-11 rounded-[7px] px-1.5 text-[0.71875rem] text-(--ui-text-secondary) tabular-nums hover:bg-(--card-well)"
+          className="wf-zoom-pct h-7 min-w-11 rounded-[7px] px-1.5 text-[0.71875rem] text-(--ui-text-secondary) tabular-nums hover:bg-(--card-well)"
           onClick={() => zoomBy(1 / view.zoom)}
           onPointerDown={e => e.stopPropagation()}
           type="button"
@@ -567,7 +614,7 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
       </div>
 
       {selection?.type === 'edge' && (
-        <div className="pointer-events-none absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-(--card-stroke) bg-(--card-surface) px-3 py-1.5 text-[0.75rem] text-(--ui-text-secondary) shadow-(--card-shadow)">
+        <div className="pointer-events-none absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-(--card-stroke) bg-(--wf-panel) px-3 py-1.5 text-[0.75rem] text-(--ui-text-secondary) shadow-(--card-shadow)">
           <Codicon name="link" size="0.8125rem" />
           Legătură selectată · <span className="text-(--ui-text-primary)">Delete</span> o șterge
         </div>

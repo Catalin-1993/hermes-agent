@@ -4,6 +4,16 @@
   --wf-edge: color-mix(in srgb, var(--ui-text-tertiary) 70%, transparent);
   --wf-dot: color-mix(in srgb, var(--ui-text-tertiary) 30%, transparent);
   --wf-board: color-mix(in srgb, var(--card-well) 55%, var(--ui-surface-background, var(--card-surface)));
+  /* ONE surface colour for everything that is not the board: the settings panel, the top bar, the New buttons,
+     the view controls, the steps on the board. */
+  --wf-panel: var(--card-surface);
+}
+
+/* The toolbar row of the app's top bar while an automation is open (the page projects .wf-top into it) takes the
+   panel's colour, as does the row when it renders in place (a split tile). */
+:has(> :not(.wf-editor) > header.wf-top),
+.wf-editor > .wf-top {
+  background-color: var(--card-surface);
 }
 
 .wf-canvas,
@@ -14,6 +24,21 @@
 
 .wf-canvas {
   cursor: grab;
+  container-type: inline-size;
+}
+
+/* A narrow board keeps its top row on one line: the New buttons drop their words (the tooltip keeps them), then
+   the zoom bar its percentage. */
+@container (max-width: 34rem) {
+  .wf-new-label {
+    display: none;
+  }
+}
+
+@container (max-width: 24rem) {
+  .wf-zoom-pct {
+    display: none;
+  }
 }
 
 /* What floats over the board (the New buttons, the chat bar) is not the board: no grab hand. */
@@ -21,26 +46,12 @@
   cursor: auto;
 }
 
-/* The chat bar is the main composer's surface (assist-bar.tsx); it sits outside the composer root, where
-   styles.css sets the fill, so it takes the same fill here, lifted toward white on dark pages the same way. */
-.wf-chat {
-  --composer-fill: color-mix(in srgb, var(--dt-card) 88%, transparent);
-}
-
-.dark .wf-chat {
-  --composer-fill: color-mix(in srgb, color-mix(in srgb, var(--dt-card) 90%, #fff) 88%, transparent);
-}
-
-.wf-chat [data-slot='wf-chat-surface'] {
-  backdrop-filter: blur(0.75rem) saturate(1.12);
-}
-
 .wf-canvas:active {
   cursor: grabbing;
 }
 
 .wf-card {
-  background: var(--card-surface);
+  background: var(--wf-panel);
   border-color: var(--card-stroke);
   box-shadow:
     0 1px 2px color-mix(in srgb, black 6%, transparent),
@@ -162,6 +173,23 @@
 /* A narrow window keeps the open workflow's name and drops the "Workflows /" in front of it. */
 @container (max-width: 34rem) {
   .wf-top .wf-prefix {
+    display: none;
+  }
+}
+
+/* Narrower still, "Saved" and "Add" keep only their icons (the tooltip keeps the words), so Run and its menu stay
+   whole. */
+@container (max-width: 30rem) {
+  .wf-top .wf-compact-hide {
+    display: none;
+  }
+}
+
+/* The narrowest window: Run keeps its play icon and a plain "saved" tick steps aside (a failed save still shows),
+   so Run's menu and "more" stay on screen. */
+@container (max-width: 22rem) {
+  .wf-top .wf-run-label,
+  .wf-top .wf-saved {
     display: none;
   }
 }

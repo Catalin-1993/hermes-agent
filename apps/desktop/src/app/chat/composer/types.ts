@@ -41,6 +41,8 @@ export interface ChatBarProps {
   freshDraftKey?: string
   /** The home page, before any conversation: a roomier bar, input over its controls. */
   home?: boolean
+  /** A bar a page embeds (`EmbeddedChatBar`): always docked in its page, never part of the window's pop-out. */
+  docked?: boolean
   maxRecordingSeconds?: number
   state: ChatBarState
   gateway?: HermesGateway | null

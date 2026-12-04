@@ -69,17 +69,23 @@ function StartCard({
 /** Over the canvas, right under the page title: a new scheduled job (first, the simple one) or a new workflow. */
 function NewButtons({ onCreate, onCreateScheduled }: { onCreate: () => void; onCreateScheduled: () => void }) {
   const button =
-    'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-(--card-stroke) bg-[color-mix(in_srgb,var(--card-surface)_88%,transparent)] px-2.5 text-[0.75rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow) backdrop-blur-md transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
+    'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-(--card-stroke) bg-(--wf-panel) px-2.5 text-[0.75rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow) transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
 
   return (
     <div className="flex items-center gap-1.5">
-      <button className={button} onClick={onCreateScheduled} type="button">
+      <button
+        aria-label={COPY.newScheduledJob}
+        className={button}
+        onClick={onCreateScheduled}
+        title={COPY.newScheduledJob}
+        type="button"
+      >
         <Codicon className="text-(--ui-yellow)" name="clock" size="0.8125rem" />
-        {COPY.newScheduledJob}
+        <span className="wf-new-label">{COPY.newScheduledJob}</span>
       </button>
-      <button className={button} onClick={onCreate} type="button">
+      <button aria-label={COPY.newWorkflow} className={button} onClick={onCreate} title={COPY.newWorkflow} type="button">
         <Codicon className="text-(--ui-purple)" name="type-hierarchy-sub" size="0.8125rem" />
-        {COPY.newWorkflow}
+        <span className="wf-new-label">{COPY.newWorkflow}</span>
       </button>
     </div>
   )
@@ -131,11 +137,7 @@ function Start({
         </div>
       </div>
       {/* The bar floats over the board, which runs on under it, as on an open automation. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-4 pb-4">
-        <div className="pointer-events-auto w-full max-w-(--composer-width)">
-          <AssistBar current={null} onCreated={onMade} />
-        </div>
-      </div>
+      <AssistBar current={null} onCreated={onMade} />
     </div>
   )
 }

@@ -5,3 +5,8 @@ author: "Brain"
 provides_hooks:
   - pre_gateway_dispatch
   - post_gateway_admission
+# The Automations chat bar lets the owner pick the model it runs with; it applies only once granted
+# (`hermes plugins enable workflows`). Without the grant the profile's own model answers.
+capabilities:
+  - llm.provider_override
+  - llm.model_override

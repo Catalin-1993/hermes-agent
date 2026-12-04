@@ -64,3 +64,37 @@ def test_attachments_are_text_inline_and_images_as_bytes():
 
     assert text.text == "buna" and text.image is None
     assert image.image == b"\x89PNG" and image.mime_type == "image/png"
+
+
+def test_a_picked_file_is_read_from_its_path_and_a_missing_one_is_skipped(tmp_path):
+    (tmp_path / "plan.md").write_text("de făcut")
+    (tmp_path / "shot.png").write_bytes(b"\x89PNG")
+
+    assert assist.attachment_at("plan.md", str(tmp_path / "plan.md")).text == "de făcut"
+    assert assist.attachment_at("", str(tmp_path / "shot.png")).image == b"\x89PNG"
+    assert assist.attachment_at("gone.txt", str(tmp_path / "gone.txt")) is None
+
+
+def test_a_model_the_plugin_may_not_pick_falls_back_to_the_profiles_model_and_says_so(monkeypatch):
+    from types import SimpleNamespace
+
+    from agent import plugin_llm
+
+    asked = []
+
+    class FakeLlm:
+        def __init__(self, plugin_id):
+            pass
+
+        def complete_structured(self, **kwargs):
+            asked.append(kwargs.get("model"))
+            if kwargs.get("model"):
+                raise plugin_llm.PluginLlmTrustError("not allowed")
+            return SimpleNamespace(parsed={"action": "answer", "reply": "Bună."}, text="", model="profile-model")
+
+    monkeypatch.setattr(plugin_llm, "PluginLlm", FakeLlm)
+
+    result = assist.run(assist.Request("salut", pick=("openrouter", "some/model")))
+
+    assert asked == ["some/model", None]
+    assert result.reply == "Bună." and result.model_denied

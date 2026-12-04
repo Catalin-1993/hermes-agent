@@ -15,7 +15,9 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import mimetypes
 import re
+from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Any, Literal, Optional
 
@@ -28,6 +30,7 @@ ACTIONS: tuple[str, ...] = ("answer", "create", "update")
 HISTORY_TURNS = 8
 MAX_FILE_CHARS = 20_000
 MAX_IMAGES = 4
+MAX_FILE_BYTES = 8 * 1024 * 1024
 COLUMN_GAP = 340
 ROW_GAP = 160
 
@@ -92,6 +95,8 @@ class Request:
     attachments: tuple[Attachment, ...] = ()
     agents: tuple[str, ...] = ()
     language: str = "en"
+    #: The (provider, model) picked in the bar; None = the profile's own model.
+    pick: Optional[tuple[str, str]] = None
 
 
 @dataclass
@@ -101,6 +106,8 @@ class Outcome:
     workflow: Optional[dict] = None
     model: str = ""
     notes: list[str] = field(default_factory=list)
+    #: The picked model is not allowed for the plugin yet (``llm.model_override``), so the profile's model answered.
+    model_denied: bool = False
 
 
 def attachment(name: str, data_url: str) -> Attachment:
@@ -114,6 +121,19 @@ def attachment(name: str, data_url: str) -> Attachment:
     if mime.startswith("image/"):
         return Attachment(name=name, image=raw, mime_type=mime)
     return Attachment(name=name, text=raw.decode("utf-8", errors="replace")[:MAX_FILE_CHARS])
+
+
+def attachment_at(name: str, path: str) -> Optional[Attachment]:
+    """A file the bar picked, by its local path (the chat bar's chips carry paths): None when it is gone or too
+    big. Images go to the model as images, anything else as text."""
+    file = Path(path).expanduser()
+    if not file.is_file() or file.stat().st_size > MAX_FILE_BYTES:
+        return None
+    mime = mimetypes.guess_type(file.name)[0] or ""
+    raw = file.read_bytes()
+    if mime.startswith("image/"):
+        return Attachment(name=name or file.name, image=raw, mime_type=mime)
+    return Attachment(name=name or file.name, text=raw.decode("utf-8", errors="replace")[:MAX_FILE_CHARS])
 
 
 def _brief(doc: dict) -> dict:
@@ -234,10 +254,23 @@ def outcome(raw: Any, request: Request, used_model: str = "") -> Outcome:
 
 
 def run(request: Request) -> Outcome:
-    from agent.plugin_llm import PluginLlm  # resolved per call: the host's model, never at import
+    from agent.plugin_llm import PluginLlm, PluginLlmTrustError  # resolved per call: the host's model
 
-    result = PluginLlm(plugin_id="workflows").complete_structured(
-        instructions=instructions(request), input=_inputs(request), json_mode=True, timeout=180,
-        purpose="automation from chat")
+    llm = PluginLlm(plugin_id="workflows")
+    ask = {"instructions": instructions(request), "input": _inputs(request), "json_mode": True, "timeout": 180,
+           "purpose": "automation from chat"}
+    denied = False
+    if request.pick:
+        provider, picked = request.pick
+        try:
+            result = llm.complete_structured(**ask, provider=provider or None, model=picked)
+        except PluginLlmTrustError:
+            # The owner has not let the plugin choose its model yet: the profile's model answers, and the page says so.
+            denied = True
+            result = llm.complete_structured(**ask)
+    else:
+        result = llm.complete_structured(**ask)
     raw = result.parsed if result.parsed is not None else _json(result.text)
-    return outcome(raw, request, result.model)
+    found = outcome(raw, request, result.model)
+    found.model_denied = denied
+    return found

@@ -21,6 +21,8 @@ import { useComposerPopoutGestures } from './use-popout-drag'
 
 interface UseComposerPopoutOptions {
   composerRef: RefObject<HTMLFormElement | null>
+  /** An embedded bar stays in its page: the window's pop-out state never moves it. */
+  docked?: boolean
 }
 
 /** Only the visible recipient measures its box. Placement is viewport-wide;
@@ -85,10 +87,10 @@ function usePopoutPlacement(
 }
 
 /** Window-wide dock/float gestures. Secondary scratch/watch windows stay docked. */
-export function useComposerPopout({ composerRef }: UseComposerPopoutOptions) {
+export function useComposerPopout({ composerRef, docked = false }: UseComposerPopoutOptions) {
   const surfaceId = useComposerSurfaceId()
   const gesturesEnabled = useStore($composerPopoutGesturesEnabled)
-  const popoutAllowed = gesturesEnabled && !isSecondaryWindow()
+  const popoutAllowed = gesturesEnabled && !isSecondaryWindow() && !docked
   const state = useStore($composerPopout)
   const poppedOut = state.poppedOut && popoutAllowed
 

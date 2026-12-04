@@ -3,7 +3,7 @@
 Thin handlers over ``plugins.workflows.core``: the owner's workflows (list, create, save, delete,
 versions), their runs (start, read, cancel, the reply to a waiting step), the agents a step can
 use, a rule check for the Condition editor, the events the app announces, and the chat bar
-(``/assist``: an automation from the owner's words; ``/transcribe``: the bar's dictation). A run never runs in
+(``/assist``: an automation from the owner's words). A run never runs in
 this process: ``launcher`` starts it in its own and the request returns with the run's id.
 
 Triggers that come from outside keep their wiring in step with the document on every save: a schedule
@@ -26,7 +26,6 @@ from typing import Any, Literal, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from hermes_cli.web_models import AudioTranscriptionRequest
 from plugins.workflows.core import assist, channels, engine, ingress, launcher, media, model, rules, schedule, store
 
 router = APIRouter()
@@ -69,8 +68,15 @@ class AssistTurn(BaseModel):
 
 
 class AssistFile(BaseModel):
+    """A chip of the chat bar: a local file by its path, or an image held in memory as a data URL."""
     name: str
-    data_url: str
+    data_url: str = ""
+    path: str = ""
+
+
+class AssistModel(BaseModel):
+    provider: str = ""
+    model: str
 
 
 class AssistBody(BaseModel):
@@ -81,6 +87,14 @@ class AssistBody(BaseModel):
     history: list[AssistTurn] = []
     files: list[AssistFile] = []
     language: str = "en"
+    #: The model picked in the bar; none = the profile's own model.
+    model: Optional[AssistModel] = None
+
+
+def _attachments(files: list[AssistFile]) -> tuple[assist.Attachment, ...]:
+    read = (assist.attachment(f.name, f.data_url) if f.data_url else assist.attachment_at(f.name, f.path)
+            for f in files[:8] if f.data_url or f.path)
+    return tuple(item for item in read if item is not None)
 
 
 def _workflow_or_404(workflow_id: str) -> dict:
@@ -315,22 +329,16 @@ def assist_request(body: AssistBody) -> dict:
         message=message[:8_000], mode=body.mode,
         current=model.normalize(body.workflow) if body.workflow else None,
         history=tuple(assist.Turn(turn.role, turn.text[:4_000]) for turn in body.history),
-        attachments=tuple(assist.attachment(f.name, f.data_url) for f in body.files[:8]),
+        attachments=_attachments(body.files),
         agents=tuple(agent["name"] for agent in _agents() if not agent["default"]),
-        language=body.language[:16] or "en")
+        language=body.language[:16] or "en",
+        pick=(body.model.provider, body.model.model) if body.model and body.model.model else None)
     try:
         result = assist.run(request)
     except Exception as exc:  # health: allow BLE001 -- the provider's own failure is the bar's message
         raise HTTPException(502, str(exc)[:1_000] or exc.__class__.__name__) from exc
-    return {"action": result.action, "reply": result.reply, "workflow": result.workflow, "model": result.model}
-
-
-@router.post("/transcribe")
-async def transcribe(payload: AudioTranscriptionRequest):
-    """Dictation in the chat bar: the app's own transcription (``/api/audio/transcribe``), as Kanban's bar does."""
-    from hermes_cli.web_routers.audio import transcribe_audio_upload
-
-    return await transcribe_audio_upload(payload)
+    return {"action": result.action, "reply": result.reply, "workflow": result.workflow, "model": result.model,
+            "model_denied": result.model_denied}
 
 
 @router.post("/rules/check")

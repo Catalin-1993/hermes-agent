@@ -1,9 +1,8 @@
 /**
- * The Automations chat bar: the owner says what they want and how, and the active model makes it — a simple
- * scheduled job or a full workflow, or a change to the workflow open on the page. It is the app's own chat bar,
- * built from the main composer's pieces (the SDK's ring, fill layer and icon buttons, the same padding and control
- * variables): + (files, images, a pasted image) on the left, the words, then on the right what to make (a pill
- * like the composer's approval pill), the mic and the round send, which turns into Stop while the model works.
+ * The Automations chat bar: the owner says what they want, and the model makes it — a simple scheduled job or a
+ * full workflow, or a change to the workflow open on the page. The bar IS the app's chat bar (`EmbeddedChatBar`
+ * from the SDK): the same + menu, approval pill, model menu, dictation with its waves and voice button. What this
+ * file owns is what a send means here, the model the bar runs with, and the answer shown above the bar.
  *
  * A new automation is created and opened; a change to the open one is one undoable edit, saved like any other.
  * The conversation (`$history`) lasts while the app is open, so "make it 8 instead" follows what came before,
@@ -12,27 +11,18 @@
 
 import {
   atom,
-  Button,
   cn,
   Codicon,
-  composerInputBacking,
-  composerSurfaceRing,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  GHOST_ICON_BTN,
-  host,
-  PRIMARY_ICON_BTN,
-  Textarea,
-  Tip,
+  type EmbeddedChatAttachment,
+  EmbeddedChatBar,
+  type EmbeddedModel,
   useValue
 } from '@hermes/plugin-sdk'
-import { type ChangeEvent, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import {
   assist,
-  type AssistMode,
+  type AssistFile,
   type AssistResult,
   type AssistTurn,
   createWorkflowFrom,
@@ -40,71 +30,55 @@ import {
   type WorkflowDoc
 } from './api'
 import { COPY, useWorkflowsLanguage } from './copy'
-import { canDictate, DictationBar, MicButton, useDictation } from './dictation'
 
-const MODES: readonly AssistMode[] = ['auto', 'job', 'workflow']
-const MAX_FILES = 8
-const MAX_BYTES = 8 * 1024 * 1024
 const HISTORY = 12
-
-interface Attached {
-  data_url: string
-  image: boolean
-  name: string
-}
+const MODEL_KEY = 'hermes:workflows:assist-model'
 
 /** The words exchanged with the bar, oldest first. */
 const $history = atom<AssistTurn[]>([])
 /** The bar's last answer, shown above it until the owner dismisses it or asks again. */
 const $reply = atom<null | { error: boolean; text: string }>(null)
-const $mode = atom<AssistMode>('auto')
 
-/** The composer's approval pill: what the bar makes sits where the chat shows how free the agent is. */
-const PILL =
-  'h-(--composer-control-size) shrink-0 gap-1 rounded-md px-1.5 text-xs font-normal text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground data-[state=open]:bg-(--chrome-action-hover) data-[state=open]:text-foreground'
+function storedModel(): EmbeddedModel | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MODEL_KEY) ?? 'null') as EmbeddedModel | null
 
-/** A row of the composer's + menu. */
-const MENU_ROW = "gap-2.5 px-2 py-1.5 text-[0.8125rem] [&_svg:not([class*='size-'])]:size-4"
+    return raw?.model && raw.provider ? raw : null
+  } catch {
+    return null
+  }
+}
 
-const MODE_ICON: Record<AssistMode, string> = { auto: 'sparkle', job: 'clock', workflow: 'type-hierarchy-sub' }
+/** The model this bar runs with, kept across launches; null follows the profile's own model. */
+const $model = atom<EmbeddedModel | null>(storedModel())
+
+function pickModel(model: EmbeddedModel | null) {
+  $model.set(model)
+
+  if (model) {
+    localStorage.setItem(MODEL_KEY, JSON.stringify(model))
+  } else {
+    localStorage.removeItem(MODEL_KEY)
+  }
+}
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-const readDataUrl = (file: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
+const toFile = (chip: EmbeddedChatAttachment): AssistFile | null =>
+  chip.dataUrl || chip.path
+    ? {
+        name: chip.label,
+        ...(chip.dataUrl ? { data_url: chip.dataUrl } : {}),
+        ...(chip.path ? { path: chip.path } : {})
+      }
+    : null
 
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(reader.error ?? new Error('read'))
-    reader.readAsDataURL(file)
-  })
-
-function ModePill({ disabled }: { disabled: boolean }) {
-  const mode = useValue($mode)
-  const texts = COPY.automations.chat
-
-  return (
-    <DropdownMenu>
-      <Tip label={texts.modeTitle}>
-        <DropdownMenuTrigger asChild>
-          <Button aria-label={texts.modeTitle} className={PILL} disabled={disabled} type="button" variant="ghost">
-            <Codicon name={MODE_ICON[mode]} size="0.875rem" />
-            <span>{texts.modes[mode]}</span>
-          </Button>
-        </DropdownMenuTrigger>
-      </Tip>
-      <DropdownMenuContent align="end" className="w-56 p-1" side="top" sideOffset={8}>
-        {MODES.map(id => (
-          <DropdownMenuItem className={MENU_ROW} key={id} onSelect={() => $mode.set(id)}>
-            <Codicon name={MODE_ICON[id]} size="1rem" />
-            <span className="flex-1">{texts.modes[id]}</span>
-            {mode === id && <Codicon className="text-(--ui-text-tertiary)" name="check" size="0.875rem" />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
+/** A link, a snippet, an agent: what the chat would send for the chip, put into the words. */
+const inlineRefs = (chips: EmbeddedChatAttachment[]) =>
+  chips
+    .filter(chip => !chip.dataUrl && !chip.path && chip.refText)
+    .map(chip => chip.refText)
+    .join(' ')
 
 function Reply() {
   const reply = useValue($reply)
@@ -117,10 +91,10 @@ function Reply() {
     <div
       aria-live="polite"
       className={cn(
-        'mx-1 flex items-start gap-2 rounded-[10px] border px-3 py-2 text-[0.78125rem] leading-relaxed',
+        'pointer-events-auto flex w-[min(var(--composer-width),calc(100%-2rem))] items-start gap-2 rounded-xl border bg-(--wf-panel) px-3 py-2 text-[0.78125rem] leading-relaxed shadow-(--composer-float-shadow)',
         reply.error
           ? 'border-[color-mix(in_srgb,var(--ui-red)_35%,transparent)] text-(--ui-text-primary)'
-          : 'border-(--card-stroke) bg-(--card-surface) text-(--ui-text-secondary)'
+          : 'border-(--composer-stroke) text-(--ui-text-secondary)'
       )}
       role="status"
     >
@@ -142,30 +116,46 @@ function Reply() {
   )
 }
 
-function Files({ files, onRemove }: { files: Attached[]; onRemove: (index: number) => void }) {
+/** The height of the chat bar's dock, so the answer stands right above it whatever the bar's size. */
+function useDockHeight() {
+  const box = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
+
+  useLayoutEffect(() => {
+    const dock = box.current?.querySelector<HTMLElement>('[data-slot="composer-dock"]')
+
+    if (!dock) {
+      return
+    }
+
+    const observer = new ResizeObserver(() => setHeight(dock.offsetHeight))
+
+    observer.observe(dock)
+
+    return () => observer.disconnect()
+  }, [])
+
+  return { box, height }
+}
+
+/** The "back to the profile's model" row under the model menu, once a model was picked here. */
+function ProfileModelRow() {
   return (
-    <div className="flex flex-wrap gap-1 pb-1">
-      {files.map((file, index) => (
-        <span
-          className="inline-flex h-6 max-w-48 items-center gap-1 rounded-full bg-(--chrome-action-hover) pr-0.5 pl-2 text-[0.6875rem] text-(--ui-text-secondary)"
-          key={`${file.name}:${index}`}
-        >
-          <Codicon className="shrink-0" name={file.image ? 'file-media' : 'file'} size="0.6875rem" />
-          <span className="truncate">{file.name}</span>
-          <button
-            aria-label={COPY.automations.chat.remove(file.name)}
-            className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-(--card-well) hover:text-foreground"
-            onClick={() => onRemove(index)}
-            type="button"
-          >
-            <Codicon name="close" size="0.625rem" />
-          </button>
-        </span>
-      ))}
-    </div>
+    <button
+      className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.75rem] text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground"
+      onClick={() => pickModel(null)}
+      type="button"
+    >
+      <Codicon name="discard" size="0.8125rem" />
+      {COPY.automations.chat.profileModel}
+    </button>
   )
 }
 
+/**
+ * Fills the positioned box it is placed in (the board): the bar docks at its bottom centre, as in the chat, and the
+ * answer stands above the bar.
+ */
 export function AssistBar({
   current,
   onCreated,
@@ -178,18 +168,11 @@ export function AssistBar({
 }) {
   const language = useWorkflowsLanguage()
   const texts = COPY.automations.chat
-  const [text, setText] = useState('')
-  const [files, setFiles] = useState<Attached[]>([])
+  const model = useValue($model)
   const [busy, setBusy] = useState(false)
-  const field = useRef<HTMLTextAreaElement>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const imageInput = useRef<HTMLInputElement>(null)
   // A request the owner stopped is let go: its answer, when it comes, changes nothing.
   const generation = useRef(0)
-  const textRef = useRef(text)
-
-  textRef.current = text
-  const ready = Boolean(text.trim()) && !busy
+  const { box, height } = useDockHeight()
 
   const apply = async (result: AssistResult) => {
     if (result.action === 'create' && result.workflow) {
@@ -211,11 +194,11 @@ export function AssistBar({
     return ''
   }
 
-  const send = async (value = text) => {
-    const message = value.trim()
+  const send = async (text: string, chips: EmbeddedChatAttachment[]) => {
+    const message = [text.trim(), inlineRefs(chips)].filter(Boolean).join(' ')
 
     if (!message || busy) {
-      return
+      return false
     }
 
     const mine = ++generation.current
@@ -226,20 +209,24 @@ export function AssistBar({
 
     try {
       const result = await assist({
-        files: files.map(({ data_url, name }) => ({ data_url, name })),
+        files: chips.map(toFile).filter(file => file !== null),
         history,
         language,
         message,
-        mode: $mode.get(),
+        mode: 'auto',
+        model: $model.get(),
         workflow: current
       })
 
       if (mine !== generation.current) {
-        return
+        return true
       }
 
       const done = await apply(result)
-      const answer = [result.reply, done && !result.reply ? done : ''].filter(Boolean).join(' ') || texts.noAnswer
+
+      const answer =
+        [result.reply, done && !result.reply ? done : '', result.model_denied ? texts.modelDenied : ''].filter(Boolean).join(' ') ||
+        texts.noAnswer
 
       $history.set(
         [...history, { role: 'owner' as const, text: message }, { role: 'assistant' as const, text: answer }].slice(
@@ -247,16 +234,17 @@ export function AssistBar({
         )
       )
       $reply.set({ error: false, text: answer })
-      setText('')
-      setFiles([])
+
+      return true
     } catch (error) {
       if (mine === generation.current) {
         $reply.set({ error: true, text: `${texts.failed} ${errorText(error)}`.trim() })
       }
+
+      return false
     } finally {
       if (mine === generation.current) {
         setBusy(false)
-        requestAnimationFrame(() => field.current?.focus())
       }
     }
   }
@@ -266,199 +254,32 @@ export function AssistBar({
     setBusy(false)
   }
 
-  const dictation = useDictation((words, andSend) => {
-    const joined = textRef.current.trim() ? `${textRef.current.trimEnd()} ${words}` : words
-
-    setText(joined)
-
-    if (andSend) {
-      void send(joined)
-    }
-  })
-
-  const dictating = dictation.status !== 'idle'
-
-  const attach = async (blobs: { blob: Blob; name: string }[]) => {
-    try {
-      const read = await Promise.all(
-        blobs
-          .filter(({ blob }) => blob.size <= MAX_BYTES)
-          .map(async ({ blob, name }) => ({
-            data_url: await readDataUrl(blob),
-            image: blob.type.startsWith('image/'),
-            name
-          }))
-      )
-
-      setFiles(now => [...now, ...read].slice(0, MAX_FILES))
-    } catch (error) {
-      host.notify({ kind: 'error', message: errorText(error) })
-    }
-  }
-
-  const addFiles = (event: ChangeEvent<HTMLInputElement>) => {
-    const picked = [...(event.target.files ?? [])].map(file => ({ blob: file, name: file.name }))
-
-    event.target.value = ''
-    void attach(picked)
-  }
-
-  const pasteImage = async () => {
-    try {
-      const items = await navigator.clipboard.read()
-      const images: { blob: Blob; name: string }[] = []
-
-      for (const item of items) {
-        const type = item.types.find(kind => kind.startsWith('image/'))
-
-        if (type) {
-          images.push({ blob: await item.getType(type), name: `${texts.pastedImage}.${type.split('/')[1] ?? 'png'}` })
-        }
-      }
-
-      if (images.length) {
-        void attach(images)
-      } else {
-        host.notify({ kind: 'info', message: texts.noImage })
-      }
-    } catch (error) {
-      host.notify({ kind: 'error', message: errorText(error) })
-    }
-  }
-
-  const full = files.length >= MAX_FILES
-
   return (
-    <div className="wf-chat flex w-full flex-col gap-1.5" data-nodrag="">
-      <Reply />
-      {busy && (
-        <div aria-live="polite" className="flex items-center gap-2 px-2" role="status">
-          <Codicon className="animate-spin text-(--ui-text-tertiary)" name="loading" size="0.8125rem" />
-          <span className="shimmer min-w-0 truncate text-[0.78125rem] text-foreground/65">{texts.working}</span>
-        </div>
-      )}
-      <div
-        className={cn(
-          'relative isolate grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-(--composer-radius) shadow-(--composer-float-shadow)',
-          composerSurfaceRing
-        )}
-        data-slot="wf-chat-surface"
-      >
-        <div aria-hidden className={composerInputBacking} />
-        <div className="relative z-1 flex w-full min-w-0 flex-col gap-(--composer-row-gap) px-(--composer-surface-pad-x) py-(--composer-surface-pad-y)">
-          {files.length > 0 && (
-            <Files files={files} onRemove={index => setFiles(now => now.filter((_, at) => at !== index))} />
-          )}
-          <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-(--composer-control-gap) [grid-template-areas:'menu_input_controls']">
-            <div className="flex translate-y-[3px] items-start gap-(--composer-control-gap) self-start [grid-area:menu]">
-              <DropdownMenu>
-                <Tip label={texts.attach}>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      aria-label={texts.attach}
-                      className={cn(
-                        GHOST_ICON_BTN,
-                        'data-[state=open]:bg-(--chrome-action-hover) data-[state=open]:text-foreground'
-                      )}
-                      disabled={full}
-                      size="icon"
-                      type="button"
-                      variant="ghost"
-                    >
-                      <Codicon name="add" size="0.875rem" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                </Tip>
-                <DropdownMenuContent align="start" className="w-56 p-1" side="top" sideOffset={8}>
-                  <DropdownMenuItem className={MENU_ROW} onSelect={() => fileInput.current?.click()}>
-                    <Codicon name="file" size="1rem" />
-                    {texts.files}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className={MENU_ROW} onSelect={() => imageInput.current?.click()}>
-                    <Codicon name="file-media" size="1rem" />
-                    {texts.images}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className={MENU_ROW} onSelect={() => void pasteImage()}>
-                    <Codicon name="clippy" size="1rem" />
-                    {texts.pasteImage}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            <div className="min-w-0 [grid-area:input]">
-              <Textarea
-                aria-label={current ? texts.placeholderOpen : texts.placeholder}
-                className="field-sizing-content max-h-(--composer-input-max-height) min-h-(--composer-input-min-height) w-full resize-none !border-transparent !bg-transparent px-1 py-1 text-[length:var(--conversation-text-font-size)] leading-(--dt-line-height) text-(--ui-text-primary) !shadow-none placeholder:text-(--ui-text-tertiary) focus-visible:ring-0"
-                onChange={event => setText(event.target.value)}
-                onKeyDown={event => {
-                  event.stopPropagation()
-
-                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault()
-                    void send()
-                  }
-                }}
-                placeholder={current ? texts.placeholderOpen : texts.placeholder}
-                ref={field}
-                rows={1}
-                value={text}
-              />
-            </div>
-            <div className="flex min-w-0 items-center justify-end gap-(--composer-control-gap) [grid-area:controls]">
-              {dictating ? (
-                <DictationBar
-                  dictation={dictation}
-                  labels={{
-                    cancel: texts.voiceCancel,
-                    finish: texts.voiceFinish,
-                    send: texts.voiceSend,
-                    transcribing: texts.voiceBusy
-                  }}
-                />
-              ) : (
-                <>
-                  <ModePill disabled={busy} />
-                  {canDictate() && <MicButton dictation={dictation} label={texts.voice} />}
-                  <Tip label={busy ? texts.stop : texts.send}>
-                    <Button
-                      aria-label={busy ? texts.stop : texts.send}
-                      className={PRIMARY_ICON_BTN}
-                      disabled={!busy && !ready}
-                      onClick={() => (busy ? stop() : void send())}
-                      type="button"
-                    >
-                      {busy ? (
-                        <span className="block size-2.5 rounded-[0.1875rem] bg-current" />
-                      ) : (
-                        <Codicon name="arrow-up" size="0.875rem" />
-                      )}
-                    </Button>
-                  </Tip>
-                </>
-              )}
-            </div>
+    <div className="pointer-events-none absolute inset-0 z-10" data-nodrag="" ref={box}>
+      <div className="absolute inset-x-0 flex flex-col items-center gap-2" style={{ bottom: height + 6 }}>
+        {busy && (
+          <div
+            aria-live="polite"
+            className="flex w-[min(var(--composer-width),calc(100%-2rem))] items-center gap-2 px-3"
+            role="status"
+          >
+            <Codicon className="animate-spin text-(--ui-text-tertiary)" name="loading" size="0.8125rem" />
+            <span className="shimmer min-w-0 truncate text-[0.78125rem] text-foreground/65">{texts.working}</span>
           </div>
-        </div>
+        )}
+        <Reply />
       </div>
-      <input
-        aria-hidden
-        className="hidden"
-        multiple
-        onChange={addFiles}
-        ref={fileInput}
-        tabIndex={-1}
-        type="file"
-      />
-      <input
-        accept="image/*"
-        aria-hidden
-        className="hidden"
-        multiple
-        onChange={addFiles}
-        ref={imageInput}
-        tabIndex={-1}
-        type="file"
-      />
+      <div className="wf-overlay pointer-events-auto">
+        <EmbeddedChatBar
+          busy={busy}
+          id="workflows:assist"
+          model={model}
+          modelMenuFooter={model ? <ProfileModelRow /> : undefined}
+          onCancel={stop}
+          onSelectModel={pickModel}
+          onSubmit={send}
+        />
+      </div>
     </div>
   )
 }
