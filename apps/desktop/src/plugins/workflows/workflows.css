@@ -6,10 +6,33 @@
   --wf-board: color-mix(in srgb, var(--card-well) 55%, var(--ui-surface-background, var(--card-surface)));
 }
 
-.wf-canvas {
+.wf-canvas,
+.wf-board {
   background-color: var(--wf-board);
   background-image: radial-gradient(circle at 1px 1px, var(--wf-dot) 1px, transparent 0);
+}
+
+.wf-canvas {
   cursor: grab;
+}
+
+/* What floats over the board (the New buttons, the chat bar) is not the board: no grab hand. */
+.wf-overlay {
+  cursor: auto;
+}
+
+/* The chat bar is the main composer's surface (assist-bar.tsx); it sits outside the composer root, where
+   styles.css sets the fill, so it takes the same fill here, lifted toward white on dark pages the same way. */
+.wf-chat {
+  --composer-fill: color-mix(in srgb, var(--dt-card) 88%, transparent);
+}
+
+.dark .wf-chat {
+  --composer-fill: color-mix(in srgb, color-mix(in srgb, var(--dt-card) 90%, #fff) 88%, transparent);
+}
+
+.wf-chat [data-slot='wf-chat-surface'] {
+  backdrop-filter: blur(0.75rem) saturate(1.12);
 }
 
 .wf-canvas:active {

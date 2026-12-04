@@ -31,6 +31,10 @@ import { IconButton, Kbd } from './ui'
 const GRID = 8
 const MIN_ZOOM = 0.25
 const MAX_ZOOM = 2
+/** The board's top edge holds the New buttons and the view controls, its bottom edge the floating chat bar:
+ *  framing and revealing keep steps in the band between them. */
+const SAFE_TOP = 64
+const SAFE_BOTTOM = 120
 
 const snap = (value: number) => Math.round(value / GRID) * GRID
 const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
@@ -214,14 +218,13 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
     const box = bounds(doc)
     const { height, width } = element.getBoundingClientRect()
     const pad = 96
+    const band = Math.max(1, height - SAFE_TOP - SAFE_BOTTOM - 32)
 
-    const zoom = clampZoom(
-      Math.min(1, (width - pad * 2) / (box.maxX - box.minX), (height - pad * 2) / (box.maxY - box.minY))
-    )
+    const zoom = clampZoom(Math.min(1, (width - pad * 2) / (box.maxX - box.minX), band / (box.maxY - box.minY)))
 
     changeView({
       x: width / 2 - ((box.minX + box.maxX) / 2) * zoom,
-      y: height / 2 - ((box.minY + box.maxY) / 2) * zoom,
+      y: SAFE_TOP + (height - SAFE_TOP - SAFE_BOTTOM) / 2 - ((box.minY + box.maxY) / 2) * zoom,
       zoom
     })
   }, [changeView, doc])
@@ -265,9 +268,9 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
 
     if (
       left >= margin &&
-      top >= margin &&
+      top >= SAFE_TOP &&
       left + w * view.zoom <= width - margin &&
-      top + h * view.zoom <= height - margin
+      top + h * view.zoom <= height - SAFE_BOTTOM
     ) {
       return
     }
@@ -275,7 +278,7 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
     changeView({
       ...view,
       x: width / 2 - (node.x + w / 2) * view.zoom,
-      y: height / 2 - (node.y + h / 2) * view.zoom
+      y: SAFE_TOP + (height - SAFE_TOP - SAFE_BOTTOM) / 2 - (node.y + h / 2) * view.zoom
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the selection changes
   }, [selectedId])
@@ -503,15 +506,17 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
         {steps.map(card)}
       </div>
 
-      <div className="absolute bottom-4 left-4 flex items-center gap-0.5 rounded-[12px] border border-(--card-stroke) bg-(--card-surface) p-1 shadow-(--card-shadow)">
+      {/* The view controls stand at the board's top-right, out of the way of the chat bar along the bottom. */}
+      <div className="absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-[10px] border border-(--card-stroke) bg-[color-mix(in_srgb,var(--card-surface)_88%,transparent)] p-0.5 shadow-(--card-shadow) backdrop-blur-md">
         <IconButton
+          className="size-7 rounded-[7px]"
           icon="zoom-out"
           label={COPY.toolbar.zoomOut}
           onClick={() => zoomBy(1 / 1.2)}
           onPointerDown={e => e.stopPropagation()}
         />
         <button
-          className="h-8 min-w-12 rounded-[8px] px-1.5 text-[0.75rem] text-(--ui-text-secondary) tabular-nums hover:bg-(--card-well)"
+          className="h-7 min-w-11 rounded-[7px] px-1.5 text-[0.71875rem] text-(--ui-text-secondary) tabular-nums hover:bg-(--card-well)"
           onClick={() => zoomBy(1 / view.zoom)}
           onPointerDown={e => e.stopPropagation()}
           type="button"
@@ -519,6 +524,7 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
           {Math.round(view.zoom * 100)}%
         </button>
         <IconButton
+          className="size-7 rounded-[7px]"
           icon="zoom-in"
           label={COPY.toolbar.zoomIn}
           onClick={() => zoomBy(1.2)}
@@ -526,17 +532,20 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
         />
         <span className="mx-0.5 h-5 w-px bg-(--card-well-stroke)" />
         <IconButton
+          className="size-7 rounded-[7px]"
           icon="screen-full"
           label={COPY.toolbar.fit}
           onClick={fit}
           onPointerDown={e => e.stopPropagation()}
         />
-        {/* The keyboard shortcuts, one click away instead of a line that runs into the zoom bar. */}
+        {/* The keyboard shortcuts, one click away. */}
         <Popover>
           <PopoverTrigger asChild>
-            <IconButton icon="keyboard" label={COPY.shortcuts.title} onPointerDown={e => e.stopPropagation()} />
+            <IconButton
+              className="size-7 rounded-[7px]"
+              icon="keyboard" label={COPY.shortcuts.title} onPointerDown={e => e.stopPropagation()} />
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-60 p-2" side="top">
+          <PopoverContent align="end" className="w-60 p-2" side="bottom">
             <div className="mb-1.5 px-1 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
               {COPY.shortcuts.title}
             </div>
@@ -558,7 +567,7 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
       </div>
 
       {selection?.type === 'edge' && (
-        <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-(--card-stroke) bg-(--card-surface) px-3 py-1.5 text-[0.75rem] text-(--ui-text-secondary) shadow-(--card-shadow)">
+        <div className="pointer-events-none absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-(--card-stroke) bg-(--card-surface) px-3 py-1.5 text-[0.75rem] text-(--ui-text-secondary) shadow-(--card-shadow)">
           <Codicon name="link" size="0.8125rem" />
           Legătură selectată · <span className="text-(--ui-text-primary)">Delete</span> o șterge
         </div>

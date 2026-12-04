@@ -297,12 +297,15 @@ function useShortcuts(editor: Editor) {
 }
 
 export function EditorView({
+  corner,
   detail,
   onDeleted,
   onMade,
   onOpen,
   switcher
 }: {
+  /** Over the canvas's top-left corner, right under the page title: the New buttons. */
+  corner?: ReactNode
   detail: WorkflowDetail
   onDeleted: () => void
   /** A new workflow the chat bar made. */
@@ -415,7 +418,7 @@ export function EditorView({
       </WorkspacePageHeaderControl>
 
       <div className="wf-body flex min-h-0 flex-1">
-        <div className="wf-main flex min-w-0 flex-1 flex-col">
+        <div className="wf-main relative flex min-w-0 flex-1 flex-col">
           <div className="wf-canvas relative min-h-0 min-w-0 flex-1 overflow-hidden">
             <WorkflowCanvas
               agentLabel={agentLabel}
@@ -424,24 +427,28 @@ export function EditorView({
               runStatus={runStatus}
               viewportRef={viewportRef}
             />
-          </div>
-          {/* The chat bar: a new automation, or a change to this one as one undoable edit. */}
-          <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-3">
-            <AssistBar
-              current={editor.doc}
-              onCreated={onMade}
-              onUpdated={next => {
-                editor.edit(doc => ({
-                  ...doc,
-                  description: next.description,
-                  edges: next.edges,
-                  name: next.name,
-                  nodes: next.nodes
-                }))
-                editor.select(null)
-                setTab('settings')
-              }}
-            />
+            {corner && <div className="wf-overlay absolute top-3 left-3 z-10">{corner}</div>}
+            {/* The chat bar floats over the board, which runs on under it: a new automation, or a change to this
+                one as one undoable edit. */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-4">
+              <div className="wf-overlay pointer-events-auto w-full max-w-(--composer-width)">
+                <AssistBar
+                  current={editor.doc}
+                  onCreated={onMade}
+                  onUpdated={next => {
+                    editor.edit(doc => ({
+                      ...doc,
+                      description: next.description,
+                      edges: next.edges,
+                      name: next.name,
+                      nodes: next.nodes
+                    }))
+                    editor.select(null)
+                    setTab('settings')
+                  }}
+                />
+              </div>
+            </div>
           </div>
         </div>
 

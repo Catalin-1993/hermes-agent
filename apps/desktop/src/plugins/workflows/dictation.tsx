@@ -6,7 +6,7 @@
  * Kept the same as Kanban's (`plugins/kanban/chat-dictation.tsx`): a plugin cannot import another plugin.
  */
 
-import { Codicon, host, Tip } from '@hermes/plugin-sdk'
+import { cn, Codicon, GHOST_ICON_BTN, host, PRIMARY_ICON_BTN, Tip } from '@hermes/plugin-sdk'
 import { useEffect, useRef, useState } from 'react'
 
 import { transcribe } from './api'
@@ -22,8 +22,9 @@ interface Take {
   timer: number
 }
 
-const CONTROL = 'grid size-7 shrink-0 cursor-pointer place-items-center rounded-full'
-const SOFT = 'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground disabled:opacity-40'
+/** The chat bar's own control classes, so the mic and the take's controls match the main composer's row. */
+const CONTROL = 'grid cursor-pointer place-items-center'
+const SOFT = cn(GHOST_ICON_BTN, 'disabled:opacity-40')
 
 const readDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -162,8 +163,8 @@ export function useDictation(onWords: (words: string, send: boolean) => void): D
 export function MicButton({ dictation, label }: { dictation: Dictation; label: string }) {
   return (
     <Tip label={label}>
-      <button aria-label={label} className={`${CONTROL} ${SOFT}`} onClick={() => void dictation.start()} type="button">
-        <Codicon name="mic" size="0.875rem" />
+      <button aria-label={label} className={cn(CONTROL, SOFT)} onClick={() => void dictation.start()} type="button">
+        <Codicon name="mic" size="1rem" />
       </button>
     </Tip>
   )
@@ -183,7 +184,7 @@ export function DictationBar({
     <div aria-live="polite" className="flex shrink-0 items-center gap-1" role="status">
       <button
         aria-label={labels.cancel}
-        className={`${CONTROL} ${SOFT}`}
+        className={cn(CONTROL, SOFT)}
         disabled={!recording}
         onClick={dictation.cancel}
         type="button"
@@ -196,7 +197,7 @@ export function DictationBar({
       </span>
       <button
         aria-label={labels.finish}
-        className={`${CONTROL} bg-(--chrome-action-hover) text-foreground disabled:opacity-60`}
+        className={cn(CONTROL, GHOST_ICON_BTN, 'bg-(--chrome-action-hover) text-foreground disabled:opacity-60')}
         disabled={!recording}
         onClick={dictation.finish}
         type="button"
@@ -209,7 +210,7 @@ export function DictationBar({
       </button>
       <button
         aria-label={labels.send}
-        className={`${CONTROL} bg-foreground text-background hover:bg-foreground/90 disabled:bg-foreground/30`}
+        className={cn(CONTROL, PRIMARY_ICON_BTN)}
         disabled={!recording}
         onClick={dictation.send}
         type="button"

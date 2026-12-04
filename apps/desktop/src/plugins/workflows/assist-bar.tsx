@@ -1,9 +1,9 @@
 /**
  * The Automations chat bar: the owner says what they want and how, and the active model makes it — a simple
  * scheduled job or a full workflow, or a change to the workflow open on the page. It is the app's own chat bar,
- * as Ideas (Whiteboard) and Kanban's Chat draw it: the choices sit quietly above it (Let it choose · Scheduled job
- * · Full workflow), and the bar's row is + (files, images), the words, the mic and send. While the model works,
- * the row says so and offers Stop.
+ * built from the main composer's pieces (the SDK's ring, fill layer and icon buttons, the same padding and control
+ * variables): + (files, images, a pasted image) on the left, the words, then on the right what to make (a pill
+ * like the composer's approval pill), the mic and the round send, which turns into Stop while the model works.
  *
  * A new automation is created and opened; a change to the open one is one undoable edit, saved like any other.
  * The conversation (`$history`) lasts while the app is open, so "make it 8 instead" follows what came before,
@@ -12,19 +12,24 @@
 
 import {
   atom,
+  Button,
   cn,
   Codicon,
+  composerInputBacking,
+  composerSurfaceRing,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  GHOST_ICON_BTN,
   host,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
+  PRIMARY_ICON_BTN,
   Textarea,
   Tip,
   useValue
 } from '@hermes/plugin-sdk'
 import { type ChangeEvent, useRef, useState } from 'react'
 
-import { MenuItem } from './add-menu'
 import {
   assist,
   type AssistMode,
@@ -54,12 +59,18 @@ const $history = atom<AssistTurn[]>([])
 const $reply = atom<null | { error: boolean; text: string }>(null)
 const $mode = atom<AssistMode>('auto')
 
-const SOFT_ROUND =
-  'grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-(--ui-text-tertiary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground disabled:cursor-default disabled:opacity-40'
+/** The composer's approval pill: what the bar makes sits where the chat shows how free the agent is. */
+const PILL =
+  'h-(--composer-control-size) shrink-0 gap-1 rounded-md px-1.5 text-xs font-normal text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground data-[state=open]:bg-(--chrome-action-hover) data-[state=open]:text-foreground'
+
+/** A row of the composer's + menu. */
+const MENU_ROW = "gap-2.5 px-2 py-1.5 text-[0.8125rem] [&_svg:not([class*='size-'])]:size-4"
+
+const MODE_ICON: Record<AssistMode, string> = { auto: 'sparkle', job: 'clock', workflow: 'type-hierarchy-sub' }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-const readDataUrl = (file: File) =>
+const readDataUrl = (file: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
 
@@ -68,31 +79,30 @@ const readDataUrl = (file: File) =>
     reader.readAsDataURL(file)
   })
 
-function Choices() {
+function ModePill({ disabled }: { disabled: boolean }) {
   const mode = useValue($mode)
   const texts = COPY.automations.chat
 
   return (
-    <div className="flex min-w-0 items-center gap-0.5 px-1.5" role="radiogroup">
-      {MODES.map(id => (
-        <button
-          aria-checked={mode === id}
-          className={cn(
-            'h-5 shrink-0 cursor-pointer rounded-full px-2 text-[0.65625rem] transition-colors',
-            mode === id
-              ? 'bg-[color-mix(in_srgb,var(--ui-text-primary)_10%,transparent)] text-(--ui-text-primary)'
-              : 'text-(--ui-text-tertiary) hover:bg-[color-mix(in_srgb,var(--ui-text-primary)_6%,transparent)] hover:text-(--ui-text-primary)'
-          )}
-          key={id}
-          onClick={() => $mode.set(id)}
-          role="radio"
-          type="button"
-        >
-          {texts.modes[id]}
-        </button>
-      ))}
-      <span className="ml-1 truncate text-[0.65625rem] text-(--ui-text-quaternary)">{texts.enterHint}</span>
-    </div>
+    <DropdownMenu>
+      <Tip label={texts.modeTitle}>
+        <DropdownMenuTrigger asChild>
+          <Button aria-label={texts.modeTitle} className={PILL} disabled={disabled} type="button" variant="ghost">
+            <Codicon name={MODE_ICON[mode]} size="0.875rem" />
+            <span>{texts.modes[mode]}</span>
+          </Button>
+        </DropdownMenuTrigger>
+      </Tip>
+      <DropdownMenuContent align="end" className="w-56 p-1" side="top" sideOffset={8}>
+        {MODES.map(id => (
+          <DropdownMenuItem className={MENU_ROW} key={id} onSelect={() => $mode.set(id)}>
+            <Codicon name={MODE_ICON[id]} size="1rem" />
+            <span className="flex-1">{texts.modes[id]}</span>
+            {mode === id && <Codicon className="text-(--ui-text-tertiary)" name="check" size="0.875rem" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -171,7 +181,6 @@ export function AssistBar({
   const [text, setText] = useState('')
   const [files, setFiles] = useState<Attached[]>([])
   const [busy, setBusy] = useState(false)
-  const [menu, setMenu] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const imageInput = useRef<HTMLInputElement>(null)
@@ -269,18 +278,16 @@ export function AssistBar({
 
   const dictating = dictation.status !== 'idle'
 
-  const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
-    const picked = [...(event.target.files ?? [])].filter(file => file.size <= MAX_BYTES)
-
-    event.target.value = ''
-
+  const attach = async (blobs: { blob: Blob; name: string }[]) => {
     try {
       const read = await Promise.all(
-        picked.map(async file => ({
-          data_url: await readDataUrl(file),
-          image: file.type.startsWith('image/'),
-          name: file.name
-        }))
+        blobs
+          .filter(({ blob }) => blob.size <= MAX_BYTES)
+          .map(async ({ blob, name }) => ({
+            data_url: await readDataUrl(blob),
+            image: blob.type.startsWith('image/'),
+            name
+          }))
       )
 
       setFiles(now => [...now, ...read].slice(0, MAX_FILES))
@@ -289,63 +296,99 @@ export function AssistBar({
     }
   }
 
-  const pick = (input: HTMLInputElement | null) => {
-    setMenu(false)
-    input?.click()
+  const addFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const picked = [...(event.target.files ?? [])].map(file => ({ blob: file, name: file.name }))
+
+    event.target.value = ''
+    void attach(picked)
   }
 
+  const pasteImage = async () => {
+    try {
+      const items = await navigator.clipboard.read()
+      const images: { blob: Blob; name: string }[] = []
+
+      for (const item of items) {
+        const type = item.types.find(kind => kind.startsWith('image/'))
+
+        if (type) {
+          images.push({ blob: await item.getType(type), name: `${texts.pastedImage}.${type.split('/')[1] ?? 'png'}` })
+        }
+      }
+
+      if (images.length) {
+        void attach(images)
+      } else {
+        host.notify({ kind: 'info', message: texts.noImage })
+      }
+    } catch (error) {
+      host.notify({ kind: 'error', message: errorText(error) })
+    }
+  }
+
+  const full = files.length >= MAX_FILES
+
   return (
-    <div className="wf-assist flex w-full flex-col gap-1.5" data-nodrag="">
+    <div className="wf-chat flex w-full flex-col gap-1.5" data-nodrag="">
       <Reply />
-      {!busy && <Choices />}
+      {busy && (
+        <div aria-live="polite" className="flex items-center gap-2 px-2" role="status">
+          <Codicon className="animate-spin text-(--ui-text-tertiary)" name="loading" size="0.8125rem" />
+          <span className="shimmer min-w-0 truncate text-[0.78125rem] text-foreground/65">{texts.working}</span>
+        </div>
+      )}
       <div
-        className="flex flex-col rounded-(--composer-radius) border border-(--composer-stroke) bg-[var(--brain-bar-fill,var(--composer-fill))] p-[5px] pl-1.5 shadow-(--composer-float-shadow)"
-        data-chat-bar=""
+        className={cn(
+          'relative isolate grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-(--composer-radius) shadow-(--composer-float-shadow)',
+          composerSurfaceRing
+        )}
+        data-slot="wf-chat-surface"
       >
-        {busy ? (
-          <div aria-live="polite" className="flex h-7 items-center gap-2 pl-2" role="status">
-            <Codicon className="animate-spin text-(--ui-text-tertiary)" name="loading" size="0.875rem" />
-            <span className="shimmer min-w-0 flex-1 truncate text-[0.8125rem] text-foreground/65">{texts.working}</span>
-            <button
-              className="h-7 shrink-0 cursor-pointer rounded-full px-3 text-[0.75rem] text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground"
-              onClick={stop}
-              type="button"
-            >
-              {texts.stop}
-            </button>
-          </div>
-        ) : (
-          <>
-            {files.length > 0 && <Files files={files} onRemove={index => setFiles(now => now.filter((_, at) => at !== index))} />}
-            <div className="flex items-end gap-1">
-              <Popover onOpenChange={setMenu} open={menu}>
+        <div aria-hidden className={composerInputBacking} />
+        <div className="relative z-1 flex w-full min-w-0 flex-col gap-(--composer-row-gap) px-(--composer-surface-pad-x) py-(--composer-surface-pad-y)">
+          {files.length > 0 && (
+            <Files files={files} onRemove={index => setFiles(now => now.filter((_, at) => at !== index))} />
+          )}
+          <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-(--composer-control-gap) [grid-template-areas:'menu_input_controls']">
+            <div className="flex translate-y-[3px] items-start gap-(--composer-control-gap) self-start [grid-area:menu]">
+              <DropdownMenu>
                 <Tip label={texts.attach}>
-                  <PopoverTrigger asChild>
-                    <button
+                  <DropdownMenuTrigger asChild>
+                    <Button
                       aria-label={texts.attach}
-                      className={SOFT_ROUND}
-                      disabled={files.length >= MAX_FILES}
+                      className={cn(
+                        GHOST_ICON_BTN,
+                        'data-[state=open]:bg-(--chrome-action-hover) data-[state=open]:text-foreground'
+                      )}
+                      disabled={full}
+                      size="icon"
                       type="button"
+                      variant="ghost"
                     >
-                      <Codicon name="add" size="1rem" />
-                    </button>
-                  </PopoverTrigger>
+                      <Codicon name="add" size="0.875rem" />
+                    </Button>
+                  </DropdownMenuTrigger>
                 </Tip>
-                <PopoverContent align="start" className="w-44 p-1" side="top">
-                  <MenuItem icon={<Codicon name="file" size="0.875rem" />} onClick={() => pick(fileInput.current)}>
+                <DropdownMenuContent align="start" className="w-56 p-1" side="top" sideOffset={8}>
+                  <DropdownMenuItem className={MENU_ROW} onSelect={() => fileInput.current?.click()}>
+                    <Codicon name="file" size="1rem" />
                     {texts.files}
-                  </MenuItem>
-                  <MenuItem
-                    icon={<Codicon name="file-media" size="0.875rem" />}
-                    onClick={() => pick(imageInput.current)}
-                  >
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className={MENU_ROW} onSelect={() => imageInput.current?.click()}>
+                    <Codicon name="file-media" size="1rem" />
                     {texts.images}
-                  </MenuItem>
-                </PopoverContent>
-              </Popover>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className={MENU_ROW} onSelect={() => void pasteImage()}>
+                    <Codicon name="clippy" size="1rem" />
+                    {texts.pasteImage}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            <div className="min-w-0 [grid-area:input]">
               <Textarea
                 aria-label={current ? texts.placeholderOpen : texts.placeholder}
-                className="field-sizing-content max-h-40 min-h-7 min-w-0 flex-1 resize-none border-0 bg-transparent p-0 px-0.5 py-1 text-[length:var(--conversation-text-font-size,0.875rem)] leading-5 shadow-none focus-visible:ring-0"
+                className="field-sizing-content max-h-(--composer-input-max-height) min-h-(--composer-input-min-height) w-full resize-none !border-transparent !bg-transparent px-1 py-1 text-[length:var(--conversation-text-font-size)] leading-(--dt-line-height) text-(--ui-text-primary) !shadow-none placeholder:text-(--ui-text-tertiary) focus-visible:ring-0"
                 onChange={event => setText(event.target.value)}
                 onKeyDown={event => {
                   event.stopPropagation()
@@ -360,6 +403,8 @@ export function AssistBar({
                 rows={1}
                 value={text}
               />
+            </div>
+            <div className="flex min-w-0 items-center justify-end gap-(--composer-control-gap) [grid-area:controls]">
               {dictating ? (
                 <DictationBar
                   dictation={dictation}
@@ -372,27 +417,34 @@ export function AssistBar({
                 />
               ) : (
                 <>
+                  <ModePill disabled={busy} />
                   {canDictate() && <MicButton dictation={dictation} label={texts.voice} />}
-                  <button
-                    aria-label={texts.send}
-                    className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 disabled:cursor-default disabled:bg-foreground/30"
-                    disabled={!ready}
-                    onClick={() => void send()}
-                    type="button"
-                  >
-                    <Codicon name="arrow-up" size="0.875rem" />
-                  </button>
+                  <Tip label={busy ? texts.stop : texts.send}>
+                    <Button
+                      aria-label={busy ? texts.stop : texts.send}
+                      className={PRIMARY_ICON_BTN}
+                      disabled={!busy && !ready}
+                      onClick={() => (busy ? stop() : void send())}
+                      type="button"
+                    >
+                      {busy ? (
+                        <span className="block size-2.5 rounded-[0.1875rem] bg-current" />
+                      ) : (
+                        <Codicon name="arrow-up" size="0.875rem" />
+                      )}
+                    </Button>
+                  </Tip>
                 </>
               )}
             </div>
-          </>
-        )}
+          </div>
+        </div>
       </div>
       <input
         aria-hidden
         className="hidden"
         multiple
-        onChange={event => void addFiles(event)}
+        onChange={addFiles}
         ref={fileInput}
         tabIndex={-1}
         type="file"
@@ -402,7 +454,7 @@ export function AssistBar({
         aria-hidden
         className="hidden"
         multiple
-        onChange={event => void addFiles(event)}
+        onChange={addFiles}
         ref={imageInput}
         tabIndex={-1}
         type="file"

@@ -1,7 +1,8 @@
 /**
  * The Workflows page: the open workflow across the whole page, its toolbar in the app's top bar, and
- * every other workflow behind "Workflows ▾" at the start of it (workflow-switcher.tsx). With none
- * yet, the page explains what a workflow is and makes the first.
+ * every other workflow behind "Automations ▾" at the start of it (workflow-switcher.tsx). Under the title, on
+ * the board, New scheduled job and New workflow; along the bottom, floating over the board, the chat bar. With
+ * none yet, the page explains the two ways to start and makes the first.
  */
 
 import './workflows.css'
@@ -65,6 +66,25 @@ function StartCard({
   )
 }
 
+/** Over the canvas, right under the page title: a new scheduled job (first, the simple one) or a new workflow. */
+function NewButtons({ onCreate, onCreateScheduled }: { onCreate: () => void; onCreateScheduled: () => void }) {
+  const button =
+    'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-(--card-stroke) bg-[color-mix(in_srgb,var(--card-surface)_88%,transparent)] px-2.5 text-[0.75rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow) backdrop-blur-md transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <button className={button} onClick={onCreateScheduled} type="button">
+        <Codicon className="text-(--ui-yellow)" name="clock" size="0.8125rem" />
+        {COPY.newScheduledJob}
+      </button>
+      <button className={button} onClick={onCreate} type="button">
+        <Codicon className="text-(--ui-purple)" name="type-hierarchy-sub" size="0.8125rem" />
+        {COPY.newWorkflow}
+      </button>
+    </div>
+  )
+}
+
 /** The page with no automation yet: the two ways to start, and the chat bar to just say what you want. */
 function Start({
   onCreate,
@@ -80,8 +100,8 @@ function Start({
   const texts = COPY.automations.start
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-8">
+    <div className="wf-board relative h-full">
+      <div className="flex h-full items-center justify-center overflow-y-auto px-8 pt-8 pb-36">
         <div className="flex w-full max-w-xl flex-col items-center gap-6 text-center">
           <div className="flex flex-col items-center gap-2">
             <h1 className={cn(DISPLAY, 'm-0 text-[2.125rem] leading-[1.05] text-(--ui-text-primary)')}>{texts.title}</h1>
@@ -110,20 +130,25 @@ function Start({
           </ImportButton>
         </div>
       </div>
-      <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-4">
-        <AssistBar current={null} onCreated={onMade} />
+      {/* The bar floats over the board, which runs on under it, as on an open automation. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-4 pb-4">
+        <div className="pointer-events-auto w-full max-w-(--composer-width)">
+          <AssistBar current={null} onCreated={onMade} />
+        </div>
       </div>
     </div>
   )
 }
 
 function OpenWorkflow({
+  corner,
   id,
   onDeleted,
   onMade,
   onOpen,
   switcher
 }: {
+  corner: ReactNode
   id: string
   onDeleted: () => void
   /** A new workflow the chat bar made. */
@@ -150,6 +175,7 @@ function OpenWorkflow({
 
   return (
     <EditorView
+      corner={corner}
       detail={data}
       key={`${id}:${generation}`}
       onDeleted={onDeleted}
@@ -225,8 +251,6 @@ export function WorkflowsPage() {
   const switcher = (title: null | SwitcherTitle) => (
     <WorkflowSwitcher
       currentId={current}
-      onCreate={() => void create()}
-      onCreateScheduled={() => void createScheduled()}
       onDeleted={id => id === current && setOpenId(null)}
       onOpen={open}
       title={title}
@@ -234,11 +258,14 @@ export function WorkflowsPage() {
     />
   )
 
+  const newButtons = <NewButtons onCreate={() => void create()} onCreateScheduled={() => void createScheduled()} />
+
   return (
     <div className="flex h-full overflow-hidden bg-(--ui-surface-background)" data-workflows="" key={language}>
       <main className="flex min-w-0 flex-1">
         {current ? (
           <OpenWorkflow
+            corner={newButtons}
             id={current}
             key={current}
             onDeleted={() => setOpenId(null)}
@@ -249,6 +276,7 @@ export function WorkflowsPage() {
         ) : (
           <div className="m-auto flex flex-col items-center gap-3">
             {switcher(null)}
+            {newButtons}
             <p className="m-0 text-[0.8125rem] text-(--ui-text-tertiary)">
               {error ? COPY.page.loadFailed : COPY.page.pick}
             </p>

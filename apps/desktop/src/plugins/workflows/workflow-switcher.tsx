@@ -1,6 +1,6 @@
 /**
  * "Workflows ▾" at the start of the top bar: a small list of every workflow (search, recent or by
- * name, last run of each), each with duplicate and delete, and New / Import at the bottom. It takes
+ * name, last run of each), each with duplicate and delete, and Import at the bottom (New sits on the page, under the title). It takes
  * the place of the column the page used to keep on the left, so the canvas gets the whole width.
  */
 
@@ -149,17 +149,12 @@ function RenameField({ name, onDone }: { name: string; onDone: (name: null | str
 
 export function WorkflowSwitcher({
   currentId,
-  onCreate,
-  onCreateScheduled,
   onDeleted,
   onOpen,
   title,
   workflows
 }: {
   currentId: null | string
-  onCreate: () => void
-  /** A simple scheduled job: a schedule and one agent step. */
-  onCreateScheduled: () => void
   /** A deleted workflow was the open one: the page opens another. */
   onDeleted: (id: string) => void
   onOpen: (detail: WorkflowDetail | WorkflowSummary) => void
@@ -204,7 +199,7 @@ export function WorkflowSwitcher({
       <Popover onOpenChange={setOpen} open={open}>
         {renaming && title ? (
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className={cn(DISPLAY, 'shrink-0 pl-2 text-[1rem] text-(--ui-text-tertiary)')}>
+            <span className={cn(DISPLAY, 'shrink-0 pl-1.5 text-[0.9375rem] text-(--ui-text-tertiary)')}>
               {COPY.page.title} /
             </span>
             <RenameField
@@ -222,16 +217,15 @@ export function WorkflowSwitcher({
           <PopoverTrigger asChild>
             <button
               aria-label={COPY.page.openList}
-              className="group/title inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] border border-(--card-stroke) bg-[color-mix(in_srgb,var(--card-well)_55%,transparent)] pr-1 pl-2 text-(--ui-text-primary) transition-colors hover:bg-(--card-well) data-[state=open]:bg-(--card-well)"
+              className="group/title inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 text-(--ui-text-primary) transition-colors hover:bg-(--chrome-action-hover) data-[state=open]:bg-(--chrome-action-hover)"
               onDoubleClick={() => title && setRenaming(true)}
               title={title ? COPY.page.titleHint : COPY.page.openList}
               type="button"
             >
-              <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="list-unordered" size="0.75rem" />
               <span
                 className={cn(
                   DISPLAY,
-                  'shrink-0 text-[1rem] leading-none',
+                  'shrink-0 text-[0.9375rem] leading-none',
                   title && 'wf-prefix text-(--ui-text-tertiary)'
                 )}
               >
@@ -239,14 +233,16 @@ export function WorkflowSwitcher({
                 {title && ' /'}
               </span>
               {title && (
-                <span className={cn(DISPLAY, 'max-w-[min(18rem,30cqw)] min-w-12 truncate text-[1rem] leading-none')}>
+                <span className={cn(DISPLAY, 'max-w-[min(18rem,30cqw)] min-w-12 truncate text-[0.9375rem] leading-none')}>
                   {title.name || COPY.untitled}
                 </span>
               )}
-              {/* The list behind the title: a small boxed chevron, a little brighter on hover. */}
-              <span className="grid size-5 shrink-0 place-items-center rounded-[6px] text-(--ui-text-tertiary) transition-colors group-hover/title:bg-(--card-surface) group-hover/title:text-(--ui-text-primary) group-data-[state=open]/title:bg-(--card-surface)">
-                <Codicon name="chevron-down" size="0.6875rem" />
-              </span>
+              {/* The list behind the title: a quiet chevron, no frame, brighter on hover. */}
+              <Codicon
+                className="shrink-0 text-(--ui-text-tertiary) transition-colors group-hover/title:text-(--ui-text-primary)"
+                name="chevron-down"
+                size="0.6875rem"
+              />
             </button>
           </PopoverTrigger>
         )}
@@ -299,30 +295,9 @@ export function WorkflowSwitcher({
             ))}
             {!shown.length && <p className={cn(HINT, 'px-2 py-3')}>{COPY.page.noMatch}</p>}
           </div>
-          <div className="grid grid-cols-2 gap-1 border-t border-(--card-well-stroke) p-1">
-            <button
-              className={SMALL_BTN}
-              onClick={() => {
-                setOpen(false)
-                onCreateScheduled()
-              }}
-              type="button"
-            >
-              <Codicon name="clock" size="0.75rem" />
-              {COPY.newScheduledJob}
-            </button>
-            <button
-              className={SMALL_BTN}
-              onClick={() => {
-                setOpen(false)
-                onCreate()
-              }}
-              type="button"
-            >
-              <Codicon name="add" size="0.75rem" />
-              {COPY.newWorkflow}
-            </button>
-            <ImportButton className={cn(SMALL_BTN, 'col-span-2')} onImported={pick}>
+          {/* New ones start from the buttons on the page, under the title; the list keeps Import. */}
+          <div className="flex border-t border-(--card-well-stroke) p-1">
+            <ImportButton className={SMALL_BTN} onImported={pick}>
               <Codicon name="cloud-upload" size="0.75rem" />
               {COPY.files.import}
             </ImportButton>
