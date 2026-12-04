@@ -69,11 +69,8 @@ export function MarketDataCard({
   const message = messageFor(status, where)
 
   return (
-    <div
-      className={cn(CARD, 'flex-row items-center gap-3.5 px-6 py-4')}
-      data-portfolio-market-data={status.env}
-    >
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-(--card-well) text-(--ui-text-secondary)">
+    <div className={cn(CARD, 'flex-row items-center gap-3.5 px-4 py-4')} data-portfolio-market-data={status.env}>
+      <span className="grid size-7 shrink-0 place-items-center rounded-md bg-(--card-well) text-(--ui-text-secondary)">
         <Codicon name={busy ? 'loading' : 'pulse'} size="1rem" spinning={busy} />
       </span>
       <div className="min-w-0 flex-1">

@@ -92,7 +92,7 @@ export function SymbolPicker({
       <PopoverTrigger asChild>
         <button
           aria-label={copy.label}
-          className={cn(BTN, 'h-[38px] w-fit gap-2 rounded-xl py-0 pr-3 pl-1')}
+          className={cn(BTN, 'h-[38px] w-fit gap-2 rounded-md py-0 pr-3 pl-1')}
           data-portfolio-symbol-picker=""
           type="button"
         >
@@ -101,7 +101,7 @@ export function SymbolPicker({
               <span className="grid size-[28px] place-items-center rounded-[9px] bg-(--card-surface)">
                 <AssetIcon kind={current.kind} size={18} symbol={current.symbol} />
               </span>
-              <span className="text-[0.9375rem] font-semibold text-(--ui-text-primary)">{current.symbol}</span>
+              <span className="text-[0.8125rem] font-semibold text-(--ui-text-primary)">{current.symbol}</span>
               <span className="text-[0.8125rem] font-normal text-(--ui-text-tertiary)">{KIND_LABEL[current.kind]}</span>
             </>
           ) : (
@@ -116,7 +116,7 @@ export function SymbolPicker({
           <input
             aria-label={copy.search}
             autoFocus
-            className="h-9 min-w-0 flex-1 bg-transparent text-[0.8125rem] text-(--ui-text-primary) uppercase placeholder:normal-case placeholder:text-(--ui-text-tertiary) focus:outline-none"
+            className="h-7 min-w-0 flex-1 bg-transparent text-[0.8125rem] text-(--ui-text-primary) uppercase placeholder:normal-case placeholder:text-(--ui-text-tertiary) focus:outline-none"
             maxLength={15}
             onChange={event => {
               setQuery(event.target.value)

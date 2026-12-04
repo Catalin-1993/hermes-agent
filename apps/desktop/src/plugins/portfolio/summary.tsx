@@ -5,7 +5,7 @@ import { cn, Skeleton } from '@hermes/plugin-sdk'
 import type { PortfolioDashboard } from './api'
 import { COPY } from './copy'
 import { euro, percent, signedEuro, toneClass } from './format'
-import { CARD, MUTED } from './ui'
+import { CARD, GAP, MUTED } from './ui'
 
 function Stat({ hint, label, tone, value }: { hint?: string; label: string; tone?: number; value: string }) {
   return (
@@ -50,15 +50,15 @@ export function StatStrip({ data }: { data: PortfolioDashboard }) {
 /** The dashboard's shape while it loads — the same blocks at the same sizes, so nothing moves when the numbers arrive. */
 export function DashboardSkeleton() {
   return (
-    <div aria-busy="true" aria-label={COPY.dashboard.loading} className="flex flex-col gap-4" role="status">
-      <div className="flex flex-col gap-2 pb-2">
-        <Skeleton className="h-11 w-72 max-w-full" />
-        <Skeleton className="h-4 w-96 max-w-full" />
+    <div aria-busy="true" aria-label={COPY.dashboard.loading} className={cn('flex flex-col', GAP)} role="status">
+      <div className="flex min-h-8 items-center gap-3 px-1">
+        <Skeleton className="h-6 w-56 max-w-full" />
+        <Skeleton className="h-3.5 w-72 max-w-full" />
       </div>
-      <div className={cn(CARD, 'h-[34rem]')} />
-      <div className="grid gap-4 @4xl/pf:grid-cols-2">
-        <div className={cn(CARD, 'h-80')} />
-        <div className={cn(CARD, 'h-80')} />
+      <div className={cn(CARD, 'h-[22rem]')} />
+      <div className={cn('grid @4xl/pf:grid-cols-2', GAP)}>
+        <div className={cn(CARD, 'h-64')} />
+        <div className={cn(CARD, 'h-64')} />
       </div>
     </div>
   )

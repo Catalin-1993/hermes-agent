@@ -176,7 +176,7 @@ export function BacktestWorkspace({
   )
 
   const header = (
-    <div className="flex flex-col gap-2 px-6 pt-5 pb-3.5">
+    <div className="flex flex-col gap-1 px-3 pt-2.5 pb-2 @2xl/pf:px-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className={H2_LARGE}>{copy.title(request.symbol)}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -192,14 +192,14 @@ export function BacktestWorkspace({
             />
           )}
           {!(run && showRun) && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-(--card-well) px-2.5 py-1 text-[0.78125rem] font-medium tabular-nums text-(--ui-text-secondary)">
+            <span className="inline-flex items-center gap-1.5 rounded bg-(--card-well) px-2 py-0.5 text-[0.71875rem] font-medium tabular-nums text-(--ui-text-secondary)">
               <span className="size-1.5 rounded-full bg-(--ui-green)" />
               {copy.signalsHint(extras.buys)}
             </span>
           )}
         </div>
       </div>
-      <p className="m-0 max-w-3xl text-[0.84375rem] leading-relaxed text-(--ui-text-secondary)">{copy.subtitle}</p>
+      <p className="m-0 max-w-3xl text-[0.71875rem] leading-snug text-(--ui-text-tertiary)">{copy.subtitle}</p>
     </div>
   )
 

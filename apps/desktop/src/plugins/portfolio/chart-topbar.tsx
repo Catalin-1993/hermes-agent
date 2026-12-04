@@ -95,7 +95,7 @@ export function CompareButton({ onPick }: { onPick: (pick: Pick) => void }) {
     <SymbolSearch onPick={onPick} title={copy.compareTitle}>
       <button aria-label={copy.compare} className={cn(TOP_BTN, 'w-9 px-0')} type="button">
         <Tip label={copy.compare}>
-          <span className="grid size-9 place-items-center">
+          <span className="grid size-7 place-items-center">
             <Codicon name="add" size="1.125rem" />
           </span>
         </Tip>
@@ -149,7 +149,7 @@ export function ViewMenu({ onView, view }: { onView: (view: View) => void; view:
               <button
                 aria-checked={id === view}
                 className={cn(
-                  'flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[0.9375rem] transition-colors hover:bg-(--card-well)',
+                  'flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[0.8125rem] transition-colors hover:bg-(--card-well)',
                   id === view
                     ? 'bg-(--card-well) font-medium text-(--ui-text-primary)'
                     : 'text-(--ui-text-secondary) hover:text-(--ui-text-primary)'

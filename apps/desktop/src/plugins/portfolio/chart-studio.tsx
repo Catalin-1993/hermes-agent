@@ -140,7 +140,6 @@ function indicatorEdits(update: (change: (current: ChartDoc) => ChartDoc) => Pro
 function useFullscreen(card: RefObject<HTMLElement | null>) {
   const [active, setActive] = useState(false)
 
-   
   useEffect(() => {
     const sync = () => setActive(document.fullscreenElement !== null && document.fullscreenElement === card.current)
 
@@ -431,7 +430,7 @@ export function ChartStudio({
             )}
             <Overlays drawings={drawings} hint={hint} last={last} replay={replay} selected={selected} />
             {empty ? (
-              <div className="grid min-h-80 flex-1 place-items-center px-6 text-center text-[0.8125rem] text-(--ui-text-tertiary)">
+              <div className="grid min-h-80 flex-1 place-items-center px-4 text-center text-[0.8125rem] text-(--ui-text-tertiary)">
                 {empty}
               </div>
             ) : (

@@ -72,7 +72,7 @@ function Tile({
       </div>
       <span
         className={cn(
-          'text-[0.9375rem] font-medium tabular-nums',
+          'text-[0.8125rem] font-medium tabular-nums',
           tone === undefined ? 'text-(--ui-text-primary)' : toneClass(tone)
         )}
       >
@@ -128,11 +128,11 @@ function Periods({ sheet }: { sheet: ResearchSheet }) {
         const value = t?.change?.[key]
 
         return (
-          <div className="flex flex-col gap-0.5 bg-(--card-surface) px-6 py-2.5" key={key}>
+          <div className="flex flex-col gap-0.5 bg-(--card-surface) px-4 py-2.5" key={key}>
             <span className={cn('text-[0.78125rem]', MUTED)}>{copy.periods[key]}</span>
             <span
               className={cn(
-                'text-[1.0625rem] font-medium tabular-nums',
+                'text-[0.875rem] font-medium tabular-nums',
                 value === null || value === undefined ? MUTED : toneClass(value)
               )}
             >
@@ -181,7 +181,7 @@ function TrendBanner({ rising, text }: { rising: boolean; text: string }) {
 
   return (
     <div
-      className="flex flex-wrap items-center gap-3 rounded-[12px] border px-3.5 py-2.5"
+      className="flex flex-wrap items-center gap-3 rounded-md border px-3.5 py-2.5"
       style={{
         background: `color-mix(in srgb, ${tone} 7%, transparent)`,
         borderColor: `color-mix(in srgb, ${tone} 18%, transparent)`
@@ -194,7 +194,7 @@ function TrendBanner({ rising, text }: { rising: boolean; text: string }) {
         <Codicon name={rising ? 'graph' : 'graph-line'} size="0.8125rem" />
         {rising ? copy.trendUp : copy.trendDown}
       </span>
-      <span className="min-w-60 flex-1 text-[0.84375rem] text-(--ui-text-secondary)">{text}</span>
+      <span className="min-w-60 flex-1 text-[0.8125rem] text-(--ui-text-secondary)">{text}</span>
     </div>
   )
 }
@@ -206,7 +206,7 @@ function PricePath({ sheet }: { sheet: ResearchSheet }) {
 
   if (!t?.price) {
     return (
-      <p className={cn('m-0 px-6 pb-5 text-[0.8125rem]', MUTED)}>
+      <p className={cn('m-0 px-4 pb-3 text-[0.8125rem]', MUTED)}>
         {sheet.error ? copy.noPrices(sheet.error) : copy.noHistory}
       </p>
     )
@@ -220,10 +220,10 @@ function PricePath({ sheet }: { sheet: ResearchSheet }) {
   const rsi = t.rsi14
 
   return (
-    <div className="flex flex-col gap-3.5 px-6 pt-4 pb-5">
+    <div className="flex flex-col gap-3.5 px-4 pt-4 pb-3">
       <div className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <span className="text-[0.84375rem] font-medium text-(--ui-text-primary)">{copy.range52}</span>
+          <span className="text-[0.8125rem] font-medium text-(--ui-text-primary)">{copy.range52}</span>
           <span className="text-[0.78125rem] tabular-nums text-(--ui-text-secondary)">
             {copy.fromHigh}{' '}
             <span className={cn('font-medium', toneClass(t.from_high_pct ?? 0))}>
@@ -278,7 +278,7 @@ function Fundamentals({ profile }: { profile: NonNullable<ResearchSheet['profile
 
   if (profile.error) {
     return (
-      <p className={cn('m-0 px-6 pb-5 text-[0.8125rem]', MUTED)}>
+      <p className={cn('m-0 px-4 pb-3 text-[0.8125rem]', MUTED)}>
         {profile.error === 'restart' ? copy.restart : copy.noProfile}
       </p>
     )
@@ -289,7 +289,7 @@ function Fundamentals({ profile }: { profile: NonNullable<ResearchSheet['profile
   }
 
   return (
-    <div className="flex flex-col gap-3 px-6 pb-5">
+    <div className="flex flex-col gap-3 px-4 pb-3">
       {rows.length > 0 && (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(130px,100%),1fr))] gap-2.5">
           {rows.map(row => (
@@ -326,15 +326,15 @@ export function SheetCard({ sheet }: { sheet: ResearchSheet }) {
 
   return (
     <section aria-label={sheet.symbol} className={cn(CARD, 'overflow-hidden')} data-portfolio-sheet={sheet.symbol}>
-      <div className="flex flex-wrap items-end justify-between gap-4 px-6 py-5">
+      <div className="flex flex-wrap items-end justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-3.5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-(--card-well)">
+          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-(--card-well)">
             <AssetIcon kind={sheet.kind} size={28} symbol={sheet.symbol} />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="text-xl font-semibold tracking-[-0.01em] text-(--ui-text-primary)">
               {sheet.symbol}
-              {name && <span className="text-[0.9375rem] font-normal text-(--ui-text-tertiary)"> · {name}</span>}
+              {name && <span className="text-[0.8125rem] font-normal text-(--ui-text-tertiary)"> · {name}</span>}
             </span>
             <span className={cn('text-[0.8125rem]', MUTED)}>
               {sector || (sheet.kind === 'crypto' ? copy.crypto : sheet.profile?.fund ? copy.fund : copy.stock)}
@@ -352,7 +352,7 @@ export function SheetCard({ sheet }: { sheet: ResearchSheet }) {
               >
                 {quotePrice(t.price)}
               </span>
-              <span className="text-[0.9375rem] text-(--ui-text-secondary)">{sheet.currency}</span>
+              <span className="text-[0.8125rem] text-(--ui-text-secondary)">{sheet.currency}</span>
             </div>
             <span className={cn('text-[0.78125rem]', MUTED)}>{t.date ? copy.closeOf(dateLabel(t.date)) : null}</span>
           </div>

@@ -30,11 +30,11 @@ export function ViewShell({
 }) {
   return (
     <div
-      className="flex flex-col gap-4 border-t border-(--card-well-stroke) px-6 pt-4 pb-5"
+      className="flex flex-col gap-3 border-t border-(--card-well-stroke) px-4 pt-4 pb-3"
       data-portfolio-analysis={view}
     >
       <div className="flex flex-col gap-1">
-        <h3 className="m-0 text-[1.0625rem] font-medium text-(--ui-text-primary)">{title}</h3>
+        <h3 className="m-0 text-[0.875rem] font-medium text-(--ui-text-primary)">{title}</h3>
         {note && <p className="m-0 max-w-3xl text-[0.8125rem] text-(--ui-text-tertiary)">{note}</p>}
       </div>
       {children}
@@ -58,12 +58,12 @@ function GaugeCard({ tally, title }: { tally: Tally; title: string }) {
   const copy = COPY.analysis
 
   return (
-    <div className="flex min-w-0 flex-col items-center gap-2 rounded-2xl bg-(--card-well) px-4 py-4">
-      <span className="text-[0.84375rem] font-medium text-(--ui-text-secondary)">{title}</span>
+    <div className="flex min-w-0 flex-col items-center gap-1.5 border-t border-(--card-well-stroke) pt-3">
+      <span className="text-[0.8125rem] font-medium text-(--ui-text-secondary)">{title}</span>
       <Gauge className="max-w-60" score={tally.score} title={`${title}: ${copy.verdict[tally.verdict]}`} />
       <span
         className={cn(
-          'text-[1.0625rem] font-semibold',
+          'text-[0.875rem] font-semibold',
           tally.score > 0.1
             ? 'text-(--ui-green)'
             : tally.score < -0.1
@@ -87,7 +87,7 @@ function SignalTable({ signals, title }: { signals: Signal[]; title: string }) {
 
   return (
     <div className="min-w-0">
-      <h4 className="m-0 pb-2 text-[0.9375rem] font-medium text-(--ui-text-primary)">{title}</h4>
+      <h4 className="m-0 pb-2 text-[0.8125rem] font-medium text-(--ui-text-primary)">{title}</h4>
       <table className="w-full border-collapse text-[0.8125rem]">
         <thead>
           <tr className="text-left text-[0.71875rem] text-(--ui-text-tertiary)">
@@ -181,7 +181,7 @@ function SeasonalsView({ kind, symbol }: { kind: WatchKind; symbol: string }) {
                   <td className="px-2 text-left text-(--ui-text-secondary)">{row.year}</td>
                   {row.returns.map((value, month) => (
                     <td
-                      className="h-8 min-w-12 rounded-md text-(--ui-text-primary)"
+                      className="h-7 min-w-12 rounded-md text-(--ui-text-primary)"
                       key={month}
                       style={{ backgroundColor: heat(value) }}
                     >
@@ -194,7 +194,7 @@ function SeasonalsView({ kind, symbol }: { kind: WatchKind; symbol: string }) {
                 <td className="px-2 pt-2 text-left font-medium text-(--ui-text-primary)">{copy.average}</td>
                 {read.average.map((value, month) => (
                   <td
-                    className="h-8 rounded-md font-medium text-(--ui-text-primary)"
+                    className="h-7 rounded-md font-medium text-(--ui-text-primary)"
                     key={month}
                     style={{ backgroundColor: heat(value) }}
                   >

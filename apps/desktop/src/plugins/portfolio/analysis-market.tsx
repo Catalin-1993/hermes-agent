@@ -19,9 +19,9 @@ const percent = (value: number, digits = 4) => `${value > 0 ? '+' : ''}${value.t
 
 function Card({ children, hint, title, value }: { children?: ReactNode; hint?: string; title: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-2xl bg-(--card-well) px-4 py-3.5">
+    <div className="flex min-w-0 flex-col gap-0.5 border-t border-(--card-well-stroke) pt-2">
       <span className="text-[0.78125rem] text-(--ui-text-tertiary)">{title}</span>
-      <span className="text-[1.375rem] font-medium tabular-nums text-(--ui-text-primary)">{value}</span>
+      <span className="text-[1.125rem] font-medium tabular-nums text-(--ui-text-primary)">{value}</span>
       {hint && <span className="text-[0.75rem] text-(--ui-text-tertiary)">{hint}</span>}
       {children}
     </div>
@@ -31,7 +31,7 @@ function Card({ children, hint, title, value }: { children?: ReactNode; hint?: s
 function Panel({ children, title }: { children: ReactNode; title: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 border-t border-(--card-well-stroke) pt-3">
-      <span className="text-[0.84375rem] font-medium text-(--ui-text-secondary)">{title}</span>
+      <span className="text-[0.8125rem] font-medium text-(--ui-text-secondary)">{title}</span>
       {children}
     </div>
   )
@@ -149,7 +149,7 @@ export function NewsView({ kind, symbol }: { kind: WatchKind; symbol: string }) 
                 rel="noreferrer"
                 target="_blank"
               >
-                <span className="text-[0.9375rem] font-medium text-(--ui-text-primary)">{article.title}</span>
+                <span className="text-[0.8125rem] font-medium text-(--ui-text-primary)">{article.title}</span>
                 {article.body && (
                   <span className="line-clamp-2 text-[0.8125rem] text-(--ui-text-secondary)">{article.body}</span>
                 )}
@@ -195,7 +195,7 @@ export function CommunityView({ kind, symbol }: { kind: WatchKind; symbol: strin
             {fear.data ? (
               <>
                 <Gauge className="mx-auto max-w-56" score={(fear.data.value - 50) / 50} title={copy.fear} />
-                <span className="text-center text-[0.9375rem] font-medium text-(--ui-text-primary)">
+                <span className="text-center text-[0.8125rem] font-medium text-(--ui-text-primary)">
                   {copy.fearHint(fear.data.value, fear.data.label)}
                 </span>
                 <span className="pt-1 text-[0.71875rem] text-(--ui-text-tertiary)">{copy.fearHistory}</span>
@@ -217,7 +217,7 @@ export function CommunityView({ kind, symbol }: { kind: WatchKind; symbol: strin
                   <span className="bg-(--ui-green)" style={{ width: `${ratio.long}%` }} />
                   <span className="bg-(--ui-red)" style={{ width: `${ratio.short}%` }} />
                 </div>
-                <span className="text-[0.84375rem] text-(--ui-text-secondary)">
+                <span className="text-[0.8125rem] text-(--ui-text-secondary)">
                   {copy.crowdHint(ratio.long.toFixed(1), ratio.short.toFixed(1))}
                 </span>
                 <AreaLine
@@ -239,7 +239,7 @@ export function CommunityView({ kind, symbol }: { kind: WatchKind; symbol: strin
         {doc.notes.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {doc.notes.map(note => (
-              <li className="text-[0.84375rem] text-(--ui-text-primary)" key={note.id}>
+              <li className="text-[0.8125rem] text-(--ui-text-primary)" key={note.id}>
                 {note.text}
               </li>
             ))}

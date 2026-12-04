@@ -13,7 +13,7 @@ import type { ClassRow, GoalProgress, RuleCheck } from './plan-math'
 import { FIELD as BASE_FIELD, BTN, CARD, CARD_PAD, CardHead, CountPill, EmptyDashed, MUTED } from './ui'
 
 /** The plan's editing fields are the page's field, a size down so a row of them fits. */
-const FIELD = cn(BASE_FIELD, 'h-8 w-auto rounded-lg px-2.5 text-[0.8125rem] tabular-nums')
+const FIELD = cn(BASE_FIELD, 'h-7 w-auto rounded-lg px-2.5 text-[0.8125rem] tabular-nums')
 
 export interface Editing {
   draft: InvestmentPlan
@@ -177,9 +177,9 @@ export function RulesCard({
   const keptCount = RULE_ORDER.filter(rule => !byRule[rule]?.breaches.length).length
 
   return (
-    <section className={cn(CARD, 'gap-2 px-6 pt-5 pb-2')} data-portfolio-plan-rules="">
+    <section className={cn(CARD, 'gap-2 px-4 pt-3 pb-2')} data-portfolio-plan-rules="">
       <div className="flex items-center justify-between gap-2 pb-1.5">
-        <h2 className="m-0 text-[1.0625rem] font-medium tracking-[-0.01em] text-(--ui-text-primary)">{copy.title}</h2>
+        <h2 className="m-0 text-[0.875rem] font-medium tracking-[-0.01em] text-(--ui-text-primary)">{copy.title}</h2>
         <CountPill>{copy.summary(keptCount, RULE_ORDER.length)}</CountPill>
       </div>
       <ul className="m-0 flex list-none flex-col p-0">
@@ -204,7 +204,7 @@ export function RulesCard({
               </span>
               <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex items-baseline justify-between gap-2.5">
-                  <span className="text-sm font-medium text-(--ui-text-primary)">
+                  <span className="text-[0.8125rem] font-medium text-(--ui-text-primary)">
                     {copy.labels[rule]}{' '}
                     {editing ? (
                       <NumberField
@@ -362,7 +362,7 @@ export function GoalsCard({ editing, progress }: { editing: Editing | null; prog
         </ul>
       ) : (
         <EmptyDashed>
-          <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-(--card-well) text-(--ui-text-secondary)">
+          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-(--card-well) text-(--ui-text-secondary)">
             <Codicon name="target" size="1rem" />
           </span>
           {copy.none}
@@ -381,7 +381,7 @@ export function ThesisCard({ editing, thesis }: { editing: Editing | null; thesi
       {editing ? (
         <textarea
           aria-label={copy.title}
-          className="min-h-48 resize-y rounded-xl bg-(--card-well) px-3.5 py-2.5 text-[0.8125rem] leading-relaxed text-(--ui-text-primary) placeholder:text-(--ui-text-tertiary) focus:outline-none focus-visible:ring-1 focus-visible:ring-(--ui-text-tertiary)"
+          className="min-h-36 resize-y rounded-md bg-(--card-well) px-3.5 py-2.5 text-[0.8125rem] leading-relaxed text-(--ui-text-primary) placeholder:text-(--ui-text-tertiary) focus:outline-none focus-visible:ring-1 focus-visible:ring-(--ui-text-tertiary)"
           maxLength={20_000}
           onChange={event => editing.onChange({ ...editing.draft, thesis: event.target.value })}
           placeholder={copy.placeholder}

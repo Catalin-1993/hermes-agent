@@ -100,18 +100,18 @@ function CoinHeader({
       : copy.shares(shortAmount(ticker.volume))
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-6 pt-4 pb-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5 px-3 py-2">
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-1.5">
           <SymbolSearch current={{ kind, symbol }} onPick={onPick} title={COPY.studio.symbolSearch.label}>
             <button
               aria-label={COPY.studio.symbolSearch.label}
-              className="-ml-2 flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1 text-left transition-colors hover:bg-(--card-well)"
+              className="-ml-2 flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1 text-left transition-colors hover:bg-(--card-well)"
               data-portfolio-symbol-search=""
               type="button"
             >
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-(--card-well)">
-                <AssetIcon kind={kind} size={32} symbol={symbol} />
+              <span className="grid size-7 shrink-0 place-items-center">
+                <AssetIcon kind={kind} size={24} symbol={symbol} />
               </span>
               <span className="text-[0.875rem] font-semibold tracking-[-0.01em] whitespace-nowrap text-(--ui-text-primary)">
                 {kind === 'crypto' ? `${symbol} / USDT` : currency ? `${symbol} · ${currency}` : symbol}
@@ -121,7 +121,7 @@ function CoinHeader({
           <FeedDot kind={kind} onRetry={feed.retry} status={feed.status} />
         </div>
         <div className="flex flex-wrap items-baseline gap-3 tabular-nums">
-          <span className="text-[1.75rem] leading-none font-medium tracking-[-0.02em] text-(--ui-text-primary)">
+          <span className="text-[1.375rem] leading-none font-medium tracking-[-0.02em] text-(--ui-text-primary)">
             {ticker ? quotePrice(ticker.price) : '—'}
           </span>
           {ticker && (
@@ -142,7 +142,7 @@ function CoinHeader({
           )}
         </div>
       </div>
-      <dl className="m-0 ml-auto flex gap-5">
+      <dl className="m-0 ml-auto flex gap-3">
         <Stat label={kind === 'crypto' ? copy.high : copy.dayHigh} value={ticker ? quotePrice(ticker.high) : '—'} />
         <Stat label={kind === 'crypto' ? copy.low : copy.dayLow} value={ticker ? quotePrice(ticker.low) : '—'} />
         <Stat label={kind === 'crypto' ? copy.volume : copy.dayVolume} value={volume} />
@@ -234,7 +234,7 @@ export function CoinPanel({
     return (
       <section className={cn(CARD, 'overflow-hidden')} data-portfolio-coin={symbol}>
         {header}
-        <div className="px-6 pb-5">
+        <div className="px-4 pb-3">
           <MarketDataCard status={service} where="watchlist" />
         </div>
       </section>

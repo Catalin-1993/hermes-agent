@@ -28,7 +28,7 @@ import { BTN, CARD, CARD_PAD_SM, FIELD, MUTED } from './ui'
 
 /** A 36px square icon button, as the design's list header and "new list" use. */
 const ICON_BUTTON =
-  'grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] text-(--ui-text-tertiary) transition-colors hover:bg-(--card-well) hover:text-(--ui-text-primary)'
+  'grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-(--ui-text-tertiary) transition-colors hover:bg-(--card-well) hover:text-(--ui-text-primary)'
 
 /** A name typed by the owner, or the next free "Lista mea N" when left empty. */
 function nameOrDefault(name: string, lists: WatchList[]) {
@@ -66,7 +66,7 @@ function NewListForm({
   }
 
   return (
-    <form className="flex flex-col gap-3 rounded-xl bg-(--card-well) p-3.5" onSubmit={submit}>
+    <form className="flex flex-col gap-3 rounded-md bg-(--card-well) p-3.5" onSubmit={submit}>
       <div className="text-[0.8125rem] font-medium text-(--ui-text-primary)">{copy.newTitle}</div>
       <input
         aria-label={copy.nameLabel}
@@ -113,17 +113,14 @@ function ListTabs({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <div
-        className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto rounded-[10px] border border-(--card-well-stroke) bg-(--card-well) p-[3px]"
-        role="tablist"
-      >
+      <div className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto rounded-md bg-(--card-well) p-0.5" role="tablist">
         {lists.map(list => (
           <button
             aria-selected={list.id === activeId}
             className={cn(
-              'h-8 min-w-0 flex-auto cursor-pointer truncate rounded-lg px-2.5 text-[0.8125rem] font-medium whitespace-nowrap transition-colors',
+              'h-7 min-w-0 flex-auto cursor-pointer truncate rounded-lg px-2.5 text-[0.8125rem] font-medium whitespace-nowrap transition-colors',
               list.id === activeId
-                ? 'bg-(--card-surface) text-(--ui-text-primary) shadow-(--card-shadow)'
+                ? 'bg-[color-mix(in_srgb,var(--ui-base)_10%,transparent)] text-(--ui-text-primary)'
                 : 'text-(--ui-text-tertiary) hover:text-(--ui-text-primary)'
             )}
             key={list.id}
@@ -170,7 +167,7 @@ function ListHeader({
       <input
         aria-label={copy.nameLabel}
         autoFocus
-        className={cn(FIELD, 'text-[0.9375rem] font-medium')}
+        className={cn(FIELD, 'text-[0.8125rem] font-medium')}
         maxLength={40}
         onBlur={finish}
         onChange={event => setDraft(event.target.value)}
@@ -190,7 +187,7 @@ function ListHeader({
   return (
     <div className="flex items-center justify-between gap-2 px-1.5">
       <div className="flex min-w-0 flex-col gap-px">
-        <div className="truncate text-[0.9375rem] font-medium text-(--ui-text-primary)">{list.name}</div>
+        <div className="truncate text-[0.8125rem] font-medium text-(--ui-text-primary)">{list.name}</div>
         <div className={cn('text-[0.78125rem]', MUTED)}>
           {copy.kinds[list.kind]} · {copy.symbolCount(list.symbols.length)}
         </div>
@@ -246,17 +243,15 @@ function SymbolRow({
       <button
         aria-pressed={active}
         className={cn(
-          'flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors',
-          active ? 'border-(--card-well-stroke) bg-(--card-well)' : 'border-transparent hover:bg-(--card-well)'
+          'flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left transition-colors',
+          active ? 'bg-[color-mix(in_srgb,var(--ui-base)_8%,transparent)]' : 'hover:bg-(--card-well)'
         )}
         onClick={onSelect}
         type="button"
       >
-        <span className="flex min-w-0 items-center gap-3">
-          <span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-(--card-well)">
-            <AssetIcon kind={kind} size={22} symbol={symbol} />
-          </span>
-          <span className="truncate text-sm font-semibold text-(--ui-text-primary)">{symbol}</span>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <AssetIcon kind={kind} size={20} symbol={symbol} />
+          <span className="truncate text-[0.8125rem] font-semibold text-(--ui-text-primary)">{symbol}</span>
           {alerted && (
             <>
               <Codicon className="shrink-0 text-(--ui-yellow)" name="bell" size="0.75rem" />
@@ -265,10 +260,12 @@ function SymbolRow({
           )}
         </span>
         <span className="shrink-0 text-right tabular-nums">
-          <span className="block text-sm font-medium text-(--ui-text-primary)">
+          <span className="block text-[0.8125rem] font-medium text-(--ui-text-primary)">
             {ticker ? quotePrice(ticker.price) : '—'}
           </span>
-          <span className={cn('block text-xs', ticker ? toneClass(ticker.changePct) : 'text-(--ui-text-tertiary)')}>
+          <span
+            className={cn('block text-[0.6875rem]', ticker ? toneClass(ticker.changePct) : 'text-(--ui-text-tertiary)')}
+          >
             {ticker ? percent(ticker.changePct, true) : ''}
           </span>
         </span>
@@ -424,7 +421,7 @@ export function WatchLists({
             taken={active.symbols}
             validate={symbol => validate(active.kind, symbol)}
           />
-          <p className={cn('m-0 flex gap-2.5 rounded-xl bg-(--card-well) p-3 text-[0.78125rem] leading-normal', MUTED)}>
+          <p className={cn('m-0 flex gap-2 text-[0.71875rem] leading-normal', MUTED)}>
             <Codicon className="mt-0.5 shrink-0" name="info" size="0.9375rem" />
             <span>{copy.footer[active.kind]}</span>
           </p>

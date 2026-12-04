@@ -171,7 +171,7 @@ export function ResultCard({ record }: { record: BacktestRecord }) {
   const last = record.result.curve.at(-1)?.[0]
 
   return (
-    <section className={cn(CARD, CARD_PAD, 'gap-4')} data-portfolio-backtest-result={record.id}>
+    <section className={cn(CARD, CARD_PAD, 'gap-3')} data-portfolio-backtest-result={record.id}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className={H2_LARGE}>
@@ -196,7 +196,7 @@ export function ResultCard({ record }: { record: BacktestRecord }) {
       {record.notes
         ?.filter(note => note in NOTES)
         .map(note => (
-          <p className="rounded-xl bg-(--card-well) px-4 py-3 text-[0.8125rem] text-(--ui-text-secondary)" key={note}>
+          <p className="m-0 text-[0.75rem] leading-relaxed text-(--ui-text-secondary)" key={note}>
             {NOTES[note]}
           </p>
         ))}
@@ -224,7 +224,7 @@ export function RunsCard({
   const [deleting, setDeleting] = useState<BacktestSummary | null>(null)
 
   return (
-    <section className={cn(CARD, 'gap-2 px-6 pt-5 pb-2.5')} data-portfolio-backtest-runs="">
+    <section className={cn(CARD, 'gap-2 px-4 pt-3 pb-2.5')} data-portfolio-backtest-runs="">
       <div className="flex items-center justify-between gap-2">
         <h2 className={H2}>{copy.title}</h2>
         <CountPill>{runs.length}</CountPill>
@@ -236,7 +236,7 @@ export function RunsCard({
               <button
                 aria-pressed={run.id === open}
                 className={cn(
-                  'flex w-full cursor-pointer flex-col gap-3.5 rounded-[14px] border p-4 text-left transition-colors',
+                  'flex w-full cursor-pointer flex-col gap-3.5 rounded-md border p-4 text-left transition-colors',
                   run.id === open
                     ? 'border-(--ui-text-quaternary) bg-(--card-well)'
                     : 'border-(--card-well-stroke) bg-(--card-well) hover:border-(--ui-text-quaternary)'
@@ -246,7 +246,7 @@ export function RunsCard({
               >
                 <span className="flex w-full items-center justify-between gap-2">
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate text-sm font-medium text-(--ui-text-primary)">
+                    <span className="truncate text-[0.8125rem] font-medium text-(--ui-text-primary)">
                       {run.request.symbol} ·{' '}
                       {COPY.backtest.strategies[run.request.strategy]?.name ?? run.request.strategy}
                     </span>
@@ -256,16 +256,18 @@ export function RunsCard({
                   </span>
                   <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="chevron-right" size="1rem" />
                 </span>
-                <span className="grid w-full grid-cols-2 gap-px overflow-hidden rounded-[10px] bg-(--card-well-stroke)">
+                <span className="grid w-full grid-cols-2 gap-px overflow-hidden rounded-md bg-(--card-well-stroke)">
                   <span className="flex flex-col gap-0.5 bg-(--card-surface) px-3 py-2.5">
                     <span className={cn('text-xs', MUTED)}>{copy.strategy}</span>
-                    <span className={cn('text-lg font-medium tabular-nums', toneClass(run.return_pct ?? 0))}>
+                    <span className={cn('text-[0.9375rem] font-medium tabular-nums', toneClass(run.return_pct ?? 0))}>
                       {run.return_pct === null ? '—' : percent(run.return_pct, true)}
                     </span>
                   </span>
                   <span className="flex flex-col gap-0.5 bg-(--card-surface) px-3 py-2.5">
                     <span className={cn('text-xs', MUTED)}>{copy.benchmark}</span>
-                    <span className={cn('text-lg font-medium tabular-nums', toneClass(run.benchmark_pct ?? 0))}>
+                    <span
+                      className={cn('text-[0.9375rem] font-medium tabular-nums', toneClass(run.benchmark_pct ?? 0))}
+                    >
                       {run.benchmark_pct === null ? '—' : percent(run.benchmark_pct, true)}
                     </span>
                   </span>

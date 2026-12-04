@@ -38,19 +38,19 @@ export function Allocation({ allocation, total }: { allocation: PortfolioDashboa
   let offset = 0
 
   return (
-    <section className={cn(CARD, CARD_PAD, 'h-full gap-4')} data-portfolio-allocation="">
+    <section className={cn(CARD, CARD_PAD, 'h-full gap-3')} data-portfolio-allocation="">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={H2}>{copy.allocationTitle}</h2>
         <span className={cn('text-[0.78125rem]', MUTED)}>{copy.allocationCount(allocation.length)}</span>
       </div>
-      <div className="flex flex-wrap items-center gap-8">
-        <div className="relative size-44 shrink-0">
+      <div className="flex flex-wrap items-center gap-5">
+        <div className="relative size-36 shrink-0">
           <svg
             aria-label={`${copy.allocationTitle}: ${allocation.map(slice => `${slice.name} ${share((slice.value / sum) * 100)}`).join(', ')}`}
-            height="176"
+            height="144"
             role="img"
             viewBox="0 0 176 176"
-            width="176"
+            width="144"
           >
             <g fill="none" strokeWidth="14" transform="rotate(-90 88 88)">
               {allocation.map(slice => {
@@ -73,7 +73,7 @@ export function Allocation({ allocation, total }: { allocation: PortfolioDashboa
             </g>
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-            <span className="font-[family-name:var(--dt-font-display)] text-[1.625rem] leading-none tabular-nums text-(--ui-text-primary)">
+            <span className="font-[family-name:var(--dt-font-display)] text-[1.25rem] leading-none tabular-nums text-(--ui-text-primary)">
               {euro(total, 0)}
             </span>
             <span className={cn('text-xs', MUTED)}>{copy.allocationTotal}</span>
@@ -111,11 +111,11 @@ function Tile({
   return (
     <div className={cn(FIGURE, 'gap-2')}>
       <span className={cn('text-[0.78125rem]', MUTED)}>{label}</span>
-      <span className="truncate text-sm font-medium text-(--ui-text-primary)">{name}</span>
+      <span className="truncate text-[0.8125rem] font-medium text-(--ui-text-primary)">{name}</span>
       <div className="flex items-baseline justify-between gap-2">
         <span
           className={cn(
-            'text-[1.375rem] font-medium tabular-nums',
+            'text-[1.125rem] font-medium tabular-nums',
             tone === undefined ? 'text-(--ui-text-primary)' : toneClass(tone)
           )}
         >
@@ -144,7 +144,7 @@ export function Highlights({ positions }: { positions: PortfolioPosition[] }) {
   const largest = by(position => position.weight, 1)
 
   return (
-    <section className={cn(CARD, CARD_PAD, 'h-full gap-4')} data-portfolio-highlights="">
+    <section className={cn(CARD, CARD_PAD, 'h-full gap-3')} data-portfolio-highlights="">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={H2}>{copy.title}</h2>
         <span className={cn('text-[0.78125rem]', MUTED)}>{copy.subtitle}</span>
@@ -190,11 +190,11 @@ function Change({ pct, value }: { pct: number; value: number }) {
 }
 
 const VISIBLE = 6
-const CELL = 'px-3 py-3.5 text-right align-middle whitespace-nowrap tabular-nums @3xl:px-4'
-const HEAD = 'px-3 py-3 text-right text-xs font-medium whitespace-nowrap @3xl:px-4'
+const CELL = 'px-2.5 py-2 text-right align-middle whitespace-nowrap tabular-nums @3xl:px-3'
+const HEAD = 'px-2.5 py-1.5 text-right text-[0.6875rem] font-medium whitespace-nowrap @3xl:px-3'
 /** The first and last column meet the card's inset. */
-const FIRST = 'pl-4 text-left @2xl/pf:pl-6'
-const LAST = 'pr-4 @2xl/pf:pr-6'
+const FIRST = 'pl-3 text-left @2xl/pf:pl-4'
+const LAST = 'pr-3 @2xl/pf:pr-4'
 /** Price and today's move are read in the row's other figures too: they step out first when the table is narrow. */
 const SECONDARY = 'hidden @3xl:table-cell'
 
@@ -212,7 +212,7 @@ export function PositionsTable({
 
   return (
     <section className={cn(CARD, '@container overflow-hidden')} data-portfolio-positions="">
-      <div className={cn(INSET, 'flex flex-wrap items-center justify-between gap-3 pt-5 pb-3')}>
+      <div className={cn(INSET, 'flex flex-wrap items-center justify-between gap-3 pt-3 pb-3')}>
         <div className="flex items-center gap-2.5">
           <h2 className={H2}>{copy.title}</h2>
           <CountPill>{positions.length}</CountPill>
@@ -220,7 +220,7 @@ export function PositionsTable({
         <span className={cn('text-[0.78125rem]', MUTED)}>{copy.sorted}</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[26rem] border-collapse text-sm">
+        <table className="w-full min-w-[26rem] border-collapse text-[0.8125rem]">
           <thead>
             <tr className={cn('border-b text-(--ui-text-tertiary)', HAIRLINE)}>
               <th className={cn(HEAD, FIRST)} scope="col">

@@ -201,13 +201,13 @@ export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
 
   return (
     <section aria-label={copy.title} className={cn(CARD, 'overflow-hidden')} data-portfolio-chart={shownMode}>
-      <div className={cn(INSET, 'flex flex-wrap items-start justify-between gap-5 pt-5 pb-1')}>
+      <div className={cn(INSET, 'flex flex-wrap items-start justify-between gap-3 pt-3 pb-1')}>
         <div className="flex min-w-0 flex-col gap-3">
           <span className={cn('text-[0.8125rem]', MUTED)}>{COPY.dashboard.total}</span>
           <div
             className={cn(
               DISPLAY,
-              'text-[clamp(2.5rem,7.5cqi,4.5rem)] leading-[0.92] tracking-[-0.02em] tabular-nums text-(--ui-text-primary)'
+              'text-[clamp(1.875rem,4.5cqi,2.75rem)] leading-none tracking-[-0.02em] tabular-nums text-(--ui-text-primary)'
             )}
             data-portfolio-total=""
           >
@@ -216,7 +216,7 @@ export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
           <div className="flex flex-wrap items-center gap-2.5">
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.84375rem] font-medium tabular-nums',
+                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.8125rem] font-medium tabular-nums',
                 toneFill(data.pnl),
                 toneClass(data.pnl)
               )}
@@ -225,7 +225,7 @@ export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
               {signedEuro(data.pnl)} · {percent(data.pnl_pct, true)}
             </span>
             {data.started && (
-              <span className={cn('text-[0.84375rem]', MUTED)}>
+              <span className={cn('text-[0.8125rem]', MUTED)}>
                 {COPY.dashboard.sinceStart(dateLabel(data.started))}
               </span>
             )}
@@ -276,13 +276,13 @@ export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
           )}
         </div>
       </div>
-      <div className={cn(INSET, 'pt-2.5 pb-5')}>
+      <div className={cn(INSET, 'pt-2.5 pb-3')}>
         {points.length < 2 ? (
-          <div className={cn('grid h-60 place-items-center text-[0.8125rem]', MUTED)}>
+          <div className={cn('grid h-52 place-items-center text-[0.8125rem]', MUTED)}>
             {COPY.dashboard.historyWaiting}
           </div>
         ) : (
-          <div className="h-60" ref={host} />
+          <div className="h-52" ref={host} />
         )}
       </div>
     </section>

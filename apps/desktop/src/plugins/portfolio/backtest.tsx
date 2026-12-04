@@ -28,7 +28,7 @@ import { COPY } from './copy'
 import { MarketDataCard } from './market-data-card'
 import { type Pick, SymbolPicker, useWatchedSymbols } from './symbol-picker'
 import { AgentSelect, CommitteeHint, handToAgent, PanelChoice, usePanel, useTeamAgent } from './team-chat'
-import { CARD, CARD_PAD, CardHead, PageHeader } from './ui'
+import { CARD, CARD_PAD, CardHead, COLUMNS, PageHeader, STACK } from './ui'
 import { serviceReady } from './use-stock-feed'
 
 const isFailure = (answer: BacktestFailure | BacktestRecord): answer is BacktestFailure => 'error' in answer
@@ -89,7 +89,7 @@ function AskCard({ record }: { record: BacktestRecord }) {
       </div>
       <textarea
         aria-label={copy.noteLabel}
-        className="min-h-14 resize-y rounded-[10px] border border-(--card-stroke) bg-(--card-well) px-3.5 py-2.5 text-[0.8125rem] text-(--ui-text-primary) placeholder:text-(--ui-text-tertiary) focus:outline-none focus-visible:border-(--ui-text-tertiary)"
+        className="min-h-14 resize-y rounded-md border border-transparent bg-(--card-well) px-3.5 py-2.5 text-[0.8125rem] text-(--ui-text-primary) placeholder:text-(--ui-text-tertiary) focus:outline-none focus-visible:border-(--ui-text-tertiary)"
         maxLength={600}
         onChange={event => setNote(event.target.value)}
         placeholder={copy.notePlaceholder}
@@ -173,8 +173,8 @@ export function BacktestSection() {
         <SymbolPicker current={pick} onPick={next => setPicked(next)} suggestions={watched.slice(0, 24)} />
       </PageHeader>
       {status && !serviceReady(status) && <MarketDataCard status={status} where="backtest" />}
-      <div className="flex flex-wrap items-start gap-4" data-portfolio-backtest="">
-        <div className="flex min-w-0 flex-[999_1_620px] flex-col gap-4">
+      <div className={COLUMNS} data-portfolio-backtest="">
+        <div className={STACK}>
           {pick ? (
             <BacktestWorkspace
               canLoad={serviceReady(status)}
@@ -183,10 +183,10 @@ export function BacktestSection() {
               request={{ ...settings, kind: pick.kind, symbol: pick.symbol }}
             />
           ) : (
-            <EmptyState className="min-h-48" description={COPY.research.pickHint} title={COPY.research.pickTitle} />
+            <EmptyState className="min-h-36" description={COPY.research.pickHint} title={COPY.research.pickTitle} />
           )}
           {failure && (
-            <p className="m-0 rounded-xl bg-(--card-well) px-4 py-3 text-[0.8125rem] text-(--ui-text-secondary)">
+            <p className="m-0 rounded-md bg-(--card-well) px-4 py-3 text-[0.8125rem] text-(--ui-text-secondary)">
               {failure}
             </p>
           )}
@@ -196,10 +196,10 @@ export function BacktestSection() {
               <AskCard record={record} />
             </>
           ) : (
-            openRun && opened.isLoading && <EmptyState className="min-h-48" title={copy.loadingRun} />
+            openRun && opened.isLoading && <EmptyState className="min-h-36" title={copy.loadingRun} />
           )}
         </div>
-        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
+        <div className={STACK}>
           {pick && (
             <SettingsCard
               busy={run.isPending}

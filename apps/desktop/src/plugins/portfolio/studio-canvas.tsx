@@ -63,8 +63,8 @@ export interface Marker {
   text: string
 }
 
-const PANE_HEIGHT = 120
-const PRICE_HEIGHT = 430
+const PANE_HEIGHT = 110
+const PRICE_HEIGHT = 400
 const clock = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '2-digit' })
 const dayOnly = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', timeZone: 'UTC', year: 'numeric' })
 const full = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', hour: '2-digit', minute: '2-digit', month: 'short' })
@@ -260,6 +260,34 @@ function addPane(chart: IChartApi, pane: PaneSpec, index: number) {
   return series
 }
 
+/** The price pane's weight under the name the dividers keep it by. */
+const PRICE_PANE = 'price'
+
+/**
+ * The panes' share of the height, as weights. A height in pixels (`setHeight`) is turned into a weight by
+ * dividing by the chart's height, which an `autoSize` chart only learns a frame later: set right after
+ * `createChart` it divides by zero, every weight becomes NaN and the dividers can no longer be dragged.
+ * Weights need no height, so the dividers always work.
+ */
+function sizePanes(chart: IChartApi, panes: PaneSpec[], kept: Map<string, number>) {
+  const all = chart.panes()
+  all[0]?.setStretchFactor(kept.get(PRICE_PANE) ?? PRICE_HEIGHT)
+  panes.forEach((pane, i) => all[i + 1]?.setStretchFactor(kept.get(pane.id) ?? PANE_HEIGHT))
+}
+
+function readStretch(chart: IChartApi, panes: PaneSpec[]): Map<string, number> {
+  const all = chart.panes()
+  const ids = [PRICE_PANE, ...panes.map(pane => pane.id)]
+
+  return new Map(
+    ids.flatMap((id, i) => {
+      const factor = all[i]?.getStretchFactor()
+
+      return factor && Number.isFinite(factor) ? [[id, factor] as const] : []
+    })
+  )
+}
+
 const DRAG_PX = 5
 
 interface PointerSetup {
@@ -418,6 +446,7 @@ export function StudioCanvas(props: CanvasProps) {
   const zoomKey = `${bars[0]?.time}:${daily}`
   const shape = shapeOf(props, themeTick)
   const byTime = useRef(new Map<number, Bar>())
+  const stretch = useRef<Map<string, number>>(new Map())
 
   // The chart is a DOM-bound object kept in a ref, rebuilt whole only when its shape changes (a series added
   // or removed, another type, a theme): data that only grows — Replay's next bar — goes in below, in place.
@@ -455,10 +484,7 @@ export function StudioCanvas(props: CanvasProps) {
 
     const lineSeries = now.lines.map(spec => addLine(chart, spec))
     const paneSeries = now.panes.map((pane, i) => addPane(chart, pane, i + 1))
-    chart
-      .panes()
-      .slice(1)
-      .forEach(pane => pane.setHeight(PANE_HEIGHT))
+    sizePanes(chart, now.panes, stretch.current)
 
     for (const level of now.priceLines) {
       price.createPriceLine({
@@ -525,13 +551,14 @@ export function StudioCanvas(props: CanvasProps) {
     resizing.observe(element)
 
     return () => {
+      // What the owner dragged the dividers to survives the chart being rebuilt (an indicator added, a theme).
+      stretch.current = readStretch(chart, drawn.current?.panes ?? [])
       resizing.disconnect()
       unlisten()
       drawn.current = null
       chart.remove()
     }
     // `shape` stands for everything that makes the chart a different chart
-     
   }, [shape, zoomKey])
 
   // New data in the same shape — the next Replay bar, an indicator that moved — feeds the series in place, so
@@ -575,13 +602,12 @@ export function StudioCanvas(props: CanvasProps) {
     }
   }, [bars, compare, lines, mode, panes])
 
-   
   useEffect(() => {
     drawn.current?.markers.setMarkers(sortedMarkers(markers))
   }, [markers])
 
   // The drawings repaint on their own, without rebuilding the chart (which would drop a drag in progress).
-   
+
   useEffect(() => {
     drawn.current?.layer.set({
       drawings: props.drawings,
@@ -591,7 +617,6 @@ export function StudioCanvas(props: CanvasProps) {
     })
   }, [props.drawings, props.hoverId, props.preview, props.selectedId, shape])
 
-   
   useEffect(() => {
     const target = drawn.current
 

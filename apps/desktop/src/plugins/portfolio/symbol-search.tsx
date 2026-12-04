@@ -120,7 +120,7 @@ export function SymbolSearch({
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent align={align} className="flex w-[min(26rem,94vw)] flex-col gap-2.5 p-3" data-portfolio-search="">
-        <div className="text-[0.9375rem] font-medium text-(--ui-text-primary)">{title}</div>
+        <div className="text-[0.8125rem] font-medium text-(--ui-text-primary)">{title}</div>
         <div className="flex items-center gap-2 rounded-lg bg-(--card-well) px-2.5">
           <Codicon className="text-(--ui-text-tertiary)" name="search" size="0.9rem" />
           <input

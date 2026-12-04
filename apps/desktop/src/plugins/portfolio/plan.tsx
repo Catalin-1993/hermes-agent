@@ -26,7 +26,7 @@ import { type ClassRow, classRows, goalProgress, ruleChecks, targetSum } from '.
 import { type PlanAsk, planPrompt } from './plan-prompt'
 import { Segmented } from './segmented'
 import { AgentSelect, handToAgent, useTeamAgent } from './team-chat'
-import { BTN, BTN_PRIMARY, CARD, CARD_PAD, FIELD, H2_LARGE, MUTED, PageHeader } from './ui'
+import { BTN, BTN_PRIMARY, CARD, CARD_PAD, COLUMNS, FIELD, H2_LARGE, MUTED, PageHeader, STACK } from './ui'
 
 function PlanAskCard({ data, plan, rows }: { data: PortfolioDashboard; plan: PortfolioPlan; rows: ClassRow[] }) {
   const copy = COPY.plan.ask
@@ -139,7 +139,7 @@ function PlanBody({ data, plan }: { data: PortfolioDashboard; plan: PortfolioPla
   return (
     <>
       <div
-        className="flex items-center gap-3 rounded-[14px] border border-(--card-stroke) bg-(--card-surface) px-4 py-3 text-[0.84375rem] text-(--ui-text-secondary)"
+        className="flex items-center gap-3 rounded-lg bg-(--card-surface) px-4 py-2.5 text-[0.8125rem] text-(--ui-text-secondary)"
         role="status"
       >
         <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[color-mix(in_srgb,var(--ui-yellow)_12%,transparent)] text-(--ui-yellow)">
@@ -162,13 +162,13 @@ function PlanBody({ data, plan }: { data: PortfolioDashboard; plan: PortfolioPla
           </button>
         )}
       </div>
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+      <div className={COLUMNS}>
+        <div className={STACK}>
           <AllocationCard editing={editing} rows={rows} sum={targetSum(shown)} />
           <ThesisCard editing={editing} thesis={shown.thesis} />
           <GoalsCard editing={editing} progress={goalProgress(shown.goals, data.total, new Date())} />
         </div>
-        <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
+        <div className={STACK}>
           <RulesCard checks={ruleChecks(shown, data, rows)} editing={editing} plan={shown} />
           {!draft && <PlanAskCard data={data} plan={plan} rows={rows} />}
         </div>

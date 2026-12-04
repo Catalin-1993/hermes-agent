@@ -25,11 +25,7 @@ export function Segmented<T extends string>({
   return (
     <div
       aria-label={label}
-      className={cn(
-        'flex max-w-full gap-0.5 overflow-x-auto border border-(--card-well-stroke) bg-(--card-well)',
-        large ? 'rounded-xl p-[3px]' : 'rounded-[10px] p-[3px]',
-        fill && 'w-full'
-      )}
+      className={cn('flex max-w-full gap-0.5 overflow-x-auto bg-(--card-well)', 'rounded-md p-0.5', fill && 'w-full')}
       role="radiogroup"
     >
       {options.map(option => {
@@ -38,10 +34,10 @@ export function Segmented<T extends string>({
             aria-checked={option.id === value}
             className={cn(
               'shrink-0 cursor-pointer font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-              large ? 'h-[30px] rounded-[9px] px-3.5 text-[0.84375rem]' : 'h-7 rounded-lg px-3 text-[0.8125rem]',
+              large ? 'h-6 rounded px-2.5 text-[0.75rem]' : 'h-6 rounded px-2 text-[0.75rem]',
               fill && 'flex-1',
               option.id === value
-                ? 'bg-(--card-surface) text-(--ui-text-primary) shadow-(--card-shadow)'
+                ? 'bg-[color-mix(in_srgb,var(--ui-base)_10%,transparent)] text-(--ui-text-primary)'
                 : 'text-(--ui-text-tertiary) hover:text-(--ui-text-primary)'
             )}
             disabled={option.disabled}

@@ -15,19 +15,8 @@ import { ReportReader, ReportsCard } from './research-reports'
 import { SafetyCard } from './research-safety'
 import { SheetCard } from './research-sheet'
 import { type Pick, SymbolPicker, useWatchedSymbols } from './symbol-picker'
-import { PageHeader } from './ui'
+import { Columns, PageHeader } from './ui'
 import { serviceReady } from './use-stock-feed'
-
-/** A main column (the asset sheet, then the team's request) and a side column (its reports and the safety
- *  drill), about 70% and 30% of the width, so both are in view at once. */
-function Columns({ main, side }: { main: ReactNode; side: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-start gap-4">
-      <div className="flex min-w-[min(100%,540px)] flex-[7_1_0] flex-col gap-4">{main}</div>
-      <div className="flex min-w-[min(100%,300px)] flex-[3_1_0] flex-col gap-4">{side}</div>
-    </div>
-  )
-}
 
 function SheetArea({ dir, pick, side }: { dir: string; pick: Pick; side: ReactNode }) {
   const copy = COPY.research
@@ -42,7 +31,7 @@ function SheetArea({ dir, pick, side }: { dir: string; pick: Pick; side: ReactNo
   if (isLoading) {
     return (
       <>
-        <EmptyState className="min-h-48" title={copy.loadingSheet} />
+        <EmptyState className="min-h-36" title={copy.loadingSheet} />
         <Columns main={null} side={side} />
       </>
     )
@@ -52,7 +41,7 @@ function SheetArea({ dir, pick, side }: { dir: string; pick: Pick; side: ReactNo
     return (
       <>
         <EmptyState
-          className="min-h-48"
+          className="min-h-36"
           description={error instanceof Error ? error.message : undefined}
           title={copy.sheetFailed}
         />
@@ -128,7 +117,7 @@ export function ResearchSection() {
         ) : (
           <Columns
             main={
-              <EmptyState className="min-h-48" description={COPY.research.pickHint} title={COPY.research.pickTitle} />
+              <EmptyState className="min-h-36" description={COPY.research.pickHint} title={COPY.research.pickTitle} />
             }
             side={side}
           />

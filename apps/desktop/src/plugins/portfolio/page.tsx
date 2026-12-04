@@ -28,7 +28,7 @@ import { PlanSection } from './plan'
 import { ResearchSection } from './research'
 import { Segmented } from './segmented'
 import { DashboardSkeleton } from './summary'
-import { PAGE_CONTAINER, PageHeader } from './ui'
+import { GAP, GROUND, PAGE_CONTAINER, PageHeader } from './ui'
 import { WatchlistSection } from './watchlist'
 
 type Section = 'backtest' | 'dashboard' | 'plan' | 'research' | 'watchlist'
@@ -70,7 +70,7 @@ function Overview({ data }: { data: PortfolioDashboard }) {
   return (
     <>
       <PortfolioValueCard data={data} />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-4">
+      <div className={cn('grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))]', GAP)}>
         <Allocation allocation={data.allocation} total={data.total} />
         <Highlights positions={data.positions} />
       </div>
@@ -166,13 +166,13 @@ const SECTION_VIEWS: Record<Section, () => ReactNode> = {
   watchlist: () => <WatchlistSection />
 }
 
-// The design's widths: the dashboard's column is 1200px, the other pages' 1280px, each with 28px of side padding.
+// The chart pages use the whole width, as a terminal does; the reading pages stop where lines get too long.
 const SECTION_WIDTH: Record<Section, string> = {
-  backtest: 'max-w-[1280px]',
-  dashboard: 'max-w-[1200px]',
-  plan: 'max-w-[1280px]',
-  research: 'max-w-[1280px]',
-  watchlist: 'max-w-[1280px]'
+  backtest: '',
+  dashboard: 'max-w-[1440px]',
+  plan: 'max-w-[1440px]',
+  research: 'max-w-[1600px]',
+  watchlist: ''
 }
 
 /**
@@ -191,7 +191,7 @@ export function PortfolioPage() {
   }
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-(--ui-surface-background)" data-portfolio="">
+    <div className={cn('relative flex h-full flex-col overflow-hidden', GROUND)} data-portfolio="">
       <SectionTabs active={section} onSelect={select} />
       <div className="relative min-h-0 flex-1">
         {SECTIONS.filter(entry => opened.includes(entry.id)).map(({ id }) => (
@@ -200,12 +200,7 @@ export function PortfolioPage() {
             data-portfolio-section={id}
             key={id}
           >
-            <div
-              className={cn(
-                'mx-auto flex w-full flex-col gap-4 px-4 pt-5 pb-14 @2xl/pf:px-7 @2xl/pf:pt-6',
-                SECTION_WIDTH[id]
-              )}
-            >
+            <div className={cn('mx-auto flex w-full flex-col px-1.5 pt-2.5 pb-6', GAP, SECTION_WIDTH[id])}>
               {SECTION_VIEWS[id]()}
             </div>
           </div>

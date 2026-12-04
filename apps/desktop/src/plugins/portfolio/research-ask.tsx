@@ -31,14 +31,14 @@ export function AskTeamCard({ dir, sheet }: { dir: string; sheet: ResearchSheet 
   }
 
   return (
-    <section className={cn(CARD, CARD_PAD, 'gap-4')} data-portfolio-ask="">
+    <section className={cn(CARD, CARD_PAD, 'gap-3')} data-portfolio-ask="">
       <div className="flex flex-col gap-1.5">
         <h2 className={H2_LARGE}>{copy.title(sheet.symbol)}</h2>
-        <p className="m-0 text-[0.84375rem] text-(--ui-text-secondary)">{copy.subtitle}</p>
+        <p className="m-0 text-[0.8125rem] text-(--ui-text-secondary)">{copy.subtitle}</p>
       </div>
       <div className="flex flex-col gap-3.5">
         <Step n={1}>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-3">
             <AgentSelect agent={agent} agents={agents} onChoose={choose} />
             <PanelChoice onChoose={setPanel} panel={panel} />
           </div>
@@ -74,7 +74,7 @@ export function AskTeamCard({ dir, sheet }: { dir: string; sheet: ResearchSheet 
           </label>
         </Step>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-(--card-well-stroke) pt-[18px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--card-well-stroke) pt-[18px]">
         <span className={cn('text-[0.78125rem]', MUTED)}>{copy.howItWorks(agent || COPY.team.noAgent)}</span>
         <button className={BTN_PRIMARY} disabled={busy || !agent} onClick={() => void prepare()} type="button">
           <Codicon name="comment" size="1rem" />

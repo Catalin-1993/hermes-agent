@@ -205,7 +205,7 @@ export function AlertButton({
       <PopoverTrigger asChild>
         <button
           aria-label={copy.buttonLabel(symbol)}
-          className={flat ? TOP_BTN : cn(BTN, 'h-[38px] px-4 text-[0.84375rem]')}
+          className={flat ? TOP_BTN : cn(BTN, 'h-[38px] px-4 text-[0.8125rem]')}
           type="button"
         >
           <Codicon name={waiting ? 'bell-dot' : 'bell'} size="1rem" />
@@ -226,8 +226,8 @@ function AlertRow({ alert, onDelete }: { alert: PriceAlert; onDelete: () => void
   const text = describeAlert(alert)
 
   return (
-    <li className="group relative flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-(--card-well)">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-(--card-well)">
+    <li className="group relative flex items-start gap-3 rounded-md px-3 py-2.5 hover:bg-(--card-well)">
+      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-(--card-well)">
         <AssetIcon kind={alert.kind} size={20} symbol={alert.symbol} />
       </span>
       <span className="min-w-0 flex-1">
@@ -279,11 +279,11 @@ export function AlertsCard() {
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center gap-2.5 px-3 py-5 text-center">
+        <div className="flex flex-col items-center gap-2.5 px-3 py-3 text-center">
           <span className="grid size-8 place-items-center text-(--ui-text-tertiary)">
             <Codicon name="bell" size="1.125rem" />
           </span>
-          <span className="text-sm font-medium text-(--ui-text-primary)">{copy.emptyTitle}</span>
+          <span className="text-[0.8125rem] font-medium text-(--ui-text-primary)">{copy.emptyTitle}</span>
           <span className="max-w-70 text-[0.8125rem] text-(--ui-text-secondary)">{copy.emptyHint}</span>
         </div>
       )}
@@ -293,9 +293,9 @@ export function AlertsCard() {
           {data.unpriced.length > 0 && ` ${copy.unpriced(data.unpriced.join(', '))}`}
         </p>
       )}
-      <div className="flex flex-col gap-1.5 rounded-xl bg-(--card-well) p-3.5">
+      <div className="flex flex-col gap-1 border-t border-(--card-well-stroke) pt-2.5">
         <span className="text-[0.78125rem] font-medium text-(--ui-text-secondary)">{copy.howTitle}</span>
-        <span className={cn('text-[0.78125rem] leading-relaxed', MUTED)}>{copy.how(data?.every_minutes ?? 5)}</span>
+        <span className={cn('text-[0.71875rem] leading-relaxed', MUTED)}>{copy.how(data?.every_minutes ?? 5)}</span>
       </div>
     </section>
   )

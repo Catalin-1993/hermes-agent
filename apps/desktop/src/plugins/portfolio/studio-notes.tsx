@@ -47,7 +47,7 @@ export function NotesPanel({
         )}
       </CardHead>
       {open && (
-        <div className="flex flex-col gap-2 rounded-xl bg-(--card-well) p-3">
+        <div className="flex flex-col gap-2 rounded-md bg-(--card-well) p-3">
           {draftAt && (
             <span className={cn('text-[0.6875rem]', MUTED)}>
               {copy.noteAt(quotePrice(draftAt.price), day.format(new Date(draftAt.time * 1000)))}
@@ -83,7 +83,7 @@ export function NotesPanel({
           {[...notes]
             .sort((a, b) => b.created - a.created)
             .map(note => (
-              <li className="group flex items-start gap-3 rounded-xl px-1 py-1.5" key={note.id}>
+              <li className="group flex items-start gap-3 rounded-md px-1 py-1.5" key={note.id}>
                 <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-(--card-well) text-(--ui-yellow)">
                   <Codicon name="note" size="0.9375rem" />
                 </span>

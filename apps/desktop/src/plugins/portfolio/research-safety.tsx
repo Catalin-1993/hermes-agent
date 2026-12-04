@@ -64,7 +64,7 @@ export function SafetyCard({
       )}
       <p className={cn('m-0 text-[0.71875rem] leading-snug', MUTED)}>{copy.honest}</p>
       <button
-        className={cn(BTN, 'h-9 w-full rounded-xl text-[0.8125rem]')}
+        className={cn(BTN, 'h-7 w-full rounded-md text-[0.8125rem]')}
         disabled={busy || !agent}
         onClick={() => void prepare()}
         type="button"

@@ -13,7 +13,7 @@ import { CoinPanel } from './coin-panel'
 import { COPY } from './copy'
 import { type Interval, INTERVALS, isListed } from './market-feed'
 import type { Pick } from './symbol-picker'
-import { PageHeader } from './ui'
+import { COLUMNS, PageHeader, STACK } from './ui'
 import { defaultInterval, intervalsFor } from './use-bars'
 import { useMarketFeed } from './use-market-feed'
 import { serviceReady, useStockFeed } from './use-stock-feed'
@@ -110,8 +110,8 @@ export function WatchlistSection() {
   return (
     <>
       <PageHeader subtitle={copy.subtitle} title={copy.title} />
-      <div className="flex flex-wrap items-start gap-4" data-portfolio-watchlist="">
-        <div className="flex min-w-0 flex-[999_1_620px] flex-col gap-4">
+      <div className={COLUMNS} data-portfolio-watchlist="">
+        <div className={STACK}>
           {chart ? (
             <CoinPanel
               feed={feed}
@@ -126,7 +126,7 @@ export function WatchlistSection() {
             <EmptyState className="min-h-[40vh]" description={copy.emptyHint[active.kind]} title={copy.empty} />
           )}
         </div>
-        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
+        <div className={STACK}>
           <WatchLists
             active={active}
             alerted={alerted}

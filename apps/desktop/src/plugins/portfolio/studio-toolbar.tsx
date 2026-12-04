@@ -25,7 +25,7 @@ export type Tool = 'alert' | 'cursor' | 'fib' | 'hline' | 'note' | 'ray' | 'rect
 
 /** The look of a button on the chart's top bar: flat until hovered, as TradingView's. */
 export const TOP_BTN =
-  'inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] font-medium text-(--ui-text-secondary) transition-colors hover:bg-(--card-well) hover:text-(--ui-text-primary) data-[state=open]:bg-(--card-well) data-[state=open]:text-(--ui-text-primary) aria-pressed:bg-(--card-well) aria-pressed:text-(--ui-text-primary) disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] font-medium text-(--ui-text-secondary) transition-colors hover:bg-(--card-well) hover:text-(--ui-text-primary) data-[state=open]:bg-(--card-well) data-[state=open]:text-(--ui-text-primary) aria-pressed:bg-(--card-well) aria-pressed:text-(--ui-text-primary) disabled:cursor-not-allowed disabled:opacity-50'
 
 /** A hairline between groups of buttons on the top bar. */
 export const BarDivider = () => <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-(--card-well-stroke)" />
@@ -135,7 +135,7 @@ export function ToolRail({
             aria-label={copy.tools[name]}
             aria-pressed={tool === name}
             className={cn(
-              'grid size-9 cursor-pointer place-items-center rounded-lg transition-colors',
+              'grid size-7 cursor-pointer place-items-center rounded-lg transition-colors',
               tool === name
                 ? 'bg-(--card-well) text-(--ui-text-primary) shadow-[inset_0_0_0_1px_var(--card-well-stroke)]'
                 : 'text-(--ui-text-tertiary) hover:bg-(--card-well) hover:text-(--ui-text-primary)'
@@ -153,7 +153,7 @@ export function ToolRail({
           <Tip label={copy.clearDrawings} side="right">
             <button
               aria-label={copy.clearDrawings}
-              className="grid size-9 cursor-pointer place-items-center rounded-lg text-(--ui-text-tertiary) transition-colors hover:bg-(--card-well) hover:text-(--ui-red)"
+              className="grid size-7 cursor-pointer place-items-center rounded-lg text-(--ui-text-tertiary) transition-colors hover:bg-(--card-well) hover:text-(--ui-red)"
               onClick={onClear}
               type="button"
             >
@@ -201,7 +201,7 @@ export function PickMenu<T extends string>({
           <button
             aria-checked={option.id === value}
             className={cn(
-              'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[0.84375rem] hover:bg-(--card-well) disabled:cursor-not-allowed disabled:opacity-40',
+              'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[0.8125rem] hover:bg-(--card-well) disabled:cursor-not-allowed disabled:opacity-40',
               option.id === value ? 'text-(--ui-text-primary)' : 'text-(--ui-text-secondary)'
             )}
             disabled={option.disabled}
@@ -407,7 +407,7 @@ export function Legend({
       )}
       {open && (
         <div
-          className="pointer-events-auto flex flex-col gap-0.5 rounded-xl border border-(--card-well-stroke) bg-(--card-surface) p-1 shadow-(--card-shadow)"
+          className="pointer-events-auto flex flex-col gap-0.5 rounded-md border border-(--card-well-stroke) bg-(--card-surface) p-1 shadow-(--card-shadow)"
           data-portfolio-legend-list=""
         >
           {named.map(line => (
@@ -485,7 +485,7 @@ export function DrawingBar({
 
   return (
     <div
-      className="absolute top-10 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-xl border border-(--card-well-stroke) bg-(--card-surface) py-1 pr-1 pl-3 shadow-(--card-shadow)"
+      className="absolute top-10 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-md border border-(--card-well-stroke) bg-(--card-surface) py-1 pr-1 pl-3 shadow-(--card-shadow)"
       data-portfolio-drawing-bar=""
     >
       <span className="mr-1 text-[0.75rem] text-(--ui-text-secondary)">{name}</span>

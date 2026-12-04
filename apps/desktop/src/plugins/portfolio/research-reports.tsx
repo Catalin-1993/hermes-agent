@@ -34,7 +34,7 @@ function KindTag({ kind }: { kind?: string }) {
   const label = kind ? COPY.research.reports.kinds[kind as keyof typeof COPY.research.reports.kinds] : undefined
 
   return label ? (
-    <span className="rounded-full border border-(--card-well-stroke) px-2 py-0.5 text-[0.6875rem] font-medium text-(--ui-text-secondary)">
+    <span className="rounded bg-(--card-well) px-1.5 py-px text-[0.6875rem] font-medium text-(--ui-text-secondary)">
       {label}
     </span>
   ) : null
@@ -87,7 +87,7 @@ export function ReportsCard({
               <button
                 aria-pressed={report.name === open}
                 className={cn(
-                  'flex w-full cursor-pointer flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition-colors',
+                  'flex w-full cursor-pointer flex-col gap-1 rounded-md px-3 py-2.5 text-left transition-colors',
                   report.name === open ? 'bg-(--card-well)' : 'hover:bg-(--card-well)'
                 )}
                 onClick={() => onOpen(report.name)}
@@ -111,13 +111,13 @@ export function ReportsCard({
           <span className="grid size-8 place-items-center text-(--ui-text-tertiary)">
             <Codicon name="file" size="1.125rem" />
           </span>
-          <span className="text-sm font-medium text-(--ui-text-primary)">{copy.noneTitle}</span>
+          <span className="text-[0.8125rem] font-medium text-(--ui-text-primary)">{copy.noneTitle}</span>
           <span className="max-w-70 text-[0.8125rem] text-(--ui-text-secondary)">
             {onlySymbol && reports.length ? copy.noneForSymbol(symbol) : copy.none}
           </span>
         </div>
       )}
-      <div className="flex min-w-0 items-center gap-2.5 rounded-[10px] bg-(--card-well) px-3 py-2.5">
+      <div className="flex min-w-0 items-center gap-2.5 border-t border-(--card-well-stroke) pt-2.5">
         <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="folder" size="0.9375rem" />
         <span className={cn('shrink-0 text-xs', MUTED)}>{copy.folderLabel}</span>
         <span className="truncate font-mono text-[0.71875rem] text-(--ui-text-secondary)" title={dir}>

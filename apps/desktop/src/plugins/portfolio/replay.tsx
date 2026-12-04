@@ -31,13 +31,12 @@ export function useReplay(total: number) {
   const ms = SPEEDS.find(item => item.id === speed)?.ms ?? 1000
 
   // A new symbol or interval is a different set of bars: back to the present.
-   
+
   useEffect(() => {
     setMode('off')
     setPlaying(false)
   }, [total])
 
-   
   useEffect(() => {
     if (mode !== 'on' || !playing) {
       return
@@ -156,7 +155,7 @@ export function ReplayBar({ replay, time }: { replay: ReplayState; time: string 
 
   return (
     <div
-      className="absolute z-20 flex items-center gap-1 rounded-xl border border-(--card-well-stroke) bg-(--card-surface) p-1 shadow-(--card-shadow)"
+      className="absolute z-20 flex items-center gap-1 rounded-md border border-(--card-well-stroke) bg-(--card-surface) p-1 shadow-(--card-shadow)"
       data-portfolio-replay-bar=""
       ref={bar}
       style={{ left: place?.left ?? 0, top: place?.top ?? 0, visibility: place ? 'visible' : 'hidden' }}
@@ -164,7 +163,7 @@ export function ReplayBar({ replay, time }: { replay: ReplayState; time: string 
       <Tip label={copy.move}>
         <span
           aria-label={copy.move}
-          className="grid h-8 w-5 cursor-grab touch-none place-items-center text-(--ui-text-quaternary) hover:text-(--ui-text-secondary) active:cursor-grabbing"
+          className="grid h-7 w-5 cursor-grab touch-none place-items-center text-(--ui-text-quaternary) hover:text-(--ui-text-secondary) active:cursor-grabbing"
           data-portfolio-replay-grip=""
           onPointerDown={drag}
           role="button"
@@ -198,7 +197,7 @@ export function ReplayBar({ replay, time }: { replay: ReplayState; time: string 
               <button
                 aria-checked={replay.speed === item.id}
                 className={cn(
-                  'h-8 cursor-pointer rounded-md px-2 text-[0.75rem] font-medium tabular-nums',
+                  'h-7 cursor-pointer rounded-md px-2 text-[0.75rem] font-medium tabular-nums',
                   replay.speed === item.id
                     ? 'bg-(--card-well) text-(--ui-text-primary)'
                     : 'text-(--ui-text-tertiary) hover:text-(--ui-text-primary)'
@@ -216,7 +215,7 @@ export function ReplayBar({ replay, time }: { replay: ReplayState; time: string 
         </>
       )}
       <span aria-hidden className="mx-0.5 h-5 w-px bg-(--card-well-stroke)" />
-      <button className={cn(TOP_BTN, 'h-8 whitespace-nowrap')} onClick={replay.exit} type="button">
+      <button className={cn(TOP_BTN, 'h-7 whitespace-nowrap')} onClick={replay.exit} type="button">
         {copy.exit}
       </button>
     </div>
