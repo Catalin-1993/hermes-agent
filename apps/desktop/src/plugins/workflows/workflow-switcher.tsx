@@ -150,6 +150,7 @@ function RenameField({ name, onDone }: { name: string; onDone: (name: null | str
 export function WorkflowSwitcher({
   currentId,
   onCreate,
+  onCreateScheduled,
   onDeleted,
   onOpen,
   title,
@@ -157,6 +158,8 @@ export function WorkflowSwitcher({
 }: {
   currentId: null | string
   onCreate: () => void
+  /** A simple scheduled job: a schedule and one agent step. */
+  onCreateScheduled: () => void
   /** A deleted workflow was the open one: the page opens another. */
   onDeleted: (id: string) => void
   onOpen: (detail: WorkflowDetail | WorkflowSummary) => void
@@ -296,7 +299,7 @@ export function WorkflowSwitcher({
             ))}
             {!shown.length && <p className={cn(HINT, 'px-2 py-3')}>{COPY.page.noMatch}</p>}
           </div>
-          <div className="flex items-center gap-1 border-t border-(--card-well-stroke) p-1">
+          <div className="grid grid-cols-2 gap-1 border-t border-(--card-well-stroke) p-1">
             <button
               className={SMALL_BTN}
               onClick={() => {
@@ -308,7 +311,18 @@ export function WorkflowSwitcher({
               <Codicon name="add" size="0.75rem" />
               {COPY.newWorkflow}
             </button>
-            <ImportButton className={SMALL_BTN} onImported={pick}>
+            <button
+              className={SMALL_BTN}
+              onClick={() => {
+                setOpen(false)
+                onCreateScheduled()
+              }}
+              type="button"
+            >
+              <Codicon name="clock" size="0.75rem" />
+              {COPY.newScheduledJob}
+            </button>
+            <ImportButton className={cn(SMALL_BTN, 'col-span-2')} onImported={pick}>
               <Codicon name="cloud-upload" size="0.75rem" />
               {COPY.files.import}
             </ImportButton>

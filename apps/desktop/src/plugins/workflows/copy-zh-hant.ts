@@ -8,6 +8,9 @@ export const zhHant: WorkflowsCopy = {
   openPage: '工作流程：開啟',
   automateCard: '自動化這項',
   newWorkflow: '新增工作流程',
+  automationsNav: '自動化',
+  newScheduledJob: '新增排程工作',
+  scheduledJobName: '排程工作',
   page: {
     title: '工作流程',
     subtitle: '由觸發器啟動、彼此相連的步驟。',

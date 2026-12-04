@@ -240,7 +240,7 @@ Import the area constants from the SDK; each area has its own `data` payload.
 |---------|--------|-------------|
 | Layout pane | `PANES_AREA` (`'panes'`) | `title` + `render` + `data: { placement, dock?, width?, height? }` |
 | Full page | `ROUTES_AREA` | `data: { path }` + `render` |
-| Sidebar nav | `SIDEBAR_NAV_AREA` | `data: { path, label, codicon }` |
+| Sidebar nav | `SIDEBAR_NAV_AREA` | `data: { path, label, codicon, replaces? }` |
 | Status bar | `STATUSBAR_AREAS.left` / `.right` | `render` (or `data` as `StatusbarItem`) |
 | Title bar | `TITLEBAR_AREAS.left` / `.center` / `.right` | `data` as `TitlebarTool`, or a mount-scoped `<Contribute>` |
 | Page header | `WORKSPACE_PAGE_HEADER_AREA` | `<WorkspacePageHeaderControl>` inside your page (inline in a split tile) |
@@ -320,6 +320,17 @@ ctx.registerMany([
 
 `codicon` is a [VS Code codicon](https://microsoft.github.io/vscode-codicons/dist/codicon.html)
 id. Navigate to a route from anywhere with `host.navigate('/my-page')`.
+
+A contributed row folds under the sidebar's **More** disclosure. A row that
+stands in for a core page sets `replaces` to that core row's id (`'cron'`, for
+example): it is drawn in that row's place among the primary rows and the core
+row is not shown; the first contribution naming a core row wins it, and a
+`replaces` naming no core row is ignored. Disabling the plugin brings the core
+row back.
+
+```javascript
+data: { path: '/automations', label: 'Automations', codicon: 'zap', replaces: 'cron' }
+```
 
 ### Status bar and title bar
 

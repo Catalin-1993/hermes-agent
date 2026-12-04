@@ -8,6 +8,9 @@ export const es: WorkflowsCopy = {
   openPage: 'Workflows: abrir',
   automateCard: 'Automatizar esto',
   newWorkflow: 'Nuevo workflow',
+  automationsNav: 'Automatizaciones',
+  newScheduledJob: 'Nueva tarea programada',
+  scheduledJobName: 'Tarea programada',
   page: {
     title: 'Workflows',
     subtitle: 'Pasos enlazados entre sí, iniciados por un disparador.',

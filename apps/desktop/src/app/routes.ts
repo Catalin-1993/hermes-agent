@@ -132,6 +132,9 @@ export interface SidebarNavContribution {
   label: string
   /** Route to navigate to (usually a contributed page's path). */
   path: string
+  /** A core row (`SidebarNavId`, e.g. `'cron'`) this row stands in for: drawn in that row's place among the
+   *  primary rows, with the core row not shown. Unset (or naming no core row) folds the row under More. */
+  replaces?: string
   /** `'advanced'` keeps the row out of Simple mode; unset shows it everywhere. */
   tier?: InterfaceTier
 }

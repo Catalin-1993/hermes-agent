@@ -146,6 +146,7 @@ import {
   applySidebarNavPins,
   applySidebarNavPrefs,
   isSidebarNavLocked,
+  placeReplacingNavRows,
   setSidebarNavPinned,
   SIDEBAR_NAV_PREFS_AREA
 } from '@/store/sidebar-nav'
@@ -438,6 +439,8 @@ export function ChatSidebar({
         }
 
         const codicon = data.codicon || 'plug'
+        // A row standing in for a core row takes that row's place; any other folds under More.
+        const replaces = SIDEBAR_NAV.some(row => row.id === data.replaces) ? data.replaces : undefined
 
         return [
           {
@@ -446,9 +449,10 @@ export function ChatSidebar({
             icon: (props: { className?: string }) => <Codicon name={codicon} {...props} />,
             route: data.path,
             tier: data.tier,
+            replaces,
             // Contributed destinations fold under More: the primary rows stay
             // the app's own, and new features arrive one click away.
-            group: 'more' as const
+            group: replaces ? undefined : ('more' as const)
           }
         ]
       }),
@@ -469,7 +473,10 @@ export function ChatSidebar({
   const navItems = useMemo(
     () =>
       applySidebarNavPins(
-        applySidebarNavPrefs([...SIDEBAR_NAV, ...contributedNav].filter(shownInMode(interfaceMode)), navPrefs),
+        applySidebarNavPrefs(
+          placeReplacingNavRows(SIDEBAR_NAV, contributedNav).filter(shownInMode(interfaceMode)),
+          navPrefs
+        ),
         navPins
       ),
     [contributedNav, interfaceMode, navPins, navPrefs]

@@ -20,6 +20,9 @@ export const ru: WorkflowsCopy = {
   openPage: 'Workflows: открыть',
   automateCard: 'Автоматизировать',
   newWorkflow: 'Новый workflow',
+  automationsNav: 'Автоматизации',
+  newScheduledJob: 'Новая задача по расписанию',
+  scheduledJobName: 'Задача по расписанию',
   page: {
     title: 'Workflows',
     subtitle: 'Связанные шаги, которые запускает триггер.',

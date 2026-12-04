@@ -8,6 +8,9 @@ export const ja: WorkflowsCopy = {
   openPage: 'ワークフロー：開く',
   automateCard: '自動化する',
   newWorkflow: '新しいワークフロー',
+  automationsNav: 'オートメーション',
+  newScheduledJob: '新しいスケジュールジョブ',
+  scheduledJobName: 'スケジュールジョブ',
   page: {
     title: 'ワークフロー',
     subtitle: 'トリガーで始まる、つながったステップ。',

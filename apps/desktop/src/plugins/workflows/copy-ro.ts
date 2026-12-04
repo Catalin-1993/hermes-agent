@@ -18,6 +18,11 @@ export const ro = {
   /** The entry in a Kanban card's menu that turns the card into a workflow. */
   automateCard: 'Automatizează asta',
   newWorkflow: 'Workflow nou',
+  /** The sidebar row that stands in for Scheduled jobs: workflows and simple scheduled jobs, in one place. */
+  automationsNav: 'Automatizări',
+  /** A schedule and one agent step: what a cron routine does, made as a workflow that can grow. */
+  newScheduledJob: 'Job programat nou',
+  scheduledJobName: 'Job programat',
   page: {
     title: 'Workflows',
     subtitle: 'Pași legați între ei, porniți de un declanșator.',

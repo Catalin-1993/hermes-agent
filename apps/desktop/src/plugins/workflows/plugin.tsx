@@ -1,7 +1,8 @@
 /**
  * Workflows — a canvas of steps that start from a trigger: Agent, LLM, Condition, Approval, Answer
- * and Output, plus text, notes and shapes on the board. A full page with a sidebar row and a palette
- * entry; its data and its runs come from the plugin's own router
+ * and Output, plus text, notes and shapes on the board. A full page with a palette entry and the
+ * sidebar's Automations row, which takes the place of Scheduled jobs (a simple scheduled job is a
+ * workflow too: a schedule and one agent step); its data and its runs come from the plugin's own router
  * (`plugins/workflows/dashboard/plugin_api.py`), and every run goes on in its own process.
  *
  * Ships OFF by default: it waits in Capabilities ▸ Plugins and registers nothing until the owner
@@ -23,7 +24,7 @@ import {
 } from '@hermes/plugin-sdk'
 
 import { bindWorkflowsApi, fetchEvents, type WorkflowEvent } from './api'
-import { automateCard, WORKFLOWS_ROUTE } from './automate-card'
+import { automateCard, AUTOMATIONS_ROUTE, WORKFLOWS_ROUTE } from './automate-card'
 import { COPY, LANGUAGE_KEYS, selectLanguage } from './copy'
 import { WorkflowsPage } from './page'
 
@@ -99,23 +100,33 @@ const plugin: HermesPlugin = {
     ctx.onDispose(bindWorkflowsApi(ctx.rest))
     ctx.onDispose(startAnnouncer())
 
-    ctx.register({
-      id: 'page',
-      area: ROUTES_AREA,
-      data: { path: WORKFLOWS_ROUTE } satisfies RouteContribution,
-      render: () => <WorkflowsPage />
-    })
+    ctx.registerMany([
+      {
+        id: 'page',
+        area: ROUTES_AREA,
+        data: { path: WORKFLOWS_ROUTE } satisfies RouteContribution,
+        render: () => <WorkflowsPage />
+      },
+      {
+        id: 'automations-page',
+        area: ROUTES_AREA,
+        data: { path: AUTOMATIONS_ROUTE } satisfies RouteContribution,
+        render: () => <WorkflowsPage />
+      }
+    ])
 
     const registerLabels = () =>
       ctx.registerMany([
         {
-          id: 'nav',
+          // The plugin's one sidebar row: workflows and simple scheduled jobs in one place, where Scheduled jobs
+          // was. Its id is not `nav`, the row Studio hides while it gathers Workflows, so it stays either way.
+          id: 'automations',
           area: SIDEBAR_NAV_AREA,
-          order: 42,
           data: {
-            codicon: 'type-hierarchy-sub',
-            label: COPY.nav,
-            path: WORKFLOWS_ROUTE
+            codicon: 'zap',
+            label: COPY.automationsNav,
+            path: AUTOMATIONS_ROUTE,
+            replaces: 'cron'
           } satisfies SidebarNavContribution
         },
         {

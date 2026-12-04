@@ -8,6 +8,9 @@ export const zh: WorkflowsCopy = {
   openPage: '工作流：打开',
   automateCard: '自动化这项',
   newWorkflow: '新建工作流',
+  automationsNav: '自动化',
+  newScheduledJob: '新建定时任务',
+  scheduledJobName: '定时任务',
   page: {
     title: '工作流',
     subtitle: '由触发器启动、彼此相连的步骤。',

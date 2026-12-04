@@ -276,6 +276,8 @@ export const fetchWorkflows = () => call<{ workflows: WorkflowSummary[] }>('/wor
 export const fetchWorkflow = (id: string) => call<WorkflowDetail>(`/workflows/${id}`)
 /** A new workflow: a manual trigger and one agent step — whose task is `task` when given (a card's words). */
 export const createWorkflow = (name = '', task = '') => call<WorkflowDetail>('/workflows', json({ name, task }))
+/** A new workflow from a whole document (the server normalizes it, as it does an import). */
+export const createWorkflowFrom = (workflow: WorkflowDoc) => call<WorkflowDetail>('/workflows', json({ workflow }))
 export const saveWorkflow = (id: string, workflow: WorkflowDoc) =>
   call<WorkflowDetail>(`/workflows/${id}`, json({ workflow }, 'PUT'))
 export const deleteWorkflow = (id: string) => call<{ ok: true }>(`/workflows/${id}`, { method: 'DELETE' })

@@ -138,6 +138,8 @@ export interface SidebarNavItem extends Tiered {
   keybindActionId?: string
   /** `more` folds the row under the sidebar's More disclosure. */
   group?: 'more'
+  /** A contributed row's core row to stand in for (`SidebarNavContribution.replaces`). */
+  replaces?: string
 }
 
 export interface PersistedDisplayTranscriptProvenance {

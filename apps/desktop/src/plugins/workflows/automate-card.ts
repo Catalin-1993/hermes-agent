@@ -13,6 +13,10 @@ import { createWorkflow, keys } from './api'
 
 export const WORKFLOWS_ROUTE = '/workflows'
 
+/** The same page behind the sidebar's Automations row, which stands in for Scheduled jobs. Its own address, so
+ *  Studio (which opens `/workflows` inside its Work zone) leaves it a page of its own. */
+export const AUTOMATIONS_ROUTE = '/automations'
+
 /** The workflow the page shows; null leaves the choice to the page (the most recent). */
 export const $openWorkflowId = atom<null | string>(null)
 

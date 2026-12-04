@@ -14,12 +14,21 @@ import { $openWorkflowId } from './automate-card'
 import { COPY, useWorkflowsLanguage } from './copy'
 import { EditorView } from './editor-view'
 import { ImportButton } from './import-button'
+import { createScheduledJob } from './scheduled-job'
 import { BTN, BTN_PRIMARY, DISPLAY, KindTile } from './ui'
 import { type SwitcherTitle, WorkflowSwitcher } from './workflow-switcher'
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-function Intro({ onCreate, onImported }: { onCreate: () => void; onImported: (detail: WorkflowDetail) => void }) {
+function Intro({
+  onCreate,
+  onCreateScheduled,
+  onImported
+}: {
+  onCreate: () => void
+  onCreateScheduled: () => void
+  onImported: (detail: WorkflowDetail) => void
+}) {
   return (
     <div className="flex h-full items-center justify-center p-8">
       <div className="flex max-w-lg flex-col items-center gap-5 text-center">
@@ -40,6 +49,10 @@ function Intro({ onCreate, onImported }: { onCreate: () => void; onImported: (de
           <button className={cn(BTN_PRIMARY, 'h-9 px-4')} onClick={onCreate} type="button">
             <Codicon name="add" size="0.875rem" />
             {COPY.page.create}
+          </button>
+          <button className={cn(BTN, 'h-9 px-4')} onClick={onCreateScheduled} type="button">
+            <Codicon name="clock" size="0.875rem" />
+            {COPY.newScheduledJob}
           </button>
           <ImportButton className={cn(BTN, 'h-9 px-4')} onImported={onImported}>
             <Codicon name="cloud-upload" size="0.875rem" />
@@ -129,9 +142,9 @@ export function WorkflowsPage() {
     setOpenId(workflow.id)
   }
 
-  const create = async () => {
+  const made = async (making: Promise<WorkflowDetail>) => {
     try {
-      const detail = await createWorkflow(COPY.newWorkflow)
+      const detail = await making
       await queryClient.invalidateQueries({ queryKey: keys.list })
       open(detail)
     } catch (e) {
@@ -139,10 +152,14 @@ export function WorkflowsPage() {
     }
   }
 
+  const create = () => made(createWorkflow(COPY.newWorkflow))
+  // A simple scheduled job: a schedule and one agent step, opened on the canvas like any workflow.
+  const createScheduled = () => made(createScheduledJob(COPY.scheduledJobName))
+
   if (!isLoading && !error && !workflows?.length) {
     return (
       <div className="h-full bg-(--ui-surface-background)" data-workflows="" key={language}>
-        <Intro onCreate={() => void create()} onImported={open} />
+        <Intro onCreate={() => void create()} onCreateScheduled={() => void createScheduled()} onImported={open} />
       </div>
     )
   }
@@ -151,6 +168,7 @@ export function WorkflowsPage() {
     <WorkflowSwitcher
       currentId={current}
       onCreate={() => void create()}
+      onCreateScheduled={() => void createScheduled()}
       onDeleted={id => id === current && setOpenId(null)}
       onOpen={open}
       title={title}

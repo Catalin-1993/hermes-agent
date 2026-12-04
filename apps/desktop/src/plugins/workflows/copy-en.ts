@@ -8,6 +8,9 @@ export const en: WorkflowsCopy = {
   openPage: 'Workflows: open',
   automateCard: 'Automate this',
   newWorkflow: 'New workflow',
+  automationsNav: 'Automations',
+  newScheduledJob: 'New scheduled job',
+  scheduledJobName: 'Scheduled job',
   page: {
     title: 'Workflows',
     subtitle: 'Steps linked together, started by a trigger.',

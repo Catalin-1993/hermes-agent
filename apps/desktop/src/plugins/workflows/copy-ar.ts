@@ -8,6 +8,9 @@ export const ar: WorkflowsCopy = {
   openPage: 'سير العمل: فتح',
   automateCard: 'أتمتة هذا',
   newWorkflow: 'سير عمل جديد',
+  automationsNav: 'الأتمتة',
+  newScheduledJob: 'مهمة مجدولة جديدة',
+  scheduledJobName: 'مهمة مجدولة',
   page: {
     title: 'سير العمل',
     subtitle: 'خطوات مترابطة يبدؤها مُشغِّل.',

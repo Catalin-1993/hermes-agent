@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { registry } from '@/contrib/registry'
 
-import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from './sidebar-nav'
+import { applySidebarNavPrefs, placeReplacingNavRows, SIDEBAR_NAV_PREFS_AREA } from './sidebar-nav'
 
 const rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }, { id: 'capabilities' }]
 
@@ -51,5 +51,32 @@ describe('applySidebarNavPrefs', () => {
     } finally {
       dispose()
     }
+  })
+})
+
+describe('placeReplacingNavRows', () => {
+  // A plugin that stands in for a core page keeps that page's spot in the nav;
+  // the first contribution naming a core row wins it, a replacement naming no
+  // core row is an ordinary contributed row, and without the plugin the core
+  // row is simply there again.
+  it('puts the replacing row in the core row\'s place and appends the rest', () => {
+    const core = [{ id: 'new-session' }, { id: 'cron' }, { id: 'artifacts' }]
+
+    const contributed = [
+      { id: 'other:nav' },
+      { id: 'workflows:automations', replaces: 'cron' },
+      { id: 'late:automations', replaces: 'cron' },
+      { id: 'ghost:nav', replaces: 'missing' }
+    ]
+
+    expect(placeReplacingNavRows(core, contributed).map(r => r.id)).toEqual([
+      'new-session',
+      'workflows:automations',
+      'artifacts',
+      'other:nav',
+      'late:automations',
+      'ghost:nav'
+    ])
+    expect(placeReplacingNavRows(core, []).map(r => r.id)).toEqual(['new-session', 'cron', 'artifacts'])
   })
 })

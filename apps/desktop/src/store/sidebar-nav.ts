@@ -39,6 +39,29 @@ const NEVER_HIDDEN: ReadonlySet<string> = new Set(['capabilities'])
 const cleanIds = (ids: unknown): string[] =>
   Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string' && id.trim() !== '') : []
 
+/** Put each contributed row that `replaces` a core row in that row's place (the
+ *  first contribution naming it wins); every other contributed row follows the
+ *  core rows. A `replaces` naming no core row is inert. Pure, for the same
+ *  reason as `applySidebarNavPrefs`: the plugin that stands in for a core page
+ *  keeps its spot, and disabling it brings the core row straight back. */
+export function placeReplacingNavRows<T extends { id: string; replaces?: string }>(
+  core: readonly T[],
+  contributed: readonly T[]
+): T[] {
+  const coreIds = new Set(core.map(row => row.id))
+  const byReplaced = new Map<string, T>()
+
+  for (const row of contributed) {
+    if (row.replaces && coreIds.has(row.replaces) && !byReplaced.has(row.replaces)) {
+      byReplaced.set(row.replaces, row)
+    }
+  }
+
+  const placed = new Set(byReplaced.values())
+
+  return [...core.map(row => byReplaced.get(row.id) ?? row), ...contributed.filter(row => !placed.has(row))]
+}
+
 /** Apply every `sidebarNav.prefs` contribution to the nav rows, in the order
  *  given (the caller passes `registry.getArea`, so lowest `order` first, then
  *  registration). Pure so the arbitration is testable without a DOM:
