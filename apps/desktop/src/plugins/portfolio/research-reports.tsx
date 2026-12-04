@@ -108,7 +108,7 @@ export function ReportsCard({
         </ul>
       ) : (
         <div className="flex flex-col items-center gap-2.5 px-3 pt-4 pb-2 text-center">
-          <span className="grid size-11 place-items-center rounded-[14px] border border-(--card-well-stroke) bg-(--card-well) text-(--ui-text-secondary)">
+          <span className="grid size-8 place-items-center text-(--ui-text-tertiary)">
             <Codicon name="file" size="1.125rem" />
           </span>
           <span className="text-sm font-medium text-(--ui-text-primary)">{copy.noneTitle}</span>

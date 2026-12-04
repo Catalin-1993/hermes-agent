@@ -15,8 +15,17 @@ export const CARD = cn(
   'not-prose relative flex min-w-0 flex-col gap-0 rounded-[20px] border border-(--card-stroke) bg-(--card-surface) p-0 shadow-(--card-shadow)'
 )
 
+/**
+ * The Portfolio's scroll area is the `pf` container: every size below follows the room the page
+ * actually has — the window less whichever side panels are open — never the window's own width.
+ */
+export const PAGE_CONTAINER = '@container/pf'
+
+/** A card's side inset: 16px when the page is narrow, 24px once it has room. */
+export const INSET = 'px-4 @2xl/pf:px-6'
+
 /** A main-column card's padding: every card's content starts on the same edge. */
-export const CARD_PAD = 'px-6 py-5'
+export const CARD_PAD = cn(INSET, 'py-5')
 
 /** A side-column card's padding: the narrow cards beside the main column. */
 export const CARD_PAD_SM = 'p-3.5'
@@ -27,6 +36,12 @@ export const HAIRLINE = 'border-(--card-well-stroke)'
 export const H2 = 'm-0 text-[0.9375rem] leading-snug font-medium text-(--ui-text-primary)'
 export const H2_LARGE = 'm-0 text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] text-(--ui-text-primary)'
 export const MUTED = 'text-(--ui-text-tertiary)'
+
+/**
+ * A figure inside a card — label, value, a line under it — drawn flat: a hairline above it and
+ * whitespace around it, never a box of its own inside the card's box.
+ */
+export const FIGURE = cn('flex min-w-0 flex-col gap-1 border-t pt-3', 'border-(--card-well-stroke)')
 
 /** The soft fill behind a gain or a loss: the pill that carries a change. */
 export const toneFill = (value: number) =>
@@ -62,7 +77,12 @@ export function PageHeader({
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className={cn(DISPLAY, 'm-0 text-[2.125rem] leading-[1.05] tracking-[-0.01em] text-(--ui-text-primary)')}>
+        <h1
+          className={cn(
+            DISPLAY,
+            'm-0 text-[clamp(1.625rem,4.2cqi,2.125rem)] leading-[1.05] tracking-[-0.01em] text-(--ui-text-primary)'
+          )}
+        >
           {title}
         </h1>
         <p className="m-0 text-[0.8125rem] text-(--ui-text-secondary)">{subtitle}</p>
@@ -122,11 +142,7 @@ export function EmptyDashed({ children, className }: ComponentProps<'div'>) {
   )
 }
 
-/** A quiet note on a darker well: how something works, where a file lives. */
+/** A quiet note: how something works, where a file lives — small muted text, no box around it. */
 export function Note({ children, className }: ComponentProps<'div'>) {
-  return (
-    <div className={cn('rounded-xl bg-(--card-well) p-3 text-[0.78125rem] leading-relaxed', MUTED, className)}>
-      {children}
-    </div>
-  )
+  return <div className={cn('text-[0.78125rem] leading-relaxed', MUTED, className)}>{children}</div>
 }

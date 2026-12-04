@@ -280,7 +280,7 @@ export function AlertsCard() {
         </ul>
       ) : (
         <div className="flex flex-col items-center gap-2.5 px-3 py-5 text-center">
-          <span className="grid size-11 place-items-center rounded-[14px] border border-(--card-well-stroke) bg-(--card-well) text-(--ui-text-secondary)">
+          <span className="grid size-8 place-items-center text-(--ui-text-tertiary)">
             <Codicon name="bell" size="1.125rem" />
           </span>
           <span className="text-sm font-medium text-(--ui-text-primary)">{copy.emptyTitle}</span>

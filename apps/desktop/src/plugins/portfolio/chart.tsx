@@ -28,7 +28,7 @@ import { dateLabel, euro, percent, signedEuro, toneClass } from './format'
 import { type Candle, isGain, lastDays, type Range, RANGE_DAYS } from './series'
 import { PickMenu } from './studio-toolbar'
 import { StatStrip } from './summary'
-import { BTN, CARD, DISPLAY, MUTED, toneFill } from './ui'
+import { BTN, CARD, DISPLAY, INSET, MUTED, toneFill } from './ui'
 import { useThemeTick } from './use-theme-tick'
 
 type Mode = 'candles' | 'line'
@@ -201,13 +201,13 @@ export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
 
   return (
     <section aria-label={copy.title} className={cn(CARD, 'overflow-hidden')} data-portfolio-chart={shownMode}>
-      <div className="flex flex-wrap items-start justify-between gap-5 px-6 pt-5 pb-1">
+      <div className={cn(INSET, 'flex flex-wrap items-start justify-between gap-5 pt-5 pb-1')}>
         <div className="flex min-w-0 flex-col gap-3">
           <span className={cn('text-[0.8125rem]', MUTED)}>{COPY.dashboard.total}</span>
           <div
             className={cn(
               DISPLAY,
-              'text-[3.25rem] leading-[0.92] tracking-[-0.02em] tabular-nums text-(--ui-text-primary) sm:text-[4.75rem]'
+              'text-[clamp(2.5rem,7.5cqi,4.5rem)] leading-[0.92] tracking-[-0.02em] tabular-nums text-(--ui-text-primary)'
             )}
             data-portfolio-total=""
           >
@@ -231,11 +231,11 @@ export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
             )}
           </div>
         </div>
-        <div className="min-w-0 flex-[1_1_26rem] sm:max-w-[48%]">
+        <div className="min-w-0 flex-[1_1_26rem] @4xl/pf:max-w-[48%]">
           <StatStrip data={data} />
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 pt-4">
+      <div className={cn(INSET, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4')}>
         <div className="flex items-center gap-2">
           <PickMenu
             label={copy.mode}
@@ -276,7 +276,7 @@ export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
           )}
         </div>
       </div>
-      <div className="px-6 pt-2.5 pb-5">
+      <div className={cn(INSET, 'pt-2.5 pb-5')}>
         {points.length < 2 ? (
           <div className={cn('grid h-60 place-items-center text-[0.8125rem]', MUTED)}>
             {COPY.dashboard.historyWaiting}

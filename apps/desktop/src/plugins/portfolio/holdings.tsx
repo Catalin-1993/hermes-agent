@@ -7,7 +7,7 @@ import type { PortfolioDashboard, PortfolioPosition } from './api'
 import { AssetIcon } from './asset-icon'
 import { COPY } from './copy'
 import { euro, percent, signedEuro, toneClass } from './format'
-import { BTN, CARD, CARD_PAD, CountPill, H2, HAIRLINE, MUTED } from './ui'
+import { BTN, CARD, CARD_PAD, CountPill, FIGURE, H2, HAIRLINE, INSET, MUTED } from './ui'
 
 /** The colour of each class, by its place in the allocation: the theme's own series colours, cash last and quiet. */
 const CLASS_TOKENS = ['--ui-accent', '--ui-purple', '--ui-yellow', '--ui-orange', '--ui-cyan']
@@ -46,7 +46,7 @@ export function Allocation({ allocation, total }: { allocation: PortfolioDashboa
       <div className="flex flex-wrap items-center gap-8">
         <div className="relative size-44 shrink-0">
           <svg
-            aria-label={`${copy.allocationTitle}: ${allocation.map(slice => `${slice.name} ${share(slice.value)}`).join(', ')}`}
+            aria-label={`${copy.allocationTitle}: ${allocation.map(slice => `${slice.name} ${share((slice.value / sum) * 100)}`).join(', ')}`}
             height="176"
             role="img"
             viewBox="0 0 176 176"
@@ -84,7 +84,9 @@ export function Allocation({ allocation, total }: { allocation: PortfolioDashboa
             <li className={cn('flex items-center gap-3 border-b py-[9px] last:border-b-0', HAIRLINE)} key={slice.name}>
               <span className="size-[9px] shrink-0 rounded-[3px]" style={{ background: colors[slice.name] }} />
               <span className="flex-1 text-(--ui-text-secondary)">{slice.name}</span>
-              <span className="font-medium tabular-nums text-(--ui-text-primary)">{share(slice.value)}</span>
+              <span className="font-medium tabular-nums text-(--ui-text-primary)">
+                {share((slice.value / sum) * 100)}
+              </span>
             </li>
           ))}
         </ul>
@@ -107,7 +109,7 @@ function Tile({
   worth: number
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-(--card-well-stroke) bg-(--card-well) p-4">
+    <div className={cn(FIGURE, 'gap-2')}>
       <span className={cn('text-[0.78125rem]', MUTED)}>{label}</span>
       <span className="truncate text-sm font-medium text-(--ui-text-primary)">{name}</span>
       <div className="flex items-baseline justify-between gap-2">
@@ -147,29 +149,32 @@ export function Highlights({ positions }: { positions: PortfolioPosition[] }) {
         <h2 className={H2}>{copy.title}</h2>
         <span className={cn('text-[0.78125rem]', MUTED)}>{copy.subtitle}</span>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-3">
-        <Tile
-          label={copy.best}
-          name={best.name}
-          tone={best.pnl_pct}
-          value={percent(best.pnl_pct, true)}
-          worth={best.value}
-        />
-        <Tile
-          label={copy.worst}
-          name={worst.name}
-          tone={worst.pnl_pct}
-          value={percent(worst.pnl_pct, true)}
-          worth={worst.value}
-        />
-        <Tile
-          label={copy.today}
-          name={today.name}
-          tone={today.day_change_pct}
-          value={percent(today.day_change_pct, true)}
-          worth={today.value}
-        />
-        <Tile label={copy.largest} name={largest.name} value={percent(largest.weight)} worth={largest.value} />
+      {/* Four across when the card has room, two by two otherwise — never three and an orphan. */}
+      <div className="@container">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 @2xl:grid-cols-4">
+          <Tile
+            label={copy.best}
+            name={best.name}
+            tone={best.pnl_pct}
+            value={percent(best.pnl_pct, true)}
+            worth={best.value}
+          />
+          <Tile
+            label={copy.worst}
+            name={worst.name}
+            tone={worst.pnl_pct}
+            value={percent(worst.pnl_pct, true)}
+            worth={worst.value}
+          />
+          <Tile
+            label={copy.today}
+            name={today.name}
+            tone={today.day_change_pct}
+            value={percent(today.day_change_pct, true)}
+            worth={today.value}
+          />
+          <Tile label={copy.largest} name={largest.name} value={percent(largest.weight)} worth={largest.value} />
+        </div>
       </div>
     </section>
   )
@@ -185,8 +190,13 @@ function Change({ pct, value }: { pct: number; value: number }) {
 }
 
 const VISIBLE = 6
-const CELL = 'px-4 py-3.5 text-right align-middle whitespace-nowrap tabular-nums'
-const HEAD = 'px-4 py-3 text-right text-xs font-medium whitespace-nowrap'
+const CELL = 'px-3 py-3.5 text-right align-middle whitespace-nowrap tabular-nums @3xl:px-4'
+const HEAD = 'px-3 py-3 text-right text-xs font-medium whitespace-nowrap @3xl:px-4'
+/** The first and last column meet the card's inset. */
+const FIRST = 'pl-4 text-left @2xl/pf:pl-6'
+const LAST = 'pr-4 @2xl/pf:pr-6'
+/** Price and today's move are read in the row's other figures too: they step out first when the table is narrow. */
+const SECONDARY = 'hidden @3xl:table-cell'
 
 export function PositionsTable({
   allocation,
@@ -201,8 +211,8 @@ export function PositionsTable({
   const shown = all ? positions : positions.slice(0, VISIBLE)
 
   return (
-    <section className={cn(CARD, 'overflow-hidden')} data-portfolio-positions="">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-5 pb-3">
+    <section className={cn(CARD, '@container overflow-hidden')} data-portfolio-positions="">
+      <div className={cn(INSET, 'flex flex-wrap items-center justify-between gap-3 pt-5 pb-3')}>
         <div className="flex items-center gap-2.5">
           <h2 className={H2}>{copy.title}</h2>
           <CountPill>{positions.length}</CountPill>
@@ -210,25 +220,25 @@ export function PositionsTable({
         <span className={cn('text-[0.78125rem]', MUTED)}>{copy.sorted}</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[56rem] border-collapse text-sm">
+        <table className="w-full min-w-[26rem] border-collapse text-sm">
           <thead>
             <tr className={cn('border-b text-(--ui-text-tertiary)', HAIRLINE)}>
-              <th className={cn(HEAD, 'pl-6 text-left')} scope="col">
+              <th className={cn(HEAD, FIRST)} scope="col">
                 {copy.asset}
               </th>
-              <th className={HEAD} scope="col">
+              <th className={cn(HEAD, SECONDARY)} scope="col">
                 {copy.price}
               </th>
-              <th className={HEAD} scope="col">
+              <th className={cn(HEAD, SECONDARY)} scope="col">
                 {copy.today}
               </th>
               <th className={HEAD} scope="col">
                 {copy.value}
               </th>
-              <th className={HEAD} scope="col">
+              <th className={cn(HEAD, 'hidden @xl:table-cell')} scope="col">
                 {copy.weight}
               </th>
-              <th className={cn(HEAD, 'pr-6')} scope="col">
+              <th className={cn(HEAD, LAST)} scope="col">
                 {copy.return}
               </th>
             </tr>
@@ -239,16 +249,14 @@ export function PositionsTable({
                 className={cn('border-b transition-colors last:border-b-0 hover:bg-(--card-well)', HAIRLINE)}
                 key={position.symbol}
               >
-                <td className={cn(CELL, 'pl-6 text-left')}>
+                <td className={cn(CELL, FIRST)}>
                   <div className="flex items-center gap-3">
-                    <span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-(--card-well)">
-                      <AssetIcon
-                        kind={position.class === 'Cripto' ? 'crypto' : 'stocks'}
-                        size={22}
-                        symbol={position.symbol}
-                      />
-                    </span>
-                    <div className="flex min-w-0 max-w-80 flex-col gap-0.5">
+                    <AssetIcon
+                      kind={position.class === 'Cripto' ? 'crypto' : 'stocks'}
+                      size={26}
+                      symbol={position.symbol}
+                    />
+                    <div className="flex max-w-80 min-w-0 flex-col gap-0.5 whitespace-normal">
                       <span className="truncate font-medium text-(--ui-text-primary)">{position.name}</span>
                       <span className={cn('text-xs', MUTED)}>
                         {position.symbol} · {position.class}
@@ -256,7 +264,7 @@ export function PositionsTable({
                     </div>
                   </div>
                 </td>
-                <td className={cn(CELL, 'text-(--ui-text-primary)')}>
+                <td className={cn(CELL, SECONDARY, 'text-(--ui-text-primary)')}>
                   {euro(position.price, position.price < 10 ? 4 : 2)}
                   {position.source === 'jurnal' && (
                     <span
@@ -267,7 +275,7 @@ export function PositionsTable({
                     </span>
                   )}
                 </td>
-                <td className={CELL}>
+                <td className={cn(CELL, SECONDARY)}>
                   <Change pct={position.day_change_pct} value={position.day_change} />
                 </td>
                 <td className={CELL}>
@@ -278,7 +286,7 @@ export function PositionsTable({
                     </span>
                   </div>
                 </td>
-                <td className={CELL}>
+                <td className={cn(CELL, 'hidden @xl:table-cell')}>
                   <div className="flex items-center justify-end gap-2.5">
                     <span>{percent(position.weight)}</span>
                     <span className="block h-1 w-16 overflow-hidden rounded bg-(--card-well)">
@@ -292,7 +300,7 @@ export function PositionsTable({
                     </span>
                   </div>
                 </td>
-                <td className={cn(CELL, 'pr-6')}>
+                <td className={cn(CELL, LAST)}>
                   <Change pct={position.pnl_pct} value={position.pnl} />
                 </td>
               </tr>
@@ -301,7 +309,7 @@ export function PositionsTable({
         </table>
       </div>
       {positions.length > VISIBLE && (
-        <div className="flex justify-center px-6 pt-3.5 pb-4">
+        <div className={cn(INSET, 'flex justify-center pt-3.5 pb-4')}>
           <button className={BTN} onClick={() => setAll(current => !current)} type="button">
             {all ? copy.showFewer : copy.showAll(positions.length)}
             <Codicon name={all ? 'chevron-up' : 'chevron-down'} size="0.8125rem" />

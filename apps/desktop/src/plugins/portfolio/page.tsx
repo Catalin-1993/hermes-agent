@@ -28,7 +28,7 @@ import { PlanSection } from './plan'
 import { ResearchSection } from './research'
 import { Segmented } from './segmented'
 import { DashboardSkeleton } from './summary'
-import { PageHeader } from './ui'
+import { PAGE_CONTAINER, PageHeader } from './ui'
 import { WatchlistSection } from './watchlist'
 
 type Section = 'backtest' | 'dashboard' | 'plan' | 'research' | 'watchlist'
@@ -70,7 +70,7 @@ function Overview({ data }: { data: PortfolioDashboard }) {
   return (
     <>
       <PortfolioValueCard data={data} />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(440px,100%),1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-4">
         <Allocation allocation={data.allocation} total={data.total} />
         <Highlights positions={data.positions} />
       </div>
@@ -133,7 +133,7 @@ function DashboardSection() {
 
       {/* Shown even before the first trade: the empty dashboard is the page, with what to do next above it. */}
       {!data.has_journal && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-(--ui-stroke-tertiary) px-4 py-3">
+        <div className="flex items-start gap-2.5">
           <Codicon className="mt-0.5 shrink-0 text-(--ui-text-tertiary)" name="info" size="0.875rem" />
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="text-[0.8125rem] font-medium text-foreground">{copy.noJournal}</span>
@@ -196,11 +196,16 @@ export function PortfolioPage() {
       <div className="relative min-h-0 flex-1">
         {SECTIONS.filter(entry => opened.includes(entry.id)).map(({ id }) => (
           <div
-            className={cn('absolute inset-0 overflow-y-auto', id !== section && 'hidden')}
+            className={cn(PAGE_CONTAINER, 'absolute inset-0 overflow-y-auto', id !== section && 'hidden')}
             data-portfolio-section={id}
             key={id}
           >
-            <div className={cn('mx-auto flex w-full flex-col gap-4 px-7 pt-6 pb-14', SECTION_WIDTH[id])}>
+            <div
+              className={cn(
+                'mx-auto flex w-full flex-col gap-4 px-4 pt-5 pb-14 @2xl/pf:px-7 @2xl/pf:pt-6',
+                SECTION_WIDTH[id]
+              )}
+            >
               {SECTION_VIEWS[id]()}
             </div>
           </div>

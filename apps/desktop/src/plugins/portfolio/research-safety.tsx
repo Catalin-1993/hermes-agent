@@ -48,7 +48,7 @@ export function SafetyCard({
       <AgentSelect agent={agent} agents={agents} onChoose={choose} />
       {last ? (
         <button
-          className="flex cursor-pointer flex-wrap items-center gap-1.5 rounded-xl border border-(--card-well-stroke) bg-(--card-well) px-3.5 py-3 text-left text-[0.8125rem] text-(--ui-text-secondary) hover:text-(--ui-text-primary)"
+          className="-mx-2 flex cursor-pointer flex-wrap items-center gap-1.5 rounded-lg px-2 py-2 text-left hover:bg-(--card-well) text-[0.8125rem] text-(--ui-text-secondary) hover:text-(--ui-text-primary)"
           onClick={() => onOpen(last.name)}
           type="button"
         >
@@ -57,7 +57,7 @@ export function SafetyCard({
           <span className={MUTED}>{Number.isNaN(Date.parse(last.date)) ? last.date : dateLabel(last.date)}</span>
         </button>
       ) : (
-        <div className="flex items-center gap-2.5 rounded-xl border border-(--card-well-stroke) bg-(--card-well) px-3.5 py-3">
+        <div className="flex items-center gap-2.5 py-2">
           <span className="size-2 shrink-0 rounded-full bg-(--ui-text-quaternary)" />
           <span className="text-[0.8125rem] text-(--ui-text-secondary)">{copy.never}</span>
         </div>

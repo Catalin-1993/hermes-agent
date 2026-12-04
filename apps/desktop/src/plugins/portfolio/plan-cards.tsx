@@ -91,14 +91,14 @@ export function AllocationCard({ editing, rows, sum }: { editing: Editing | null
   return (
     <section className={cn(CARD, CARD_PAD, 'gap-3.5')} data-portfolio-plan-allocation="">
       <CardHead large subtitle={copy.subtitle} title={copy.title} />
-      <div className="-mx-1 overflow-x-auto">
-        <table className="w-full min-w-[26rem] sm:min-w-[34rem] border-collapse text-[0.8125rem]">
+      <div className="@container -mx-1 overflow-x-auto">
+        <table className="w-full min-w-[22rem] border-collapse text-[0.8125rem]">
           <thead>
             <tr className="text-[0.75rem] text-(--ui-text-tertiary)">
               <th className="px-1 pb-2.5 text-left font-medium">{copy.class}</th>
               <th className="px-1 py-1.5 text-right font-medium">{copy.target}</th>
               <th className="px-1 py-1.5 text-right font-medium">{copy.now}</th>
-              <th className="hidden w-[28%] px-3 py-1.5 font-medium sm:table-cell" />
+              <th className="hidden w-[28%] px-3 py-1.5 font-medium @xl:table-cell" />
               <th className="px-1 py-1.5 text-right font-medium">{copy.drift}</th>
               <th className="px-1 py-1.5 text-right font-medium">{copy.action}</th>
             </tr>
@@ -124,7 +124,7 @@ export function AllocationCard({ editing, rows, sum }: { editing: Editing | null
                 <td className="px-1 py-2.5 text-right tabular-nums text-(--ui-text-secondary)">
                   {percent(row.current)}
                 </td>
-                <td className="hidden px-3 py-2.5 sm:table-cell">
+                <td className="hidden px-3 py-2.5 @xl:table-cell">
                   <Bar current={row.current} target={editing ? (editing.draft.targets[row.name] ?? 0) : row.target} />
                 </td>
                 <td
@@ -346,9 +346,7 @@ export function GoalsCard({ editing, progress }: { editing: Editing | null; prog
           {goals.length < 10 && (
             <button
               className={cn(BTN, 'self-start')}
-              onClick={() =>
-                setGoals([...goals, { by: '', id: randomUuid().slice(0, 8), name: '', target_eur: 0 }])
-              }
+              onClick={() => setGoals([...goals, { by: '', id: randomUuid().slice(0, 8), name: '', target_eur: 0 }])}
               type="button"
             >
               <Codicon name="add" size="0.875rem" />

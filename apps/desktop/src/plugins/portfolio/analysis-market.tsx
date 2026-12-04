@@ -30,7 +30,7 @@ function Card({ children, hint, title, value }: { children?: ReactNode; hint?: s
 
 function Panel({ children, title }: { children: ReactNode; title: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-(--card-well-stroke) px-4 py-3.5">
+    <div className="flex min-w-0 flex-col gap-2 border-t border-(--card-well-stroke) pt-3">
       <span className="text-[0.84375rem] font-medium text-(--ui-text-secondary)">{title}</span>
       {children}
     </div>

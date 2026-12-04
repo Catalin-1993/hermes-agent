@@ -156,7 +156,7 @@ export function PanelChoice({ onChoose, panel }: { onChoose: (panel: Panel) => v
 
 export function CommitteeHint({ panel }: { panel: Panel }) {
   return panel === 'committee' ? (
-    <div className="flex gap-3 rounded-xl border border-(--card-well-stroke) bg-(--card-well) px-4 py-3.5">
+    <div className="flex gap-3">
       <Codicon className="mt-0.5 shrink-0 text-(--ui-text-secondary)" name="organization" size="1rem" />
       <span className="text-[0.8125rem] leading-relaxed text-(--ui-text-secondary)">{COPY.team.committeeHint}</span>
     </div>

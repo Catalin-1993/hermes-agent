@@ -61,35 +61,37 @@ function Figures({ result, benchmark }: { benchmark: BacktestStats; result: Back
   const signedPct = (value: number) => percent(value, true)
 
   return (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-      <Figure
-        hint={copy.vs(signedPct(benchmark.total_return_pct))}
-        label={copy.total}
-        text={signedPct(result.total_return_pct)}
-        tone={result.total_return_pct}
-      />
-      <Figure
-        hint={copy.vs(signedPct(benchmark.cagr_pct))}
-        label={copy.cagr}
-        text={signedPct(result.cagr_pct)}
-        tone={result.cagr_pct}
-      />
-      <Figure
-        hint={copy.vs(signedPct(benchmark.max_drawdown_pct))}
-        label={copy.drawdown}
-        text={signedPct(result.max_drawdown_pct)}
-        tone={result.max_drawdown_pct}
-      />
-      <Figure hint={copy.vs(ratio(benchmark.sharpe))} label={copy.sharpe} text={ratio(result.sharpe)} />
-      <Figure label={copy.trades} text={String(result.trades)} />
-      <Figure label={copy.winRate} text={percent(result.win_rate_pct)} />
-      <Figure
-        hint={copy.worst(signedPct(result.worst_trade_pct))}
-        label={copy.best}
-        text={signedPct(result.best_trade_pct)}
-        tone={result.best_trade_pct}
-      />
-      <Figure label={copy.exposure} text={percent(result.exposure_pct)} />
+    <div className="@container">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 @lg:grid-cols-4">
+        <Figure
+          hint={copy.vs(signedPct(benchmark.total_return_pct))}
+          label={copy.total}
+          text={signedPct(result.total_return_pct)}
+          tone={result.total_return_pct}
+        />
+        <Figure
+          hint={copy.vs(signedPct(benchmark.cagr_pct))}
+          label={copy.cagr}
+          text={signedPct(result.cagr_pct)}
+          tone={result.cagr_pct}
+        />
+        <Figure
+          hint={copy.vs(signedPct(benchmark.max_drawdown_pct))}
+          label={copy.drawdown}
+          text={signedPct(result.max_drawdown_pct)}
+          tone={result.max_drawdown_pct}
+        />
+        <Figure hint={copy.vs(ratio(benchmark.sharpe))} label={copy.sharpe} text={ratio(result.sharpe)} />
+        <Figure label={copy.trades} text={String(result.trades)} />
+        <Figure label={copy.winRate} text={percent(result.win_rate_pct)} />
+        <Figure
+          hint={copy.worst(signedPct(result.worst_trade_pct))}
+          label={copy.best}
+          text={signedPct(result.best_trade_pct)}
+          tone={result.best_trade_pct}
+        />
+        <Figure label={copy.exposure} text={percent(result.exposure_pct)} />
+      </div>
     </div>
   )
 }

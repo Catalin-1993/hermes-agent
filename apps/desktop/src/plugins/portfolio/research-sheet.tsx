@@ -65,7 +65,7 @@ function Tile({
   value: string
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[12px] border border-(--card-well-stroke) bg-(--card-well) px-3 py-2.5">
+    <div className="flex min-w-0 flex-col gap-1 border-t border-(--card-well-stroke) pt-2.5">
       <div className="flex items-baseline justify-between gap-2">
         <span className={cn('text-[0.78125rem]', MUTED)}>{label}</span>
         {children}
