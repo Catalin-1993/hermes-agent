@@ -206,8 +206,8 @@
 /* The settings panel opens at its default width; its edge is dragged to resize it (aside-resize.tsx), which sets
    --wf-aside-w (beside the canvas) or --wf-aside-h (under it). */
 .wf-aside {
-  width: var(--wf-aside-w, min(22.5rem, 45%));
-  min-width: 16rem;
+  width: var(--wf-aside-w, min(20.25rem, 40%));
+  min-width: 15rem;
 }
 
 .wf-aside-handle {

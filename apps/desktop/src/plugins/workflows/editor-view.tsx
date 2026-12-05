@@ -463,13 +463,16 @@ export function EditorView({
           style={asideStyle}
         >
           <AsideHandle aside={asideRef} />
-          <div className="shrink-0 border-b border-(--card-well-stroke) p-2">
-            <div className="grid grid-cols-3 gap-0.5 rounded-[10px] bg-(--card-well) p-0.5" role="tablist">
+          <div className="shrink-0 border-b border-(--card-well-stroke) px-3 py-2.5">
+            <div
+              className="grid grid-cols-3 gap-px rounded-[9px] bg-(--card-well) p-[3px] shadow-[inset_0_0_0_1px_var(--card-well-stroke)]"
+              role="tablist"
+            >
               {TABS.map(t => (
                 <button
                   aria-selected={tab === t.id}
                   className={cn(
-                    'flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-[8px] px-2 text-[0.75rem] font-medium transition-colors',
+                    'flex h-[26px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-2 text-[0.71875rem] font-medium tracking-[0.005em] transition-colors',
                     tab === t.id
                       ? 'bg-(--card-surface) text-(--ui-text-primary) shadow-[0_1px_2px_rgba(0,0,0,.18),inset_0_0_0_1px_var(--card-stroke)]'
                       : 'text-(--ui-text-tertiary) hover:text-(--ui-text-primary)'
@@ -479,7 +482,7 @@ export function EditorView({
                   role="tab"
                   type="button"
                 >
-                  <Codicon className="shrink-0" name={t.icon} size="0.75rem" />
+                  <Codicon className={cn('shrink-0', tab === t.id ? 'opacity-100' : 'opacity-70')} name={t.icon} size="0.6875rem" />
                   <span className="truncate">{t.label()}</span>
                 </button>
               ))}
