@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { $notifications } from '@/store/notifications'
@@ -32,7 +33,14 @@ function target(): URL {
 /** 'opened' or the rejection message once the pop-out settles, so a test can look while it is pending. */
 function outcome(pending: Promise<unknown>): () => string | undefined {
   let result: string | undefined
-  pending.then(() => { result = 'opened' }, (error: Error) => { result = error.message })
+  pending.then(
+    () => {
+      result = 'opened'
+    },
+    (error: Error) => {
+      result = error.message
+    }
+  )
 
   return () => result
 }

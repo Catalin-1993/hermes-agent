@@ -47,6 +47,8 @@ interface UseComposerVoiceArgs {
   onInterrupt?: () => Promise<void> | void
   onSubmit: ChatBarProps['onSubmit']
   onTranscribeAudio: ChatBarProps['onTranscribeAudio']
+  /** Dictation that goes straight out as a turn (`↑` in the strip). */
+  onTranscriptAndSend?: (text: string) => void
   sessionId: string | null | undefined
   /** Sends the draft as it stands (the recording bar's send arrow, once the transcript is in). */
   submitDraft?: () => void
@@ -71,6 +73,7 @@ export function useComposerVoice({
   onInterrupt,
   onSubmit,
   onTranscribeAudio,
+  onTranscriptAndSend,
   sessionId,
   submitDraft,
   target
@@ -109,16 +112,24 @@ export function useComposerVoice({
   const previousSessionIdRef = useRef(sessionId)
   const voiceStartRequest = useStore($voiceConversationStartRequest)
 
-  // eslint-disable-next-line no-restricted-syntax -- session-id adopt token, not an atom mirror
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- session-id adopt token, not an atom mirror
   useEffect(() => {
     adoptSpokenReplySession(previousSessionIdRef.current, sessionId)
     previousSessionIdRef.current = sessionId
   }, [sessionId])
 
-  const { dictate, dictation, voiceActivityState, voiceStatus } = useVoiceRecorder({
+  const {
+    cancel: cancelDictation,
+    dictate,
+    dictation,
+    stopAndSend,
+    voiceActivityState,
+    voiceStatus
+  } = useVoiceRecorder({
     focusInput,
     maxRecordingSeconds,
     onTranscript: insertText,
+    onTranscriptAndSend,
     onTranscribeAudio
   })
 
@@ -291,7 +302,7 @@ export function useComposerVoice({
     }
   }, [voiceConversationActive])
 
-  // eslint-disable-next-line no-restricted-syntax -- ownership token used only by unmount cleanup
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- ownership token used only by unmount cleanup
   useEffect(() => {
     if (target !== 'main') {
       return
@@ -451,12 +462,14 @@ export function useComposerVoice({
   })
 
   return {
+    cancelDictation,
     conversation,
     dictate,
     dictation: { ...dictation, send: () => dictation.finish(submitDraft) },
     endConversation,
     handleToggleAutoSpeak,
     startConversation,
+    stopAndSend,
     voiceActivityState,
     voiceConversationActive,
     voiceStatus

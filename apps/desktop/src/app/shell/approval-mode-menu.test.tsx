@@ -70,7 +70,10 @@ describe('composer approval mode menu', () => {
     act(() => $gatewayState.set('open'))
 
     await waitFor(() => {
-      expect(requestGatewayForProfile).toHaveBeenCalledWith('boot', 'config.get', { key: 'approvals.mode', profile: 'boot' })
+      expect(requestGatewayForProfile).toHaveBeenCalledWith('boot', 'config.get', {
+        key: 'approvals.mode',
+        profile: 'boot'
+      })
       expect(screen.getByRole('button', { name: /full access/i })).toBeTruthy()
     })
   })

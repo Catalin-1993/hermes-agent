@@ -187,7 +187,7 @@ test('profileRemoteOverride returns the per-profile remote with defaulted auth m
 
 test('profileRemoteOverride preserves an explicit oauth auth mode', () => {
   const config = { profiles: { coder: { mode: 'remote', url: 'https://x', authMode: 'oauth' } } }
-  assert.equal(profileRemoteOverride(config, 'coder').authMode, 'oauth')
+  assert.equal(profileRemoteOverride(config, 'coder')?.authMode, 'oauth')
 })
 
 test('profileRemoteOverride preserves normalized remote headers', () => {
@@ -652,8 +652,13 @@ test('pathForRegistryBackendRequest uses the resolved registry backend scope', (
 test('a /api/profiles/<name>/… path already names its profile: no ambient scope is appended (#140791)', () => {
   for (const backend of [{ mode: 'local' }, { sharedPrimary: true }, { sharedRemote: true }]) {
     for (const ambient of ['default', '__all__', 'beta']) {
-      for (const path of ['/api/profiles/p2/soul', '/api/profiles/p2', '/api/profiles/p2/model',
-        '/api/profiles/projects/soul', '/api/profiles/sessions/soul']) {
+      for (const path of [
+        '/api/profiles/p2/soul',
+        '/api/profiles/p2',
+        '/api/profiles/p2/model',
+        '/api/profiles/projects/soul',
+        '/api/profiles/sessions/soul'
+      ]) {
         assert.equal(pathForRegistryBackendRequest(path, ambient, backend), path)
       }
 
@@ -666,13 +671,18 @@ test('a /api/profiles/<name>/… path already names its profile: no ambient scop
 
   assert.equal(pathWithProfileScope('/api/profiles/p2/soul', 'default'), '/api/profiles/p2/soul')
   // Method-aware: PATCH/DELETE of a profile NAMED active/import/sessions names that profile.
-  for (const [path, method] of [['/api/profiles/active', 'PATCH'], ['/api/profiles/import', 'DELETE'],
-    ['/api/profiles/sessions', 'DELETE']]) {
+  for (const [path, method] of [
+    ['/api/profiles/active', 'PATCH'],
+    ['/api/profiles/import', 'DELETE'],
+    ['/api/profiles/sessions', 'DELETE']
+  ]) {
     assert.equal(pathForRegistryBackendRequest(path, 'beta', { mode: 'local' }, method), path)
   }
 
-  assert.equal(pathForRegistryBackendRequest('/api/profiles/active', 'beta', { mode: 'local' }, 'GET'),
-    '/api/profiles/active?profile=beta')
+  assert.equal(
+    pathForRegistryBackendRequest('/api/profiles/active', 'beta', { mode: 'local' }, 'GET'),
+    '/api/profiles/active?profile=beta'
+  )
 })
 
 test('registry model reads and writes retain each profile on a shared local backend', () => {
@@ -1081,8 +1091,8 @@ test('resolveProfileApiRequest keeps gateway lifecycle verbs on the primary with
 
 test('resolveProfileApiRequest routes action-status polls with the action-spawning routes', () => {
   // /api/actions/{name}/status must land on the SAME backend as the endpoints
-  // that spawn actions (skills hub install/uninstall/update, mcp catalog
-  // install): _spawn_hermes_action registers the dynamic action name only in
+  // that spawn actions (skills hub install/uninstall/update):
+  // _spawn_hermes_action registers the dynamic action name only in
   // the spawning process. Splitting the pair 404s the poll with
   // "Unknown action: skills-install-<slug>-<hash>".
   assert.deepEqual(
@@ -1100,13 +1110,6 @@ test('resolveProfileApiRequest routes action-status polls with the action-spawni
       requestMethod: 'POST'
     }),
     { backendProfile: null, requestPath: '/api/skills/hub/install?profile=iris' }
-  )
-  // MCP catalog installs spawn background actions too — same pairing rule.
-  assert.deepEqual(
-    resolveProfileApiRequest('iris', '/api/mcp/catalog/install', {
-      requestMethod: 'POST'
-    }),
-    { backendProfile: null, requestPath: '/api/mcp/catalog/install?profile=iris' }
   )
 })
 

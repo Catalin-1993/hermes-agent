@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type * as Sdk from '@hermes/plugin-sdk'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

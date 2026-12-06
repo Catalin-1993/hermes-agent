@@ -28,8 +28,9 @@ vi.mock('@/store/profile', async () => {
 
   return {
     $activeGatewayProfile: atom('alpha'),
-    $showAllProfiles: atom(false),
     $profileScope: atom('__all__'),
+    // The page frame's band reads the shared layout store, which reads this flag.
+    $showAllProfiles: atom(false),
     normalizeProfileKey: (value: string | null | undefined) => String(value ?? '').trim() || 'default'
   }
 })

@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { notificationTray } from '@/app/discovery/tray-items'
 import { openSessionFromPicker, openSessionIntentFromModifiers } from '@/app/open-session'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -20,6 +21,10 @@ import {
   markFeedRead
 } from '@/store/notification-feed'
 import { requestSessionResume } from '@/store/session'
+
+import { TraySection } from './tray-section'
+
+const NOTHING_NEW: ReadonlySet<string> = new Set()
 
 type Tone = 'attention' | 'failure' | 'quiet'
 
@@ -106,12 +111,20 @@ function FeedRow({ copy, item, now, onOpen }: FeedRowProps) {
  * what it produced, which command exited, which session is waiting on you. A row opens the place it is
  * about; `onOpened` lets the bell close itself behind it.
  */
-export function NotificationsPanel({ onOpened }: { onOpened?: () => void }) {
+export function NotificationsPanel({
+  newOnOpen = NOTHING_NEW,
+  onOpened
+}: {
+  /** The tray rows that had news when the bell opened (they keep their New mark until it closes). */
+  newOnOpen?: ReadonlySet<string>
+  onOpened?: () => void
+}) {
   const { t } = useI18n()
   const copy = t.notificationFeed
   const navigate = useNavigate()
   const items = useStore($notificationFeed)
   const unread = useStore($notificationFeedUnread)
+  const trayListed = useStore(notificationTray.$listed)
   const [now, setNow] = useState(() => Date.now())
 
   useViewedInterval(() => setNow(Date.now()), 30_000, items.length > 0)
@@ -175,13 +188,15 @@ export function NotificationsPanel({ onOpened }: { onOpened?: () => void }) {
         )}
       </header>
 
-      {items.length === 0 ? (
+      <TraySection newOnOpen={newOnOpen} onOpened={() => onOpened?.()} />
+
+      {items.length === 0 && trayListed.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 px-6 pb-8 pt-6 text-center">
           <Codicon className="text-(--ui-text-quaternary)" name="bell" size="1.25rem" />
           <p className="m-0 text-[0.8125rem] font-medium text-(--ui-text-secondary)">{copy.emptyTitle}</p>
           <p className="m-0 max-w-64 text-[0.75rem] leading-relaxed text-(--ui-text-tertiary)">{copy.emptyBody}</p>
         </div>
-      ) : (
+      ) : items.length === 0 ? null : (
         <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-1.5 pb-2">
           {items.map(item => (
             <FeedRow copy={copy} item={item} key={item.id} now={now} onOpen={event => open(item, event)} />

@@ -41,7 +41,7 @@ function Action({
       disabled={disabled}
       onClick={onClick}
       size="sm"
-      title={label}
+
       variant="secondary"
     >
       <Codicon name={icon} size="0.75rem" />

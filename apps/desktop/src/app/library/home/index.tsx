@@ -113,7 +113,11 @@ function useAtlas() {
 
     setGraph(null)
     fetchAtlasGraph(mode).then(
-      reply => live && setGraph(reply.state === 'ready' ? { links: reply.links ?? [], nodes: reply.nodes ?? [] } : { links: [], nodes: [] }),
+      reply =>
+        live &&
+        setGraph(
+          reply.state === 'ready' ? { links: reply.links ?? [], nodes: reply.nodes ?? [] } : { links: [], nodes: [] }
+        ),
       () => live && setGraph({ links: [], nodes: [] })
     )
 
@@ -172,7 +176,11 @@ export function LibraryMemory({ actions, tabs, tools }: LibraryMemoryProps) {
     []
   )
 
-  const retry = <Button onClick={refreshAtlas} size="sm" variant="outline">{copy.retry}</Button>
+  const retry = (
+    <Button onClick={refreshAtlas} size="sm" variant="outline">
+      {copy.retry}
+    </Button>
+  )
 
   const states: Partial<Record<Phase, React.ReactNode>> = {
     asleep: <StateCard action={retry} body={copy.asleepBody} icon="debug-pause" title={copy.asleepTitle} />,
@@ -192,86 +200,87 @@ export function LibraryMemory({ actions, tabs, tools }: LibraryMemoryProps) {
     <>
       <LibraryHeader actions={actions} tabs={tabs} tools={tools} />
       <div className="library-home-frame min-h-0 flex-1 px-8 pb-6" data-library-home>
-      <div className="library-home h-full">
-        <section className="library-home-graph relative flex min-h-0 flex-col" data-memory-kind={mode}>
-          <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
-            <div className="mr-auto">
-              <div className="text-[0.9375rem] font-semibold tracking-tight text-(--ui-text-primary)">{copy.memory}</div>
-              <div className="text-[0.6875rem] text-(--ui-text-tertiary)">{copy.graphHint}</div>
+        <div className="library-home h-full">
+          <section className="library-home-graph relative flex min-h-0 flex-col" data-memory-kind={mode}>
+            <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
+              <div className="mr-auto">
+                <div className="text-[0.9375rem] font-semibold tracking-tight text-(--ui-text-primary)">
+                  {copy.memory}
+                </div>
+                <div className="text-[0.6875rem] text-(--ui-text-tertiary)">{copy.graphHint}</div>
+              </div>
+              {phase === 'ready' && (
+                <SegmentedControl
+                  className="[&>button]:px-3 [&>button]:py-1 [&>button]:text-xs [&>button]:whitespace-pre"
+                  onChange={id => {
+                    $atlasSelection.set(null)
+                    $atlasMode.set(id)
+                  }}
+                  options={modeOptions}
+                  sizing="content"
+                  value={mode}
+                />
+              )}
             </div>
-            {phase === 'ready' && (
-              <SegmentedControl
-                className="[&>button]:px-3 [&>button]:py-1 [&>button]:text-xs [&>button]:whitespace-pre"
-                onChange={id => {
-                  $atlasSelection.set(null)
-                  $atlasMode.set(id)
-                }}
-                options={modeOptions}
-                sizing="content"
-                value={mode}
-              />
-            )}
-          </div>
 
-          <div className="relative min-h-0 flex-1">
-            {phase === 'ready' ? (
-              !graph ? (
+            <div className="relative min-h-0 flex-1">
+              {phase === 'ready' ? (
+                !graph ? (
+                  <div className="grid size-full place-items-center">
+                    <Loader />
+                  </div>
+                ) : graph.nodes.length ? (
+                  <AtlasGraph links={graph.links} mode={mode} nodes={graph.nodes} onSelect={onSelect} />
+                ) : (
+                  <StateCard
+                    body={copy.emptyModeBody}
+                    icon="circle-large-outline"
+                    title={copy.emptyModeTitle(copy.modes[mode])}
+                  />
+                )
+              ) : phase === 'loading' ? (
                 <div className="grid size-full place-items-center">
                   <Loader />
                 </div>
-              ) : graph.nodes.length ? (
-                <AtlasGraph
-                  links={graph.links}
-                  mode={mode}
-                  nodes={graph.nodes}
-                  onSelect={onSelect}
-                />
               ) : (
-                <StateCard body={copy.emptyModeBody} icon="circle-large-outline" title={copy.emptyModeTitle(copy.modes[mode])} />
-              )
-            ) : phase === 'loading' ? (
-              <div className="grid size-full place-items-center">
-                <Loader />
-              </div>
-            ) : (
-              states[phase]
-            )}
-          </div>
-
-          {phase === 'ready' && graph && graph.nodes.length > 0 && (
-            <div className="pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pb-1 text-[0.6875rem] text-(--ui-text-tertiary)">
-              <span className="tabular-nums">{copy.graphCount(graph.nodes.length, graph.links.length)}</span>
-              <span className="flex items-center gap-1.5">
-                {copy.few}
-                <span className="library-home-heat h-1.5 w-14 rounded-full" />
-                {copy.many}
-              </span>
-              <span className="ml-auto flex flex-wrap items-center gap-3">
-                {LINK_KINDS.filter(kind => graph.links.some(link => link.type === kind)).map(kind => (
-                  <span className="flex items-center gap-1.5" key={kind}>
-                    <span className={`library-home-kind h-px w-3 rounded-full ${LINK_DOT[kind]}`} />
-                    {copy.linkKinds[kind]}
-                  </span>
-                ))}
-              </span>
-            </div>
-          )}
-        </section>
-
-        <aside className="library-home-side relative min-h-0 overflow-hidden border-l border-(--ui-stroke-quaternary)">
-          {selection ? (
-            <AtlasDetail />
-          ) : (
-            <div className="size-full overflow-y-auto">
-              {overview && phase === 'ready' ? (
-                <AtlasSide overview={overview} />
-              ) : (
-                <div className="px-5 py-4 text-xs leading-relaxed text-(--ui-text-tertiary)">{copy.sideIdle}</div>
+                states[phase]
               )}
             </div>
-          )}
-        </aside>
-      </div>
+
+            {phase === 'ready' && graph && graph.nodes.length > 0 && (
+              <div className="pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pb-1 text-[0.6875rem] text-(--ui-text-tertiary)">
+                <span className="tabular-nums">{copy.graphCount(graph.nodes.length, graph.links.length)}</span>
+                <span className="flex items-center gap-1.5">
+                  {copy.few}
+                  <span className="library-home-heat h-1.5 w-14 rounded-full" />
+                  {copy.many}
+                </span>
+                <span className="ml-auto flex flex-wrap items-center gap-3">
+                  {LINK_KINDS.filter(kind => graph.links.some(link => link.type === kind)).map(kind => (
+                    <span className="flex items-center gap-1.5" key={kind}>
+                      <span className={`library-home-kind h-px w-3 rounded-full ${LINK_DOT[kind]}`} />
+                      {copy.linkKinds[kind]}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            )}
+          </section>
+
+          <aside className="library-home-side relative min-h-0 overflow-hidden border-l border-(--ui-stroke-quaternary)">
+            {selection ? (
+              <AtlasDetail />
+            ) : (
+              <div className="size-full overflow-y-auto">
+                {overview && phase === 'ready' ? (
+                  <AtlasSide overview={overview} />
+                ) : (
+                  <div className="px-5 py-4 text-xs leading-relaxed text-(--ui-text-tertiary)">{copy.sideIdle}</div>
+                )}
+              </div>
+            )}
+          </aside>
+        </div>
       </div>
     </>
   )

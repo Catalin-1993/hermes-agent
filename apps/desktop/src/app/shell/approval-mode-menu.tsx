@@ -1,6 +1,16 @@
 import { useStore } from '@nanostores/react'
+import { computed } from 'nanostores'
 import { useCallback, useEffect, useState } from 'react'
 
+import { findGroup, findGroupOfPane } from '@/components/pane-shell/tree/model'
+import {
+  $activeTreeGroup,
+  $collapsedTreeSides,
+  $dismissedPanes,
+  $hiddenTreePanes,
+  $layoutTree,
+  isPaneVisible
+} from '@/components/pane-shell/tree/store'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -13,8 +23,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { releaseTypingFocus } from '@/components/ui/keyboard-first'
 import { Tip } from '@/components/ui/tooltip'
+import { $registryVersion, registry } from '@/contrib/registry'
+import type { PluginWorkspaceOptions } from '@/contrib/types'
 import { useI18n } from '@/i18n'
-import { Hand, type IconComponent, ShieldAlert, ShieldCheck } from '@/lib/icons'
+import { Hand, type IconComponent, Shield, ShieldAlert, ShieldCheck } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { requestGatewayForActiveRoute } from '@/store/active-route-request'
 import {
@@ -27,6 +39,48 @@ import {
 import { $gateway } from '@/store/gateway'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $gatewayState } from '@/store/session'
+import { $lastApprovalContentPane, isApprovalContentPane } from '@/store/session-focus'
+
+const declaresPerProfileApprovals = (paneId: string): boolean =>
+  (registry.getArea('panes').find(c => c.id === paneId)?.data as Partial<PluginWorkspaceOptions> | undefined)
+    ?.approvalScope === 'per-profile'
+
+// A workspace that declares `approvalScope: 'per-profile'` (a group room) runs several
+// independently gated profiles, so the ambient profile's mode neither describes nor controls it.
+const $showsPerProfileWorkspace = computed(
+  [
+    $activeTreeGroup,
+    $layoutTree,
+    $lastApprovalContentPane,
+    $dismissedPanes,
+    $hiddenTreePanes,
+    $collapsedTreeSides,
+    $registryVersion
+  ],
+  (groupId, tree, remembered) => {
+    const active = tree && groupId ? findGroup(tree, groupId)?.active : undefined
+    const visible = (paneId?: null | string) => (paneId && isPaneVisible(paneId) ? paneId : undefined)
+
+    // A preview fronting the remembered pane's group covers it without leaving it.
+    const covered = (paneId: null | string) => {
+      if (!paneId || !tree || $hiddenTreePanes.get().has(paneId) || $dismissedPanes.get().has(paneId)) {
+        return undefined
+      }
+
+      const front = findGroupOfPane(tree, paneId)?.active
+
+      return front && !isApprovalContentPane(front) && visible(front) ? paneId : undefined
+    }
+
+    const content =
+      (isApprovalContentPane(active) && visible(active)) ||
+      visible(remembered) ||
+      covered(remembered) ||
+      visible(tree ? findGroupOfPane(tree, 'workspace')?.active : undefined)
+
+    return Boolean(content && declaresPerProfileApprovals(content))
+  }
+)
 
 const MODES = ['manual', 'smart', 'off'] as const satisfies readonly ApprovalMode[]
 
@@ -53,6 +107,7 @@ export function ApprovalModeMenu({ disabled = false }: { disabled?: boolean }) {
   const modes = useStore($approvalModes)
   const mode = modes[profile.trim() || 'default'] ?? 'smart'
   const [open, setOpen] = useState(false)
+  const hasProfileTarget = !useStore($showsPerProfileWorkspace)
 
   // Dial the shown profile's route directly: the session-routed dispatcher re-scopes to the FOCUSED session's owner.
   const requestGateway = useCallback<ApprovalModeRequester>(
@@ -83,6 +138,19 @@ export function ApprovalModeMenu({ disabled = false }: { disabled?: boolean }) {
     manual: copy.manualDescription,
     off: copy.offDescription,
     smart: copy.smartDescription
+  }
+
+  // A room of several independently gated profiles (`approvalScope: 'per-profile'`): the ambient
+  // profile's mode neither describes nor controls it, so the pill says so instead of lying.
+  if (!hasProfileTarget) {
+    return (
+      <Tip label={copy.perProfileDescription} side="top">
+        <Button className={PILL} data-slot="composer-approval-mode" disabled type="button" variant="ghost">
+          <Shield className="size-3.5 opacity-70" />
+          <span>{copy.perProfile}</span>
+        </Button>
+      </Tip>
+    )
   }
 
   const title = copy.ariaLabel(labels[mode])

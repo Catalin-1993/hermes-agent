@@ -15,6 +15,8 @@ interface TicketEndpoint {
 
 // Reuse the runtime's bounded control client: POSIX home/ACL/socket checks and
 // Windows pipe server PID/SID validation have one canonical implementation.
+// Profile-blind: `home` comes from each request's endpoint, never HERMES_HOME, so one
+// helper process can serve every local profile.
 const TICKET_SCRIPT = `
 import json, os, sys
 from contextlib import redirect_stdout
@@ -57,19 +59,37 @@ interface PendingTicket {
 const bridges = new Map<string, TicketBridge>()
 let bridgeGeneration = 0
 
-/** Reuse one private helper per runtime/profile; every ticket still verifies the live owner. */
+/**
+ * Reuse one private helper per runtime + shared env, whichever profile asks: the profile travels
+ * in each request, so three local profiles cost one Windows CreateProcessW per app run, not one
+ * per profile per five-minute refresh (#163475).
+ */
 class TicketBridge {
   private child: ChildProcessWithoutNullStreams
   private pending = new Map<number, PendingTicket>()
+  /** Ids whose caller already gave up; a late answer for one is dropped, not treated as drift. */
+  private withdrawn = new Set<number>()
   private sequence = 0
   private output = ''
-  private idleTimer?: ReturnType<typeof setTimeout>
   private closed = false
 
-  constructor(command: string, cwd: string, env: NodeJS.ProcessEnv, private key: string) {
-    this.child = spawn(command, ['-P', '-u', '-c', TICKET_SCRIPT], hiddenWindowsChildOptions({
-      cwd, env, shell: false, stdio: ['pipe', 'pipe', 'pipe']
-    }))
+  constructor(
+    command: string,
+    cwd: string,
+    env: NodeJS.ProcessEnv,
+    private key: string
+  ) {
+    // SAFETY: stdio is explicitly ['pipe', 'pipe', 'pipe'], so stdin/stdout/stderr are non-null streams.
+    this.child = spawn(
+      command,
+      ['-P', '-u', '-c', TICKET_SCRIPT],
+      hiddenWindowsChildOptions({
+        cwd,
+        env,
+        shell: false,
+        stdio: ['pipe', 'pipe', 'pipe']
+      })
+    ) as ChildProcessWithoutNullStreams
     this.child.stderr.resume()
     this.child.stdout.setEncoding('utf8')
     this.child.stdout.on('data', data => this.receive(String(data)))
@@ -79,33 +99,47 @@ class TicketBridge {
   }
 
   request(endpoint: TicketEndpoint, purpose: GatewayTicketPurpose): Promise<string> {
-    clearTimeout(this.idleTimer)
+    if (this.closed) {
+      return Promise.reject(new Error('Gateway ticket bootstrap failed'))
+    }
 
-    return new Promise((resolve, reject) => {
-      if (this.closed) { reject(new Error('Gateway ticket bootstrap failed'));
+    const id = ++this.sequence
+    const request = JSON.stringify({ id, endpoint, purpose }) + '\n'
 
- return }
+    if (Buffer.byteLength(request) > 65536) {
+      return Promise.reject(new Error('Gateway ticket request too large'))
+    }
 
-      const id = ++this.sequence
-      const request = JSON.stringify({ id, endpoint, purpose }) + '\n'
+    // One caller's deadline, never a bridge teardown: the helper is shared by every profile, so
+    // a slow mint must not SIGKILL the concurrent mints beside it and force a fresh Windows
+    // CreateProcessW. TICKET_SCRIPT mints one line at a time and _session_ticket bounds its own
+    // control-socket call at 5 s, so a wedged owner cannot hold the helper forever; exit, EOF,
+    // spawn failure or protocol drift stay fatal below.
+    const { promise, resolve, reject } = Promise.withResolvers<string>()
+    const timer = setTimeout(() => {
+      if (!this.pending.delete(id)) {
+        return
+      }
 
-      if (Buffer.byteLength(request) > 65536) { reject(new Error('Gateway ticket request too large'));
+      this.withdrawn.add(id)
+      reject(new Error('Gateway ticket request timed out'))
+    }, 10_000)
 
- return }
+    this.pending.set(id, { resolve, reject, timer })
+    // Private stdin carries identity as data. EOF also retires the helper if Desktop exits.
+    this.child.stdin.write(request)
 
-      const timer = setTimeout(() => this.dispose(), 10_000)
-      this.pending.set(id, { resolve, reject, timer })
-      // Private stdin carries identity as data. EOF also retires the helper if Desktop exits.
-      this.child.stdin.write(request)
-    })
+    return promise
   }
 
   private receive(data: string): void {
     this.output += data
 
-    if (this.output.length > 65536) { this.dispose();
+    if (this.output.length > 65536) {
+      this.dispose()
 
- return }
+      return
+    }
 
     let end: number
 
@@ -117,30 +151,49 @@ class TicketBridge {
         const reply = JSON.parse(line)
         const waiter = this.pending.get(reply.id)
 
-        if (!waiter) { this.dispose();
+        if (!waiter) {
+          // A caller that hit its deadline can still be answered later; replies are matched by
+          // id, so drop the retired line instead of tearing down the helper every other profile
+          // is minting through (#163475). Any other unknown id is protocol drift.
+          if (this.withdrawn.delete(reply.id)) {
+            continue
+          }
 
- return }
+          this.dispose()
+
+          return
+        }
 
         this.pending.delete(reply.id)
         clearTimeout(waiter.timer)
 
-        if (typeof reply.ticket === 'string' && reply.ticket) { waiter.resolve(reply.ticket) }
-        else { waiter.reject(Object.assign(new Error('Gateway ticket bootstrap failed'),
-          typeof reply.error === 'string' ? { reason: reply.error } : {})) }
-      } catch { this.dispose();
+        if (typeof reply.ticket === 'string' && reply.ticket) {
+          waiter.resolve(reply.ticket)
+        } else {
+          waiter.reject(
+            Object.assign(
+              new Error('Gateway ticket bootstrap failed'),
+              typeof reply.error === 'string' ? { reason: reply.error } : {}
+            )
+          )
+        }
+      } catch {
+        this.dispose()
 
- return }
+        return
+      }
     }
-
-    if (!this.pending.size) { this.idleTimer = setTimeout(() => this.dispose(), 30_000) }
   }
 
   dispose(): void {
-    if (this.closed) { return }
+    if (this.closed) {
+      return
+    }
     this.closed = true
-    clearTimeout(this.idleTimer)
 
-    if (bridges.get(this.key) === this) { bridges.delete(this.key) }
+    if (bridges.get(this.key) === this) {
+      bridges.delete(this.key)
+    }
 
     for (const waiter of this.pending.values()) {
       clearTimeout(waiter.timer)
@@ -155,11 +208,13 @@ class TicketBridge {
 export function closeGatewayTicketBridges(): void {
   bridgeGeneration++
 
-  for (const bridge of bridges.values()) { bridge.dispose() }
+  for (const bridge of bridges.values()) {
+    bridge.dispose()
+  }
 }
 
 interface ResolvedTicketBackend {
-  command: string
+  command: string | null
   kind: string
   shell?: boolean
   env?: NodeJS.ProcessEnv
@@ -174,13 +229,25 @@ const RUNTIME_COMMAND_TIMEOUT_MS = 30_000
 /** Ask an installation launcher for its interpreter; it owns ABI and store selection. */
 function launcherRuntimePython(backend: ResolvedTicketBackend & { root: string }): Promise<string> {
   return new Promise((resolve, reject) => {
-    const fail = (detail: string) => reject(new Error(`Gateway ticket bootstrap could not resolve the installed Hermes Python runtime: ${detail}`))
+    const fail = (detail: string) =>
+      reject(new Error(`Gateway ticket bootstrap could not resolve the installed Hermes Python runtime: ${detail}`))
+
+    if (!backend.command) {
+      return fail('missing launcher command')
+    }
 
     // A .cmd override is a shell backend: quote it as the backend spawn does, or cmd.exe
     // splits a launcher path with a space at the first one (#74064).
-    const child = spawn(windowsShellCommand(backend.command, Boolean(backend.shell)), ['--print-runtime-command'], hiddenWindowsChildOptions({
-      cwd: backend.root, env: { ...process.env, ...backend.env }, shell: Boolean(backend.shell), stdio: ['ignore', 'pipe', 'ignore']
-    }))
+    const child = spawn(
+      windowsShellCommand(backend.command, Boolean(backend.shell)),
+      ['--print-runtime-command'],
+      hiddenWindowsChildOptions({
+        cwd: backend.root,
+        env: { ...process.env, ...backend.env },
+        shell: Boolean(backend.shell),
+        stdio: ['ignore', 'pipe', 'ignore']
+      })
+    )
 
     let output = ''
     const timer = setTimeout(() => child.kill('SIGKILL'), RUNTIME_COMMAND_TIMEOUT_MS)
@@ -188,28 +255,39 @@ function launcherRuntimePython(backend: ResolvedTicketBackend & { root: string }
     child.stdout!.on('data', data => {
       output += String(data)
 
-      if (output.length > 65536) { child.kill('SIGKILL') }
+      if (output.length > 65536) {
+        child.kill('SIGKILL')
+      }
     })
-    child.on('error', error => { clearTimeout(timer); fail(error.message) })
+    child.on('error', error => {
+      clearTimeout(timer)
+      fail(error.message)
+    })
     child.on('close', code => {
       clearTimeout(timer)
 
-      if (code !== 0) { fail(`launcher exited ${code ?? 'without a code'}; refresh this installation's launcher`);
+      if (code !== 0) {
+        fail(`launcher exited ${code ?? 'without a code'}; refresh this installation's launcher`)
 
- return }
+        return
+      }
 
       let command: unknown
 
-      try { command = JSON.parse(output) } catch { fail('launcher did not report a runtime command');
+      try {
+        command = JSON.parse(output)
+      } catch {
+        fail('launcher did not report a runtime command')
 
- return }
+        return
+      }
 
       const python = Array.isArray(command) ? command[0] : undefined
 
       if (typeof python !== 'string' || !path.isAbsolute(python) || python.includes('\0') || !isFile(python)) {
-        fail('launcher reported an invalid runtime command');
+        fail('launcher reported an invalid runtime command')
 
- return
+        return
       }
 
       resolve(python)
@@ -218,7 +296,11 @@ function launcherRuntimePython(backend: ResolvedTicketBackend & { root: string }
 }
 
 function isFile(candidate: string): boolean {
-  try { return statSync(candidate).isFile() } catch { return false }
+  try {
+    return statSync(candidate).isFile()
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -226,12 +308,18 @@ function isFile(candidate: string): boolean {
  * launcher backend names its own. The helper is stdlib-only, so the checkout on
  * PYTHONPATH is its whole import closure (-P still keeps the cwd out).
  */
-export async function ticketRuntimeFor(backend: ResolvedTicketBackend): Promise<{ command: string; env?: NodeJS.ProcessEnv }> {
+function hasBackendCommand(backend: ResolvedTicketBackend): backend is ResolvedTicketBackend & { command: string } {
+  return Boolean(backend.command)
+}
+
+export async function ticketRuntimeFor(
+  backend: ResolvedTicketBackend
+): Promise<{ command: string; env?: NodeJS.ProcessEnv }> {
   if (backend.ticketCommand) {
     return { command: backend.ticketCommand, env: { ...backend.env, ...backend.ticketEnv } }
   }
 
-  if (backend.kind === 'python' && !backend.shell) {
+  if (backend.kind === 'python' && !backend.shell && hasBackendCommand(backend)) {
     return backend
   }
 
@@ -254,17 +342,23 @@ export function createGatewayTicketResolver(resolveBackend: () => Promise<Resolv
     if (!cached || cachedGeneration !== generation) {
       cachedGeneration = generation
 
-      const flight = resolveBackend().then(ticketRuntimeFor).catch(error => {
-        if (cached === flight) { cached = undefined }
-        throw error
-      })
+      const flight = resolveBackend()
+        .then(ticketRuntimeFor)
+        .catch(error => {
+          if (cached === flight) {
+            cached = undefined
+          }
+          throw error
+        })
 
       cached = flight
     }
 
     const backend = await cached
 
-    if (generation !== bridgeGeneration) { throw new Error('Gateway ticket runtime changed; retry connection') }
+    if (generation !== bridgeGeneration) {
+      throw new Error('Gateway ticket runtime changed; retry connection')
+    }
 
     return mintGatewayTicketWithPython(backend, cwd(), endpoint, purpose)
   }
@@ -276,8 +370,11 @@ export function mintGatewayTicketWithPython(
   endpoint: TicketEndpoint,
   purpose: GatewayTicketPurpose
 ): Promise<string> {
-  const env = { ...process.env, ...backend.env, HERMES_HOME: endpoint.profile_id,
-    PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }
+  // Identity travels in each request, never in this env: TICKET_SCRIPT resolves `home` from
+  // request['endpoint'] and _session_ticket mints from that home, so neither reads HERMES_HOME.
+  // Adding the profile here keyed one helper per profile — a cold Windows CreateProcessW on the
+  // UI thread for every profile, every five-minute refresh (#163475).
+  const env = { ...process.env, ...backend.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }
 
   const key = JSON.stringify([backend.command, cwd, Object.entries(env).sort(([a], [b]) => a.localeCompare(b))])
   let bridge = bridges.get(key)

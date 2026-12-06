@@ -30,7 +30,8 @@ export const de: WorkflowsCopy = {
     },
     chat: {
       profileModel: 'Modell des Profils verwenden',
-      modelDenied: '(Das Modell des Profils hat geantwortet: Damit die Leiste das gewählte Modell nutzt, einmal „hermes plugins enable workflows“ ausführen und zustimmen.)',
+      modelDenied:
+        '(Das Modell des Profils hat geantwortet: Damit die Leiste das gewählte Modell nutzt, einmal „hermes plugins enable workflows“ ausführen und zustimmen.)',
       working: 'Automatisierung wird erstellt',
       created: (name: string) => '„' + name + '“ erstellt.',
       updated: (name: string) => '„' + name + '“ aktualisiert.',

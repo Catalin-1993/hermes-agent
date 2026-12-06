@@ -13,6 +13,14 @@ export const ruBoot = {
       startingDesktopConnection: 'Запуск подключения приложения',
       startingHermesDesktop: 'Запуск Brain Desktop…'
     },
+    // Тексты запуска Webapp: вкладка браузера не называет десктопное приложение (lib/boot-copy).
+    webapp: {
+      ready: 'Hermes готов',
+      steps: {
+        startingConnection: 'Запуск подключения',
+        startingHermes: 'Запускаем Hermes…'
+      }
+    },
     errors: {
       backgroundExited: 'Фоновый процесс Brain завершён.',
       backgroundExitedDuringStartup: 'Фоновый процесс Brain завершился при запуске.',

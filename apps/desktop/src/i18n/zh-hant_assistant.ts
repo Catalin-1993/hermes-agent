@@ -36,6 +36,7 @@ export const zhHantAssistant = {
       loadingSession: '正在載入工作階段',
       showEarlier: '顯示較早的訊息',
       loadingResponse: 'Brain 正在載入回覆',
+      showNewer: '顯示較新的訊息',
       resumeWhenBackgroundDone: count =>
         count === 1 ? '背景工作完成後將自動繼續' : `${count} 個背景工作完成後將自動繼續`,
       thinking: '思考中',
@@ -158,8 +159,7 @@ export const zhHantAssistant = {
         },
         truncated: {
           title: '回覆被截斷',
-          body: (_provider, model) =>
-            `${model || '模型'}的回覆在完成前中斷了。按「繼續」即可從中斷處接續。`
+          body: (_provider, model) => `${model || '模型'}的回覆在完成前中斷了。按「繼續」即可從中斷處接續。`
         },
         invalid_response: {
           title: '無法讀取回覆',
@@ -223,7 +223,7 @@ export const zhHantAssistant = {
         },
         usage_window: {
           title: '包含用量已用完',
-          body: '你的方案包含的用量已用完，將在重設後恢復。在 /topup 中新增額度即可繼續。'
+          body: '你的方案包含的用量已用完，將在重設後恢復。在 /billing topup 中新增額度即可繼續。'
         },
         workspace_unavailable: {
           title: '此聊天的資料夾已不存在',
@@ -278,6 +278,8 @@ export const zhHantAssistant = {
       readAloudFullResponseHint: '按住 Shift 點擊：朗讀完整回覆',
       contentRefusedNotice: '此訊息被模型的安全篩選器拒絕 — 請改用其他問題重試。',
       editMessage: '編輯訊息',
+      pinPrompts: '固定提示',
+      unpinPrompts: '取消固定提示',
       stop: '停止',
       restorePrevious: '還原至上一個檢查點',
       restoreCheckpoint: '還原檢查點',
@@ -303,7 +305,26 @@ export const zhHantAssistant = {
       alwaysTitle: '一律允許此指令？',
       alwaysDescription: pattern =>
         `這會將「${pattern}」模式加入永久允許清單（~/.hermes/config.yaml）。Brain 對類似指令將不再詢問，包括目前工作階段和未來工作階段。`,
-      alwaysAllow: '一律允許'
+      alwaysAllow: '一律允許',
+      deny: '拒絕',
+      allow: '允許',
+      allowHint: '直到關閉沙箱',
+      denyReason: '拒絕原因',
+      denyReasonPlaceholder: '告訴 Brain 原因（選填）',
+      access: {
+        title: '資料夾存取',
+        readOnly: '唯讀',
+        readWrite: '讀寫',
+        timedOut: folder => `要求已逾時 — 未授予資料夾 ${folder} 的存取權。請讓 Brain 重試。`,
+        alwaysTitle: '一律允許此資料夾？',
+        alwaysDescription: '此資料夾將加入此設定檔的沙箱。Brain 在任何對話中都不會再詢問。'
+      },
+      network: {
+        title: '網站存取',
+        timedOut: site => `要求已逾時 — 未授予 ${site} 的存取權。請讓 Brain 重試。`,
+        alwaysTitle: '一律允許此網站？',
+        alwaysDescription: '此網站將加入此設定檔的允許網站。Brain 在任何對話中都不會再詢問。'
+      }
     },
     clarify: {
       notReady: '澄清請求尚未就緒',
@@ -335,6 +356,7 @@ export const zhHantAssistant = {
       copyFile: '複製檔案',
       copyPath: '複製路徑',
       failedCalls: (count: number) => `${count} 次工具呼叫失敗`,
+      notRecordedCalls: (count: number) => `另有 ${count} 次工具呼叫未記錄`,
       skillActivity: {
         loading: '正在載入技能',
         loaded: '已載入技能',
@@ -361,6 +383,12 @@ export const zhHantAssistant = {
       resultUnavailable: '結果無法使用',
       resultInterrupted: '已中斷',
       memoryWriteNoted: '已記下記憶寫入',
+      previewSummary: size => `目前為預覽（共 ${size}）`,
+      previewSummaryUnknown: '目前為預覽',
+      showAllOutput: '顯示全部',
+      loadingFullOutput: '載入中…',
+      loadFullOutputFailed: '無法載入完整輸出',
+      retryLoadFullOutput: '重試',
       actions: {
         read: '已讀取',
         reading: '正在讀取',

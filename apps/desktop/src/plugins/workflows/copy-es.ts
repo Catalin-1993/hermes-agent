@@ -30,7 +30,8 @@ export const es: WorkflowsCopy = {
     },
     chat: {
       profileModel: 'Usar el modelo del perfil',
-      modelDenied: '(Respondió el modelo del perfil: para que la barra use el modelo elegido, ejecuta una vez «hermes plugins enable workflows» y acepta.)',
+      modelDenied:
+        '(Respondió el modelo del perfil: para que la barra use el modelo elegido, ejecuta una vez «hermes plugins enable workflows» y acepta.)',
       working: 'Creando la automatización',
       created: (name: string) => 'Creé «' + name + '».',
       updated: (name: string) => 'Actualicé «' + name + '».',

@@ -287,7 +287,10 @@ function communities(nodes: GNode[], links: GLink[]): number[] {
 
   label.forEach((l, i) => adjacent[i].length && counted.set(l, (counted.get(l) ?? 0) + 1))
 
-  const ranked = [...counted.entries()].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).map(([l]) => l)
+  const ranked = [...counted.entries()]
+    .filter(([, n]) => n >= 3)
+    .sort((a, b) => b[1] - a[1])
+    .map(([l]) => l)
   const kept = ranked.slice(0, MAX_GALAXIES)
   const galaxyOf = new Map(kept.map((l, g) => [l, g]))
   const total = Math.max(1, kept.length)
@@ -364,7 +367,16 @@ function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: A
     const bow = hash(`${l.source}>${l.target}`)
 
     return source && target
-      ? [{ bend: (bow - 0.5) * 0.36, source, target, strength: l.weight / maxLinkWeight, type: l.type, weight: l.weight }]
+      ? [
+          {
+            bend: (bow - 0.5) * 0.36,
+            source,
+            target,
+            strength: l.weight / maxLinkWeight,
+            type: l.type,
+            weight: l.weight
+          }
+        ]
       : []
   })
 
@@ -406,14 +418,26 @@ function build(nodes: readonly AtlasNode[], links: readonly AtlasLink[], mode: A
     .force('charge', forceManyBody<GNode>().strength(entities ? -280 : -190))
     .force('x', forceX<GNode>(n => centres[n.galaxy].x).strength(galaxyCount > 1 ? 0.09 : 0.055))
     .force('y', forceY<GNode>(n => centres[n.galaxy].y).strength(galaxyCount > 1 ? 0.09 : 0.055))
-    .force('collide', forceCollide<GNode>(n => n.r + 10))
+    .force(
+      'collide',
+      forceCollide<GNode>(n => n.r + 10)
+    )
     .stop()
 
   const byWeight = [...gnodes].sort((a, b) => b.weight - a.weight)
   const strongest = new Set(byWeight.slice(0, TOP_LABELS).map(n => n.id))
   const badged = new Set(byWeight.slice(0, BADGES).map(n => n.id))
 
-  return { badged, byId, galaxies: shapeGalaxies(gnodes, galaxyCount), links: glinks, neighbours, nodes: gnodes, sim, strongest }
+  return {
+    badged,
+    byId,
+    galaxies: shapeGalaxies(gnodes, galaxyCount),
+    links: glinks,
+    neighbours,
+    nodes: gnodes,
+    sim,
+    strongest
+  }
 }
 
 /** Stars come out from the centre of the figure: each node's turn, by its distance from the middle. */
@@ -705,7 +729,7 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
           const tone = mix(p.ink, p.warm, 0.25 + 0.55 * (1 - dot.t))
           const r = dot.size / k
 
-          ctx.fillStyle = rgba(tone, ((p.dark ? 0.62 : 0.4) * (1 - dot.t * 0.7)) * twinkle * alpha)
+          ctx.fillStyle = rgba(tone, (p.dark ? 0.62 : 0.4) * (1 - dot.t * 0.7) * twinkle * alpha)
           ctx.fillRect(Math.cos(theta) * rho - r / 2, Math.sin(theta) * rho - r / 2, r, r)
         }
 
@@ -820,7 +844,9 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
         const base = (p.dark ? 0.035 : 0.05) + l.strength * (p.dark ? 0.1 : 0.12)
         const alpha = on ? base + (0.62 - base) * focusAmount : base * (1 - 0.7 * focusAmount)
         const { cx, cy } = curve(l, a.x, a.y, b.x, b.y)
-        const color = on ? mix(p.kinds[l.type] ?? p.kinds.semantic, p.warm, 0.7 * focusAmount) : (p.kinds[l.type] ?? p.kinds.semantic)
+        const color = on
+          ? mix(p.kinds[l.type] ?? p.kinds.semantic, p.warm, 0.7 * focusAmount)
+          : (p.kinds[l.type] ?? p.kinds.semantic)
 
         // The resting filament, dimmed while another star holds the focus.
         ctx.strokeStyle = rgba(color, (on ? base * (1 - focusAmount) : alpha) * reveal)
@@ -836,7 +862,15 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
           const from = out ? a : b
           const to = out ? b : a
           const bent = curve(l, from.x, from.y, to.x, to.y)
-          const grown = partial(easeOut(focusAmount), from.x, from.y, out ? cx : bent.cx, out ? cy : bent.cy, to.x, to.y)
+          const grown = partial(
+            easeOut(focusAmount),
+            from.x,
+            from.y,
+            out ? cx : bent.cx,
+            out ? cy : bent.cy,
+            to.x,
+            to.y
+          )
 
           ctx.strokeStyle = rgba(color, 0.75 * focusAmount * reveal)
           ctx.lineWidth = (0.7 + 0.4 * l.strength) / k
@@ -956,7 +990,9 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       ctx.lineJoin = 'round'
 
       const wanted = graph.nodes
-        .filter(n => n === shown || (entities && lit?.has(n.id) && focusAmount > 0.3) || graph.strongest.has(n.id) || entities)
+        .filter(
+          n => n === shown || (entities && lit?.has(n.id) && focusAmount > 0.3) || graph.strongest.has(n.id) || entities
+        )
         .sort((a, b) => (a === shown ? -1 : b === shown ? 1 : b.weight - a.weight))
 
       ctx.textBaseline = 'middle'
@@ -1031,7 +1067,11 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       // The world point shown in the middle, scaled by the current zoom so the thresholds read in pixels.
       const scale = camera.k
       const now = { a: cx - camera.x, b: cy - camera.y, k: Math.log(camera.k) }
-      const goal = { a: ((cx - target.x) / target.k) * scale, b: ((cy - target.y) / target.k) * scale, k: Math.log(target.k) }
+      const goal = {
+        a: ((cx - target.x) / target.k) * scale,
+        b: ((cy - target.y) / target.k) * scale,
+        k: Math.log(target.k)
+      }
       let busy = false
 
       for (const key of ['k', 'a', 'b'] as const) {
@@ -1100,7 +1140,13 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
         }
       } else if (!touched || settling) {
         // The camera eases toward where it is headed instead of jumping with every tick.
-        camera = still ? target : { k: camera.k + (target.k - camera.k) * 0.12, x: camera.x + (target.x - camera.x) * 0.12, y: camera.y + (target.y - camera.y) * 0.12 }
+        camera = still
+          ? target
+          : {
+              k: camera.k + (target.k - camera.k) * 0.12,
+              x: camera.x + (target.x - camera.x) * 0.12,
+              y: camera.y + (target.y - camera.y) * 0.12
+            }
       }
 
       // The sway settles back by itself; the canvas leans with it, and, while a press flies in, tips toward
@@ -1127,7 +1173,10 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
 
       const swaying = Math.abs(sway.x) + Math.abs(sway.y) + Math.abs(kick.x) + Math.abs(kick.y) > 0.06
       const intro = !still && now - born < INTRO_MS * 1.6
-      const easing = Math.abs(camera.k - target.k) > 0.001 || Math.abs(camera.x - target.x) > 0.3 || Math.abs(camera.y - target.y) > 0.3
+      const easing =
+        Math.abs(camera.k - target.k) > 0.001 ||
+        Math.abs(camera.x - target.x) > 0.3 ||
+        Math.abs(camera.y - target.y) > 0.3
 
       const busy =
         settling ||
@@ -1314,7 +1363,12 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
           const box = canvas.getBoundingClientRect()
           const { x, y } = at(next, hoveredAt)
 
-          setHover({ node: next, r: (next.r + 9) * camera.k, x: box.left + camera.x + x * camera.k, y: box.top + camera.y + y * camera.k })
+          setHover({
+            node: next,
+            r: (next.r + 9) * camera.k,
+            x: box.left + camera.x + x * camera.k,
+            y: box.top + camera.y + y * camera.k
+          })
         } else {
           setHover(null)
         }
@@ -1395,7 +1449,9 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
     const colorKey = () => {
       const css = getComputedStyle(wrap)
 
-      return ['--ui-text-primary', '--ui-bg-editor', ...Object.values(LINK_VAR)].map(name => css.getPropertyValue(name)).join('|')
+      return ['--ui-text-primary', '--ui-bg-editor', ...Object.values(LINK_VAR)]
+        .map(name => css.getPropertyValue(name))
+        .join('|')
     }
 
     let lastColors = colorKey()
@@ -1463,7 +1519,12 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       />
       {hover && (
         <MemoryCard
-          anchor={{ bottom: hover.y + hover.r, left: hover.x - hover.r, right: hover.x + hover.r, top: hover.y - hover.r }}
+          anchor={{
+            bottom: hover.y + hover.r,
+            left: hover.x - hover.r,
+            right: hover.x + hover.r,
+            top: hover.y - hover.r
+          }}
           kind={mode}
         >
           <MemoryRecord
@@ -1478,7 +1539,12 @@ export function AtlasGraph({ links, mode, nodes, onSelect }: AtlasGraphProps) {
       )}
       <div className="absolute right-3 bottom-3">
         <Tip label={copy.fit}>
-          <Button aria-label={copy.fit} onClick={() => wrapRef.current?.dispatchEvent(new Event(FIT_EVENT))} size="icon-sm" variant="ghost">
+          <Button
+            aria-label={copy.fit}
+            onClick={() => wrapRef.current?.dispatchEvent(new Event(FIT_EVENT))}
+            size="icon-sm"
+            variant="ghost"
+          >
             <Codicon name="screen-full" size="0.875rem" />
           </Button>
         </Tip>

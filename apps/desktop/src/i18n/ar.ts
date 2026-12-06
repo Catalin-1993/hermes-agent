@@ -10,17 +10,21 @@ import { arCommon } from './ar_common'
 import { arConnectors } from './ar_connectors'
 import { arDiagnostics } from './ar_diagnostics'
 import { arFirstRun } from './ar_first_run'
+import { arInbox } from './ar_inbox'
 import { arSettings } from './ar_settings'
 import { defineLocale, type TranslationOverrides } from './define-locale'
+import { portalComposerCopy } from './portal-composer-copy'
+import { simplifiedAgentsCopy } from './simplified-agents'
 
 export const arOverrides = {
   agentCards: arBrain.agentCards,
   inlineWidget: arBrain.inlineWidget,
   floatingVideo: arBrain.floatingVideo,
+  simplifiedAgents: simplifiedAgentsCopy['ar'],
   gatewayGroupOpen: {
-    opening: "جارٍ فتح محادثة المجموعة…",
-    lookupFailed: "تعذّر العثور على هذه المجموعة على البوابة. حاول مجددًا.",
-    missing: "لم تعد محادثة المجموعة هذه موجودة."
+    opening: 'جارٍ فتح محادثة المجموعة…',
+    lookupFailed: 'تعذّر العثور على هذه المجموعة على البوابة. حاول مجددًا.',
+    missing: 'لم تعد محادثة المجموعة هذه موجودة.'
   },
 
   catalog: {
@@ -98,6 +102,7 @@ export const arOverrides = {
     }
   },
   sharedMetrics: arCommon.sharedMetrics,
+  inbox: arInbox,
   firstRun: arFirstRun,
   externalOpenFailed: arChrome.externalOpenFailed,
   sessionImport: arConnectors.sessionImport,
@@ -111,6 +116,7 @@ export const arOverrides = {
   promptNotices: arBoot.promptNotices,
   keepAwakeOffer: arBoot.keepAwakeOffer,
   titlebar: { ...arChrome.titlebar, ...arBrain.titlebar },
+  freePlanLimit: arCommon.freePlanLimit,
   keybinds: arChrome.keybinds,
   language: arSettings.language,
   settings: {
@@ -131,6 +137,7 @@ export const arOverrides = {
   artifactPreview: arArtifacts.artifactPreview,
   sidebar: { ...arChrome.sidebar, ...arBrain.sidebar },
   composer: {
+    ...portalComposerCopy.ar,
     ...arChat.composer,
     redirect: 'إعادة توجيه التشغيل الحالي',
     queueLostNote: 'فُقد الدور أثناء إعادة التشغيل',
@@ -166,6 +173,15 @@ export const arOverrides = {
   errors: arDiagnostics.errors,
   tips: arChat.tips,
   ui: arCommon.ui,
+  pageDescriptions: {
+    library: 'الصور والملفات والروابط التي أنشأها وكلاؤك أو حفظوها، في مكان واحد.',
+    agent: 'ما يستطيع هذا الوكيل فعله، وما يعرفه، ومتى يعمل من تلقاء نفسه.',
+    providers: 'خدمات الذكاء الاصطناعي التي تعمل عليها وكلاؤك. سجّل الدخول بحساب أو أضف مفتاحًا.',
+    toolsKeys: 'مفاتيح تتيح لوكلائك استخدام أدوات خارجية، مثل البحث على الويب أو الصوت.',
+    mainModel: 'النموذج الذي تبدأ به المحادثات الجديدة، ومدى عمق تفكيره.',
+    behavior: 'كيف يتحدث إليك وكلاؤك وما يعرضونه في المحادثة.',
+    projectsDiscovery: 'حيث يعمل وكلاؤك على هذا الكمبيوتر، والمجلدات التي يفحصها Hermes بحثًا عن المشاريع.'
+  },
   freeTier: {
     offer: {
       heading: 'واصل مع Brain',
@@ -408,7 +424,8 @@ export const arOverrides = {
       cancel: 'إلغاء',
       create: 'إنشاء',
       kindHints: {
-        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
+        board:
+          'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: 'اجعلها خطة: أهداف، وخطوات بمسؤولين ومواعيد، ومخاطر.',

@@ -50,7 +50,10 @@ function Activity({ activity }: { activity: AtlasOverview['activity'] }) {
               day.count ? 'bg-(--ui-accent)' : 'bg-(--ui-stroke-tertiary)'
             )}
             key={day.time ?? index}
-            style={{ height: `${Math.max(4, (day.count / max) * 100)}%`, opacity: day.count ? 0.35 + 0.65 * (day.count / max) : 1 }}
+            style={{
+              height: `${Math.max(4, (day.count / max) * 100)}%`,
+              opacity: day.count ? 0.35 + 0.65 * (day.count / max) : 1
+            }}
             title={day.time ? `${new Date(day.time).toLocaleDateString()} · ${day.count}` : undefined}
           />
         ))}
@@ -76,7 +79,9 @@ export function AtlasSide({ overview }: { overview: AtlasOverview }) {
           <Stat label={copy.counts.documents} value={counts.documents} />
         </div>
         {overview.last_write_at && (
-          <div className="mt-3 text-[0.6875rem] text-(--ui-text-tertiary)">{copy.lastWrite(when(overview.last_write_at))}</div>
+          <div className="mt-3 text-[0.6875rem] text-(--ui-text-tertiary)">
+            {copy.lastWrite(when(overview.last_write_at))}
+          </div>
         )}
       </Section>
 
@@ -114,7 +119,9 @@ export function AtlasSide({ overview }: { overview: AtlasOverview }) {
               <button
                 className={ROW}
                 key={doc.id}
-                onClick={() => $atlasSelection.set({ id: doc.id, kind: 'document', label: doc.context || copy.conversation })}
+                onClick={() =>
+                  $atlasSelection.set({ id: doc.id, kind: 'document', label: doc.context || copy.conversation })
+                }
                 type="button"
               >
                 <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-(--ui-bg-tertiary) text-(--ui-text-tertiary)">
@@ -125,7 +132,9 @@ export function AtlasSide({ overview }: { overview: AtlasOverview }) {
                     {doc.context || copy.conversation}
                   </span>
                   <span className="block truncate text-[0.6875rem] text-(--ui-text-tertiary)">
-                    {[when(doc.updated_at ?? doc.created_at), copy.memoriesCount(doc.memories)].filter(Boolean).join(' · ')}
+                    {[when(doc.updated_at ?? doc.created_at), copy.memoriesCount(doc.memories)]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                 </span>
               </button>
@@ -140,13 +149,19 @@ export function AtlasSide({ overview }: { overview: AtlasOverview }) {
         {overview.knowledge.length ? (
           <div className="-mx-2">
             {overview.knowledge.map(page => (
-              <div className={cn(ROW, 'cursor-default')} key={page.id} style={{ paddingLeft: `${0.5 + page.depth * 0.875}rem` }}>
+              <div
+                className={cn(ROW, 'cursor-default')}
+                key={page.id}
+                style={{ paddingLeft: `${0.5 + page.depth * 0.875}rem` }}
+              >
                 <Codicon
                   className="shrink-0 text-(--ui-text-tertiary)"
                   name={page.kind === 'folder' ? 'folder' : page.kind === 'model' ? 'lightbulb' : 'note'}
                   size="0.8125rem"
                 />
-                <span className="truncate text-[0.8125rem] text-(--ui-text-primary)">{page.title || copy.untitled}</span>
+                <span className="truncate text-[0.8125rem] text-(--ui-text-primary)">
+                  {page.title || copy.untitled}
+                </span>
               </div>
             ))}
           </div>

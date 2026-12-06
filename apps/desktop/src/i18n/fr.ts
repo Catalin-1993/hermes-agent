@@ -1,4 +1,4 @@
-// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, Large/Free tags, the limit card), one key per string
+// health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
 import { defineLocale, type TranslationOverrides } from './define-locale'
@@ -12,6 +12,7 @@ import { frErrorCodes } from './fr_error_codes'
 import { frErrorLayers } from './fr_error_layers'
 import { frFirstRun } from './fr_first_run'
 import { frGatewayHost } from './fr_gateway_host'
+import { frInbox } from './fr_inbox'
 import { frLocalModels } from './fr_local_models'
 import { frMemoryLayers } from './fr_memory_layers'
 import { frModelMenu } from './fr_model_menu'
@@ -28,14 +29,18 @@ import { frSharedMetrics } from './fr_shared_metrics'
 import { frThemePicker } from './fr_theme_picker'
 import { frUpdateChannel } from './fr_update_channel'
 import { introFr } from './intro-fr'
+import { portalComposerCopy } from './portal-composer-copy'
+import { simplifiedAgentsCopy } from './simplified-agents'
 
 export const frOverrides = {
+  simplifiedAgents: simplifiedAgentsCopy['fr'],
   gatewayGroupOpen: {
-    opening: "Ouverture de la discussion de groupe…",
-    lookupFailed: "Impossible de retrouver ce groupe sur la passerelle. Réessayez.",
-    missing: "Cette discussion de groupe n’existe plus."
+    opening: 'Ouverture de la discussion de groupe…',
+    lookupFailed: 'Impossible de retrouver ce groupe sur la passerelle. Réessayez.',
+    missing: 'Cette discussion de groupe n’existe plus.'
   },
   sharedMetrics: frSharedMetrics,
+  inbox: frInbox,
   firstRun: frFirstRun,
   intro: introFr,
   connectors: frConnectorCard,
@@ -61,12 +66,9 @@ export const frOverrides = {
     },
     card: {
       kindManaged: 'Géré',
-      kindCatalog: 'MCP · Catalogue',
       kindCustom: 'MCP · Personnalisé',
       kindPlugin: (plugin: string) => `MCP · Plugin ${plugin}`,
       inCatalog: 'Dans le catalogue Brain',
-      hostedTwin: 'Version gérée disponible',
-      alsoLocal: 'Fonctionne aussi sur cet appareil',
       open: (name: string) => `Ouvrir ${name}`,
       turnServerOn: (name: string) => `Activer ${name}`,
       turnServerOff: (name: string) => `Désactiver ${name}`,
@@ -95,7 +97,6 @@ export const frOverrides = {
       verb: {
         authenticate: "S'authentifier",
         connect: 'Connecter',
-        install: 'Installer',
         openLogs: 'Ouvrir les journaux',
         reconnect: 'Reconnecter',
         stopWaiting: "Arrêter l'attente",
@@ -175,11 +176,6 @@ export const frOverrides = {
       removeServerTitle: (name: string) => `Supprimer ${name} ?`,
       removeServerBody: "L'entrée est retirée de mcp.json sur cet ordinateur. Rien d'autre n'est supprimé.",
       appSwitch: (name: string) => `Brain peut utiliser ${name}`,
-      waysTitle: (name: string) => `Où ${name} s'exécute`,
-      wayNotConnected: (name: string) => `Pas encore connecté. Connectez-vous à ${name} dans votre navigateur.`,
-      wayHosted: 'Géré',
-      bothOn: (name: string) => `Les deux sont activés : Brain voit donc chaque outil ${name} en double.`,
-      turnOffLocal: 'Désactiver le serveur local',
       providedByPlugin: (plugin: string) => `Fourni par le plugin ${plugin}`,
       openPlugins: "Ouvrir l'onglet Plugins",
       nousLine: 'Les applications Nous suivent votre compte, pas le profil.',
@@ -200,7 +196,6 @@ export const frOverrides = {
 
     tools: {
       title: 'Outils',
-      notInstalledBody: "Installez-le sur cet appareil pour voir les outils qu'il apporte.",
       summaryTitle: (name: string) => `Ce que Brain peut faire avec ${name}`,
       summaryPreviewTitle: (name: string) => `Ce que Brain pourra faire avec ${name} une fois connecté`,
       summaryCount: (count: number) => `${count} outil${count > 1 ? 's' : ''}`,
@@ -453,6 +448,10 @@ export const frOverrides = {
       methodNotAllowed:
         'Le backend du desktop a rejeté cette requête (405 Method Not Allowed). Essayez de redémarrer Brain Desktop.',
       microphonePermission: "L'autorisation du microphone a été refusée.",
+      errorPage: (status: null | number) =>
+        status === null
+          ? 'Le serveur a renvoyé une erreur. Réessayez.'
+          : `Le serveur a renvoyé une erreur (${status}). Réessayez.`,
       openaiRejectedApiKey: 'OpenAI a rejeté la clé API.',
       openaiTtsNeedsKey: 'TTS OpenAI nécessite VOICE_TOOLS_OPENAI_KEY ou OPENAI_API_KEY.',
       codeSkewRestartRequired:
@@ -500,6 +499,14 @@ export const frOverrides = {
       approvalTitleNamed: session => `Approbation requise — ${session}`,
       approveAction: 'Approuver',
       rejectAction: 'Rejeter',
+      accessTitle: 'Accès au dossier requis',
+      accessTitleNamed: session => `Accès au dossier requis — ${session}`,
+      accessReadBody: folder => `Lecture seule : ${folder}`,
+      accessReadWriteBody: folder => `Lecture et écriture : ${folder}`,
+      networkTitle: 'Accès au site requis',
+      networkTitleNamed: session => `Accès au site requis — ${session}`,
+      allowAction: 'Autoriser',
+      denyAction: 'Refuser',
       inputTitle: 'Saisie requise',
       inputTitleNamed: session => `Saisie requise — ${session}`,
       inputBody: 'Brain attend votre réponse.',
@@ -585,6 +592,8 @@ export const frOverrides = {
       'nav.artifacts': 'Ouvrir la bibliothèque',
       'nav.cron': 'Ouvrir les tâches planifiées',
       'nav.agents': 'Ouvrir les agents',
+      'nav.back': 'Retour',
+      'nav.forward': 'Suivant',
       'session.new': 'Nouvelle session',
       'session.newTab': 'Nouvel onglet de session',
       'session.newWindow': 'Nouvelle fenêtre',
@@ -668,6 +677,7 @@ export const frOverrides = {
       'profile.prev': 'Profil précédent',
       'profile.toggleAll': 'Basculer la vue tous profils',
       'profile.create': 'Créer un profil',
+      'agents.new': 'Nouveau profil (page Profils)',
       'composer.send': 'Envoyer le message',
       'composer.newline': 'Insérer un saut de ligne',
       'composer.steer': 'Diriger le tour en cours',
@@ -780,6 +790,8 @@ export const frOverrides = {
       mcp: 'MCP',
       archivedChats: 'Conversations archivées',
       sessions: 'Sessions',
+      usage: 'Utilisation',
+      system: 'Système',
       backup: 'Sauvegarde et transfert',
       backupOnly: 'Sauvegarde',
       about: 'À propos',
@@ -799,6 +811,7 @@ export const frOverrides = {
         runtime: "à l'exécution"
       },
       installModal: {
+        runInBackground: 'Exécuter en arrière-plan',
         installFromGit: 'Installer depuis Git',
         reviewRepository: 'Examiner le dépôt',
         repoPlaceholder: 'https://github.com/proprietaire/depot',
@@ -989,11 +1002,19 @@ export const frOverrides = {
         description: 'Espace de travail sans éblouissement'
       },
       system: {
-        label: 'Système',
+        label: 'Automatique',
         description: "Suivre l'apparence du système"
       }
     },
     appearance: {
+      redesign: {
+        toolViewTitle: "Appels d'outils",
+        toolViewDesc:
+          'Le mode Simple masque les charges utiles brutes des outils ; le mode Technique affiche les entrées/sorties complètes.',
+        product: 'Simple',
+        introSplashTitle: "Écran d'accueil",
+        embedsTitle: 'Aperçus des liens'
+      },
       chatTextScaleTitle: 'Taille du texte du chat',
       chatTextScaleDesc:
         'Ajuste le texte des conversations et de la saisie par rapport à l’échelle de l’interface. Les barres latérales et les contrôles gardent leur taille.',
@@ -1332,7 +1353,7 @@ export const frOverrides = {
       library: {
         notebook: {
           enabled: 'Carnet de Brain',
-          minIdleMinutes: 'Attente avant d\'écrire (minutes)',
+          minIdleMinutes: "Attente avant d'écrire (minutes)",
           maxPerRun: 'Conversations par vérification horaire',
           maxPerDay: 'Limite quotidienne',
           minMessages: 'Plus courte conversation avec une page',
@@ -1415,12 +1436,14 @@ export const frOverrides = {
       },
       library: {
         notebook: {
-          enabled: 'Brain tient lui-même un carnet dans la Library : il écrit chaque conversation terminée avec ce qui a été décidé et ce qui reste à faire, et montre comment il travaille. Vous pouvez tout lire, corriger et annuler.',
-          minIdleMinutes: 'Durée de calme d\'une conversation avant que Brain l\'écrive.',
+          enabled:
+            'Brain tient lui-même un carnet dans la Library : il écrit chaque conversation terminée avec ce qui a été décidé et ce qui reste à faire, et montre comment il travaille. Vous pouvez tout lire, corriger et annuler.',
+          minIdleMinutes: "Durée de calme d'une conversation avant que Brain l'écrive.",
           maxPerRun: 'Nombre maximal de conversations écrites chaque heure.',
           maxPerDay: 'Nombre maximal de conversations écrites par jour (chacune utilise un petit appel au modèle).',
           minMessages: 'Les conversations avec moins de messages sont ignorées.',
-          includeProfiles: 'Écrit aussi les conversations de vos autres profils, rangées dans Profils sous le nom du profil.'
+          includeProfiles:
+            'Écrit aussi les conversations de vos autres profils, rangées dans Profils sous le nom du profil.'
         }
       },
       auxiliary: {
@@ -1549,7 +1572,14 @@ export const frOverrides = {
       screenRecording: "Enregistrement de l'écran",
       driverHealth: 'État du pilote'
     },
-    about: { updates: 'Mises à jour', channel: frUpdateChannel },
+    about: {
+      updates: 'Mises à jour',
+      channel: frUpdateChannel,
+      prestageTitle: 'Préparer les mises à jour en arrière-plan',
+      prestageDesc:
+        'Télécharger et préparer les mises à jour pendant que Hermes tourne pour un redémarrage en quelques secondes.',
+      prestageFailed: 'Impossible d’enregistrer le réglage de préparation en arrière-plan'
+    },
     config: {
       minimizeToTrayTitle: 'Réduire dans la barre d’état',
       minimizeToTrayDesc:
@@ -1908,7 +1938,14 @@ export const frOverrides = {
     },
     search: {
       placeholder: 'Rechercher dans tous les paramètres…',
-      pill: 'Rechercher'
+      pill: 'Rechercher',
+      menuPlaceholder: 'Rechercher dans les paramètres…',
+      menuLabel: 'Rechercher des paramètres',
+      appearancePlaceholder: "Rechercher dans l'apparence…",
+      advancedPlaceholder: 'Rechercher dans les paramètres avancés…',
+      noResults: query => `Aucun paramètre ne correspond à « ${query} ».`,
+      searchAll: 'Rechercher dans tous les paramètres',
+      agentPrefix: 'Agent'
     },
     profileScope: {
       appliesTo: "S'applique à",
@@ -1927,9 +1964,6 @@ export const frOverrides = {
       serverJson: 'JSON du serveur',
       remove: 'Supprimer',
       test: 'Tester la connexion',
-      catalogLoading: 'Chargement du catalogue MCP...',
-      catalogInstallFailed: name => `Échec de l'installation de ${name}`,
-      catalogEnvRequired: "Remplissez les valeurs requises avant d'installer.",
       capabilitySummary: (tools, prompts, resources) =>
         `${[`${tools} outils`, ...(prompts ? [`${prompts} invites`] : []), ...(resources ? [`${resources} ressources`] : [])].join(', ')} activés`,
       costTokens: tokens => `~${tokens} jetons/appel`,
@@ -2025,10 +2059,10 @@ export const frOverrides = {
         invoices: 'Factures',
         plan: 'Forfait',
         paymentAndCredits: 'Paiement et crédits',
-        usage: 'Utilisation'
+        usage: 'Limites du forfait'
       },
       usage: {
-        title: 'Utilisation'
+        title: 'Limites du forfait'
       },
       buyCredits: {
         customAmount: 'Montant de crédits personnalisé',
@@ -2287,6 +2321,17 @@ export const frOverrides = {
       removeTerminalRunning: provider => `Exécution de la déconnexion ${provider} dans le terminal…`,
       removedTitle: 'Compte supprimé',
       removedMessage: provider => `${provider} a été supprimé.`,
+      revokeFailedTitle: 'Identifiants locaux supprimés — échec de la révocation distante',
+      revokeFailedMessage: provider =>
+        `La connexion locale à ${provider} a été supprimée, mais la révocation distante a échoué.`,
+      revokeFailedMessageWithUrl: (provider, url) =>
+        `La connexion locale à ${provider} a été supprimée, mais la révocation distante a échoué. Révoquez l'accès sur ${url}.`,
+      manageConnections: 'Gérer les applications connectées',
+      signOutLocal: 'Se déconnecter sur cet appareil',
+      disconnectAccount: 'Dissocier le compte',
+      signOutConfirm: 'Les autres appareils connectés à ce compte restent connectés.',
+      disconnectConfirm:
+        "Cela révoque l'accès de Hermes auprès du fournisseur et supprime les identifiants de cet appareil.",
       failedRemove: provider => `Impossible de supprimer ${provider}`,
       noProviderKeys: 'Aucune clé API de fournisseur disponible.',
       searchKeys: 'Rechercher des fournisseurs…',
@@ -2331,6 +2376,10 @@ export const frOverrides = {
       deleteFailed: 'Échec de la suppression',
       updateDirFailed: 'Impossible de mettre à jour le répertoire par défaut',
       clearDirFailed: 'Impossible de vider le répertoire par défaut'
+    },
+    backup: {
+      unavailableHere:
+        'Indisponible pour cet agent : ses réglages sont stockés dans une configuration distante plutôt que dans un fichier de réglages sur sa machine, et la sauvegarde comme le transfert copient ce fichier.'
     },
     toolsets: {
       loadingConfig: 'Chargement de la configuration',
@@ -2431,23 +2480,29 @@ export const frOverrides = {
           "Les commandes de terminal s'exécutent maintenant localement. S'applique aux nouvelles sessions."
       },
       browserRealProfile: {
+        unavailable:
+          "Indisponible : la machine qui exécute Hermes n'a ni Chrome, ni Edge, ni Brave, ni Chromium comme navigateur par défaut, il n'y a donc aucun profil à copier. Les agents cloud n'en ont jamais.",
+        unavailableNoProfile:
+          "Pas encore disponible : le navigateur par défaut de la machine qui exécute Hermes n'a jamais été ouvert, il n'a donc aucun profil à copier. Ouvrez-le une fois pour en créer un, puis revenez.",
         label: 'Utiliser mon profil de navigateur réel',
         description:
-          'Copie les identifiants de connexion et les cookies de votre navigateur par défaut dans un instantané géré que l\'agent utilise pour naviguer, et connecte aussi le navigateur intégré avec eux. Votre profil actif n\'est jamais ouvert directement. S\'applique aux nouvelles sessions.',
+          "Copie les identifiants de connexion et les cookies de votre navigateur par défaut dans un instantané géré que l'agent utilise pour naviguer, et connecte aussi le navigateur intégré avec eux. Votre profil actif n'est jamais ouvert directement. S'applique aux nouvelles sessions.",
         enabledTitle: 'Navigation avec le profil réel activée',
         enabledMessage: 'Les nouvelles sessions utiliseront un instantané de votre profil de navigateur par défaut.',
         disabledTitle: 'Navigation avec le profil réel désactivée',
         disabledMessage:
-          'L\'instantané du profil sera supprimé et le navigateur intégré en sera déconnecté ; les nouvelles sessions utiliseront un navigateur vierge.',
+          "L'instantané du profil sera supprimé et le navigateur intégré en sera déconnecté ; les nouvelles sessions utiliseront un navigateur vierge.",
         failedSave: "Impossible d'enregistrer le paramètre du profil réel",
         reimportSignins: 'Réimporter les connexions',
         signinsImportedTitle: 'Connexions du navigateur intégré',
-        signinsImported: count => `Navigateur intégré connecté avec ${count} cookie${count === 1 ? '' : 's'} de votre profil de navigateur.`,
-        signinsRemote: 'Ce backend s\'exécute sur une autre machine, son profil de navigateur n\'est donc pas importé dans le navigateur intégré.',
-        signinsFailed: 'Impossible d\'importer les connexions dans le navigateur intégré',
+        signinsImported: count =>
+          `Navigateur intégré connecté avec ${count} cookie${count === 1 ? '' : 's'} de votre profil de navigateur.`,
+        signinsRemote:
+          "Ce backend s'exécute sur une autre machine, son profil de navigateur n'est donc pas importé dans le navigateur intégré.",
+        signinsFailed: "Impossible d'importer les connexions dans le navigateur intégré",
         prompt: {
           title: 'Restez connecté à vos sites',
-          body: 'Autorisez Brain à naviguer avec un instantané de votre profil de navigateur par défaut afin que les sites s\'ouvrent avec vos sessions déjà connectées, pour l\'agent et dans le navigateur intégré.',
+          body: "Autorisez Brain à naviguer avec un instantané de votre profil de navigateur par défaut afin que les sites s'ouvrent avec vos sessions déjà connectées, pour l'agent et dans le navigateur intégré.",
           bulletSnapshot: 'Les cookies et identifiants de connexion sont copiés dans un instantané géré.',
           bulletLiveProfile: "Votre profil de navigateur actif n'est jamais ouvert directement.",
           bulletLocal: 'Rien ne quitte cet ordinateur.',
@@ -2459,6 +2514,17 @@ export const frOverrides = {
     }
   },
   skills: {
+    inventoryScopeHint:
+      'Les installations concernent l’agent et l’ordinateur sélectionnés. L’activation des outils et les réglages propres à chaque agent se gèrent dans ses paramètres. Les comptes de connecteurs hébergés sont partagés par les agents utilisant le même compte Nous.',
+    agentScopeHint:
+      'Les modifications s’appliquent uniquement à cet agent. Les conversations existantes conservent leurs outils actuels.',
+    toolSecretsHint:
+      'Clés API, points de terminaison et fournisseurs utilisés par cet agent. Les connexions aux fournisseurs peuvent être partagées entre agents ; les comptes de connecteurs hébergés sont partagés par les agents utilisant le même compte Nous.',
+    openAgentSettings: 'Paramètres du profil',
+    openToolLibrary: 'Parcourir la bibliothèque d’outils',
+    remotePluginHint:
+      'Ouvrez ce profil sur son gateway pour gérer ses plugins. L’installation des plugins utilise le gateway connecté.',
+    showAllToolsets: (count: number) => `Afficher les ${count}`,
     tabSkills: 'Skills',
     tabToolsets: 'Outils',
     configuringProfile: 'Configuration de :',
@@ -2550,6 +2616,13 @@ export const frOverrides = {
       emptyHint: 'Parcourez le catalogue ci-dessous pour installer un plugin vérifié en un clic.',
       loadFailed: "Impossible de charger les plugins de l'agent",
       toggleFailed: name => `Impossible de modifier l'état de ${name}`,
+      restartRequired: 'Redémarrage requis',
+      restartRequiredTip: 'Redémarrez Hermes pour que ce plugin prenne effet.',
+      restartRequiredToast: (name: string) => `${name} est activé. Redémarrez Hermes pour qu’il prenne effet.`,
+      restartRequiredBanner: (count: number, names: string) =>
+        count === 1
+          ? `${names} nécessite un redémarrage de Hermes pour prendre effet.`
+          : `${count} plugins nécessitent un redémarrage de Hermes pour prendre effet : ${names}.`,
       toolsetOn: (name: string, profile: string) => `Outils agent de ${name} activés pour ${profile}`,
       toolsetOff: (name: string, profile: string) => `Outils agent de ${name} désactivés pour ${profile}`,
       toolsetToggleFailed: (name: string) =>
@@ -2655,11 +2728,6 @@ export const frOverrides = {
       openLog: 'Ouvrir le journal',
       actionLog: "Journal d'action",
       alreadyInstalled: name => `« ${name} » est déjà installé`,
-      pickerTitle: 'Hub de skills',
-      pickerBrowse: 'Parcourir tout le hub',
-      pickerHide: 'Masquer le navigateur du hub',
-      pickerHint:
-        'Cliquez sur « + Ajouter à cet agent » pour installer un skill : il apparaîtra ensuite dans la liste ci-dessus.',
       loadFailed: 'Échec du chargement du hub de skills',
       previewFailed: "Échec de l'aperçu du skill",
       scanFailed: 'Échec du scan de sécurité',
@@ -2753,6 +2821,15 @@ export const frOverrides = {
     commandCenter: 'Centre de commandes',
     appearance: 'Apparence',
     settings: 'Paramètres',
+    allAgents: 'Tous les agents',
+    agentLabel: 'Agent',
+    portalBilling: 'La facturation et les crédits sont gérés dans le portail',
+    status: 'État',
+    troubleshooting: 'Dépannage',
+    logs: 'Journaux',
+    thisDevice: 'Cet appareil',
+    activeChats: 'Discussions actives',
+    versionLabel: 'Version',
     changeTheme: 'Changer le thème',
     changeColorMode: 'Changer le mode couleur…',
     pets: {
@@ -2955,6 +3032,22 @@ export const frOverrides = {
     }
   },
   messaging: {
+    catalog: {
+      sectionTitle: 'Disponibles à installer',
+      badges: { official: 'Officiel', verified: 'Vérifié' },
+      notInstalled: 'Non installé',
+      intro: (name: string) =>
+        `${name} est un plugin du catalogue Hermes. L'installation l'active, puis vous pouvez saisir ses identifiants ici.`,
+      disclosure: 'Divulgation :',
+      install: 'Installer',
+      installing: 'Installation…',
+      installed: (name: string) => `${name} installé`,
+      installedDetail: 'Saisissez ses identifiants pour le connecter.',
+      installFailed: (name: string) => `Impossible d'installer ${name}`,
+      lazyOff:
+        "Les installations automatiques de plugins sont désactivées (security.allow_lazy_installs) : Hermes ne l'installe donc pas d'ici.",
+      runCommand: "L'installer depuis un terminal :"
+    },
     search: 'Rechercher dans la messagerie...',
     statusFilter: {
       all: 'Tous',
@@ -3046,7 +3139,8 @@ export const frOverrides = {
     relayLink: {
       title: 'Team Gateway',
       badge: 'Aucun jeton de bot requis',
-      intro: (platform: string) => `${platform} atteint cet agent via le bot Hermes partagé. Associez votre compte ${platform} et écrivez au bot pour parler à votre agent.`,
+      intro: (platform: string) =>
+        `${platform} atteint cet agent via le bot Hermes partagé. Associez votre compte ${platform} et écrivez au bot pour parler à votre agent.`,
       link: (platform: string) => `Associer ${platform}`,
       linkAnother: (platform: string) => `Associer un autre compte ${platform}`,
       linkedAccounts: 'Comptes associés',
@@ -3064,10 +3158,12 @@ export const frOverrides = {
       refused: (platform: string) => `${platform} a refusé l’association. Demandez un nouveau code et réessayez.`,
       qrAlt: (platform: string) => `Code QR du bot ${platform} partagé`,
       managed: 'Géré par Team Gateway',
-      managedNote: (platform: string) => `Team Gateway assure la messagerie sur cette instance : le gateway désactive donc la connexion directe ${platform} à chaque démarrage. Pour l’utiliser en plus du relais, définissez GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true dans l’environnement du gateway (une connexion directe empêche l’instance de descendre à zéro et peut livrer les messages deux fois).`,
+      managedNote: (platform: string) =>
+        `Team Gateway assure la messagerie sur cette instance : le gateway désactive donc la connexion directe ${platform} à chaque démarrage. Pour l’utiliser en plus du relais, définissez GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true dans l’environnement du gateway (une connexion directe empêche l’instance de descendre à zéro et peut livrer les messages deux fois).`,
       managedIntro: 'Les comptes de cet agent se lient depuis Nous Portal.',
       openPortal: 'Lier des comptes dans Nous Portal',
-      noNewAccount: (platform: string) => `Le code n’est plus actif et aucun nouveau compte n’est apparu. Si votre compte ${platform} n’est pas listé, obtenez un nouveau code et réessayez.`
+      noNewAccount: (platform: string) =>
+        `Le code n’est plus actif et aucun nouveau compte n’est apparu. Si votre compte ${platform} n’est pas listé, obtenez un nouveau code et réessayez.`
     },
     telegramQr: {
       title: 'Choisissez comment connecter votre bot Telegram',
@@ -3275,7 +3371,8 @@ export const frOverrides = {
     fieldDeliver: 'Livrer vers',
     fieldDeliverOnly: 'Livrer le payload uniquement',
     fieldSignature: 'Signature',
-    fieldSignatureHint: 'Le seul schéma de signature accepté par cette route. Les livraisons GitHub, GitLab et Linear exigent leur propre schéma.',
+    fieldSignatureHint:
+      'Le seul schéma de signature accepté par cette route. Les livraisons GitHub, GitLab et Linear exigent leur propre schéma.',
     signatureOptions: {
       generic: 'Générique (horodatée)',
       github: 'GitHub',
@@ -3351,6 +3448,8 @@ export const frOverrides = {
     remoteOverride: {
       menuItem: 'Se connecter à un hôte distant…',
       badge: (host: string) => `S'exécute sur ${host}`,
+      runHere: 'Exécuter sur cet ordinateur…',
+      sandboxed: 'En bac à sable',
       title: (profile: string) => `Connecter ${profile} à un hôte distant`,
       description:
         "Les sessions de ce profil s'exécuteront sur le système Brain distant indiqué, plutôt que sur cet ordinateur.",
@@ -3744,7 +3843,9 @@ export const frOverrides = {
       'new-session': 'Nouvelle session',
       capabilities: 'Capacités',
       artifacts: 'Bibliothèque',
-      cron: 'Tâches planifiées'
+      cron: 'Tâches planifiées',
+      messaging: 'Messagerie',
+      inbox: 'Boîte de réception'
     },
     projectName: 'Brain',
     searchAria: 'Rechercher des sessions',
@@ -3784,6 +3885,7 @@ export const frOverrides = {
     showMoreIn: (count, label) => `Afficher ${count} de plus dans ${label}`,
     loading: 'Chargement…',
     loadMore: 'Charger plus',
+    loadOlder: 'Charger plus anciens',
     loadCount: step => `Charger ${step} de plus`,
     messageCount: count => `${count} ${count === 1 ? 'message' : 'messages'}`,
     toolCallCount: count => `${count} ${count === 1 ? "appel d'outil" : "appels d'outil"}`,
@@ -3812,6 +3914,28 @@ export const frOverrides = {
       finishedUnread: 'Terminée — non lue',
       backgroundRunning: 'Tâche en arrière-plan en cours',
       draftSession: 'Brouillon — aucun message envoyé',
+      statusWorking: 'En cours',
+      statusNeedsYou: 'Vous attend',
+      statusNeedsInput: 'Saisie requise',
+      statusDelegatingSimple: count => `${count} en cours`,
+      statusDelegatingAdvanced: count => `${count} ${count === 1 ? 'sous-agent' : 'sous-agents'}`,
+      statusBackgroundSimple: 'En cours',
+      statusBackgroundAdvanced: 'Tâche de fond',
+      popoverWorkingSimple: count => `Rédaction · ${count} ${count === 1 ? 'tâche' : 'tâches'} en cours`,
+      popoverWorkingAdvanced: count => `Rédaction · ${count} ${count === 1 ? 'sous-agent' : 'sous-agents'} en cours`,
+      popoverDelegatingSimple: count =>
+        `Finalisation · ${count} ${count === 1 ? 'tâche restante' : 'tâches restantes'}`,
+      popoverDelegatingAdvanced: count => `${count} ${count === 1 ? 'sous-agent' : 'sous-agents'} en cours`,
+      taskStatusRunning: 'En cours',
+      taskStatusDone: 'Terminé',
+      srDelegatingSimple: count => `réponse prête, ${count} ${count === 1 ? 'tâche encore' : 'tâches encore'} en cours`,
+      srDelegatingAdvanced: count =>
+        `réponse prête, ${count} ${count === 1 ? 'sous-agent encore' : 'sous-agents encore'} en cours`,
+      srAllTasksDoneSimple: 'toutes les tâches terminées',
+      srAllTasksDoneAdvanced: 'tous les sous-agents terminés',
+      rollupNeedsYou: count => `${count} vous attend`,
+      rollupWorking: count => `${count} en cours`,
+      rollupRunning: count => `${count} actif`,
       handoffOrigin: platform => `Transférée depuis ${platform}`,
       ownedByProfile: profile => `Profil : ${profile}`,
       renamed: 'Renommée',
@@ -3845,11 +3969,16 @@ export const frOverrides = {
     markAllRead: 'Tout marquer comme lu'
   },
   composer: {
+    ...portalComposerCopy.fr,
     message: 'Message',
-    wakingProfile: profile => `Réveil de ${profile}…`,
     placeholderStarting: 'Démarrage de Brain…',
     placeholderReconnecting: 'Reconnexion à Brain…',
+    switchingProfile: profile => `Passage à ${profile}…`,
+    switchingProfileSlow: 'Connexion en cours. Les messages envoyés maintenant attendront et iront à cet agent.',
+    switchProfileFailed: profile => `Impossible de passer à ${profile}`,
+    willSendTo: profile => `Sera envoyé à ${profile}`,
     placeholderFollowUp: 'Envoyer un suivi',
+    browseAllSessions: 'Parcourir toutes les sessions…',
     newSessionPlaceholders: [
       'Sur quoi travaillons-nous ?',
       'Donnez une tâche à Brain',
@@ -3889,6 +4018,7 @@ export const frOverrides = {
     stopDictation: 'Arrêter la dictée',
     transcribingDictation: 'Transcription de la dictée',
     voiceControls: 'Voix',
+    sessionControls: 'Contrôles de session',
     voiceEngine: 'Moteur de conversation vocale',
     voiceEngineChained: 'Reconnaissance vocale + voix Brain',
     voiceEngineLive: 'GPT-Live (duplex intégral, délègue à Brain)',
@@ -3950,19 +4080,15 @@ export const frOverrides = {
       '/loop': 'Relancer un prompt à intervalle régulier dans cette session',
       '/plan': 'Écrire un plan d’implémentation markdown dans .hermes/plans/ sans rien exécuter',
       '/moa': 'Exécuter un prompt avec le préréglage Mixture of Agents par défaut, puis restaurer votre modèle',
-      '/subgoal': 'Ajouter ou gérer des critères supplémentaires sur l’objectif actif',
       '/status': 'Afficher l’état de la session actuelle',
-      '/egress': 'Afficher l’état du proxy de sortie Docker',
       '/context':
         'Afficher la vue détaillée de la fenêtre de contexte avec jauge d’utilisation, répartition par catégorie, statistiques de compression et débit',
       '/whoami': 'Afficher votre accès aux commandes slash (admin / utilisateur)',
       '/profile': 'Changer de profil Brain actif',
       '/codex-runtime': 'Activer/désactiver le runtime codex app-server pour les modèles OpenAI/Codex',
       '/personality': 'Définir une personnalité prédéfinie',
-      '/battery': 'Afficher/masquer un indicateur de batterie coloré dans la barre d’état',
       '/timestamps': 'Afficher/masquer les horodatages [HH:MM] sur les messages et /history',
       '/diff': 'Afficher les modifications git dans le répertoire de travail',
-      '/focus': 'Activer/désactiver la vue focus — n’afficher que votre prompt et la réponse finale',
       '/yolo': 'Activer/désactiver YOLO — approuver automatiquement les commandes dangereuses',
       '/approvals': 'Afficher ou définir le mode d’approbation persistant des commandes dangereuses',
       '/reasoning': 'Effort ou affichage du raisonnement [<level> [--global]|show|hide|full|clamp]',
@@ -3982,11 +4108,10 @@ export const frOverrides = {
       '/palette': 'Ouvrir la palette de commandes floue (aussi Ctrl+P)',
       '/usage':
         'Afficher l’utilisation des jetons et les limites de débit ; `reset` utilise une réinitialisation de limite Codex en réserve',
-      '/subscription': 'Voir votre forfait Nous et le modifier dans le navigateur',
-      '/topup': 'Afficher votre solde Nous et gérer la facturation sur le portail',
       '/platform': 'Suspendre, reprendre ou lister une plateforme de gateway en échec',
       '/version': 'Afficher la version de Brain',
-      '/debug': 'Rapport de débogage (versions, clés de configuration, compteurs d’erreurs ; aucun texte de journal) : affiche d\'abord l\'avis de confidentialité ; /debug upload partage les liens',
+      '/debug':
+        "Rapport de débogage (versions, clés de configuration, compteurs d’erreurs ; aucun texte de journal) : affiche d'abord l'avis de confidentialité ; /debug upload partage les liens",
       '/model': 'Changer le modèle de cette session'
     },
     hotkeyDescs: {
@@ -4232,6 +4357,7 @@ export const frOverrides = {
       branchOffFrom: base => `Nouvelle branche à partir de ${base}`,
       switchTo: branch => `Basculer vers ${branch}`,
       switchFailed: branch => `Impossible de basculer vers ${branch}`,
+      branchInFolder: (branch, folder) => `${branch}, extraite dans ${folder}`,
       worktrees: 'Worktrees'
     }
   },
@@ -4326,6 +4452,8 @@ export const frOverrides = {
     openDownloadPage: 'Ouvrir la page de téléchargement',
     latestBody: 'Vous utilisez la dernière version.',
     latestBodyBackend: 'Le backend utilise la dernière version.',
+    latestBodyBackendTrack: track => `Le backend utilise la dernière version (${track}).`,
+    latestBodyBackendAhead: track => `Le backend est en avance sur la dernière version (${track}).`,
     allSetTitle: 'Tout est prêt',
     availableTitle: 'Nouvelle mise à jour disponible',
     availableBody: 'Une nouvelle version de Brain est prête à être installée.',
@@ -4334,6 +4462,9 @@ export const frOverrides = {
     availableBodyNoChangelog:
       "Une version plus récente est prête. Les notes de version ne sont pas disponibles pour ce type d'installation.",
     updateNow: 'Mettre à jour maintenant',
+    restartToUpdate: 'Redémarrer pour mettre à jour',
+    updateStagedReady: 'Mise à jour prête — redémarrer pour appliquer',
+    updatePreparingBackground: 'Préparation de la mise à jour en arrière-plan…',
     maybeLater: 'Peut-être plus tard',
     moreChanges: count =>
       `+ ${count} ${count === 1 ? 'changement supplémentaire inclus' : 'changements supplémentaires inclus'}.`,
@@ -4475,6 +4606,18 @@ export const frOverrides = {
     openLogs: 'Ouvrir les journaux'
   },
   onboarding: frOnboarding,
+  pageDescriptions: {
+    library: 'Images, fichiers et liens que vos agents ont créés ou enregistrés, réunis au même endroit.',
+    agent: 'Ce que cet agent sait faire, ce qu’il connaît et quand il travaille seul.',
+    providers:
+      'Les services d’IA sur lesquels s’appuient vos agents. Connectez-vous avec un compte ou ajoutez une clé.',
+    toolsKeys:
+      'Des clés qui permettent à vos agents d’utiliser des outils externes, comme la recherche web ou la voix.',
+    mainModel: 'Le modèle avec lequel commencent les nouvelles discussions, et l’intensité de sa réflexion.',
+    behavior: 'La façon dont vos agents vous parlent et ce qu’ils affichent dans une discussion.',
+    projectsDiscovery:
+      'Là où vos agents travaillent sur cet ordinateur, et les dossiers que Hermes examine pour trouver des projets.'
+  },
   freeTier: {
     providerRowTitle: 'Nous · offre gratuite',
     providerRowPitch: 'Connectez-vous avec un compte Nous pour débloquer davantage de modèles et outils.',
@@ -4589,10 +4732,13 @@ export const frOverrides = {
     limitThenWaitLarge: "grands modèles en pause d'ici là",
     percentUsed: (percent: string) => `${percent} utilisé`,
     resetsIn: (duration: string) => `réinitialisation dans ${duration}`,
-    usageLevels: { free: 'Gratuit', top_tier: 'Grand' },
+    usageFree: 'Gratuit',
+    usageBasis: (model: string) => `1× = prix de ${model}`,
+    usageMultiplierTip: (multiplier: string, model: string) =>
+      `Utilise environ ${multiplier}× plus de l'usage de votre forfait par requête que ${model}.`,
+    usageLessTip: (model: string) => `Utilise moins de l'usage de votre forfait par requête que ${model}.`,
     sectionRecommended: 'Recommandés',
-    sectionOther: 'Autres modèles',
-    largeFootnote: 'Les grands modèles comptent aussi dans votre limite mensuelle des grands modèles.'
+    sectionOther: 'Autres modèles'
   },
   modelVisibility: {
     title: 'Modèles',
@@ -4632,9 +4778,12 @@ export const frOverrides = {
       updateFailed: "Échec de la mise à jour de l'option du modèle",
       fastFailed: 'Échec de la mise à jour du mode rapide',
       daybreak: 'Daybreak',
-      daybreakFailed: 'Échec de la mise à jour de Daybreak'
+      daybreakFailed: 'Échec de la mise à jour de Daybreak',
+      extendedContext: (size: string) => `Contexte ${size}`
     },
     gatewayMenu: {
+      connectionLabel: 'Connexion',
+      inferenceLabel: 'Inférence',
       gateway: 'Gateway',
       connected: 'Connecté',
       connecting: 'Connexion',
@@ -4648,9 +4797,19 @@ export const frOverrides = {
       connection: label => `Connexion : ${label}`,
       recentActivity: 'Activité récente',
       viewAllLogs: 'Voir tous les journaux →',
-      messagingPlatforms: 'Plateformes de messagerie'
+      messagingPlatforms: 'Plateformes de messagerie',
+      machineStatus: (machine, status) => `État de ${machine} : ${status}`,
+      checkAgain: 'Vérifier à nouveau',
+      switchToMachine: 'Passer à cette passerelle',
+      machineSettings: 'Passerelles',
+      restartTitle: 'Redémarrer la passerelle ?',
+      restartBody:
+        'Les réponses en cours sur cette passerelle s’arrêtent. Elle revient en quelques secondes et se reconnecte seule.'
     },
     approvalMode: {
+      perProfile: 'Par profil',
+      perProfileDescription:
+        'Le mode d’approbation est défini par profil. Ouvrez un bot ou un profil pour modifier son mode.',
       title: "Mode d'approbation",
       ariaLabel: mode => `Mode d'approbation : ${mode}`,
       manual: 'Manuel',
@@ -4681,6 +4840,13 @@ export const frOverrides = {
       closeCommandCenter: 'Fermer le centre de commandes',
       openCommandCenter: 'Ouvrir le centre de commandes',
       showTerminal: 'Afficher le terminal',
+      promptCacheLive: 'Cache actif',
+      promptCacheCold: 'Cache froid',
+      promptCacheLiveTitle: until =>
+        `Le cache du prompt reste actif jusqu'à ${until} — votre prochain message le réutilise, coûte moins et démarre plus vite`,
+      promptCacheColdTitle:
+        'Le cache du prompt est froid — votre prochain message retraite tout le prompt au prix plein',
+      togglePromptCache: 'Cache du prompt',
       hideTerminal: 'Masquer le terminal',
       gateway: 'Gateway',
       gatewayReady: 'prêt',
@@ -4905,6 +5071,7 @@ export const frOverrides = {
     hideStripTab: title => `Masquer ${title}`,
     zoneMenuLabel: title => `Options de zone pour ${title}`,
     lastTabKeptTitle: 'Le dernier onglet reste affiché',
+    resizePanes: 'Redimensionner les panneaux',
     lastTabKeptBody:
       "Cette zone doit conserver au moins un onglet visible. Affichez d'abord un autre onglet ou repliez toute la barre latérale.",
     toggleStripTab: title => `Afficher ou masquer l'onglet ${title}`,
@@ -4979,6 +5146,7 @@ export const frOverrides = {
       loadingSession: 'Chargement de la session',
       showEarlier: 'Afficher les messages précédents',
       loadingResponse: 'Brain charge une réponse',
+      showNewer: 'Afficher les messages plus récents',
       loadingLocalModel: model => `Chargement de ${model} en mémoire`,
       processingPrompt: "Traitement de l'invite",
       resumeWhenBackgroundDone: count =>
@@ -4998,6 +5166,7 @@ export const frOverrides = {
       branchNewChat: 'Créer une branche dans une nouvelle conversation',
       react: 'Réagir',
       dismissError: "Ignorer l'erreur",
+      responseContinuing: 'Reprise en cours…',
       responseStopped: 'Réponse interrompue',
       ...frErrorLayers,
       errorCodes: {
@@ -5145,7 +5314,7 @@ export const frOverrides = {
         },
         usage_window: {
           title: 'Usage inclus épuisé',
-          body: 'L’usage inclus de votre forfait est épuisé jusqu’à la réinitialisation. Ajoutez des crédits dans /topup pour continuer.'
+          body: 'L’usage inclus de votre forfait est épuisé jusqu’à la réinitialisation. Ajoutez des crédits dans /billing topup pour continuer.'
         }
       },
       errorAuthKinds: {
@@ -5210,6 +5379,8 @@ export const frOverrides = {
       contentRefusedNotice: 'Ce message a été refusé par le filtre de sécurité du modèle — essayez une autre requête.',
       editMessage: 'Modifier le message',
       expandMessage: 'Développer le message',
+      pinPrompts: 'Épingler les messages',
+      unpinPrompts: 'Désépingler les messages',
       scrollToBottom: 'Défiler vers le bas',
       stop: 'Arrêter',
       restorePrevious: 'Restaurer le point de contrôle précédent',
@@ -5311,6 +5482,8 @@ export const frOverrides = {
       copyFile: 'Copier le fichier',
       copyPath: 'Copier le chemin',
       failedCalls: count => `${count} appel${count === 1 ? '' : 's'} d'outil en échec`,
+      notRecordedCalls: (count: number) =>
+        `${count} autre${count === 1 ? '' : 's'} appel${count === 1 ? '' : 's'} d'outil non enregistré${count === 1 ? '' : 's'}`,
       skillActivity: {
         loading: 'Chargement du skill',
         loaded: 'Skill chargé',
@@ -5337,6 +5510,12 @@ export const frOverrides = {
       resultUnavailable: 'Résultat indisponible',
       resultInterrupted: 'Interrompu',
       memoryWriteNoted: 'Écriture en mémoire enregistrée',
+      previewSummary: size => `Aperçu (${size} au total)`,
+      previewSummaryUnknown: 'Aperçu affiché',
+      showAllOutput: 'Tout afficher',
+      loadingFullOutput: 'Chargement…',
+      loadFullOutputFailed: 'Impossible de charger la sortie complète',
+      retryLoadFullOutput: 'Réessayer',
       actions: {
         read: 'Lu',
         reading: 'Lecture en cours',
@@ -5485,10 +5664,11 @@ export const frOverrides = {
     gatewayDisconnected: "La Gateway Brain n'est pas connectée",
     reconnect: 'Se reconnecter',
     sudoSendFailed: "Impossible d'envoyer le mot de passe sudo",
+    sudoRequestClosed: "La commande n'attend plus le mot de passe. Relancez-la.",
     secretSendFailed: "Impossible d'envoyer le secret",
     sudoTitle: 'Mot de passe administrateur',
     sudoDesc:
-      "Brain a besoin de votre mot de passe sudo pour exécuter une commande privilégiée. Il n'est envoyé qu'à votre agent local.",
+      'Vérifiez la commande avant de saisir votre mot de passe sudo. Brain le garde en mémoire et le transmet à sudo, pas au modèle, pour cette commande et toute commande sudo ultérieure de cette session. La sortie de la commande est toujours transmise au modèle.',
     sudoCommandUnavailable:
       "Cet agent n'a pas fourni la commande. Annulez si vous ne pouvez pas la vérifier dans la conversation.",
     sudoInstallDesc:
@@ -5526,11 +5706,17 @@ export const frOverrides = {
   },
   desktop: {
     audioReadFailed: "Impossible de lire l'audio enregistré",
+    sessionOpenFailed: 'Impossible d’ouvrir cette session',
     sessionUnavailable: 'Session indisponible',
+    sessionOwnerConflictTitle: "Impossible d'ouvrir cette discussion",
+    sessionOwnerConflictBody:
+      "Une autre discussion avec le même identifiant est déjà ouverte. Fermez-la d'abord ou ouvrez cette discussion dans une nouvelle fenêtre.",
     createSessionFailed: 'Impossible de créer une nouvelle session',
     promptFailed: "Échec de l'invite",
     providerCredentialRequired: "Ajoutez un identifiant de fournisseur avant d'envoyer votre premier message.",
     emptySlashCommand: 'commande slash vide',
+    steerAttachmentsIgnoredBody:
+      'Le pilotage ne peut pas transporter de pièces jointes ; utilisez /queue ou envoyez-le après le tour.',
     desktopCommands: 'Commandes Desktop',
     skillCommandsAvailable: count => `${count} commandes de skill disponibles.`,
     warningLine: message => `avertissement : ${message}`,
@@ -5935,7 +6121,8 @@ export const frOverrides = {
       cancel: 'Annuler',
       create: 'Créer',
       kindHints: {
-        board: 'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
+        board:
+          'Make it a Hermes Whiteboard board: create it with whiteboard_create, choosing the layout that fits (route for steps in order, columns for groups side by side, map for ideas around one centre). Then write into this page what the board is — its name, its layout and its sections, each with its items — so it can be found from the Library.',
         deck: 'Make it a presentation: a Library page whose text starts with the single line `<!-- hermes:deck theme=paper -->` (themes: paper, ink, sand, ocean) and holds one slide per section, sections separated by a line containing only `---`. First slide: `# Title` plus one subtitle line. The others: `## Heading` with 3–5 short bullets (`- `), or a short quote (`> `). Give the page the icon 🎞️. Keep every slide readable at a glance.',
         document: '',
         plan: 'Présente-le comme un plan : objectifs, étapes avec responsables et dates, risques.',
@@ -5984,7 +6171,7 @@ export const frOverrides = {
       openFull: 'Ouvrir comme chat complet',
       closeChat: 'Fermer le chat',
       chatOptions: 'Options du chat',
-      agentSettings: 'Réglages de l\'agent…'
+      agentSettings: "Réglages de l'agent…"
     },
     pageLook: {
       addIcon: 'Ajouter une icône',

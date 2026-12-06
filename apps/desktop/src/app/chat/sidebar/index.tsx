@@ -91,7 +91,7 @@ import {
   type AgentProfileRoute,
   ALL_PROFILES,
   messagingTotalsKey,
-  normalizeProfileKey,
+  normalizeProfileKey
 } from '@/store/profile'
 import { $profileRailVisible } from '@/store/profile-rail-prefs'
 import { $projectScope, ALL_PROJECTS, exitProjectScope } from '@/store/project-scope'
@@ -199,6 +199,7 @@ import {
 import { SidebarProjectsSection } from './projects-section'
 import { WorktreeDialog } from './projects/worktree-dialog'
 import { RouteSections, sessionsSectionHeader, useRouteSections } from './route-sections'
+import { searchResultToSession } from './search-result-to-session'
 import {
   hasSessionArea,
   SidebarBlankState,
@@ -212,6 +213,8 @@ import { CONTEXT_SPLIT_KIT, SplitSubmenu } from './split-submenu'
 import { useEnteredProjectSessions } from './use-entered-project-sessions'
 import { useServerSessionSearch } from './use-server-session-search'
 import { useSessionsOutsideProjects } from './use-sessions-outside-projects'
+
+export { searchResultToSession, stripFtsMarkers } from './search-result-to-session'
 
 // Non-session groups (messaging platforms) stay compact: show a few rows up
 // front, reveal more in larger steps on demand. Keeps a busy platform from
@@ -294,44 +297,6 @@ const HEADER_NAV_BTN =
 // minimal SessionInfo so they render in the same row component (resume works
 // by id; the snippet stands in for the preview).
 
-// The backend's FTS layer wraps matched terms in literal '>>>' / '<<<'
-// highlight markers (sqlite snippet() delimiters — see hermes_state_search.py).
-// The sidebar renders the snippet as plain text, so the markers must be
-// stripped or a search for "foo" paints rows titled ">>>foo<<<".
-// Exported for tests.
-export function stripFtsMarkers(snippet: string): string {
-  return snippet.replaceAll('>>>', '').replaceAll('<<<', '')
-}
-
-// The backend already ships the real session title on every search hit
-// (web_routers/sessions.py add_lineage_result enriches each result via
-// get_session_rich_row). Map it onto the synthesized row so the sidebar
-// paints the actual name; the snippet stays as the preview. Untitled
-// sessions keep today's snippet fallback via sessionTitle().
-// Exported for tests.
-export function searchResultToSession(result: SessionSearchResult): SessionInfo {
-  const ts = result.session_started ?? Date.now() / 1000
-
-  return {
-    archived: false,
-    cwd: null,
-    ended_at: null,
-    id: result.session_id,
-    _lineage_root_id: result.lineage_root ?? null,
-    input_tokens: 0,
-    is_active: false,
-    last_active: result.last_active ?? ts,
-    message_count: 0,
-    model: result.model ?? null,
-    output_tokens: 0,
-    preview: stripFtsMarkers(result.snippet ?? '').trim() || null,
-    source: result.source ?? null,
-    started_at: ts,
-    title: result.title?.trim() || null,
-    tool_call_count: 0
-  }
-}
-
 export function mergeSearchResults(
   sortedSessions: readonly SessionInfo[],
   query: string,
@@ -389,9 +354,9 @@ interface ChatSidebarProps extends React.ComponentProps<typeof Sidebar> {
   onRetrySessions: () => Promise<void> | void
   onLoadMoreMessaging?: (platform: string) => Promise<void> | void
   onResumeSession: (sessionId: string, session?: SessionInfo) => void
-  onDeleteSession: (sessionId: string) => void
-  onArchiveSession: (sessionId: string) => void
-  onBranchSession: (sessionId: string) => void
+  onDeleteSession: (sessionId: string, session?: SessionInfo) => void
+  onArchiveSession: (sessionId: string, session?: SessionInfo) => void
+  onBranchSession: (sessionId: string, profile?: string, session?: SessionInfo) => void
   onNewSessionInWorkspace: (path: null | string, owner?: AgentProfileRoute) => void
   /** Create a brand-new session and open it as a tile. `dir` is the dock edge
    *  (or `center` to stack a tab); `anchor`/`before` optionally pin it to a
@@ -402,6 +367,12 @@ interface ChatSidebarProps extends React.ComponentProps<typeof Sidebar> {
   onNewSessionSplit: NewSessionSplitHandler
   onManageCronJob: (jobId: string) => void
   onTriggerCronJob: (jobId: string) => Promise<void>
+}
+
+function mergeWithProjectShelf(sessions: SessionInfo[], projectTree: readonly SidebarProjectTree[]): SessionInfo[] {
+  const shelf = projectTree.flatMap(node => node.shelfSessions ?? [])
+
+  return shelf.length ? [...sessions, ...shelf] : sessions
 }
 
 export function ChatSidebar({
@@ -731,10 +702,15 @@ export function ChatSidebar({
   )
 
   // Index sessions by every id a pin might be stored under — recents, cron,
-  // AND messaging, since all three can be pinned (see session-index.ts).
+  // messaging, AND project shelf rows (so pinned chats beyond page 1 resolve).
   const sessionByAnyId = useMemo(
-    () => buildSessionByAnyId(visibleSessions, visibleCronSessions, visibleMessagingSessions),
-    [visibleSessions, visibleCronSessions, visibleMessagingSessions]
+    () =>
+      buildSessionByAnyId(
+        mergeWithProjectShelf(visibleSessions, projectTree),
+        visibleCronSessions,
+        visibleMessagingSessions
+      ),
+    [visibleSessions, projectTree, visibleCronSessions, visibleMessagingSessions]
   )
 
   // Local pin ids first (hand-picked order), then server-flagged pins the
@@ -746,10 +722,18 @@ export function ChatSidebar({
       resolvePinnedSessions(
         pinnedSessionIds,
         sessionByAnyId,
-        [...visibleSessions, ...cronSessions, ...messagingSessions],
+        [...mergeWithProjectShelf(visibleSessions, projectTree), ...cronSessions, ...messagingSessions],
         unconfirmedPinWrites
       ),
-    [pinnedSessionIds, sessionByAnyId, visibleSessions, cronSessions, messagingSessions, unconfirmedPinWrites]
+    [
+      pinnedSessionIds,
+      sessionByAnyId,
+      visibleSessions,
+      projectTree,
+      cronSessions,
+      messagingSessions,
+      unconfirmedPinWrites
+    ]
   )
 
   // Every id a pin is reachable under: the raw stored ids, plus BOTH identities
@@ -1101,12 +1085,18 @@ export function ChatSidebar({
 
   // Entering a project lazily hydrates its full lanes (repo -> lane -> sessions)
   // from the backend — same grouping/ids as the overview, just with rows.
+  const entered = useEnteredProjectSessions(
+    enteredProjectId,
+    gatewayReady,
+    projectTree,
+    `${activeConnectionId}:${profileScope}`
+  )
   const {
     project: enteredProjectTree,
     failed: projectLoadFailed,
     loading: projectLoading,
     retry: retryProject
-  } = useEnteredProjectSessions(enteredProjectId, gatewayReady, projectTree, `${activeConnectionId}:${profileScope}`)
+  } = entered
 
   // Prefer the hydrated tree; fall back to the overview node (empty lanes) while
   // the drill-in fetch is in flight, so the header/structure render immediately.
@@ -1216,7 +1206,7 @@ export function ChatSidebar({
     }
   }, [])
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     if (!inProject || !enteredProject) {
       lastProjectCwdSyncRef.current = null
@@ -2135,6 +2125,7 @@ export function ChatSidebar({
                   inProject ? <ProjectBackRow label={s.projects.back} onClick={exitProjectScope} /> : undefined
                 }
                 projectContent={inProject ? enteredProjectContent : undefined}
+                projectContentPaging={entered.paging}
                 projectRepoWorktrees={inProject ? scopedRepoWorktrees : undefined}
                 removedSessionIds={inProject ? removedSessionIds : undefined}
                 rootClassName={cn(

@@ -43,7 +43,8 @@ export const ro = {
     },
     chat: {
       profileModel: 'Folosește modelul profilului',
-      modelDenied: '(Am folosit modelul profilului: ca bara să poată folosi modelul ales, rulează o dată «hermes plugins enable workflows» și acceptă.)',
+      modelDenied:
+        '(Am folosit modelul profilului: ca bara să poată folosi modelul ales, rulează o dată «hermes plugins enable workflows» și acceptă.)',
       working: 'Construiesc automatizarea',
       created: (name: string) => 'Am creat „' + name + '”.',
       updated: (name: string) => 'Am actualizat „' + name + '”.',

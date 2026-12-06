@@ -26,6 +26,9 @@ export interface BrowserHostGlobals {
   __HERMES_AUTH_REQUIRED__?: boolean
   __HERMES_BASE_PATH__?: string
   __HERMES_DASHBOARD_PROFILE__?: string
+  /** Where a visitor with no account signs up; its presence means nothing runs until they do
+   *  (lib/visitor-access.ts). Injected by the hosting that serves signed-out visitors. */
+  __HERMES_SIGN_UP_URL__?: string
   __HERMES_UI_SURFACE__?: string
 }
 
@@ -65,8 +68,10 @@ export function isBrowserHostedDesktop() {
   // The bridge writes the marker once it installs. During static module
   // evaluation, use the browser bootstrap globals too; otherwise an OS check
   // can classify a browser page as native before the marker is written.
-  return document.documentElement.dataset.hermesDesktopHost === 'browser' ||
+  return (
+    document.documentElement.dataset.hermesDesktopHost === 'browser' ||
     (!window.hermesDesktop && hasBrowserHostBootstrap())
+  )
 }
 
 /**

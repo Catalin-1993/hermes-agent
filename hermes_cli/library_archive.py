@@ -82,7 +82,7 @@ def preview(path: Path, ext: str) -> dict:
 def _unpack(path: Path, ext: str, into: Path) -> None:
     if ext == "zip":
         with zipfile.ZipFile(path) as zf:
-            zf.extractall(into)
+            zf.extractall(into)  # noqa: S202 -- zipfile drops absolute and ".." member paths itself
     elif _is_tar(path, ext):
         with tarfile.open(path) as tf:
             try:

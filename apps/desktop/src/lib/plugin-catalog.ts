@@ -30,7 +30,7 @@ import { $gatewayState } from '@/store/session'
 export const CATALOG_ORIGIN = 'https://hermes-agent.nousresearch.com'
 export const PLUGIN_CATALOG_URL = `${CATALOG_ORIGIN}/docs/api/plugins.json`
 export const PLUGIN_CATALOG_DOCS_URL = `${CATALOG_ORIGIN}/docs/user-guide/features/plugin-catalog`
-export const SKILLS_DOCS_URL = `${CATALOG_ORIGIN}/docs/skills/`
+export const SKILLS_DOCS_URL = `${CATALOG_ORIGIN}/docs/user-guide/features/skills`
 export const SUBMIT_MOD_URL = 'https://github.com/NousResearch/hermes-agent/compare'
 
 const FETCH_TIMEOUT_MS = 15_000
@@ -53,7 +53,8 @@ export interface PluginCatalogEntry {
 export type PluginCatalogLookupError = 'invalid_name' | 'unavailable' | 'unknown'
 
 export type PluginCatalogLookup =
-  { ok: false; error: PluginCatalogLookupError } | { ok: true; entry: PluginCatalogEntry }
+  | { ok: false; error: PluginCatalogLookupError }
+  | { ok: true; entry: PluginCatalogEntry }
 
 /** Mirrors `plugin_catalog_presence._first_sentence`, so the dialog and the setup card agree. */
 function firstSentence(text: string): string | undefined {

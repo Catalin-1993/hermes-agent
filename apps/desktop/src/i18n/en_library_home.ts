@@ -7,7 +7,13 @@ export const enLibraryHome: LibraryHomeTranslations = {
   graphHint: 'What Brain remembers, and how it connects',
   graphLabel: 'Memory graph',
   modes: { entities: 'Entities', experience: 'Experience', observation: 'Observations', world: 'World facts' },
-  linkKinds: { causal: 'Causal', cooccurrence: 'Mentioned together', entity: 'Entity', semantic: 'Semantic', temporal: 'Temporal' },
+  linkKinds: {
+    causal: 'Causal',
+    cooccurrence: 'Mentioned together',
+    entity: 'Entity',
+    semantic: 'Semantic',
+    temporal: 'Temporal'
+  },
   few: 'few',
   many: 'many',
   fit: 'Fit to view',

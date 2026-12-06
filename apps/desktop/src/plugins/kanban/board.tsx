@@ -1213,11 +1213,7 @@ function PageHeader({
                 <Codicon name="settings-gear" size="0.95rem" />
               </Button>
             </Tip>
-            <Button
-              aria-label={k.newTask}
-              className="kanban-tab h-7 px-2.5 text-[0.8125rem]"
-              onClick={onNewTask}
-            >
+            <Button aria-label={k.newTask} className="kanban-tab h-7 px-2.5 text-[0.8125rem]" onClick={onNewTask}>
               <Codicon name="add" size="0.9rem" />
               <span className="hidden @[30rem]:inline">{k.newTask}</span>
             </Button>

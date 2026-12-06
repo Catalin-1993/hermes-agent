@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Tip } from '@/components/ui/tooltip'
 import type {
   DesktopCloudAgent,
   DesktopCloudOrg,
@@ -19,21 +18,8 @@ import { useI18n } from '@/i18n'
 import { reestablishCloudAgentSession } from '@/lib/cloud-agent-session'
 import { ExternalLink } from '@/lib/external-link'
 import { hostHas } from '@/lib/host-capabilities'
-import {
-  AlertCircle,
-  Check,
-  Cloud,
-  FileText,
-  Globe,
-  HelpCircle,
-  Loader2,
-  LogIn,
-  Monitor,
-  RefreshCw,
-  Terminal
-} from '@/lib/icons'
+import { AlertCircle, Check, FileText, Globe, Loader2, LogIn, RefreshCw } from '@/lib/icons'
 import { coerceRemoteUrlScheme } from '@/lib/remote-url'
-import { selectableCardClass } from '@/lib/selectable-card'
 import { cn } from '@/lib/utils'
 import {
   $activeConnectionId,
@@ -43,19 +29,26 @@ import {
 } from '@/store/connections'
 import { managedUpdatesSupported } from '@/store/managed-updates'
 import { notify, notifyError, readableError } from '@/store/notifications'
+import { requestRoute } from '@/store/recovery-requests'
+import { usePortalShell } from '@/store/shell-variant'
+import { clearAllSidebarSnapshots } from '@/store/sidebar-snapshot'
 
 import { cloudTeamChanged, reconnectMovedCloudAgent } from './cloud-team-change'
 import { ConnectionsRegistrySection } from './connections-registry'
 import { CONTROL_TEXT } from './constants'
+import { type GatewayMode, GatewayModeSection } from './gateway-mode-section'
 import { KeychainEncryptionSetting, useKeychainEncryption } from './keychain-encryption-setting'
 import { ManagedUpdatesSection } from './managed-updates-section'
 import { EmptyState, ListRow, Pill, SettingsContent, SettingsSkeleton } from './primitives'
+import { SettingsCard, SettingsLinkRow, SettingsOverview, SettingsPageDescription } from './settings-card'
 import { SETTING_IDS, settingElementId } from './settings-manifest'
+import { useSettingsPagesCopy } from './settings-pages-copy'
 import { enrichSelectedSshHost, selectSshHost } from './ssh-host-selection'
 import { useSettingDeepLink } from './use-setting-deep-link'
+import { useWebAccessAvailable } from './web-access-settings'
 import { WebappGatewaySettings } from './webapp-gateway-settings'
 
-type Mode = 'local' | 'remote' | 'cloud' | 'ssh'
+type Mode = GatewayMode
 type AuthMode = 'oauth' | 'token'
 // Hermes Cloud discovery lifecycle for the cloud-mode panel.
 type CloudDiscoverStatus = 'idle' | 'loading' | 'done' | 'error'
@@ -120,61 +113,13 @@ export function savedCloudConnectionUrl(config: Pick<GatewaySettingsState, 'mode
   return config.mode === 'cloud' ? config.remoteUrl.trim().replace(/\/+$/, '').toLowerCase() : ''
 }
 
-function ModeCard({
-  active,
-  description,
-  disabled,
-  hint,
-  icon: Icon,
-  onSelect,
-  title
-}: {
-  active: boolean
-  description: string
-  disabled?: boolean
-  hint?: string
-  icon: typeof Monitor
-  onSelect: () => void
-  title: string
-}) {
-  return (
-    <button
-      className={cn(
-        'flex h-full min-h-0 w-full flex-col p-3 text-left disabled:cursor-not-allowed disabled:opacity-50',
-        selectableCardClass({ active, prominent: true })
-      )}
-      disabled={disabled}
-      onClick={onSelect}
-      type="button"
-    >
-      <div className="flex items-center gap-1.5">
-        <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 text-[length:var(--conversation-text-font-size)] font-medium">{title}</span>
-        {hint ? (
-          <Tip label={hint}>
-            <span
-              className="grid size-3.5 shrink-0 cursor-help place-items-center text-(--ui-text-tertiary) hover:text-(--ui-text-secondary)"
-              onClick={event => event.stopPropagation()}
-            >
-              <HelpCircle className="size-3.5" />
-            </span>
-          </Tip>
-        ) : null}
-        {active ? <Check className="ml-auto size-3.5 shrink-0 text-primary" /> : null}
-      </div>
-      <p className="mt-1.5 flex-1 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
-        {description}
-      </p>
-    </button>
-  )
-}
-
 interface GatewaySettingsProps {
   embedded?: boolean
   subpage?: string
 }
 
 export function GatewaySettings({ embedded = false, subpage }: GatewaySettingsProps = {}) {
+  const redesign = usePortalShell()
   useSettingDeepLink('gateway', page => subpage === undefined || page === subpage)
 
   if (!hostHas('gatewayManagement')) {
@@ -186,7 +131,9 @@ export function GatewaySettings({ embedded = false, subpage }: GatewaySettingsPr
   if (!embedded && subpage === 'devices') {
     return (
       <SettingsContent>
-        <ConnectionsRegistrySection />
+        <SettingsOverview>
+          <ConnectionsRegistrySection />
+        </SettingsOverview>
       </SettingsContent>
     )
   }
@@ -195,7 +142,13 @@ export function GatewaySettings({ embedded = false, subpage }: GatewaySettingsPr
     return <GatewayManagedUpdates />
   }
 
-  return <GatewayConnectionSettings embedded={embedded} standalone={subpage !== undefined} />
+  // The redesign lands on `connection` and shows the whole page there (856:5142).
+  return (
+    <GatewayConnectionSettings
+      embedded={embedded}
+      standalone={subpage !== undefined && !(redesign && subpage === 'connection')}
+    />
+  )
 }
 
 function GatewayManagedUpdates() {
@@ -254,6 +207,71 @@ function GatewayManagedUpdates() {
   )
 }
 
+interface GatewayConnectionActionsProps {
+  embedded: boolean
+  envOverride: boolean
+  mode: Mode
+  onSave: (apply: boolean) => void
+  onTestRemote: () => void
+  onTestSsh: () => void
+  redesign: boolean
+  remoteCanTest: boolean
+  remoteTesting: boolean
+  saving: boolean
+  sshHost: string
+  testing: boolean
+}
+
+/** Test/Save under the connection form. Cloud connects from the agent picker, so it has none. */
+function GatewayConnectionActions({
+  embedded,
+  envOverride,
+  mode,
+  onSave,
+  onTestRemote,
+  onTestSsh,
+  redesign,
+  remoteCanTest,
+  remoteTesting,
+  saving,
+  sshHost,
+  testing
+}: GatewayConnectionActionsProps) {
+  const { t } = useI18n()
+  const g = t.settings.gateway
+
+  return (
+    <div className={cn('flex flex-wrap items-center justify-end gap-4', !redesign && 'mt-6')}>
+      {mode === 'remote' ? (
+        <Button
+          className="mr-auto"
+          disabled={envOverride || saving || remoteTesting || !remoteCanTest}
+          onClick={onTestRemote}
+          size="sm"
+          variant="text"
+        >
+          {remoteTesting ? <Loader2 className="animate-spin" /> : null}
+          {g.testRemote}
+        </Button>
+      ) : mode === 'ssh' ? (
+        <Button className="mr-auto" disabled={testing || !sshHost.trim()} onClick={onTestSsh} size="sm" variant="text">
+          {testing ? <Loader2 className="animate-spin" /> : null}
+          {g.sshTestConnection}
+        </Button>
+      ) : null}
+      {embedded ? null : (
+        <Button disabled={envOverride || saving} onClick={() => onSave(false)} size="sm" variant="textStrong">
+          {g.saveForRestart}
+        </Button>
+      )}
+      <Button disabled={envOverride || saving} onClick={() => onSave(true)} size="sm">
+        {saving ? <Loader2 className="animate-spin" /> : null}
+        {g.saveAndReconnect}
+      </Button>
+    </div>
+  )
+}
+
 // `embedded` trims the page chrome for reuse inside the boot-failure recovery
 // card: the outer title/intro, the "Save for next restart" action, and the
 // Diagnostics row are redundant there (the card owns its header + a single
@@ -261,6 +279,8 @@ function GatewayManagedUpdates() {
 function GatewayConnectionSettings({ embedded, standalone }: { embedded: boolean; standalone: boolean }) {
   const { t } = useI18n()
   const g = t.settings.gateway
+  const pages = useSettingsPagesCopy()
+  const redesign = usePortalShell()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -483,7 +503,7 @@ function GatewayConnectionSettings({ embedded, standalone }: { embedded: boolean
     return () => void (cancelled = true)
   }, [state.mode])
 
-  // eslint-disable-next-line no-restricted-syntax -- monotonic request-sequence counters, not an atom mirror
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- monotonic request-sequence counters, not an atom mirror
   useEffect(() => {
     contextSeq.current += 1
     sshTestSeq.current += 1
@@ -804,6 +824,8 @@ function GatewayConnectionSettings({ embedded, standalone }: { embedded: boolean
 
     try {
       await desktop.cloud.logout()
+      // Signing out of the portal invalidates every cached sidebar page.
+      clearAllSidebarSnapshots()
 
       if (seq !== signingSeq.current) {
         return
@@ -1032,7 +1054,9 @@ function GatewayConnectionSettings({ embedded, standalone }: { embedded: boolean
 
   return (
     <SettingsContent bare={embedded}>
-      {embedded || standalone ? null : (
+      {embedded || standalone ? null : redesign ? (
+        <SettingsPageDescription>{pages.intro.gateways}</SettingsPageDescription>
+      ) : (
         <div className="mb-5">
           <div className="flex items-center gap-2 text-[length:var(--conversation-text-font-size)] font-medium">
             <Globe className="size-4 text-muted-foreground" />
@@ -1045,445 +1069,367 @@ function GatewayConnectionSettings({ embedded, standalone }: { embedded: boolean
         </div>
       )}
 
-      {state.envOverride ? (
-        <div className="mb-5 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[length:var(--conversation-caption-font-size)] text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <div>
-            <div className="font-medium">{g.envOverrideTitle}</div>
-            <div className="mt-1 leading-5">{g.envOverrideDesc}</div>
+      <SettingsOverview>
+        {state.envOverride ? (
+          <div
+            className={cn(
+              'flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[length:var(--conversation-caption-font-size)] text-destructive',
+              !redesign && 'mb-5'
+            )}
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div>
+              <div className="font-medium">{g.envOverrideTitle}</div>
+              <div className="mt-1 leading-5">{g.envOverrideDesc}</div>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <div className="mb-5 grid gap-2" id={settingElementId(SETTING_IDS.gateway.connectionMode)}>
-        <div className="text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-secondary)">
-          {g.modeTitle}
-        </div>
-        <div className="grid auto-rows-fr grid-cols-1 gap-2 sm:grid-cols-2 min-[72rem]:grid-cols-4">
-          <ModeCard
-            active={state.mode === 'local'}
-            description={g.localDesc}
-            disabled={state.envOverride}
-            icon={Monitor}
-            onSelect={() => setState(current => ({ ...current, mode: 'local' }))}
-            title={g.localTitle}
-          />
-          <ModeCard
-            active={state.mode === 'cloud'}
-            description={g.cloudDesc}
-            disabled={state.envOverride}
-            icon={Cloud}
-            onSelect={() => setState(current => ({ ...current, mode: 'cloud' }))}
-            title={g.cloudTitle}
-          />
-          <ModeCard
-            active={state.mode === 'remote'}
-            description={g.remoteDesc}
-            disabled={state.envOverride}
-            hint={g.remoteAuthHint}
-            icon={Globe}
-            onSelect={() => setState(current => ({ ...current, mode: 'remote' }))}
-            title={g.remoteTitle}
-          />
-          <ModeCard
-            active={state.mode === 'ssh'}
-            description={g.sshDesc}
-            disabled={state.envOverride}
-            hint={g.sshTrustHint}
-            icon={Terminal}
-            onSelect={() => setState(current => ({ ...current, mode: 'ssh' }))}
-            title={g.sshTitle}
-          />
-        </div>
-      </div>
+        <GatewayModeSection
+          disabled={state.envOverride}
+          mode={state.mode}
+          onSelect={mode => setState(current => ({ ...current, mode }))}
+        />
 
-      {/* Brain Cloud panel: one portal sign-in, then a discovered-agent picker
+        {/* Brain Cloud panel: one portal sign-in, then a discovered-agent picker
           whose selection drives the silent per-agent cascade + a cloud
           connection. Replaces the URL/token form while in cloud mode. */}
-      {state.mode === 'cloud' && !state.envOverride ? (
-        <div className="mt-5 grid gap-1">
-          {savedCloudConnections.length > 0 ? (
-            <div className="mb-4 grid gap-1">
-              <div className="text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-secondary)">
-                {g.cloudSavedTitle}
-              </div>
-              <p className="mb-2 text-xs text-muted-foreground">{g.cloudSavedDesc}</p>
-              {savedCloudConnections.map(connection => (
-                <div data-slot="saved-cloud-gateway" key={connection.id}>
-                  <ListRow
-                    action={
-                      activeConnectionId === connection.id ? (
-                        <Pill tone="primary">
-                          <Check className="size-3" />
-                          {g.cloudActive}
-                        </Pill>
-                      ) : (
-                        <Button
-                          disabled={cloudConnectingId !== null}
-                          onClick={() => void activateSavedCloud(connection.id, connection.url)}
-                          size="sm"
-                          variant="outline"
-                        >
-                          {cloudConnectingId === connection.id ? <Loader2 className="animate-spin" /> : null}
-                          {g.cloudUseSaved}
-                        </Button>
-                      )
-                    }
-                    description={connection.url}
-                    title={connection.label}
-                  />
+        {state.mode === 'cloud' && !state.envOverride ? (
+          <SettingsCard classicClassName="mt-5 grid gap-1" className="portal-connection-panel">
+            {savedCloudConnections.length > 0 ? (
+              <div className="mb-4 grid gap-1">
+                <div className="text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-secondary)">
+                  {g.cloudSavedTitle}
                 </div>
-              ))}
-            </div>
-          ) : null}
-          <ListRow
-            action={
-              cloudSignedIn ? (
-                <div className="flex items-center gap-2">
-                  <Pill tone="primary">
-                    <Check className="size-3" /> {g.cloudSignedIn}
-                  </Pill>
-                  <Button disabled={cloudSigningIn} onClick={() => void cloudSignOut()} variant="outline">
-                    {cloudSigningIn ? <Loader2 className="animate-spin" /> : null}
-                    {g.signOut}
-                  </Button>
-                </div>
-              ) : (
-                <Button disabled={cloudSigningIn} onClick={() => void cloudSignIn()}>
-                  {cloudSigningIn ? <Loader2 className="animate-spin" /> : <LogIn />}
-                  {g.cloudSignIn}
-                </Button>
-              )
-            }
-            description={cloudSignedIn ? g.cloudSignedInDesc : g.cloudNeedsSignIn}
-            title={g.cloudSignInTitle}
-          />
-
-          {cloudSignedIn ? (
-            cloudOrgs.length > 0 && !cloudOrg ? (
-              // Multi-org user who hasn't picked an org yet: show the org picker
-              // instead of the agent list. Selecting one re-runs discovery
-              // scoped to it.
-              <div className="mt-3">
-                <div className="mb-2 text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-secondary)">
-                  {g.cloudOrgPickerTitle}
-                </div>
-                <div className="grid gap-1">
-                  {cloudOrgs.map(orgEntry => (
+                <p className="mb-2 text-xs text-muted-foreground">{g.cloudSavedDesc}</p>
+                {savedCloudConnections.map(connection => (
+                  <div data-slot="saved-cloud-gateway" key={connection.id}>
                     <ListRow
                       action={
-                        <Button onClick={() => selectCloudOrg(orgEntry)} size="sm">
-                          {g.cloudOrgSelect}
-                        </Button>
+                        activeConnectionId === connection.id ? (
+                          <Pill tone="primary">
+                            <Check className="size-3" />
+                            {g.cloudActive}
+                          </Pill>
+                        ) : (
+                          <Button
+                            disabled={cloudConnectingId !== null}
+                            onClick={() => void activateSavedCloud(connection.id, connection.url)}
+                            size="sm"
+                            variant="outline"
+                          >
+                            {cloudConnectingId === connection.id ? <Loader2 className="animate-spin" /> : null}
+                            {g.cloudUseSaved}
+                          </Button>
+                        )
                       }
-                      description={g.cloudOrgRole(orgEntry.role)}
-                      key={orgEntry.id}
-                      title={orgEntry.name}
+                      description={connection.url}
+                      title={connection.label}
                     />
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-secondary)">
-                    {g.cloudAgentsTitle}
                   </div>
+                ))}
+              </div>
+            ) : null}
+            <ListRow
+              action={
+                cloudSignedIn ? (
                   <div className="flex items-center gap-2">
-                    {cloudOrg ? (
-                      // Let the user switch orgs. Gating on cloudOrgs.length would
-                      // hide this after a restore-open (which discovers straight
-                      // into the saved org and never populates the org list). So
-                      // show it whenever an org is selected: clicking clears the
-                      // org and re-runs discovery with no org arg — a multi-org
-                      // user gets the picker (NAS 409), a single-org user simply
-                      // auto-resolves back to their one org (harmless).
-                      <Button onClick={() => changeCloudOrg()} size="sm" variant="text">
-                        {g.cloudOrgChange}
-                      </Button>
-                    ) : null}
-                    <Button
-                      disabled={cloudDiscover === 'loading'}
-                      onClick={() => void discoverCloud(cloudOrg ?? undefined)}
-                      size="sm"
-                      variant="text"
-                    >
-                      {cloudDiscover === 'loading' ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                      {g.cloudRefresh}
+                    <Pill tone="primary">
+                      <Check className="size-3" /> {g.cloudSignedIn}
+                    </Pill>
+                    <Button disabled={cloudSigningIn} onClick={() => void cloudSignOut()} variant="outline">
+                      {cloudSigningIn ? <Loader2 className="animate-spin" /> : null}
+                      {g.signOut}
                     </Button>
                   </div>
-                </div>
-
-                {cloudDiscover === 'loading' ? (
-                  <div className="flex items-center gap-2 py-3 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
-                    <Loader2 className="size-4 animate-spin" />
-                    {g.cloudLoadingAgents}
-                  </div>
-                ) : cloudAgents.length === 0 ? (
-                  <div className="flex items-start gap-2 py-3 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
-                    <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                    <span>
-                      {g.cloudNoAgents.before}
-                      <ExternalLink href="https://portal.nousresearch.com/agents" showExternalIcon={false}>
-                        {g.cloudNoAgents.linkText}
-                      </ExternalLink>
-                      {g.cloudNoAgents.after}
-                    </span>
-                  </div>
                 ) : (
-                  <div className="grid gap-1">
-                    {cloudAgents.map(agent => {
-                      const connected = isConnectedAgent(agent)
-                      const gatewayState = (agent.dashboardGatewayState ?? '').trim()
-                      const hasKnownGatewayState = gatewayState.length > 0 && gatewayState.toLowerCase() !== 'unknown'
+                  <Button disabled={cloudSigningIn} onClick={() => void cloudSignIn()}>
+                    {cloudSigningIn ? <Loader2 className="animate-spin" /> : <LogIn />}
+                    {g.cloudSignIn}
+                  </Button>
+                )
+              }
+              description={cloudSignedIn ? g.cloudSignedInDesc : g.cloudNeedsSignIn}
+              title={g.cloudSignInTitle}
+            />
 
-                      return (
-                        <div
-                          className={cn('rounded-md px-2', connected && 'bg-primary/5 ring-1 ring-primary/25')}
-                          key={agent.id}
-                        >
-                          <ListRow
-                            action={
-                              connected ? (
-                                <Pill tone="primary">
-                                  <Check className="mr-1 inline size-3" />
-                                  {g.cloudActive}
-                                </Pill>
-                              ) : (
-                                <Button
-                                  disabled={!agent.dashboardUrl || cloudConnectingId !== null}
-                                  onClick={() => void connectCloudAgent(agent)}
-                                  size="sm"
-                                >
-                                  {cloudConnectingId === agent.id ? <Loader2 className="animate-spin" /> : null}
-                                  {agent.dashboardUrl
-                                    ? cloudConnectingId === agent.id
-                                      ? g.cloudConnecting
-                                      : savedAgent(agent)
-                                        ? g.cloudUseSaved
-                                        : g.cloudConnect
-                                    : g.cloudAgentProvisioning}
-                                </Button>
-                              )
-                            }
-                            description={hasKnownGatewayState ? g.cloudStatusLabel(gatewayState) : undefined}
-                            title={savedAgent(agent)?.label || agent.name}
-                          />
-                        </div>
-                      )
-                    })}
+            {cloudSignedIn ? (
+              cloudOrgs.length > 0 && !cloudOrg ? (
+                // Multi-org user who hasn't picked an org yet: show the org picker
+                // instead of the agent list. Selecting one re-runs discovery
+                // scoped to it.
+                <div className="mt-3">
+                  <div className="mb-2 text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-secondary)">
+                    {g.cloudOrgPickerTitle}
                   </div>
-                )}
-              </div>
-            )
-          ) : null}
-        </div>
-      ) : null}
+                  <div className="grid gap-1">
+                    {cloudOrgs.map(orgEntry => (
+                      <ListRow
+                        action={
+                          <Button onClick={() => selectCloudOrg(orgEntry)} size="sm">
+                            {g.cloudOrgSelect}
+                          </Button>
+                        }
+                        description={g.cloudOrgRole(orgEntry.role)}
+                        key={orgEntry.id}
+                        title={orgEntry.name}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-secondary)">
+                      {g.cloudAgentsTitle}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {cloudOrg ? (
+                        // Let the user switch orgs. Gating on cloudOrgs.length would
+                        // hide this after a restore-open (which discovers straight
+                        // into the saved org and never populates the org list). So
+                        // show it whenever an org is selected: clicking clears the
+                        // org and re-runs discovery with no org arg — a multi-org
+                        // user gets the picker (NAS 409), a single-org user simply
+                        // auto-resolves back to their one org (harmless).
+                        <Button onClick={() => changeCloudOrg()} size="sm" variant="text">
+                          {g.cloudOrgChange}
+                        </Button>
+                      ) : null}
+                      <Button
+                        disabled={cloudDiscover === 'loading'}
+                        onClick={() => void discoverCloud(cloudOrg ?? undefined)}
+                        size="sm"
+                        variant="text"
+                      >
+                        {cloudDiscover === 'loading' ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                        {g.cloudRefresh}
+                      </Button>
+                    </div>
+                  </div>
 
-      {/* An env-pinned remote (HERMES_DESKTOP_REMOTE_URL) still renders this
+                  {cloudDiscover === 'loading' ? (
+                    <div className="flex items-center gap-2 py-3 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                      <Loader2 className="size-4 animate-spin" />
+                      {g.cloudLoadingAgents}
+                    </div>
+                  ) : cloudAgents.length === 0 ? (
+                    <div className="flex items-start gap-2 py-3 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                      <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                      <span>
+                        {g.cloudNoAgents.before}
+                        <ExternalLink href="https://portal.nousresearch.com/agents" showExternalIcon={false}>
+                          {g.cloudNoAgents.linkText}
+                        </ExternalLink>
+                        {g.cloudNoAgents.after}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="grid gap-1">
+                      {cloudAgents.map(agent => {
+                        const connected = isConnectedAgent(agent)
+                        const gatewayState = (agent.dashboardGatewayState ?? '').trim()
+                        const hasKnownGatewayState = gatewayState.length > 0 && gatewayState.toLowerCase() !== 'unknown'
+
+                        return (
+                          <div
+                            className={cn('rounded-md px-2', connected && 'bg-primary/5 ring-1 ring-primary/25')}
+                            key={agent.id}
+                          >
+                            <ListRow
+                              action={
+                                connected ? (
+                                  <Pill tone="primary">
+                                    <Check className="mr-1 inline size-3" />
+                                    {g.cloudActive}
+                                  </Pill>
+                                ) : (
+                                  <Button
+                                    disabled={!agent.dashboardUrl || cloudConnectingId !== null}
+                                    onClick={() => void connectCloudAgent(agent)}
+                                    size="sm"
+                                  >
+                                    {cloudConnectingId === agent.id ? <Loader2 className="animate-spin" /> : null}
+                                    {agent.dashboardUrl
+                                      ? cloudConnectingId === agent.id
+                                        ? g.cloudConnecting
+                                        : savedAgent(agent)
+                                          ? g.cloudUseSaved
+                                          : g.cloudConnect
+                                      : g.cloudAgentProvisioning}
+                                  </Button>
+                                )
+                              }
+                              description={hasKnownGatewayState ? g.cloudStatusLabel(gatewayState) : undefined}
+                              title={savedAgent(agent)?.label || agent.name}
+                            />
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            ) : null}
+          </SettingsCard>
+        ) : null}
+
+        {/* An env-pinned remote (HERMES_DESKTOP_REMOTE_URL) still renders this
           block: the override pins the URL/mode, but the browser SESSION is not
           env-owned — docs promise "you still sign in from the Gateway settings
           panel" (user-guide/desktop.md). Hiding it left a lapsed session with
           no sign-in anywhere in Settings, and the boot-recovery card routes
           every remote failure here, so "Use local gateway" became the only way
           back in (#114856). The URL input and Save/Test stay env-gated. */}
-      {state.mode === 'remote' ? (
-        <div className="mt-5">
-          <RemoteSetupFields disabled={saving} setup={remote} urlDisabled={state.envOverride} />
-          {remote.credentials.authMode === 'token' && state.remoteTokenPlainText ? (
-            <div className="mt-2 text-sm text-destructive">
-              <div className="font-medium">{g.plainTextStoredTitle}</div>
-              <div>{g.plainTextStoredDesc}</div>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+        {state.mode === 'remote' ? (
+          <SettingsCard classicClassName="mt-5" className="portal-connection-panel">
+            <RemoteSetupFields disabled={saving} setup={remote} urlDisabled={state.envOverride} />
+            {remote.credentials.authMode === 'token' && state.remoteTokenPlainText ? (
+              <div className="mt-2 text-sm text-destructive">
+                <div className="font-medium">{g.plainTextStoredTitle}</div>
+                <div>{g.plainTextStoredDesc}</div>
+              </div>
+            ) : null}
+          </SettingsCard>
+        ) : null}
 
-      {state.mode === 'ssh' && !state.envOverride ? (
-        <div className="mt-5 grid gap-1">
-          {sshHostSuggestions.length > 0 && !sshCustomHost ? (
-            <ListRow
-              action={
-                <Select
-                  onValueChange={selectHost}
-                  // Only report an actual host here. Leaving the value at the
-                  // empty string shows the placeholder; using SSH_HOST_CUSTOM
-                  // while the dropdown is still rendered would make the FIRST
-                  // "Custom" click a no-op (Radix suppresses onValueChange when
-                  // a controlled value doesn't change), so the custom-host
-                  // input would never mount without a round-trip through
-                  // another option.
-                  value={sshHostSuggestions.includes(state.sshHost) ? state.sshHost : ''}
-                >
-                  <SelectTrigger className={cn('h-8', CONTROL_TEXT)}>
-                    <SelectValue placeholder={g.sshHostPick} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sshHostSuggestions.map(host => (
-                      <SelectItem key={host} value={host}>
-                        {host}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value={SSH_HOST_CUSTOM}>{g.sshHostCustom}</SelectItem>
-                  </SelectContent>
-                </Select>
-              }
-              description={g.sshHostPickDesc}
-              title={g.sshHostPickTitle}
-            />
-          ) : (
+        {state.mode === 'ssh' && !state.envOverride ? (
+          <SettingsCard classicClassName="mt-5 grid gap-1" className="portal-connection-panel">
+            {sshHostSuggestions.length > 0 && !sshCustomHost ? (
+              <ListRow
+                action={
+                  <Select
+                    onValueChange={selectHost}
+                    // Only report an actual host here. Leaving the value at the
+                    // empty string shows the placeholder; using SSH_HOST_CUSTOM
+                    // while the dropdown is still rendered would make the FIRST
+                    // "Custom" click a no-op (Radix suppresses onValueChange when
+                    // a controlled value doesn't change), so the custom-host
+                    // input would never mount without a round-trip through
+                    // another option.
+                    value={sshHostSuggestions.includes(state.sshHost) ? state.sshHost : ''}
+                  >
+                    <SelectTrigger className={cn('h-8', CONTROL_TEXT)}>
+                      <SelectValue placeholder={g.sshHostPick} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sshHostSuggestions.map(host => (
+                        <SelectItem key={host} value={host}>
+                          {host}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={SSH_HOST_CUSTOM}>{g.sshHostCustom}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                }
+                description={g.sshHostPickDesc}
+                title={g.sshHostPickTitle}
+              />
+            ) : (
+              <ListRow
+                action={
+                  <Input
+                    autoFocus={sshCustomHost}
+                    className={cn('h-8', CONTROL_TEXT)}
+                    onBlur={() => {
+                      // Empty host on blur with suggestions available = the user backed
+                      // out of Custom; return to the dropdown.
+                      if (!state.sshHost.trim() && sshHostSuggestions.length > 0) {
+                        setSshCustomHost(false)
+
+                        return
+                      }
+
+                      void resolveSshHost(state.sshHost)
+                    }}
+                    onChange={event => setState(current => selectSshHost(current, event.target.value))}
+                    value={state.sshHost}
+                  />
+                }
+                description={g.sshHostDesc}
+                title={g.sshHostTitle}
+              />
+            )}
             <ListRow
               action={
                 <Input
-                  autoFocus={sshCustomHost}
                   className={cn('h-8', CONTROL_TEXT)}
-                  onBlur={() => {
-                    // Empty host on blur with suggestions available = the user backed
-                    // out of Custom; return to the dropdown.
-                    if (!state.sshHost.trim() && sshHostSuggestions.length > 0) {
-                      setSshCustomHost(false)
-
-                      return
-                    }
-
-                    void resolveSshHost(state.sshHost)
-                  }}
-                  onChange={event => setState(current => selectSshHost(current, event.target.value))}
-                  value={state.sshHost}
+                  onChange={event => setState(current => ({ ...current, sshUser: event.target.value }))}
+                  placeholder={g.sshUserPlaceholder}
+                  value={state.sshUser}
                 />
               }
-              description={g.sshHostDesc}
-              title={g.sshHostTitle}
+              description={g.sshUserDesc}
+              title={g.sshUserTitle}
             />
-          )}
-          <ListRow
-            action={
-              <Input
-                className={cn('h-8', CONTROL_TEXT)}
-                onChange={event => setState(current => ({ ...current, sshUser: event.target.value }))}
-                placeholder={g.sshUserPlaceholder}
-                value={state.sshUser}
-              />
-            }
-            description={g.sshUserDesc}
-            title={g.sshUserTitle}
-          />
-          <ListRow
-            action={
-              <Input
-                className={cn('h-8', CONTROL_TEXT)}
-                inputMode="numeric"
-                onChange={event =>
-                  setState(current => ({ ...current, sshPort: event.target.value ? Number(event.target.value) : null }))
-                }
-                placeholder="22"
-                value={state.sshPort ?? ''}
-              />
-            }
-            description={g.sshPortDesc}
-            title={g.sshPortTitle}
-          />
-          <ListRow
-            action={
-              <Input
-                className={cn('h-8 font-mono', CONTROL_TEXT)}
-                onChange={event => setState(current => ({ ...current, sshKeyPath: event.target.value }))}
-                value={state.sshKeyPath}
-              />
-            }
-            description={g.sshKeyDesc}
-            title={g.sshKeyTitle}
-          />
-          <ListRow
-            action={
-              <Input
-                className={cn('h-8 font-mono', CONTROL_TEXT)}
-                onChange={event => setState(current => ({ ...current, sshRemoteHermesPath: event.target.value }))}
-                placeholder={g.sshHermesPathPlaceholder}
-                value={state.sshRemoteHermesPath}
-              />
-            }
-            description={g.sshHermesPathDesc}
-            title={g.sshHermesPathTitle}
-          />
-        </div>
-      ) : null}
+            <ListRow
+              action={
+                <Input
+                  className={cn('h-8', CONTROL_TEXT)}
+                  inputMode="numeric"
+                  onChange={event =>
+                    setState(current => ({
+                      ...current,
+                      sshPort: event.target.value ? Number(event.target.value) : null
+                    }))
+                  }
+                  placeholder="22"
+                  value={state.sshPort ?? ''}
+                />
+              }
+              description={g.sshPortDesc}
+              title={g.sshPortTitle}
+            />
+            <ListRow
+              action={
+                <Input
+                  className={cn('h-8 font-mono', CONTROL_TEXT)}
+                  onChange={event => setState(current => ({ ...current, sshKeyPath: event.target.value }))}
+                  value={state.sshKeyPath}
+                />
+              }
+              description={g.sshKeyDesc}
+              title={g.sshKeyTitle}
+            />
+            <ListRow
+              action={
+                <Input
+                  className={cn('h-8 font-mono', CONTROL_TEXT)}
+                  onChange={event => setState(current => ({ ...current, sshRemoteHermesPath: event.target.value }))}
+                  placeholder={g.sshHermesPathPlaceholder}
+                  value={state.sshRemoteHermesPath}
+                />
+              }
+              description={g.sshHermesPathDesc}
+              title={g.sshHermesPathTitle}
+            />
+          </SettingsCard>
+        ) : null}
 
-      {lastTest ? <div className="mt-4 text-xs text-primary">{lastTest}</div> : null}
+        {lastTest ? <div className={cn('text-xs text-primary', !redesign && 'mt-4')}>{lastTest}</div> : null}
 
-      {/* Test/Save apply to local + remote. Cloud connects via the agent picker
+        {/* Test/Save apply to local + remote. Cloud connects via the agent picker
           above (which applies a cloud connection on select), so its only
           bottom-row action would be redundant — hidden in cloud mode. */}
-      {state.mode !== 'cloud' ? (
-        <div className="mt-6 flex flex-wrap items-center justify-end gap-4">
-          {state.mode === 'remote' ? (
-            <Button
-              className="mr-auto"
-              disabled={state.envOverride || saving || remote.testing || !remote.canTest}
-              onClick={() => void remote.test()}
-              size="sm"
-              variant="text"
-            >
-              {remote.testing ? <Loader2 className="animate-spin" /> : null}
-              {g.testRemote}
-            </Button>
-          ) : state.mode === 'ssh' ? (
-            <Button
-              className="mr-auto"
-              disabled={testing || !state.sshHost.trim()}
-              onClick={() => void testSsh()}
-              size="sm"
-              variant="text"
-            >
-              {testing ? <Loader2 className="animate-spin" /> : null}
-              {g.sshTestConnection}
-            </Button>
-          ) : null}
-          {embedded ? null : (
-            <Button
-              disabled={state.envOverride || saving}
-              onClick={() => void save(false)}
-              size="sm"
-              variant="textStrong"
-            >
-              {g.saveForRestart}
-            </Button>
-          )}
-          <Button disabled={state.envOverride || saving} onClick={() => void save(true)} size="sm">
-            {saving ? <Loader2 className="animate-spin" /> : null}
-            {g.saveAndReconnect}
-          </Button>
-        </div>
-      ) : null}
-
-      {embedded ? null : (
-        <div className="mt-6 grid gap-1">
-          <KeychainEncryptionSetting keychain={keychainEncryption} />
-          <ListRow
-            action={
-              <Button onClick={() => void window.hermesDesktop?.revealLogs()} size="sm" variant="textStrong">
-                <FileText />
-                {g.openLogs}
-              </Button>
-            }
-            description={g.diagnosticsDesc}
-            id={settingElementId(SETTING_IDS.gateway.diagnostics)}
-            title={g.diagnostics}
+        {state.mode !== 'cloud' ? (
+          <GatewayConnectionActions
+            embedded={embedded}
+            envOverride={state.envOverride}
+            mode={state.mode}
+            onSave={apply => void save(apply)}
+            onTestRemote={() => void remote.test()}
+            onTestSsh={() => void testSsh()}
+            redesign={redesign}
+            remoteCanTest={remote.canTest}
+            remoteTesting={remote.testing}
+            saving={saving}
+            sshHost={state.sshHost}
+            testing={testing}
           />
-        </div>
-      )}
+        ) : null}
 
-      {/* Preserve the full legacy page outside subpage navigation, without
-          mounting registry editors in connection-only or recovery views. */}
-      {embedded || standalone ? null : (
-        <>
-          <ConnectionsRegistrySection />
-          {/* Per-connection driver for the transactional managed SSH update
-              engine (#95942). Renders only when SSH sources are registered and
-              the Electron main exposes connections.updateManaged. */}
-          <ManagedUpdatesSection />
-        </>
-      )}
+        {embedded ? null : <GatewayPageTail keychain={keychainEncryption} standalone={standalone} />}
+      </SettingsOverview>
 
       {/* Plain-text token opt-in: gated when secure storage is unavailable and a
           new token would be persisted. Confirm resumes the remembered save/apply. */}
@@ -1503,5 +1449,92 @@ function GatewayConnectionSettings({ embedded, standalone }: { embedded: boolean
         title={g.plainTextConfirmTitle}
       />
     </SettingsContent>
+  )
+}
+
+/** Token encryption at rest and the gateway log shortcut. */
+function GatewayDiagnosticsRows({ keychain }: { keychain: ReturnType<typeof useKeychainEncryption> }) {
+  const { t } = useI18n()
+  const g = t.settings.gateway
+
+  return (
+    <>
+      <KeychainEncryptionSetting keychain={keychain} />
+      <ListRow
+        action={
+          <Button onClick={() => void window.hermesDesktop?.revealLogs()} size="sm" variant="textStrong">
+            <FileText />
+            {g.openLogs}
+          </Button>
+        }
+        description={g.diagnosticsDesc}
+        id={settingElementId(SETTING_IDS.gateway.diagnostics)}
+        title={g.diagnostics}
+      />
+    </>
+  )
+}
+
+interface GatewayPageTailProps {
+  keychain: ReturnType<typeof useKeychainEncryption>
+  /** A subpage view: only the diagnostics, never the registry editors. */
+  standalone: boolean
+}
+
+/** Below the connection form: diagnostics, then the saved-connections registry and managed updates. */
+function GatewayPageTail({ keychain, standalone }: GatewayPageTailProps) {
+  const { t } = useI18n()
+  const redesign = usePortalShell()
+  const webAccessAvailable = useWebAccessAvailable()
+
+  return redesign ? (
+    standalone ? (
+      <SettingsCard>
+        <GatewayDiagnosticsRows keychain={keychain} />
+      </SettingsCard>
+    ) : (
+      <>
+        {/* Redesign (856:5142): keychain, diagnostics and managed SSH updates sit under the saved
+          connections' Advanced disclosure. */}
+        <ConnectionsRegistrySection
+          advanced={
+            <>
+              <SettingsCard>
+                <GatewayDiagnosticsRows keychain={keychain} />
+              </SettingsCard>
+              <ManagedUpdatesSection />
+            </>
+          }
+          advancedCount={2}
+        />
+        {/* The hidden rail drops its Web access destination; this keeps the pane one click away. */}
+        {webAccessAvailable && (
+          <SettingsCard>
+            <SettingsLinkRow
+              description={t.settings.gateway.webAccess.intro}
+              onClick={() => requestRoute('/settings?tab=web-access')}
+              title={t.settings.gateway.webAccess.title}
+            />
+          </SettingsCard>
+        )}
+      </>
+    )
+  ) : (
+    <>
+      <div className="mt-6 grid gap-1">
+        <GatewayDiagnosticsRows keychain={keychain} />
+      </div>
+      {/* Preserve the full legacy page outside subpage navigation, without
+        mounting registry editors in connection-only or recovery views. */}
+      {standalone ? null : (
+        <>
+          <ConnectionsRegistrySection />
+          {/* Per-connection driver for the transactional managed SSH update
+            engine (#95942). Renders only when SSH sources are registered and
+            the Electron main exposes connections.updateManaged. */}
+          <ManagedUpdatesSection />
+        </>
+      )}
+    </>
   )
 }

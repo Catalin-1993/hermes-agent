@@ -155,7 +155,7 @@ export function IconButton({
   ...props
 }: ComponentProps<'button'> & { icon: string; label: string }) {
   return (
-    <button aria-label={label} className={cn(BTN_GHOST, className)} title={label} type="button" {...props}>
+    <button aria-label={label} className={cn(BTN_GHOST, className)} type="button" {...props}>
       <Codicon name={icon} size="0.9375rem" />
     </button>
   )

@@ -166,7 +166,6 @@ function useLibraryListing(
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
-
 const NOTHING_CUT: ReadonlySet<string> = new Set()
 
 interface LibraryHeaderProps {

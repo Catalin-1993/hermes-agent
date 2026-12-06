@@ -150,7 +150,7 @@ export function ProjectSwitcher() {
             aria-label={copy.switcher.label}
             className="max-w-48 shrink-0 group-data-[tight-project]/fit:max-w-24 [-webkit-app-region:no-drag]"
             size="sm"
-            title={current?.name}
+
             variant="ghost"
           >
             {current && <ProjectDot color={current.color} />}

@@ -16,6 +16,7 @@ export function SidebarPanelLabel({ children, className, dotClassName, meta, ...
         'flex min-w-0 items-center gap-2 pl-2 text-[0.6875rem] font-medium text-(--ui-text-tertiary)',
         className
       )}
+      data-slot="panel-label"
       {...props}
     >
       <span className="min-w-0 truncate leading-none">{children}</span>

@@ -6,10 +6,12 @@ export interface BrainScreenStatus {
 }
 
 export type BrainScreenFrame =
-  { ok: true; dataUrl: string } | { ok: false; reason: 'off' | 'permission' | 'unavailable' }
+  | { ok: true; dataUrl: string }
+  | { ok: false; reason: 'off' | 'permission' | 'unavailable' }
 
 export type BrainScreenShot =
-  { ok: true; png: Uint8Array } | { ok: false; reason: 'declined' | 'permission' | 'unavailable' }
+  | { ok: true; png: Uint8Array }
+  | { ok: false; reason: 'declined' | 'permission' | 'unavailable' }
 
 export interface BrainScreenApi {
   get(): Promise<BrainScreenStatus>

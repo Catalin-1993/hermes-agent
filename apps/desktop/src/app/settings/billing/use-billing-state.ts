@@ -44,6 +44,8 @@ const BILLING_QUERY_OPTIONS = {
 } as const
 
 export interface BillingSummaryItemView {
+  /** Stable identity: a layout that drops a tile its own row already shows matches on this, never the label. */
+  id: 'autoRefill' | 'balance' | 'connectors' | 'model' | 'plan'
   label: string
   tone?: 'muted' | 'primary'
   value: string
@@ -54,7 +56,8 @@ export interface BillingNoticeView {
    *  a discriminated pair, so a consumer never has to guard for "both" or
    *  "neither". */
   action?:
-    { label: string; onSelect: () => void; url?: undefined } | { label: string; onSelect?: undefined; url: string }
+    | { label: string; onSelect: () => void; url?: undefined }
+    | { label: string; onSelect?: undefined; url: string }
   message: string
   title: string
   /** `warn` = an actionable blocker (e.g. no card); `info` = neutral guidance. */
@@ -97,7 +100,8 @@ export interface BillingAccountRowView {
  * (the whole plan lapses), so the grid shows no marker for it.
  */
 export type PendingPlanTransition =
-  { kind: 'cancellation'; when: string } | { kind: 'downgrade'; tierName: string; when: string }
+  | { kind: 'cancellation'; when: string }
+  | { kind: 'downgrade'; tierName: string; when: string }
 
 /**
  * The current-plan summary that replaces the old subscription row. Carries EITHER
@@ -270,9 +274,10 @@ export function deriveBillingView(
     refillRow: autoReloadRow(billing, b),
     status: 'normal',
     summary: [
-      { label: b.summary.balance, value: displayBalance(billing) },
-      { label: b.summary.plan, value: displayPlan(subscription, billing.usage, b) },
+      { id: 'balance', label: b.summary.balance, value: displayBalance(billing) },
+      { id: 'plan', label: b.summary.plan, value: displayPlan(subscription, billing.usage, b) },
       {
+        id: 'autoRefill',
         label: b.summary.autoRefill,
         tone: billing.auto_reload?.enabled ? 'primary' : billing.auto_reload ? 'muted' : undefined,
         value: billing.auto_reload
@@ -353,9 +358,9 @@ export function formatBillingDate(value?: null | string): string {
 
 function emptySummary(b: Translations['settings']['billing']): BillingSummaryItemView[] {
   return [
-    { label: b.summary.balance, value: EMPTY_BILLING_VALUE },
-    { label: b.summary.plan, value: EMPTY_BILLING_VALUE },
-    { label: b.summary.autoRefill, value: EMPTY_BILLING_VALUE }
+    { id: 'balance', label: b.summary.balance, value: EMPTY_BILLING_VALUE },
+    { id: 'plan', label: b.summary.plan, value: EMPTY_BILLING_VALUE },
+    { id: 'autoRefill', label: b.summary.autoRefill, value: EMPTY_BILLING_VALUE }
   ]
 }
 
@@ -380,9 +385,9 @@ function freeTierView(billing: BillingStateResponse, b: Translations['settings']
     planFootnote: b.freeTier.footnote,
     status: 'free_tier',
     summary: [
-      { label: b.summary.plan, value: b.freeTier.plan },
-      { label: b.freeTier.model, value: billing.free_tier_model ?? FREE_TIER_MODEL },
-      { label: b.freeTier.connectors, tone: 'primary', value: b.freeTier.included }
+      { id: 'plan', label: b.summary.plan, value: b.freeTier.plan },
+      { id: 'model', label: b.freeTier.model, value: billing.free_tier_model ?? FREE_TIER_MODEL },
+      { id: 'connectors', label: b.freeTier.connectors, tone: 'primary', value: b.freeTier.included }
     ],
     tiers: [],
     usageRows: []
@@ -876,10 +881,7 @@ function deriveUsageRows(
  * server says they pay (`credits_pay`: Keep going on credits is on AND a top-up balance is left; with
  * the setting on and $0 the next request is refused too); otherwise the other included models still work.
  */
-function deriveWindowRows(
-  planUsage: PlanUsage,
-  b: Translations['settings']['billing']
-): BillingUsageRowView[] {
+function deriveWindowRows(planUsage: PlanUsage, b: Translations['settings']['billing']): BillingUsageRowView[] {
   const copy = b.state.usage.window
   const words = { day: copy.today, month: copy.month, top_tier: copy.topTier, week: copy.week }
 

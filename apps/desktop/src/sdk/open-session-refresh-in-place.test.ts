@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * `host.openSession({ refreshInPlace })` — the BACKGROUND re-resume contract
  * (issue 121874).
@@ -34,6 +35,7 @@ vi.mock('@/components/pane-shell/tree/store', async () => {
   return {
     $activeTreeGroup: atom(null),
     $collapsedTreeSides: atom(new Set()),
+    $dismissedPanes: atom(new Set()),
     $hiddenTreePanes: atom(new Set()),
     $layoutTree: atom(null),
     $narrowViewport: atom(false)
@@ -60,6 +62,8 @@ vi.mock('@/store/session', async () => {
     $selectedStoredSessionId: atom(null),
     $sessions: atom([]),
     $unreadFinishedSessionIds: atom([]),
+    $busy: atom(null),
+    $workspaceCwdOwner: atom(null),
     lineageAliases: (storedId: string) => [storedId],
     rememberedSessionProfile: (_sessions: unknown, _sessionId: null | string, activeProfile: null | string) =>
       (activeProfile ?? '').trim() || 'default',

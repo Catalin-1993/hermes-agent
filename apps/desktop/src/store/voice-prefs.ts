@@ -37,7 +37,7 @@ if (typeof window !== 'undefined') {
 }
 
 // Backend default for `voice.stop_phrases` (DEFAULT_VOICE_STOP_PHRASES in
-// tools/voice_mode_transcript.py), used until `/api/config/defaults` answers.
+// speech/voice_mode_transcript.py), used until `/api/config/defaults` answers.
 const BACKEND_DEFAULT_STOP_PHRASES: readonly string[] = ['stop']
 
 // First configured `voice.stop_phrases` entry — drives the "Say "stop" to end
@@ -48,7 +48,9 @@ export const $voiceStopPhrase = atom<string | null>(BACKEND_DEFAULT_STOP_PHRASES
 
 /** How the desktop matcher should treat `voice.stop_phrases` (#117801). */
 export type VoiceStopPhraseConfig =
-  { mode: 'default' } | { mode: 'custom'; phrases: readonly string[] } | { mode: 'disabled' }
+  | { mode: 'default' }
+  | { mode: 'custom'; phrases: readonly string[] }
+  | { mode: 'disabled' }
 
 // Full matcher config — kept in sync with `$voiceStopPhrase` so the spoken
 // stop recognizer honours the same list the notice advertises.

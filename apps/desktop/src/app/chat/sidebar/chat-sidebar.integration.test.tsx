@@ -7,12 +7,9 @@ import { group, split } from '@/components/pane-shell/tree/model'
 import { $layoutTree, noteActiveTreeGroup } from '@/components/pane-shell/tree/store'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { registry } from '@/contrib/registry'
+import { en } from '@/i18n/en'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
-import {
-  $sidebarMessagingOpenIds,
-  setSidebarAgentsGrouped,
-  setSidebarGrouping
-} from '@/store/layout'
+import { $sidebarMessagingOpenIds, setSidebarAgentsGrouped, setSidebarGrouping } from '@/store/layout'
 import { $messagingDockSlot } from '@/store/messaging-dock'
 import { $activeGatewayProfile, $profiles, setShowAllProfiles } from '@/store/profile'
 import { $projectScope, ALL_PROJECTS } from '@/store/project-scope'
@@ -529,7 +526,7 @@ describe('ChatSidebar messaging owners', () => {
     expect(titlesIn(telegramGroups()[1])).toEqual(['work-1', 'work-2'])
     expect(screen.queryByRole('button', { name: /^Load \d+ more$/ })).toBeNull()
 
-    fireEvent.click(within(telegramGroups()[0]).getByRole('button', { name: 'Hide default sessions' }))
+    fireEvent.click(within(telegramGroups()[0]).getByRole('button', { name: 'Hide Hermes sessions' }))
 
     expect(screen.queryByText('default-1')).toBeNull()
     expect(screen.getByText('desk')).toBeTruthy()
@@ -544,7 +541,7 @@ describe('ChatSidebar messaging owners', () => {
     const row = (title: string) => screen.getByText(title).closest('.group.row-hover') as HTMLElement
 
     expect(telegramGroups()).toHaveLength(0)
-    expect(within(row('work-1')).getByRole('img', { name: 'Profile: work' })).toBeTruthy()
+    expect(within(row('work-1')).getByRole('img', { name: en.sidebar.row.ownedByProfile('work') })).toBeTruthy()
 
     cleanup()
     setSidebarGrouping('profile')
@@ -554,6 +551,6 @@ describe('ChatSidebar messaging owners', () => {
 
     expect(telegramGroups()).toHaveLength(0)
     expect(screen.queryByText('work-1')).toBeNull()
-    expect(within(row('default-1')).queryByRole('img', { name: /^Profile:/ })).toBeNull()
+    expect(within(row('default-1')).queryByRole('img', { name: en.sidebar.row.ownedByProfile('default') })).toBeNull()
   })
 })

@@ -617,7 +617,13 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
         <article
           className={cn(
             'mx-auto flex w-full flex-col px-6 pt-8',
-            deck ? 'max-w-5xl pb-24' : isPage ? (layout.wide ? 'max-w-6xl pb-24' : 'max-w-3xl pb-24') : 'h-full max-w-6xl pb-6',
+            deck
+              ? 'max-w-5xl pb-24'
+              : isPage
+                ? layout.wide
+                  ? 'max-w-6xl pb-24'
+                  : 'max-w-3xl pb-24'
+                : 'h-full max-w-6xl pb-6',
             'transition-[max-width] duration-300 ease-out'
           )}
           data-page-small={isPage && !deck && layout.small ? '' : undefined}

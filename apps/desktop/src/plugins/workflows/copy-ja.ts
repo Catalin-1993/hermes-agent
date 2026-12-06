@@ -30,7 +30,8 @@ export const ja: WorkflowsCopy = {
     },
     chat: {
       profileModel: 'プロファイルのモデルを使う',
-      modelDenied: '（プロファイルのモデルが応答しました。選んだモデルを使うには「hermes plugins enable workflows」を一度実行して許可してください。）',
+      modelDenied:
+        '（プロファイルのモデルが応答しました。選んだモデルを使うには「hermes plugins enable workflows」を一度実行して許可してください。）',
       working: '自動化を作成中',
       created: (name: string) => '「' + name + '」を作成しました。',
       updated: (name: string) => '「' + name + '」を更新しました。',

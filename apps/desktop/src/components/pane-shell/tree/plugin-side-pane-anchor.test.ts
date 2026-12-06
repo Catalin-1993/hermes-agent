@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A plugin's right pane (Eye Of Hermes, `placement: 'right'`) must join the right sidebar beside the Brain panel,

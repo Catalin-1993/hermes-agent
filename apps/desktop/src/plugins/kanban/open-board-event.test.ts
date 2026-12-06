@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 
 // The real plugin context, so the listener is the one the loader wires (and disposes).

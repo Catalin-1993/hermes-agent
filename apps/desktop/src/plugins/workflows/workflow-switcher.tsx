@@ -219,7 +219,7 @@ export function WorkflowSwitcher({
               aria-label={COPY.page.openList}
               className="group/title inline-flex h-7 min-w-7 shrink cursor-pointer items-center gap-1 rounded-md px-1.5 text-(--ui-text-primary) transition-colors hover:bg-(--chrome-action-hover) data-[state=open]:bg-(--chrome-action-hover)"
               onDoubleClick={() => title && setRenaming(true)}
-              title={title ? COPY.page.titleHint : COPY.page.openList}
+
               type="button"
             >
               <span
@@ -233,7 +233,9 @@ export function WorkflowSwitcher({
                 {title && ' /'}
               </span>
               {title && (
-                <span className={cn(DISPLAY, 'max-w-[min(18rem,30cqw)] min-w-0 truncate text-[0.9375rem] leading-none')}>
+                <span
+                  className={cn(DISPLAY, 'max-w-[min(18rem,30cqw)] min-w-0 truncate text-[0.9375rem] leading-none')}
+                >
                   {title.name || COPY.untitled}
                 </span>
               )}

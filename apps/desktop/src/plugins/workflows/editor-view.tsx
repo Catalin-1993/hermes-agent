@@ -94,7 +94,7 @@ function RunMenu({ editor, onRun }: { editor: Editor; onRun: (mode: RunSummary['
         aria-label={COPY.toolbar.run}
         className={cn(TOOL_PRIMARY, 'rounded-l-[7px]')}
         onClick={() => onRun('all')}
-        title={COPY.toolbar.run}
+
         type="button"
       >
         <Codicon name="play" size="0.8125rem" />
@@ -259,7 +259,11 @@ function useShortcuts(editor: Editor) {
     (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
 
-      if (target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [data-slot="composer-root"]')) {
+      if (
+        target.closest(
+          'input, textarea, select, [contenteditable="true"], [role="dialog"], [data-slot="composer-root"]'
+        )
+      ) {
         return
       }
 
@@ -400,7 +404,7 @@ export function EditorView({
           <span className="flex-1" />
           <Popover onOpenChange={setAddOpen} open={addOpen}>
             <PopoverTrigger asChild>
-              <button aria-label={COPY.toolbar.add} className={TOOL_BTN} title={COPY.toolbar.add} type="button">
+              <button aria-label={COPY.toolbar.add} className={TOOL_BTN} type="button">
                 <Codicon name="add" size="0.8125rem" />
                 <span className="wf-compact-hide">{COPY.toolbar.add}</span>
               </button>
@@ -482,7 +486,11 @@ export function EditorView({
                   role="tab"
                   type="button"
                 >
-                  <Codicon className={cn('shrink-0', tab === t.id ? 'opacity-100' : 'opacity-70')} name={t.icon} size="0.6875rem" />
+                  <Codicon
+                    className={cn('shrink-0', tab === t.id ? 'opacity-100' : 'opacity-70')}
+                    name={t.icon}
+                    size="0.6875rem"
+                  />
                   <span className="truncate">{t.label()}</span>
                 </button>
               ))}

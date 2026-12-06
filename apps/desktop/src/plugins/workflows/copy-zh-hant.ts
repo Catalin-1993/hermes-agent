@@ -30,7 +30,8 @@ export const zhHant: WorkflowsCopy = {
     },
     chat: {
       profileModel: '使用設定檔的模型',
-      modelDenied: '（由設定檔的模型回答：要讓輸入列使用所選模型，請執行一次「hermes plugins enable workflows」並同意。）',
+      modelDenied:
+        '（由設定檔的模型回答：要讓輸入列使用所選模型，請執行一次「hermes plugins enable workflows」並同意。）',
       working: '正在建立自動化',
       created: (name: string) => '已建立「' + name + '」。',
       updated: (name: string) => '已更新「' + name + '」。',

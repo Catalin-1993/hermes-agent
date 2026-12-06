@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A side pane (placement left / right / bottom) re-homed by the app must land on its side, never as a hidden tab in
@@ -107,7 +108,10 @@ describe('side panes keep their side when the app re-homes them', () => {
       ]
     }
 
-    const { groupOf } = await boot(chatOnly, PANES.filter(p => p.id !== 'files' && p.id !== 'thoth:canvas'))
+    const { groupOf } = await boot(
+      chatOnly,
+      PANES.filter(p => p.id !== 'files' && p.id !== 'thoth:canvas')
+    )
 
     expect(groupOf('review')).not.toBe(groupOf('workspace'))
     expect(groupOf('brain-pro')).not.toBe(groupOf('workspace'))

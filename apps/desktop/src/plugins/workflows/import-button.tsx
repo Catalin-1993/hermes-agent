@@ -46,7 +46,7 @@ export function ImportButton({
         aria-label={COPY.files.importHint}
         className={className}
         onClick={() => input.current?.click()}
-        title={COPY.files.importHint}
+
         type="button"
       >
         {children}

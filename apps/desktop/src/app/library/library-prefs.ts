@@ -45,7 +45,10 @@ export interface PageLayoutPrefs {
 }
 
 /** Each page's layout, by id. A matter of this window's presentation only, so it stays in this renderer. */
-export const $pageLayoutPrefs = persistentAtom<Record<string, PageLayoutPrefs>>('hermes.desktop.library.pageLayout.v1', {})
+export const $pageLayoutPrefs = persistentAtom<Record<string, PageLayoutPrefs>>(
+  'hermes.desktop.library.pageLayout.v1',
+  {}
+)
 
 export function setPageLayoutPrefs(id: string, patch: PageLayoutPrefs) {
   const all = $pageLayoutPrefs.get()

@@ -30,7 +30,7 @@ import {
   setSessions,
   setYoloActive
 } from '@/store/session'
-import { _resetSessionOwnerHoldsForTests } from '@/store/session-states'
+import { $sessionStates, _resetSessionOwnerHoldsForTests } from '@/store/session-states'
 
 import { composerPlainText } from '../rich-editor'
 import type { ChatBarProps } from '../types'
@@ -263,17 +263,24 @@ const flushDraft = () => act(() => window.dispatchEvent(new Event('pagehide')))
 
 afterEach(() => {
   cleanup()
+  composer.aui.composer().setText('')
+  busyRef.current = false
+  route = 'stored-B'
   mainComposerScope.clear()
   clearSessionDraft('stored-A')
   clearSessionDraft('stored-B')
   clearSessionDraft(null)
   _resetSessionOwnerHintsForTests({ storage: true })
   _resetSessionOwnerHoldsForTests()
+  $sessionStates.set({})
   setYoloActive(false)
   announceNewSessionDraftKey(null)
   $newChatRoute.set(null)
   window.localStorage.clear()
-  vi.resetAllMocks()
+  window.sessionStorage.clear()
+  vi.clearAllMocks()
+  vi.mocked(requestGatewayForAgent).mockReset()
+  vi.mocked(requestGatewayForProfile).mockReset()
   setActiveSessionId(null)
   setSelectedStoredSessionId(null)
   setSessions([])
@@ -545,7 +552,9 @@ it('a new identical message never adopts an unconfirmed send; the restored draft
   const admitted = new Set<string>()
   let loseAck = true
   vi.mocked(requestGatewayForProfile).mockImplementation(async (_profile, method, params) => {
-    if (method !== 'prompt.submit') { throw new Error(`unexpected ${method}`) }
+    if (method !== 'prompt.submit') {
+      throw new Error(`unexpected ${method}`)
+    }
     const id = String((params as Record<string, unknown>).submission_id)
     const replay = admitted.has(id)
     admitted.add(id)
@@ -557,7 +566,10 @@ it('a new identical message never adopts an unconfirmed send; the restored draft
 
     return { admission_id: id, status: replay ? 'terminal' : 'started' }
   })
-  const ids = () => vi.mocked(requestGatewayForProfile).mock.calls.map(([, , params]) => String((params as Record<string, unknown>).submission_id))
+  const ids = () =>
+    vi
+      .mocked(requestGatewayForProfile)
+      .mock.calls.map(([, , params]) => String((params as Record<string, unknown>).submission_id))
   stashSessionDraft('stored-B', 'continue', [])
   seed()
 

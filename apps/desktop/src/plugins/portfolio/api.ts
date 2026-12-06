@@ -241,7 +241,14 @@ export const deleteAlert = (id: string) =>
   call<AlertState>(`/alerts?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 export type BacktestStrategy =
-  'bollinger' | 'breakout' | 'buy_hold' | 'ema_cross' | 'macd' | 'rsi_revert' | 'sma_cross' | 'supertrend'
+  | 'bollinger'
+  | 'breakout'
+  | 'buy_hold'
+  | 'ema_cross'
+  | 'macd'
+  | 'rsi_revert'
+  | 'sma_cross'
+  | 'supertrend'
 
 /** How a strategy trades; a protective order at 0 is off. */
 export interface BacktestExecution {

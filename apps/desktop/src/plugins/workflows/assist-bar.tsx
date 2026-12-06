@@ -225,8 +225,9 @@ export function AssistBar({
       const done = await apply(result)
 
       const answer =
-        [result.reply, done && !result.reply ? done : '', result.model_denied ? texts.modelDenied : ''].filter(Boolean).join(' ') ||
-        texts.noAnswer
+        [result.reply, done && !result.reply ? done : '', result.model_denied ? texts.modelDenied : '']
+          .filter(Boolean)
+          .join(' ') || texts.noAnswer
 
       $history.set(
         [...history, { role: 'owner' as const, text: message }, { role: 'assistant' as const, text: answer }].slice(

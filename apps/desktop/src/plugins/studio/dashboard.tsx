@@ -115,6 +115,7 @@ function WorkLanes({ cards, copy }: { cards: ProjectCard[]; copy: ZonesCopy }) {
                 </span>
                 {own.slice(0, LANE_PREVIEW).map(card => (
                   <button
+                    aria-label={card.title}
                     className={cn(
                       'cursor-pointer truncate rounded-lg bg-(--ui-bg-quaternary) px-2.5 py-2 text-left text-[0.75rem] text-(--ui-text-primary) transition-colors hover:bg-(--chrome-action-hover)',
                       card.status === 'blocked' &&
@@ -122,7 +123,6 @@ function WorkLanes({ cards, copy }: { cards: ProjectCard[]; copy: ZonesCopy }) {
                     )}
                     key={card.id}
                     onClick={() => openCard(card.id)}
-                    title={card.title}
                     type="button"
                   >
                     {card.title}

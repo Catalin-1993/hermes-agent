@@ -26,6 +26,9 @@ interface VoiceRecorderOptions {
   onTranscribeAudio?: (audio: Blob, owner?: ResolvedOwner) => Promise<string>
   focusInput: () => void
   onTranscript: (text: string) => void
+  /** Stop-and-send: the settled transcript goes straight out as the turn (empty text sends the
+   *  draft the user already typed). */
+  onTranscriptAndSend?: (text: string) => void
 }
 
 /**
@@ -45,11 +48,12 @@ export function useVoiceRecorder({
   maxRecordingSeconds,
   onTranscribeAudio,
   focusInput,
-  onTranscript
+  onTranscript,
+  onTranscriptAndSend
 }: VoiceRecorderOptions) {
   const { t } = useI18n()
   const voiceCopy = t.notifications.voice
-  const { handle, level, recording } = useMicRecorder(voiceCopy)
+  const { handle, levelStore, recording } = useMicRecorder(voiceCopy)
   // The scope's session owner (a Bot tile's own connection + profile); the
   // main composer leaves it unset and the ambient scope fills it at mic-open.
   const { connectionId: ownerConnectionId, profile: ownerProfile } = useComposerScope()
@@ -95,17 +99,22 @@ export function useVoiceRecorder({
   )
 
   // `then` runs once the transcript is in the draft (the bar's send arrow: dictate, then send).
-  const stop = async (then?: () => void) => {
+  // `andSend` is the portal strip's ↑: the settled transcript goes out as the turn instead, and an
+  // empty take still acts (it sends whatever the person already typed); plain stop closes silently.
+  const stop = async (then?: () => void, andSend = false) => {
     clearTimers()
     const dictation = dictationRef.current
     const result = await handle.stop()
     const live = () => dictation !== null && dictationRef.current === dictation
-
     if (!dictation || !live()) {
       return // unmounted (or never started) while the recorder stopped
     }
 
     if (!result || !onTranscribeAudio) {
+      if (andSend) {
+        onTranscriptAndSend?.('')
+      }
+
       finish(dictation)
       setVoiceStatus('idle')
 
@@ -134,9 +143,13 @@ export function useVoiceRecorder({
 
       if (!transcript) {
         notify({ kind: 'warning', title: voiceCopy.noSpeechDetected, message: voiceCopy.tryRecordingAgain })
-      } else {
+      } else if (!andSend) {
         onTranscript(transcript)
         then?.()
+      }
+
+      if (andSend) {
+        onTranscriptAndSend?.(transcript)
       }
     } catch (error) {
       if (live()) {
@@ -265,17 +278,23 @@ export function useVoiceRecorder({
     return { open, push, session: () => opening ?? Promise.resolve(null) }
   }
 
-  // The bar's ×: the take is dropped — nothing is transcribed, the draft stays as it was.
-  const cancel = async () => {
+  // The bar's × (and Esc): the take is dropped — nothing is transcribed, the draft stays as it was. The mic
+  // closes, the audio is discarded and the STT lease is released exactly as a normal finish would.
+  const cancel = () => {
     clearTimers()
     const dictation = dictationRef.current
+    dictationRef.current = null
+    setPartial('')
+    setVoiceStatus('idle')
+    // Synchronous teardown: the next dictation must not race the old MediaRecorder's onstop
+    // ("Capture already started" AbortError on a quick re-click).
+    handle.cancel()
 
     if (dictation) {
-      finish(dictation)
+      void dictation.live?.().then(session => session?.cancel())
+      void syncSttLease(VOICE_INPUT_LEASE, false, dictation.owner)
     }
 
-    await handle.stop()
-    setVoiceStatus('idle')
     focusInput()
   }
 
@@ -287,9 +306,15 @@ export function useVoiceRecorder({
     }
   }
 
+  const stopAndSend = () => {
+    if (voiceStatus === 'recording') {
+      void stop(undefined, true)
+    }
+  }
+
   const voiceActivityState: VoiceActivityState = {
     elapsedSeconds,
-    level,
+    levelStore,
     partial,
     status: voiceStatus
   }
@@ -300,5 +325,5 @@ export function useVoiceRecorder({
     state: voiceActivityState
   }
 
-  return { dictate, dictation, voiceActivityState, voiceStatus }
+  return { cancel: dictation.cancel, dictate, dictation, stopAndSend, voiceActivityState, voiceStatus }
 }

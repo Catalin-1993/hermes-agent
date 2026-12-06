@@ -424,73 +424,73 @@ export function LibraryView({
 
   return (
     <LibraryMemoryContext.Provider value={memoryContext}>
-    <section
-      className={cn('library relative flex h-full min-h-0 min-w-0 flex-col', className)}
-      data-slot="library"
-      {...props}
-    >
-      <LibraryTabs activeId={nav.item} onActivate={id => nav.open({ item: id })} />
-      {nav.item ? (
-        <LibraryItemView
-          itemId={nav.item}
-          onBack={() => nav.open({ item: null })}
-          onNavigate={folderId => go({ folder: folderId, item: null, section: 'all' })}
-          onOpenItem={id => nav.open({ item: id })}
+      <section
+        className={cn('library relative flex h-full min-h-0 min-w-0 flex-col', className)}
+        data-slot="library"
+        {...props}
+      >
+        <LibraryTabs activeId={nav.item} onActivate={id => nav.open({ item: id })} />
+        {nav.item ? (
+          <LibraryItemView
+            itemId={nav.item}
+            onBack={() => nav.open({ item: null })}
+            onNavigate={folderId => go({ folder: folderId, item: null, section: 'all' })}
+            onOpenItem={id => nav.open({ item: id })}
+          />
+        ) : memoryView ? (
+          <LibraryMemory
+            actions={newPage}
+            tabs={tabs}
+            tools={
+              <>
+                <MemoryViewToggle />
+                <ViewToggle view={viewPrefs.view} />
+              </>
+            }
+          />
+        ) : nav.section === 'chats' ? (
+          <ChatsView
+            actions={<CreateWithHermesButton onClick={() => setCreatingIn({ parentId: null })} />}
+            onCreateWithHermes={() => setCreatingIn({ parentId: null })}
+            onOpen={openItem}
+            tabs={tabs}
+          />
+        ) : nav.section === 'generated' ? (
+          <>
+            <LibraryHeader actions={newPage} tabs={tabs} />
+            <div className="min-h-0 flex-1">
+              <Suspense
+                fallback={
+                  <div className="grid h-full place-items-center">
+                    <Loader />
+                  </div>
+                }
+              >
+                <ArtifactsView />
+              </Suspense>
+            </div>
+          </>
+        ) : (
+          <LibraryBrowser
+            folderId={nav.section === 'all' ? nav.folder : null}
+            onCreateDeck={parentId => void createDeck(parentId)}
+            onCreatePage={(id, parentId) => void createPage(id, parentId)}
+            onCreateTable={parentId => void createTable(parentId)}
+            onCreateWithHermes={parentId => setCreatingIn({ parentId })}
+            onOpen={openItem}
+            onOpenFolder={folderId => go({ folder: folderId, item: null, section: 'all' })}
+            section={nav.section}
+            tabs={tabs}
+          />
+        )}
+        <LibraryUploadPanel />
+        <OrganizeDialogs />
+        <CreateWithHermesDialog
+          onCreate={createWithHermes}
+          onOpenChange={open => !open && setCreatingIn(null)}
+          open={creatingIn !== null}
         />
-      ) : memoryView ? (
-        <LibraryMemory
-          actions={newPage}
-          tabs={tabs}
-          tools={
-            <>
-              <MemoryViewToggle />
-              <ViewToggle view={viewPrefs.view} />
-            </>
-          }
-        />
-      ) : nav.section === 'chats' ? (
-        <ChatsView
-          actions={<CreateWithHermesButton onClick={() => setCreatingIn({ parentId: null })} />}
-          onCreateWithHermes={() => setCreatingIn({ parentId: null })}
-          onOpen={openItem}
-          tabs={tabs}
-        />
-      ) : nav.section === 'generated' ? (
-        <>
-          <LibraryHeader actions={newPage} tabs={tabs} />
-          <div className="min-h-0 flex-1">
-            <Suspense
-              fallback={
-                <div className="grid h-full place-items-center">
-                  <Loader />
-                </div>
-              }
-            >
-              <ArtifactsView />
-            </Suspense>
-          </div>
-        </>
-      ) : (
-        <LibraryBrowser
-          folderId={nav.section === 'all' ? nav.folder : null}
-          onCreateDeck={parentId => void createDeck(parentId)}
-          onCreatePage={(id, parentId) => void createPage(id, parentId)}
-          onCreateTable={parentId => void createTable(parentId)}
-          onCreateWithHermes={parentId => setCreatingIn({ parentId })}
-          onOpen={openItem}
-          onOpenFolder={folderId => go({ folder: folderId, item: null, section: 'all' })}
-          section={nav.section}
-          tabs={tabs}
-        />
-      )}
-      <LibraryUploadPanel />
-      <OrganizeDialogs />
-      <CreateWithHermesDialog
-        onCreate={createWithHermes}
-        onOpenChange={open => !open && setCreatingIn(null)}
-        open={creatingIn !== null}
-      />
-    </section>
+      </section>
     </LibraryMemoryContext.Provider>
   )
 }

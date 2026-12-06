@@ -9,6 +9,10 @@ export const STATUSBAR_AREAS = { left: 'statusBar.left', right: 'statusBar.right
  *  runs once per registration, not once per route. Page-owned controls that
  *  should exist only while a page is up go to `WORKSPACE_PAGE_HEADER_AREA`. */
 export const TITLEBAR_AREAS = { center: 'titleBar.center', left: 'titleBar.left', right: 'titleBar.right' } as const
+/** Which session a composer belongs to, read from inside a `composer.top` contribution: the
+ *  main composer and every tile's answer for their own session, so a banner can tell whose
+ *  chat it sits above. */
+export { type ComposerSessionInfo, useComposerSession } from '@/app/chat/composer/scope'
 /** Entries in a Kanban card's "…" menu: register a `KANBAN_CARD_AREAS.actions` data contribution
  *  `{ label, icon?, when?(card), run(card) }`. The card it runs on carries its title, description and board.
  *  Core draws the entries after its own and closes the card once one runs; `useKanbanCardActions(card)` lists

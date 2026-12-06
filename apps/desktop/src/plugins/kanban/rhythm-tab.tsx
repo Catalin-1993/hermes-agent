@@ -127,13 +127,21 @@ export function RhythmTab({ k, name, onOpen }: { k: KanbanText; name: string; on
           </label>
           {!allDay && (
             <>
-              <HourSelect label={k.rhythm.hours} onChange={start_hour => void write({ start_hour })} value={rhythm.start_hour} />
+              <HourSelect
+                label={k.rhythm.hours}
+                onChange={start_hour => void write({ start_hour })}
+                value={rhythm.start_hour}
+              />
               {k.rhythm.to}
               <HourSelect label={k.rhythm.to} onChange={end_hour => void write({ end_hour })} value={rhythm.end_hour} />
             </>
           )}
           <label className="ml-2 inline-flex items-center gap-1.5">
-            <Switch checked={rhythm.weekdays_only} onCheckedChange={weekdays_only => void write({ weekdays_only })} size="xs" />
+            <Switch
+              checked={rhythm.weekdays_only}
+              onCheckedChange={weekdays_only => void write({ weekdays_only })}
+              size="xs"
+            />
             {k.rhythm.weekdays}
           </label>
         </div>

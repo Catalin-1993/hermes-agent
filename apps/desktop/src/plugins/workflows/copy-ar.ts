@@ -30,7 +30,8 @@ export const ar: WorkflowsCopy = {
     },
     chat: {
       profileModel: 'استخدام نموذج الملف الشخصي',
-      modelDenied: '(أجاب نموذج الملف الشخصي: لكي يستخدم الشريط النموذج الذي اخترته، شغّل مرة واحدة «hermes plugins enable workflows» ووافق.)',
+      modelDenied:
+        '(أجاب نموذج الملف الشخصي: لكي يستخدم الشريط النموذج الذي اخترته، شغّل مرة واحدة «hermes plugins enable workflows» ووافق.)',
       working: 'جارٍ إنشاء الأتمتة',
       created: (name: string) => 'تم إنشاء «' + name + '».',
       updated: (name: string) => 'تم تحديث «' + name + '».',
@@ -271,8 +272,7 @@ export const ar: WorkflowsCopy = {
     jsonHint: 'يمكن لشرط أن يقرأ حقولها: priority = high',
     rule: 'القاعدة',
     rulePlaceholder: 'priority = high and count > 2',
-    ruleHelp:
-      'يقارن حقولًا من مُخرَج الخطوة السابقة: =، !=، >، >=، <، <=، contains؛ اربط بـ and / or / not وجمّع بالأقواس.',
+    ruleHelp: 'يقارن حقولًا من مُخرَج الخطوة السابقة: =، !=، >، >=، <، <=، contains؛ اربط بـ and / or / not وجمّع بالأقواس.',
     ruleOk: 'القاعدة مقروءة بشكل صحيح.',
     branches: 'يتجه فرع نعم إلى أعلى اليمين، وفرع لا إلى أسفل اليمين.',
     message: 'الرسالة',

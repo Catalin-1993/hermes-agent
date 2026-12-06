@@ -54,7 +54,7 @@ export function RichCodeBlock({ code, fallback, inert, language, streaming }: Ri
   }
 
   return (
-    <RichBoundary fallback={fallback} resetKey={code}>
+    <RichBoundary fallback={fallback} resetKey={code} streaming={streaming}>
       <Suspense fallback={fallback}>
         <Renderer code={code} streaming={streaming} />
       </Suspense>

@@ -21,7 +21,7 @@ export const enProjects: Translations['sidebar']['projects'] = {
   ideaShuffle: 'Shuffle templates',
   noFolders: 'No folders added yet.',
   autoFolderHint: name =>
-    `No folder chosen: Brain will create “Hermes Projects/${name.trim() || 'your project'}” in your home folder. You can add folders later.`,
+    `No folder chosen: Brain will create “Brain Projects/${name.trim() || 'your project'}” in your home folder. You can add folders later.`,
   addFolder: 'Add folder',
   primaryBadge: 'primary',
   removeFolder: 'Remove',

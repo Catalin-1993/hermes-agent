@@ -590,7 +590,10 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
           <PopoverTrigger asChild>
             <IconButton
               className="size-7 rounded-[7px]"
-              icon="keyboard" label={COPY.shortcuts.title} onPointerDown={e => e.stopPropagation()} />
+              icon="keyboard"
+              label={COPY.shortcuts.title}
+              onPointerDown={e => e.stopPropagation()}
+            />
           </PopoverTrigger>
           <PopoverContent align="end" className="w-60 p-2" side="bottom">
             <div className="mb-1.5 px-1 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">

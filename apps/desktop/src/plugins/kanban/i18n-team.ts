@@ -273,7 +273,14 @@ export const TEAM_EN: TeamMessages = {
           ? '1 thing needs you.'
           : `${n} things need you. Start with the first one.`,
     all: 'All',
-    kinds: { question: 'Questions', budget: 'Spending', review: 'Approvals', blocked: 'Stuck', watch: 'Warnings', problem: 'Problems' },
+    kinds: {
+      question: 'Questions',
+      budget: 'Spending',
+      review: 'Approvals',
+      blocked: 'Stuck',
+      watch: 'Warnings',
+      problem: 'Problems'
+    },
     badge: {
       question: 'Question for you',
       budget: 'Spending limit reached',
@@ -462,7 +469,8 @@ export const TEAM_EN: TeamMessages = {
   teams: {
     add: 'Add a ready-made team',
     title: 'Ready-made teams',
-    intro: 'A whole team in one step: agents with titles and a reporting line, their instructions, and the rules and budgets that suit them.',
+    intro:
+      'A whole team in one step: agents with titles and a reporting line, their instructions, and the rules and budgets that suit them.',
     names: {
       investing: 'Investment team',
       restaurant: 'Restaurant launch',
@@ -470,8 +478,10 @@ export const TEAM_EN: TeamMessages = {
       personal: 'Personal assistants'
     },
     blurbs: {
-      investing: 'A lead, a market analyst, a researcher and a risk officer. Buy or sell ideas wait for you; the risk officer checks every analysis.',
-      restaurant: 'Plan the opening of a restaurant or café: menu and food costs, marketing, budget and permits. Spending waits for you.',
+      investing:
+        'A lead, a market analyst, a researcher and a risk officer. Buy or sell ideas wait for you; the risk officer checks every analysis.',
+      restaurant:
+        'Plan the opening of a restaurant or café: menu and food costs, marketing, budget and permits. Spending waits for you.',
       research: 'Questions become briefs: a lead, a researcher, a writer, and a fact-checker who checks every brief.',
       personal: 'A chief of staff, a planner and a learning coach. Messages and emails wait for you before they go out.'
     },
@@ -488,7 +498,8 @@ export const TEAM_EN: TeamMessages = {
     emptyCta: 'Start with a ready-made team'
   },
   goals: {
-    intro: 'Goals say what the work is for. Every card linked to a goal, and every card created from it, counts toward its progress, and agents see the goal their card serves.',
+    intro:
+      'Goals say what the work is for. Every card linked to a goal, and every card created from it, counts toward its progress, and agents see the goal their card serves.',
     add: 'New goal',
     edit: 'Edit goal',
     title: 'Goal',
@@ -527,7 +538,8 @@ export const TEAM_EN: TeamMessages = {
   },
   rhythm: {
     tab: 'Rhythm',
-    intro: 'A regular check-in: the agent looks at its open cards and the goals it owns and does the next useful thing, without you starting it.',
+    intro:
+      'A regular check-in: the agent looks at its open cards and the goals it owns and does the next useful thing, without you starting it.',
     enabled: 'Check in regularly',
     every: 'Every',
     hours: 'Active hours',
@@ -551,8 +563,22 @@ export const TEAM_JA: TeamMessages = {
     title: '受信箱',
     subtitle: (n: number) => (n === 0 ? '対応待ちはありません。' : `${n} 件の判断があなたを待っています`),
     all: 'すべて',
-    kinds: { question: '質問', budget: '予算', review: 'レビュー', blocked: 'ブロック', watch: 'ウォッチドッグ', problem: '問題' },
-    badge: { question: '質問', budget: '予算到達', review: 'レビュー', blocked: 'ブロック', watch: 'ウォッチドッグ', problem: '問題' },
+    kinds: {
+      question: '質問',
+      budget: '予算',
+      review: 'レビュー',
+      blocked: 'ブロック',
+      watch: 'ウォッチドッグ',
+      problem: '問題'
+    },
+    badge: {
+      question: '質問',
+      budget: '予算到達',
+      review: 'レビュー',
+      blocked: 'ブロック',
+      watch: 'ウォッチドッグ',
+      problem: '問題'
+    },
     answerLabel: 'あなたの回答',
     answerPlaceholder: 'エージェントに回答すると、その内容でタスクを再開します。',
     answer: '回答して再開',
@@ -737,9 +763,12 @@ export const TEAM_JA: TeamMessages = {
       personal: 'パーソナルアシスタント'
     },
     blurbs: {
-      investing: 'リーダー、市場アナリスト、リサーチャー、リスク担当。売買の提案はあなたの承認待ちになり、分析はすべてリスク担当が確認します。',
-      restaurant: 'レストランやカフェの開業計画: メニューと原価、マーケティング、予算と許認可。支出はあなたの承認待ちです。',
-      research: '質問をブリーフに: リーダー、リサーチャー、ライター、そしてすべてのブリーフを確認するファクトチェッカー。',
+      investing:
+        'リーダー、市場アナリスト、リサーチャー、リスク担当。売買の提案はあなたの承認待ちになり、分析はすべてリスク担当が確認します。',
+      restaurant:
+        'レストランやカフェの開業計画: メニューと原価、マーケティング、予算と許認可。支出はあなたの承認待ちです。',
+      research:
+        '質問をブリーフに: リーダー、リサーチャー、ライター、そしてすべてのブリーフを確認するファクトチェッカー。',
       personal: '首席補佐官、プランナー、学習コーチ。メッセージやメールは送信前にあなたの承認を待ちます。'
     },
     members: 'メンバー',
@@ -755,7 +784,8 @@ export const TEAM_JA: TeamMessages = {
     emptyCta: '既成チームから始める'
   },
   goals: {
-    intro: '目標は作業の目的を示します。目標に紐づくカードと、そこから作られたカードはすべて進捗に数えられ、エージェントは自分のカードがどの目標に役立つかを確認できます。',
+    intro:
+      '目標は作業の目的を示します。目標に紐づくカードと、そこから作られたカードはすべて進捗に数えられ、エージェントは自分のカードがどの目標に役立つかを確認できます。',
     add: '新しい目標',
     edit: '目標を編集',
     title: '目標',
@@ -794,7 +824,8 @@ export const TEAM_JA: TeamMessages = {
   },
   rhythm: {
     tab: 'リズム',
-    intro: '定期チェックイン: エージェントが自分の未完了カードと担当目標を確認し、あなたが始めなくても次の有用な作業を行います。',
+    intro:
+      '定期チェックイン: エージェントが自分の未完了カードと担当目標を確認し、あなたが始めなくても次の有用な作業を行います。',
     enabled: '定期的にチェックイン',
     every: '間隔',
     hours: '稼働時間',
@@ -819,7 +850,14 @@ export const TEAM_ZH: TeamMessages = {
     subtitle: (n: number) => (n === 0 ? '没有等待你的事项。' : `${n} 项决定在等你`),
     all: '全部',
     kinds: { question: '问题', budget: '预算', review: '审核', blocked: '阻塞', watch: '看门狗', problem: '故障' },
-    badge: { question: '问题', budget: '预算已用完', review: '审核', blocked: '阻塞', watch: '看门狗', problem: '故障' },
+    badge: {
+      question: '问题',
+      budget: '预算已用完',
+      review: '审核',
+      blocked: '阻塞',
+      watch: '看门狗',
+      problem: '故障'
+    },
     answerLabel: '你的回答',
     answerPlaceholder: '回答智能体;它会带着你的回复重新开始任务。',
     answer: '回答并继续',
@@ -1021,7 +1059,8 @@ export const TEAM_ZH: TeamMessages = {
     emptyCta: '从现成团队开始'
   },
   goals: {
-    intro: '目标说明工作的目的。关联到目标的每张卡片，以及由它创建的每张卡片，都计入进度；智能体能看到自己的卡片服务于哪个目标。',
+    intro:
+      '目标说明工作的目的。关联到目标的每张卡片，以及由它创建的每张卡片，都计入进度；智能体能看到自己的卡片服务于哪个目标。',
     add: '新目标',
     edit: '编辑目标',
     title: '目标',
@@ -1085,7 +1124,14 @@ export const TEAM_ZH_HANT: TeamMessages = {
     subtitle: (n: number) => (n === 0 ? '沒有等待你的事項。' : `${n} 項決定在等你`),
     all: '全部',
     kinds: { question: '問題', budget: '預算', review: '審核', blocked: '封鎖', watch: '看門狗', problem: '故障' },
-    badge: { question: '問題', budget: '預算已用完', review: '審核', blocked: '封鎖', watch: '看門狗', problem: '故障' },
+    badge: {
+      question: '問題',
+      budget: '預算已用完',
+      review: '審核',
+      blocked: '封鎖',
+      watch: '看門狗',
+      problem: '故障'
+    },
     answerLabel: '你的回答',
     answerPlaceholder: '回答代理;它會帶著你的回覆重新開始任務。',
     answer: '回答並繼續',
@@ -1287,7 +1333,8 @@ export const TEAM_ZH_HANT: TeamMessages = {
     emptyCta: '從現成團隊開始'
   },
   goals: {
-    intro: '目標說明工作的目的。關聯到目標的每張卡片，以及由它建立的每張卡片，都計入進度；代理能看到自己的卡片服務於哪個目標。',
+    intro:
+      '目標說明工作的目的。關聯到目標的每張卡片，以及由它建立的每張卡片，都計入進度；代理能看到自己的卡片服務於哪個目標。',
     add: '新目標',
     edit: '編輯目標',
     title: '目標',

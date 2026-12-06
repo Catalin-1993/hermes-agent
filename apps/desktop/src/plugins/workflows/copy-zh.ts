@@ -30,7 +30,8 @@ export const zh: WorkflowsCopy = {
     },
     chat: {
       profileModel: '使用配置文件的模型',
-      modelDenied: '（由配置文件的模型回答：要让输入栏使用所选模型，请运行一次“hermes plugins enable workflows”并同意。）',
+      modelDenied:
+        '（由配置文件的模型回答：要让输入栏使用所选模型，请运行一次“hermes plugins enable workflows”并同意。）',
       working: '正在创建自动化',
       created: (name: string) => '已创建“' + name + '”。',
       updated: (name: string) => '已更新“' + name + '”。',

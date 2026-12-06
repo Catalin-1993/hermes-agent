@@ -204,7 +204,7 @@ def _healthy(info: dict) -> bool:
 def _spawn() -> tuple[subprocess.Popen, dict]:
     token = secrets.token_urlsafe(24)
     port = _free_port()
-    from tools.environments.local import build_subprocess_env
+    from terminal_backends.local import build_subprocess_env
 
     # The market-data service reads its provider keys from the environment, so nothing is scrubbed.
     env = build_subprocess_env(scrub_secrets=False, inherit_profile_home=False,

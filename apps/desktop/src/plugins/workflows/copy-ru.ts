@@ -42,7 +42,8 @@ export const ru: WorkflowsCopy = {
     },
     chat: {
       profileModel: 'Использовать модель профиля',
-      modelDenied: '(Ответила модель профиля: чтобы панель использовала выбранную модель, один раз выполните «hermes plugins enable workflows» и подтвердите.)',
+      modelDenied:
+        '(Ответила модель профиля: чтобы панель использовала выбранную модель, один раз выполните «hermes plugins enable workflows» и подтвердите.)',
       working: 'Создаю автоматизацию',
       created: (name: string) => 'Создано: «' + name + '».',
       updated: (name: string) => 'Обновлено: «' + name + '».',

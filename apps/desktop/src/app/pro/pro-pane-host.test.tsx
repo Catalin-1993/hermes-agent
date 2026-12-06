@@ -36,7 +36,13 @@ describe('ProPaneHost', () => {
     const { registry } = await import('@/contrib/registry')
     const { PRO_PANE_ID, ProPaneHost } = await import('./pro-pane-host')
 
-    registry.register({ area: 'panes', data: { placement: 'main' }, id: 'workspace', render: () => null, title: 'chat' })
+    registry.register({
+      area: 'panes',
+      data: { placement: 'main' },
+      id: 'workspace',
+      render: () => null,
+      title: 'chat'
+    })
     registry.register({ area: 'panes', data: { placement: 'right' }, id: 'files', render: () => null, title: 'Files' })
     store.watchContributedPanes()
 

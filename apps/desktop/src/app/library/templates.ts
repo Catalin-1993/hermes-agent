@@ -1,5 +1,13 @@
 export type LibraryTemplateId =
-  'blank' | 'decision' | 'journal' | 'meeting' | 'okr' | 'project' | 'spec' | 'thesis' | 'todo'
+  | 'blank'
+  | 'decision'
+  | 'journal'
+  | 'meeting'
+  | 'okr'
+  | 'project'
+  | 'spec'
+  | 'thesis'
+  | 'todo'
 
 export interface LibraryTemplate {
   /** The page's own icon once made, as in Notion. */

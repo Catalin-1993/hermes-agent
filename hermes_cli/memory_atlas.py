@@ -66,7 +66,7 @@ def _hindsight_config() -> dict[str, Any]:
     for path in (get_hermes_home() / "hindsight" / "config.json", Path.home() / ".hindsight" / "config.json"):
         if path.exists():
             try:
-                data = json.loads(path.read_text(encoding="utf-8") or "{}")
+                data = json.loads(path.read_text(encoding="utf-8-sig") or "{}")
             except (OSError, ValueError):
                 continue
             if isinstance(data, dict) and data:

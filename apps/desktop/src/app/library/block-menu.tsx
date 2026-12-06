@@ -310,7 +310,11 @@ function BlockSketch({ kind }: { kind: string }) {
   // Deeper headings and toggled headings draw like the nearest plain heading.
   const draw =
     SKETCHES[kind] ??
-    (kind.startsWith('toggle_heading') ? SKETCHES.toggle_list : kind.startsWith('heading') ? SKETCHES.heading_3 : null) ??
+    (kind.startsWith('toggle_heading')
+      ? SKETCHES.toggle_list
+      : kind.startsWith('heading')
+        ? SKETCHES.heading_3
+        : null) ??
     SKETCHES.paragraph
 
   return <div className="sk">{draw()}</div>

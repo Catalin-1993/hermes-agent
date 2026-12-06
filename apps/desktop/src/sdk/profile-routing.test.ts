@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProfileInfo } from '@/types/hermes'
@@ -16,6 +17,7 @@ vi.mock('@/components/pane-shell/tree/store', async () => {
   return {
     $activeTreeGroup: atom(null),
     $collapsedTreeSides: atom(new Set()),
+    $dismissedPanes: atom(new Set()),
     $hiddenTreePanes: atom(new Set()),
     $layoutTree: atom(null),
     $narrowViewport: atom(false)
@@ -32,6 +34,8 @@ vi.mock('@/store/session', async () => {
 
   return {
     $activeSessionId: atom(null),
+    $busy: atom(null),
+    $workspaceCwdOwner: atom(null),
     $connection: atom(null),
     $cronSessions: atom([]),
     $currentCwd: atom(''),

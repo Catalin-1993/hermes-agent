@@ -1,5 +1,6 @@
 /** The recording bar: ×, a moving waveform with the time, ✓ and send — each doing what it shows. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { atom } from 'nanostores'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DictationBar, type DictationBarControls, WAVE_SAMPLES } from './dictation-bar'
@@ -8,7 +9,7 @@ const controls = (status: 'recording' | 'transcribing' = 'recording'): Dictation
   cancel: vi.fn(),
   finish: vi.fn(),
   send: vi.fn(),
-  state: { elapsedSeconds: 102, level: 0.6, status }
+  state: { elapsedSeconds: 102, levelStore: atom(0.6), status }
 })
 
 beforeEach(() => vi.useFakeTimers())

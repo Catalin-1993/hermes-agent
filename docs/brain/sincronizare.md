@@ -40,6 +40,47 @@ actualizările, fără să piardă modificările proprii.
 
 ## Jurnal
 
+### 5 decembrie 2026 — `sync/upstream-2026-12-05` (≈9.300 de commit-uri ale comunității)
+
+Îmbinare mare, încă **necomisă** (rămâne în așteptare în worktree-ul `Brain sync 2026-12-05`). Reguli: aspectul Brain rămâne, funcțiile noi ale comunității intră.
+
+**Ce se vede implicit.** Interfața implicită rămâne cea clasică (Brain). Noua interfață a comunității („Portal”, cu secțiunea Agenți) există și se testează din Setări → „Redesigned interface” (sau cu `?shell=`). Dacă nu-ți convine, se modifică ulterior fără să se piardă nimic.
+
+**Ce am adus**
+- **Agenți + Portal** complet, inclusiv secțiunea Agenți, plasa lor de teste și toate funcțiile din backend (Python) venite de la comunitate.
+- **Notificări:** cardurile noi ale comunității (înscriere, rezultat de rutină, actualizare, statistici de utilizare, versiune nouă, check-in) apar în clopoțelul Brain, deasupra feed-ului. Numărul de pe clopoțel le include; deschiderea clopoțelului le marchează ca văzute.
+- **Bara de jos:** rămâne deschiderea la hover, plus butonul nou de fixare („Keep the status bar open”).
+- **Biblioteca:** rămâne cea Brain; funcțiile utile noi ale comunității au intrat în ea.
+- **Rutinele/Automatizările:** designul Brain păstrat.
+- **Istoricul și sesiunea nouă:** rămân în bara din stânga.
+- **Registrul `SIDEBAR_NAV_AREA`** păstrat, ca pregătire pentru viitoarea interfață de tip macOS/Windows în care conectorii devin „aplicații”.
+
+**Ce NU am luat / am schimbat (alegeri care renunță la ceva)**
+- Setarea și componenta „Backdrop” (fundal peste chat) a comunității: nu se folosesc; paginile clasice rămân lângă bara laterală, fără voal.
+- Butonul de raționament (`ReasoningPill`): doar în Portal; în clasic, raționamentul rămâne în meniul modelului.
+- Panourile Overview/Screen din bara dreaptă: doar în Portal (comunitatea le leagă de Portal, iar CSS-ul lor e limitat acolo); clasicul păstrează panourile Brain.
+- Butonul „Open settings” din bara de titlu: nu intră (Setările rămân unde sunt în Brain).
+- Elementul `profile-switcher` din bara de jos: scos.
+- Pagina de eroare la pornire: cadrul comunității, cu textele Brain.
+- Textele englezești noi: „Hermes” → „Brain” (excepție: eticheta „Hermes Market”).
+- `/heartbeat` rămâne în toate limbile (japoneza și franceza restaurate).
+- CSS-ul Bibliotecii din Portal: izolat sub nume proprii ca să nu atingă Biblioteca Brain.
+- Cheile de traducere Brain moarte: curățate; 21 de chei noi adăugate în `overlay-gaps.json` (ratchet).
+- Butoanele din pluginurile Brain care aveau `title=` nativ: înlocuite cu `aria-description`/scoase (regula comunității).
+- Pregătirea microfonului: `cancel` revine la oprirea sincronă a comunității; textul PKCE restaurat; insigna de margine a overlay-ului recapătă `no-drag`.
+- Skin-urile Brain (graphite, aurora, obsidian, sandstone) și tema 100% Brain: păstrate.
+- Linter: `src/app/library` scos din zona „doar redesign” din `oxlint.config.ts` (Biblioteca Brain se afișează în ambele interfețe și folosește valori arbitrare).
+
+**Teste adaptate.** Multe teste ale comunității presupuneau Portal ca implicit; au fost trecute explicit pe Portal (`$shellChoice.set(true)`) sau pe așteptările Brain (Library, „Brain”, fără backdrop, fără buton Open settings, prompt lipit dezactivat implicit).
+
+**Verificare**
+- Desktop: 2140/2143 fișiere de test trec (18.277 de teste); restul = o instabilitate la încărcare (trece singur) și două ieșiri de worker din lipsă de memorie. Typecheck și format: curate.
+- Lint: rămân doar erori deja existente în Brain înainte de îmbinare (directive `eslint-disable` nefolosite, `no-atom-mirrored-ref` în plugin/library, `import()` în `global.d.ts`).
+- Python: corectate după îmbinare — pluginurile Portofoliu și Fluxuri de lucru importau din `tools.environments.local` (mutat de comunitate în `terminal_backends.local`: ar fi crăpat la pornire); `tools.library_tool` adăugat în lista de unelte a registrului; `utf-8-sig` în `memory_atlas`; `usedforsecurity=False` la hash-ul caietului; cheile `library.notebook.*` documentate; baza de referință a token-urilor de design primește `library.css` (85 de constatări, poate doar scădea). Verificările `footguns`, `tool-discovery`, `ruff`, `desktop-design-tokens`, `blob-size`, `docs-drift` trec; testele Brain pentru Bibliotecă, atlasul memoriei, portofoliu, workflows, studio trec.
+- Rămase deschise: `ty` și `health` compară cu baza veche `a64da8ebdcd0` și numără cod al comunității ca „nou” (1.079 / 167); în fișierele Brain nu a rămas nicio eroare `ty` nouă. `tests/ci/test_prompt_surface.py` nu se poate randa în acest mediu (`_sysconfigdata__linux_darwin`): după îmbinare trebuie rulat `python scripts/ci/prompt_surface.py render` într-un mediu normal și comis instantaneul.
+- **Verificare vizuală: nefăcută** (aplicația nu a fost pornită și privită).
+- **Nimic comis, nimic împins.**
+
 ### 19 noiembrie 2026 — `sync/upstream-0.23.2` (versiunea comunității v0.23.2)
 
 19 conflicte, rezolvate așa:

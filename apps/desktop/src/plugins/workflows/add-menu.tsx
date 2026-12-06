@@ -16,9 +16,9 @@ type AddKind = Exclude<NodeKind, 'trigger'>
 function Item({ kind, onPick }: { kind: AddKind; onPick: (kind: AddKind) => void }) {
   return (
     <button
+      aria-description={COPY.kinds[kind].hint}
       className="flex w-full items-center gap-2.5 rounded-[8px] px-2 py-1 text-left transition-colors hover:bg-(--card-well)"
       onClick={() => onPick(kind)}
-      title={COPY.kinds[kind].hint}
       type="button"
     >
       <KindTile icon={KIND_ICON[kind]} size="sm" tone={KIND_TONE[kind]} />

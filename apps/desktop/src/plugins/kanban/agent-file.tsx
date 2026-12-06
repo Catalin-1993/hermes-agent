@@ -102,7 +102,9 @@ function SuccessRing({ rate }: { rate: null | number }) {
           />
         )}
       </svg>
-      <span className="text-xl font-semibold tabular-nums text-foreground">{rate === null ? '—' : `${Math.round(rate)}%`}</span>
+      <span className="text-xl font-semibold tabular-nums text-foreground">
+        {rate === null ? '—' : `${Math.round(rate)}%`}
+      </span>
     </span>
   )
 }
@@ -131,7 +133,9 @@ function RunSplit({ file, k }: { file: AgentFile; k: KanbanText }) {
       <div className="text-xl font-semibold tabular-nums text-foreground">{total}</div>
       <div className="flex h-1.5 overflow-hidden rounded-full bg-(--ui-bg-quaternary)">
         {total > 0 &&
-          parts.map(([key, n, tone]) => <span key={key} style={{ backgroundColor: tone, width: `${(n / total) * 100}%` }} />)}
+          parts.map(([key, n, tone]) => (
+            <span key={key} style={{ backgroundColor: tone, width: `${(n / total) * 100}%` }} />
+          ))}
       </div>
       <div className="flex flex-wrap gap-x-2 text-[0.625rem] text-(--ui-text-tertiary)">
         {parts.map(([key, n, tone]) => (
@@ -207,7 +211,9 @@ function OverviewTab({
           <RunSplit file={file} k={k} />
         </Tile>
         <Tile label={k.file.typicalRun}>
-          <div className="text-xl font-semibold tabular-nums text-foreground">{runLength(file.stats.median_seconds)}</div>
+          <div className="text-xl font-semibold tabular-nums text-foreground">
+            {runLength(file.stats.median_seconds)}
+          </div>
         </Tile>
         <Tile label={k.file.spentMonth}>{agent ? <BudgetMeter agent={agent} k={k} /> : '—'}</Tile>
       </div>
@@ -267,7 +273,9 @@ function WorkTab({ file, k, onOpen }: { file: AgentFile; k: KanbanText; onOpen: 
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[0.8125rem] text-foreground">{run.task_title}</span>
-                    {run.note && <span className="block truncate text-[0.6875rem] text-(--ui-text-tertiary)">{run.note}</span>}
+                    {run.note && (
+                      <span className="block truncate text-[0.6875rem] text-(--ui-text-tertiary)">{run.note}</span>
+                    )}
                   </span>
                   <span className="shrink-0 text-right text-[0.6875rem] tabular-nums text-(--ui-text-quaternary)">
                     {run.ended_at ? ago(run.ended_at) : k.file.running}
@@ -341,7 +349,12 @@ function InstructionsTab({ file, k, name }: { file: AgentFile; k: KanbanText; na
         value={draft}
       />
       <div className="flex justify-end gap-1.5">
-        <Button disabled={draft === file.instructions} onClick={() => setDraft(file.instructions)} size="sm" variant="ghost">
+        <Button
+          disabled={draft === file.instructions}
+          onClick={() => setDraft(file.instructions)}
+          size="sm"
+          variant="ghost"
+        >
           {k.file.undo}
         </Button>
         <Button disabled={saving || draft === file.instructions} onClick={() => void save()} size="sm">
@@ -447,7 +460,10 @@ function Header({
             <DialogTitle className="truncate text-lg font-semibold">{profile.name}</DialogTitle>
             <span
               className="inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[0.625rem] font-medium"
-              style={{ backgroundColor: `color-mix(in srgb, ${STATUS_TONE[status]} 14%, transparent)`, color: STATUS_TONE[status] }}
+              style={{
+                backgroundColor: `color-mix(in srgb, ${STATUS_TONE[status]} 14%, transparent)`,
+                color: STATUS_TONE[status]
+              }}
             >
               <span className="size-1.5 rounded-full" style={{ backgroundColor: STATUS_TONE[status] }} />
               {k.agents.status[status]}

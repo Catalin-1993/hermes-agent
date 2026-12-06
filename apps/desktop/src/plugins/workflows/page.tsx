@@ -77,13 +77,19 @@ function NewButtons({ onCreate, onCreateScheduled }: { onCreate: () => void; onC
         aria-label={COPY.newScheduledJob}
         className={button}
         onClick={onCreateScheduled}
-        title={COPY.newScheduledJob}
+
         type="button"
       >
         <Codicon className="text-(--ui-yellow)" name="clock" size="0.8125rem" />
         <span className="wf-new-label">{COPY.newScheduledJob}</span>
       </button>
-      <button aria-label={COPY.newWorkflow} className={button} onClick={onCreate} title={COPY.newWorkflow} type="button">
+      <button
+        aria-label={COPY.newWorkflow}
+        className={button}
+        onClick={onCreate}
+
+        type="button"
+      >
         <Codicon className="text-(--ui-purple)" name="type-hierarchy-sub" size="0.8125rem" />
         <span className="wf-new-label">{COPY.newWorkflow}</span>
       </button>
@@ -110,7 +116,9 @@ function Start({
       <div className="flex h-full items-center justify-center overflow-y-auto px-8 pt-8 pb-36">
         <div className="flex w-full max-w-xl flex-col items-center gap-6 text-center">
           <div className="flex flex-col items-center gap-2">
-            <h1 className={cn(DISPLAY, 'm-0 text-[2.125rem] leading-[1.05] text-(--ui-text-primary)')}>{texts.title}</h1>
+            <h1 className={cn(DISPLAY, 'm-0 text-[2.125rem] leading-[1.05] text-(--ui-text-primary)')}>
+              {texts.title}
+            </h1>
             <p className="m-0 max-w-md text-[0.875rem] leading-relaxed text-(--ui-text-secondary)">{texts.hint}</p>
           </div>
           <div className="flex w-full flex-col gap-3 sm:flex-row">

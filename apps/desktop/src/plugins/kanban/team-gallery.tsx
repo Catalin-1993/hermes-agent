@@ -83,7 +83,9 @@ function TemplateCard({
         </span>
         <span className="text-[0.875rem] font-semibold text-foreground">{named(k, template.id)}</span>
       </span>
-      <span className="line-clamp-3 text-[0.75rem] leading-relaxed text-(--ui-text-tertiary)">{blurb(k, template.id)}</span>
+      <span className="line-clamp-3 text-[0.75rem] leading-relaxed text-(--ui-text-tertiary)">
+        {blurb(k, template.id)}
+      </span>
       <span className="flex -space-x-1.5">
         {template.members.map(member => (
           <Avatar key={member.name} name={member.name} size="1.5rem" />
@@ -111,7 +113,12 @@ function TemplateDetail({ k, onDone, template }: { k: KanbanText; onDone: () => 
         message: changed ? k.teams.installed(result.created.length) : k.teams.nothingNew
       })
 
-      for (const key of [profilesKey(scope), teamTemplatesKey(scope), controlsKey(scope, slug), rulesKey(scope, slug)]) {
+      for (const key of [
+        profilesKey(scope),
+        teamTemplatesKey(scope),
+        controlsKey(scope, slug),
+        rulesKey(scope, slug)
+      ]) {
         void qc.invalidateQueries({ queryKey: key })
       }
 
