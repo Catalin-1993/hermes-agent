@@ -42,10 +42,10 @@ import {
   clampGlobalNavDragWidth,
   clampGlobalNavWidth,
   GLOBAL_NAV_COLLAPSE_SNAP_PX,
-  GLOBAL_NAV_COLLAPSED_WIDTH,
   GLOBAL_NAV_EXPAND_SNAP_PX,
-  GLOBAL_NAV_MAX_WIDTH,
   GLOBAL_NAV_MIN_WIDTH,
+  globalNavCollapsedWidth,
+  globalNavMaxWidth,
   globalNavProgress,
   globalNavSnapDuration,
   setGlobalNavCollapsed,
@@ -374,7 +374,7 @@ function useGlobalNavResize() {
   const collapsed = compact || storedCollapsed
   const dragWidth = useStore($globalNavDragWidth)
   const storedEffectiveWidth = useStore($globalNavEffectiveWidth)
-  const effectiveWidth = compact ? GLOBAL_NAV_COLLAPSED_WIDTH : storedEffectiveWidth
+  const effectiveWidth = compact ? globalNavCollapsedWidth() : storedEffectiveWidth
   const progress = globalNavProgress(effectiveWidth)
   const [dragging, setDragging] = useState(false)
   const [direction, setDirection] = useState<NavDirection>('expanding')
@@ -472,7 +472,7 @@ function useGlobalNavResize() {
   const startSnap = useCallback(
     (nextCollapsed: boolean, width: number, from?: number) => {
       const start = from ?? $globalNavEffectiveWidth.get()
-      const target = nextCollapsed ? GLOBAL_NAV_COLLAPSED_WIDTH : clampGlobalNavWidth(width)
+      const target = nextCollapsed ? globalNavCollapsedWidth() : clampGlobalNavWidth(width)
 
       cancelSnap()
       setDirection(target < start ? 'collapsing' : 'expanding')
@@ -516,7 +516,7 @@ function useGlobalNavResize() {
     if (globalNavProgress($globalNavEffectiveWidth.get()) === 0) {
       startSnap(false, $globalNavWidth.get())
     } else {
-      startSnap(true, GLOBAL_NAV_COLLAPSED_WIDTH)
+      startSnap(true, globalNavCollapsedWidth())
     }
   }, [startSnap])
 
@@ -613,7 +613,7 @@ function useGlobalNavResize() {
     const navHeight = navRect && navRect.height > 0 ? navRect.height / scale : 0
     const isRtl = getComputedStyle(document.documentElement).direction === 'rtl'
     const startWidth = $globalNavEffectiveWidth.get()
-    const wasCollapsed = startWidth <= GLOBAL_NAV_COLLAPSED_WIDTH
+    const wasCollapsed = startWidth <= globalNavCollapsedWidth()
     let lastPillY: null | number = null
 
     const updateDragPillY = (clientY: number) => {
@@ -710,7 +710,7 @@ function useGlobalNavResize() {
         if (wasCollapsed) {
           startSnap(false, $globalNavWidth.get(), drag.startWidth)
         } else {
-          startSnap(true, GLOBAL_NAV_COLLAPSED_WIDTH, drag.startWidth)
+          startSnap(true, globalNavCollapsedWidth(), drag.startWidth)
         }
 
         return
@@ -720,14 +720,14 @@ function useGlobalNavResize() {
         if (finalWidth > GLOBAL_NAV_EXPAND_SNAP_PX) {
           startSnap(false, Math.max(GLOBAL_NAV_MIN_WIDTH, finalWidth), finalWidth)
         } else {
-          startSnap(true, GLOBAL_NAV_COLLAPSED_WIDTH, finalWidth)
+          startSnap(true, globalNavCollapsedWidth(), finalWidth)
         }
 
         return
       }
 
       if (finalWidth < GLOBAL_NAV_COLLAPSE_SNAP_PX) {
-        startSnap(true, GLOBAL_NAV_COLLAPSED_WIDTH, finalWidth)
+        startSnap(true, globalNavCollapsedWidth(), finalWidth)
       } else {
         startSnap(false, finalWidth, finalWidth)
       }
@@ -765,7 +765,7 @@ function useGlobalNavResize() {
       event.stopPropagation()
 
       if (current <= GLOBAL_NAV_MIN_WIDTH) {
-        startSnap(true, GLOBAL_NAV_COLLAPSED_WIDTH, current)
+        startSnap(true, globalNavCollapsedWidth(), current)
       } else {
         startSnap(false, clampGlobalNavWidth(current - 8), current)
       }
@@ -835,6 +835,11 @@ function useGlobalNavResize() {
   }
 }
 
+/** Brain (Pro Mode): one "Chat" row that starts a plain chat, as Brain's New session row did. */
+function chatRowIdentity(pro: boolean, copy: { chat: string; chats: string }) {
+  return pro ? { label: copy.chat, action: 'new-chat' as const } : { label: copy.chats, action: undefined }
+}
+
 /** The redesign's global nav sidebar (HADESK-265 / Figma 2660:22050, HADESK-326): a 200px default
  *  labelled sidebar that resizes 200–240px and collapses to an 80px icon strip, one row tree at
  *  every width so the glyphs and their labels interpolate instead of swapping. */
@@ -886,7 +891,7 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
   const anchored = [
     {
       id: 'chat',
-      label: t.simplifiedAgents.chats,
+      ...chatRowIdentity(pro, t.simplifiedAgents),
       icon: 'comment-discussion',
       area: 'chat',
       route: sessionId ? sessionRoute(sessionId) : NEW_CHAT_ROUTE,
@@ -1118,11 +1123,11 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
           aria-controls={navId}
           aria-label={collapsed ? 'Expand sidebar' : 'Resize or collapse sidebar'}
           aria-orientation="vertical"
-          aria-valuemax={GLOBAL_NAV_MAX_WIDTH}
-          aria-valuemin={GLOBAL_NAV_COLLAPSED_WIDTH}
+          aria-valuemax={globalNavMaxWidth()}
+          aria-valuemin={globalNavCollapsedWidth()}
           aria-valuenow={Math.min(
-            GLOBAL_NAV_MAX_WIDTH,
-            Math.max(GLOBAL_NAV_COLLAPSED_WIDTH, Math.round(effectiveWidth))
+            globalNavMaxWidth(),
+            Math.max(globalNavCollapsedWidth(), Math.round(effectiveWidth))
           )}
           aria-valuetext={ariaValueText}
           className="portal-nav-resize-handle"

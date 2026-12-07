@@ -251,6 +251,19 @@
   }
 }
 
+/* Brain (Pro Mode, store/pro-mode.ts) draws no workspace frame (pro/pro-surfaces.css), so no gaps around
+   it either. The open status bar keeps its floor. */
+@media (min-width: 640px) {
+  :root[data-shell='portal'][data-pro-mode] {
+    --portal-workspace-inset-top: 0px;
+    --portal-workspace-inset-end: 0px;
+  }
+
+  :root[data-shell='portal'][data-pro-mode]:not([data-portal-status-bar]) {
+    --portal-workspace-inset-bottom: 0px;
+  }
+}
+
 /* Medium (breakpoints.ts: max-width 1023.98px). */
 @media (max-width: 1023.98px) {
   :root[data-shell='portal'] {

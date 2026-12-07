@@ -46,6 +46,7 @@ import { $activeConnectionId } from '@/store/connections'
 import { recordFeatureUse, settingsArea } from '@/store/desktop-metrics'
 import { bindingsFor } from '@/store/keybinds'
 import { $localModelsEnabled } from '@/store/local-models-flag'
+import { useProMode } from '@/store/pro-mode'
 import { $settingsScopeProfile } from '@/store/settings-scope'
 import { usePortalShell } from '@/store/shell-variant'
 
@@ -349,8 +350,18 @@ function ClassicCommandCenterTabRedirect({ simplified, view }: { simplified: boo
   return null
 }
 
+/** Brain (Pro Mode): Settings opens on Appearance › General, not on Account & plan. */
+function defaultSettingsView(pro: boolean, simplified: boolean): SettingsViewId {
+  if (pro) {
+    return 'config:appearance' as SettingsViewId
+  }
+
+  return simplified ? 'billing' : ('config:model' as SettingsViewId)
+}
+
 export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statusItems }: SettingsPageProps) {
   const simplified = usePortalShell()
+  const pro = useProMode()
   const scopeProfile = useStore($settingsScopeProfile)
   const activeConnectionId = useStore($activeConnectionId)
   const { t, locale } = useI18n()
@@ -384,7 +395,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   const [activeView] = useRouteEnumParam(
     'tab',
     SETTINGS_VIEWS,
-    (simplified ? 'billing' : 'config:model') as SettingsViewId
+    defaultSettingsView(pro, simplified)
   )
 
   useEffect(() => recordFeatureUse(settingsArea(activeView)), [activeView])

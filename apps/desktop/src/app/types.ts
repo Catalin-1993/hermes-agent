@@ -141,7 +141,8 @@ export interface SidebarNavItem extends Tiered {
   label: string
   icon: React.ComponentType<{ className?: string }>
   route?: string
-  action?: 'new-session'
+  /** `new-chat` is a new session outside any project (Brain's "Chat" row). */
+  action?: 'new-session' | 'new-chat'
   /** Keybind action id — when set, the tooltip shows the keybind hint. */
   keybindActionId?: string
   /** `more` folds the row under the sidebar's More disclosure. */

@@ -5,6 +5,7 @@ export interface SimplifiedAgentsCopy {
   title: string
   description: string
   chats: string
+  chat: string
   agents: string
   settings: string
   library: string
@@ -42,6 +43,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     title: 'Redesigned interface',
     description: 'Use the new navigation, sidebar, and chat layout. Turn off to restore the classic interface.',
     chats: 'Chats',
+    chat: 'Chat',
     agents: 'Agents',
     settings: 'Agent settings',
     library: 'Library',
@@ -73,6 +75,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     description:
       'Utiliser la nouvelle navigation, la barre latérale et la disposition des discussions. Désactiver pour retrouver l’interface classique.',
     chats: 'Discussions',
+    chat: 'Discussion',
     agents: 'Agents',
     settings: 'Paramètres de l’agent',
     library: 'Bibliothèque',
@@ -104,6 +107,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     description:
       'Neue Navigation, Seitenleiste und Chatansicht verwenden. Ausschalten, um zur klassischen Oberfläche zurückzukehren.',
     chats: 'Chats',
+    chat: 'Chat',
     agents: 'Agenten',
     settings: 'Agenteneinstellungen',
     library: 'Bibliothek',
@@ -135,6 +139,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     description:
       'Usar la nueva navegación, barra lateral y distribución del chat. Desactivar para volver a la interfaz clásica.',
     chats: 'Chats',
+    chat: 'Chat',
     agents: 'Agentes',
     settings: 'Ajustes del agente',
     library: 'Biblioteca',
@@ -166,6 +171,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     description:
       '新しいナビゲーション、サイドバー、チャットレイアウトを使用します。オフにすると従来のインターフェースに戻ります。',
     chats: 'チャット',
+    chat: 'チャット',
     agents: 'エージェント',
     settings: 'エージェント設定',
     library: 'ライブラリ',
@@ -196,6 +202,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     title: '全新界面',
     description: '使用全新的导航、侧边栏和对话布局。关闭后恢复经典界面。',
     chats: '对话',
+    chat: '对话',
     agents: '智能体',
     settings: '智能体设置',
     library: '资源库',
@@ -226,6 +233,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     title: '全新介面',
     description: '使用全新的導覽、側邊欄和對話版面。關閉後恢復經典介面。',
     chats: '對話',
+    chat: '對話',
     agents: '智慧體',
     settings: '智慧體設定',
     library: '資源庫',
@@ -256,6 +264,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     title: 'Обновлённый интерфейс',
     description: 'Новая навигация, боковая панель и оформление чата. Выключите, чтобы вернуть классический интерфейс.',
     chats: 'Чаты',
+    chat: 'Чат',
     agents: 'Агенты',
     settings: 'Настройки агента',
     library: 'Библиотека',
@@ -286,6 +295,7 @@ export const simplifiedAgentsCopy: Record<BundledLocale, SimplifiedAgentsCopy> =
     title: 'الواجهة الجديدة',
     description: 'استخدم التنقل والشريط الجانبي وتخطيط المحادثات الجديد. أوقف الخيار لاستعادة الواجهة الكلاسيكية.',
     chats: 'المحادثات',
+    chat: 'المحادثة',
     agents: 'الوكلاء',
     settings: 'إعدادات الوكيل',
     library: 'المكتبة',

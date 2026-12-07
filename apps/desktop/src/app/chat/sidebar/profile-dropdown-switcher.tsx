@@ -247,7 +247,10 @@ export function ProfileSwitcher() {
                 label={triggerLabel}
               />
             )}
-            <span className="display-italic min-w-0 flex-1 truncate text-left text-[1.25rem] leading-none tracking-tight">
+            <span
+              className="display-italic min-w-0 flex-1 truncate text-left text-[1.25rem] leading-none tracking-tight"
+              data-slot="profile-switcher-name"
+            >
               {triggerLabel}
             </span>
           </Button>

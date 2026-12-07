@@ -132,7 +132,7 @@ it('keeps the separate Chats column folded on the chat while Pro Mode is on', ()
 
   expect($routeCollapsedPanes.get().has('sessions')).toBe(true)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Chats' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chat' }))
   expect($routeCollapsedPanes.get().has('sessions')).toBe(true)
   expect($sidebarOpen.get()).toBe(true)
 })

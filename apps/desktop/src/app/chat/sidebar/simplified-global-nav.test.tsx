@@ -21,6 +21,7 @@ import {
   setGlobalNavWidth
 } from '@/store/global-nav'
 import { $sidebarOpen, setSidebarOpen } from '@/store/layout'
+import { $proMode } from '@/store/pro-mode'
 import { $selectedStoredSessionId } from '@/store/session'
 
 import { usePageSidebarOpen } from '../../overlays/page-sidebar'
@@ -102,6 +103,19 @@ it('keeps the six redesign destinations in order, each with its own glyph', () =
   ])
   expect(screen.getByRole('button', { name: CONNECTIONS }).querySelector('.codicon-symbol-misc')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Hermes Market' }).querySelector('.codicon-plug')).toBeTruthy()
+})
+
+it('gives Pro Mode one "Chat" row that starts a plain chat, and its own wider and narrower sidebar', () => {
+  act(() => $proMode.set(true))
+  const navigate = mount('/artifacts')
+
+  fireEvent.click(screen.getByRole('button', { name: en.simplifiedAgents.chat }))
+  expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ action: 'new-chat' }))
+
+  expect(clampGlobalNavWidth(1000)).toBe(320)
+  act(() => $globalNavCollapsed.set(true))
+  expect(screen.getByRole('navigation').style.width).toBe('68px')
+  act(() => $proMode.set(false))
 })
 
 it.each(['skills', 'plugins'])('keeps Hermes Market active for its %s tab without a dropdown', tab => {

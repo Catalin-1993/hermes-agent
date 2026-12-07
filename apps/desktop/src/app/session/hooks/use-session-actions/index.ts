@@ -890,10 +890,11 @@ export function useSessionActions({
 
   const selectSidebarItem = useCallback(
     (item: SidebarNavItem) => {
-      if (item.action === 'new-session') {
+      if (item.action) {
         prepareDefaultNewSession()
         setWorkspaceScope('sessions')
-        startFreshSessionDraft()
+        // `new-chat` stays detached: never filed under the project the last chat or the sidebar was in.
+        startFreshSessionDraft(item.action === 'new-chat' ? { workspaceTarget: null } : undefined)
 
         return
       }

@@ -17,3 +17,93 @@
   background-color: var(--ui-bg-sidebar);
   background-blend-mode: normal;
 }
+
+/* The rail wears Brain's name in the display voice of the account's name below it (styles.css, `display-italic`),
+   larger, as in Brain's classic sidebar. */
+:root[data-shell='portal'][data-pro-mode] .portal-nav-brand {
+  color: color-mix(in srgb, var(--ui-text-primary) 84%, var(--ui-accent));
+  font-family: var(--dt-font-display);
+  font-size: var(--portal-type-display-lg-size);
+  font-style: italic;
+  font-weight: var(--portal-weight-display);
+  letter-spacing: var(--portal-tracking-title);
+  line-height: 1.15;
+}
+
+/* ── No frame ── the community card (margins, round corners, stroke, shadow) around the chat and the pages stands
+   down: content runs square to the window's edges, and the colour change beside the rail is the only edge, as in
+   Brain's classic shell. The gaps themselves are zeroed in redesign/tokens/space.css. */
+@media (min-width: 640px) {
+  /* The strip along the window's top still drags it. */
+  :root[data-shell='portal'][data-pro-mode] [data-contrib-shell]::before {
+    block-size: 0.375rem;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-slot='layout-cover']::before,
+  :root[data-shell='portal'][data-pro-mode] [data-slot='layout-cover']::after,
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-surface][data-page-surface] [data-glass-raised]::after {
+    content: none;
+  }
+
+  /* The open status bar stands on the content's own surface: the rail's paint does not wrap under the chat. */
+  :root[data-shell='portal'][data-pro-mode][data-portal-status-bar] [data-slot='layout-cover']::before {
+    content: '';
+    inset-block-end: calc(-1 * var(--portal-workspace-inset-bottom));
+    border-radius: 0;
+    background: var(--ui-chat-surface-background);
+    box-shadow: none;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-slot='layout-tree'],
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-surface][data-page-surface] [data-glass-raised] {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-page-surface] :is([data-tour='overlay-nav'], .page-sidebar-panel) {
+    border-start-start-radius: 0;
+  }
+
+  /* The folded rail is 68px, 15% under the community's 80: it may end where the macOS traffic lights end. */
+  :root[data-shell='portal'][data-pro-mode] {
+    --global-nav-width: max(var(--portal-rail-reserve), calc(var(--window-native-start, 0px) * 0.85));
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'][data-collapsed].portal-rail {
+    min-inline-size: calc(var(--window-native-start, 0px) * 0.85);
+  }
+}
+
+/* The rail's glyphs and badge stay centred on the narrower strip. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] .portal-nav-row {
+  margin-inline: calc(0.125rem * (1 - var(--nav-p)));
+}
+
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] .portal-nav-header {
+  padding-inline-start: calc(0.75rem - 0.375rem * var(--nav-p));
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-nav-collapse-outline {
+  width: 4.25rem;
+}
+
+/* Folded, the account stacks: your picture, and Settings last, under it. */
+:root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='sidebar-account'] {
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+:root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='profile-switcher'] {
+  flex: 0 0 auto;
+  inline-size: 2.25rem;
+}
+
+:root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='profile-switcher'] button {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+:root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='profile-switcher-name'] {
+  display: none;
+}
