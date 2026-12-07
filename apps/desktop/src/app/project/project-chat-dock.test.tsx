@@ -9,6 +9,7 @@ import { registry } from '@/contrib/registry'
 import { $profiles } from '@/store/profile'
 import { $projectHubOpen, setProjectHubOpen } from '@/store/project-hub'
 import { $projectTree } from '@/store/project-tree'
+import { $shellChoice } from '@/store/shell-variant'
 
 import { ProjectChatDock } from './project-chat-dock'
 
@@ -81,7 +82,8 @@ describe('project chat dock', () => {
     expect(screen.queryByRole('heading')).toBeNull()
   })
 
-  it('offers each agent in the composer + menu and takes the row away when the agent is gone', () => {
+  it('offers each agent in the classic composer + menu and takes the row away when the agent is gone', () => {
+    act(() => $shellChoice.set(false))
     show('/elsewhere')
 
     const labels = () =>
@@ -95,5 +97,18 @@ describe('project chat dock', () => {
 
     act(() => $profiles.set([{ is_default: true, name: 'default' }] as never))
     expect(labels()).toEqual([])
+  })
+
+  // Brain over the community interface: Portal's + menu lists rows flat and keeps the agents in its left
+  // navigation, so the agent rows stay out of it.
+  it('keeps the agents out of the community (Portal) + menu', () => {
+    act(() => $shellChoice.set(null))
+    show('/elsewhere')
+
+    const agentRows = registry
+      .getArea(COMPOSER_AREAS.attachments)
+      .filter(row => (row.data as { group?: string }).group === 'agents')
+
+    expect(agentRows).toEqual([])
   })
 })
