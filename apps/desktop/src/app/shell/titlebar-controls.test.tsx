@@ -36,7 +36,11 @@ import { REVIEW_PANE_ID } from '@/store/review'
 import { $shellChoice, usePortalShell } from '@/store/shell-variant'
 import { setTitlebarAppActionsSide } from '@/store/titlebar-app-actions'
 
-import { PortalSidebarToggle, PortalSidePanelToggle } from '../redesign/portal-conversation-header'
+import {
+  PortalConversationHeader,
+  PortalSidebarToggle,
+  PortalSidePanelToggle
+} from '../redesign/portal-conversation-header'
 import { ROUTES_AREA } from '../routes'
 
 import { TITLEBAR_CHROME_CHANGED_EVENT } from './titlebar'
@@ -125,18 +129,29 @@ describe('TitlebarControls fixed clusters', () => {
     expect(appControls()).not.toBeNull()
   })
 
-  // Brain (Pro Mode) over the community interface: Brain's bell stands in the window's top-right corner.
-  it('puts Brain’s bell in the redesign’s top-right cluster only while Pro Mode is on', () => {
+  // Brain (Pro Mode) over the community interface: the band is parked, so Brain's bell rides the chat's own
+  // top-right tools, where it can be seen and pressed.
+  it('shows Brain’s bell beside the chat’s side-panel toggle only while Pro Mode is on', () => {
     $shellChoice.set(true)
-    const bell = () => appControls()?.querySelector('[data-slot="notifications-bell"]') ?? null
+    const bell = () => window.document.querySelector('[data-slot="notifications-bell"]')
+    const renderHeader = () =>
+      render(
+        <MemoryRouter>
+          <I18nProvider configClient={null} initialLocale="en">
+            <PortalConversationHeader paneId="workspace" />
+          </I18nProvider>
+        </MemoryRouter>
+      )
 
-    renderControls('/')
+    renderHeader()
     expect(bell()).toBeNull()
     cleanup()
 
     $proMode.set(true)
-    renderControls('/')
-    expect(bell()).not.toBeNull()
+    renderHeader()
+    expect(bell()?.closest('[hidden]')).toBeNull()
+    expect(bell()?.closest('[data-slot="portal-chat-bar-tools"]')).not.toBeNull()
+    cleanup()
     $proMode.set(false)
   })
 

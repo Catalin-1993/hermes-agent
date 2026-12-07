@@ -5,7 +5,7 @@ import { hudTargetSessionId } from '@/app/hud/handoff'
 import { $workspaceIsPage, appViewForPath, isOverlayView, SETTINGS_ROUTE } from '@/app/routes'
 import { $sidebarRevealSurface } from '@/app/shell/band-tools'
 import { $openSheet, toggleShellSheet } from '@/app/shell/shell-sheet'
-import { useSidebarEdges } from '@/app/shell/titlebar-controls'
+import { ProNotificationsBell, useSidebarEdges } from '@/app/shell/titlebar-controls'
 import { TitlebarIcon } from '@/app/shell/titlebar-icon'
 import { toggleLayoutEditMode } from '@/components/pane-shell/edit-mode'
 import { tabStripVisibleForZone } from '@/components/pane-shell/tree/renderer/strip-visibility'
@@ -245,6 +245,7 @@ function PortalSimpleFloatingToggle({ paneId }: { paneId: string }) {
           </button>
         </Tip>
       ) : null}
+      <ProNotificationsBell floating />
       <Tip label={label} placement="toolbar">
         <button
           aria-expanded={right.expanded}
@@ -277,6 +278,7 @@ export function PortalConversationHeader({ paneId }: { paneId: string }) {
   return (
     <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools">
       <PortalSidebarToggle />
+      <ProNotificationsBell />
       <PortalSidePanelToggle />
       <PortalViewMenu />
     </div>
