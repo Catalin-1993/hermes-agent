@@ -40,6 +40,15 @@ actualizările, fără să piardă modificările proprii.
 
 ## Jurnal
 
+### 7 decembrie 2026 — Brain se construiește peste interfața comunității (Portal)
+
+Decizie: Brain nu mai stă peste interfața clasică. Interfața este mereu cea a comunității (Portal); **Pro Mode** doar adaugă bucățile Brain în ea, fiecare în zona lui (navigare stânga, lucru centru, informații dreapta, configurare în Setări, stare jos).
+- `store/pro-mode.ts`: Pro Mode e din nou o preferință proprie (`hermes.desktop.pro-mode.v2`, oprit implicit). La prima pornire, cine avea Pro Mode-ul vechi (adică interfața clasică) primește Pro Mode pornit pe interfața comunității (`installProModeMigration`, apelat din `main.tsx`).
+- Meniul **+** al comunității primește, cu Pro Mode pornit, sarcinile Brain (*Work until done*, *Teach a task*) prin propriul registru de contribuții (`composer.attachments`), fără să fie modificat meniul comunității (`app/pro/pro-composer-actions.tsx`).
+- Panoul Pro (Board, Changes, Context) e deja un panou înregistrat prin registru, deci intră în coloana din dreapta și pe Portal.
+- Urmează, zonă cu zonă: Identity în configurare, notificările Brain în clopoțelul comunității, sursele de mesaje în bara de jos, apoi readucerea fișierelor clasice la versiunea comunității.
+- Se pierd/se refac mai târziu: bara stângă pe hover 1,5 s, bara de jos pe hover, paginile lângă bara laterală (detalii ale interfeței clasice).
+
 ### 7 decembrie 2026 — Pro Mode devine singurul comutator
 
 Decizie (varianta C): un singur buton, **Pro Mode** (Setări, jos în stânga, în ambele interfețe).

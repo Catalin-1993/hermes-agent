@@ -1,19 +1,39 @@
 import { useStore } from '@nanostores/react'
-import { computed } from 'nanostores'
 
-import { $portalPreferred, setPortalPreferred } from './shell-variant'
+import { Codecs, persistentAtom } from '@/lib/persisted'
+
+import { $shellChoice } from './shell-variant'
 
 /**
- * Brain: Pro Mode — the one switch (Settings, at the foot of the left rail) between the community app and Brain.
- * Off: the community's interface (the redesigned shell, with its Agents section), as close to the original as the
- * fork gets. On: Brain's interface and everything Brain adds on top — the + menu tiles and jobs, the model menu's
- * Context / Usage, Identity in the profile menu and the Pro panel on the right (Board · Screen · Changes · Context).
- * It is the shell choice read the other way round, so the two can never disagree; off is the default.
+ * Brain: Pro Mode — the one switch (Settings, at the foot of the left rail) for everything Brain adds on top of the
+ * community app. Brain is built on the community's interface (the redesigned shell, with its Agents section); Pro Mode
+ * only adds Brain's pieces into it, each in its zone. Off (the default) is the community app as it ships.
  */
-export const $proMode = computed($portalPreferred, portal => !portal)
+const PRO_MODE_KEY = 'hermes.desktop.pro-mode.v2'
+
+export const $proMode = persistentAtom<boolean>(PRO_MODE_KEY, false, Codecs.bool)
 
 export function setProMode(on: boolean): void {
-  setPortalPreferred(!on)
+  $proMode.set(on)
 }
 
 export const useProMode = (): boolean => useStore($proMode)
+
+/**
+ * Once per machine, at boot: the previous Pro Mode WAS the classic shell (it stored the shell choice `false`). Carry
+ * that over as Pro Mode on, and hand the shell back to the community default, so an update lands in the same place
+ * on the new base. Runs only while Pro Mode has never been stored.
+ */
+export function installProModeMigration(storage: Pick<Storage, 'getItem'> = window.localStorage): void {
+  if (storage.getItem(PRO_MODE_KEY) !== null) {
+    return
+  }
+
+  const wasClassic = $shellChoice.get() === false
+
+  if (wasClassic) {
+    $shellChoice.set(null)
+  }
+
+  $proMode.set(wasClassic)
+}

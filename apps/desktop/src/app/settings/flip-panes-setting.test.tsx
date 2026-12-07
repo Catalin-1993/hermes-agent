@@ -9,7 +9,7 @@ import { $shellChoice } from '@/store/shell-variant'
 
 import { AppearanceSettings } from './appearance-settings'
 
-// Brain: these surfaces belong to Pro Mode, i.e. the classic shell (store/pro-mode.ts).
+// The sidebar swap is a classic-shell setting.
 beforeEach(() => $shellChoice.set(false))
 afterEach(() => $shellChoice.set(null))
 

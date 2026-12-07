@@ -169,7 +169,13 @@ export const SETTINGS_MANIFEST = {
       ['font', 'monospace', 'nerd font', 'glyphs', 'shell'],
       'terminalFont'
     ),
-    // Brain: the shell follows Pro Mode (store/pro-mode.ts, the Settings rail's footer), so this row is not shown.
+    // Brain: Pro Mode adds Brain onto the community interface (store/pro-mode.ts); it sits where the redesign row was.
+    proMode: {
+      subpage: 'general',
+      keywords: ['brain', 'pro', 'mode', 'interface', 'board', 'library', 'tools'],
+      copy: t => ({ label: t.settings.proMode.label, description: t.settings.proMode.offHint })
+    },
+    // Brain: the interface is always the community's, so this row is not shown.
     simplifiedAgents: {
       subpage: 'general',
       available: () => false,

@@ -75,7 +75,8 @@ async function boot(initialTree: object) {
 describe('a plugin right pane stacks beside the Brain panel', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    // Brain: these panes belong to Pro Mode, i.e. the classic shell (store/pro-mode.ts).
+    // Brain: Pro Mode on, over the classic layout these fixtures describe (store/pro-mode.ts).
+    window.localStorage.setItem('hermes.desktop.pro-mode.v2', 'true')
     window.localStorage.setItem('hermes.desktop.agentShell.v1', 'false')
     vi.resetModules()
   })

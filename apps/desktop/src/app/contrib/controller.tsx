@@ -138,6 +138,7 @@ import { AgentStatusReporter } from '../hud/agent-status'
 import { HudShell } from '../hud/hud-shell'
 import { LibraryPickerHost } from '../library/library-picker'
 import { watchFeedSources } from '../notifications/sources'
+import { ProComposerActionsHost } from '../pro/pro-composer-actions'
 import { ProPaneHost } from '../pro/pro-pane-host'
 import { installDesignSystemPaletteRow } from '../redesign/design-system/palette'
 import { $terminalCollapsedRail, $terminalTakeover, setTerminalTakeover } from '../right-sidebar/store'
@@ -948,6 +949,8 @@ export function ContribController() {
 
           {/* Brain: the Pro panel on the right while Pro Mode is on (app/pro). */}
           <ProPaneHost />
+          {/* Brain: Brain's jobs in the community composer's + menu while Pro Mode is on (app/pro). */}
+          <ProComposerActionsHost />
 
           {/* A video popped out of the chat, on screen while the chat scrolls. */}
           <FloatingVideoHost />

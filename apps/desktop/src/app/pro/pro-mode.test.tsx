@@ -1,15 +1,17 @@
-/** Brain: Pro Mode is the one switch between the community app (off, the default) and Brain (on), shell included. */
+/** Brain: Pro Mode adds Brain onto the community interface; off (the default) is the community app as it ships. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ContextMenu } from '@/app/chat/composer/context-menu'
 import { I18nProvider } from '@/i18n'
-import { $proMode, setProMode } from '@/store/pro-mode'
+import { $proMode, installProModeMigration, setProMode } from '@/store/pro-mode'
 import { $portalShell, $shellChoice } from '@/store/shell-variant'
 
 afterEach(() => {
   cleanup()
   $shellChoice.set(null)
+  $proMode.set(false)
+  localStorage.clear()
 })
 
 function openMenu() {
@@ -28,19 +30,34 @@ function openMenu() {
 }
 
 describe('Pro Mode', () => {
-  it('is off by default: the community interface, with its Agents section', () => {
-    $shellChoice.set(null)
+  it('is off by default, on the community interface with its Agents section', () => {
     expect($proMode.get()).toBe(false)
     expect($portalShell.get()).toBe(true)
   })
 
-  it('turning it on switches to Brain’s interface, and off back to the community one', () => {
+  it('stays on the community interface either way: it adds Brain, it does not swap the shell', () => {
     setProMode(true)
-    expect($portalShell.get()).toBe(false)
-    expect($shellChoice.get()).toBe(false)
-
+    expect($portalShell.get()).toBe(true)
     setProMode(false)
     expect($portalShell.get()).toBe(true)
+  })
+
+  it('carries the old Pro Mode (the classic shell) over once, onto the community base', () => {
+    localStorage.clear()
+    $shellChoice.set(false)
+    installProModeMigration()
+    expect($proMode.get()).toBe(true)
+    expect($shellChoice.get()).toBeNull()
+
+    // Already decided: a later classic choice (a crash rollback) is left alone.
+    $shellChoice.set(false)
+    installProModeMigration()
+    expect($shellChoice.get()).toBe(false)
+  })
+
+  it('leaves Pro Mode off for a machine that never used the classic shell', () => {
+    localStorage.clear()
+    installProModeMigration()
     expect($proMode.get()).toBe(false)
   })
 

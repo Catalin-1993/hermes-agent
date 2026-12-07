@@ -5,15 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { registry } from '@/contrib/registry'
 import { I18nProvider } from '@/i18n'
-import { $shellChoice } from '@/store/shell-variant'
+import { $proMode } from '@/store/pro-mode'
 
 import { ContextMenu } from './context-menu'
 import { COMPOSER_AREAS } from './contrib'
 import { onComposerInsertRequest } from './focus'
 
-// Brain: these surfaces belong to Pro Mode, i.e. the classic shell (store/pro-mode.ts).
-beforeEach(() => $shellChoice.set(false))
-afterEach(() => $shellChoice.set(null))
+// Brain: these surfaces belong to Pro Mode (store/pro-mode.ts).
+beforeEach(() => $proMode.set(true))
+afterEach(() => $proMode.set(false))
 
 afterEach(cleanup)
 

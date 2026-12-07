@@ -88,6 +88,7 @@ import { MinimizeToTraySetting } from './minimize-to-tray-setting'
 import { PaneSideSettings } from './pane-side-settings'
 import { PetSettings } from './pet-settings'
 import { ListRow, RowFootnoteAction, SectionHeading, SettingsContent, ToggleRow } from './primitives'
+import { ProModeRow } from './pro-mode-switch'
 import { SettingsCard, SettingsGroup, SettingsOverview } from './settings-card'
 import { NATIVE_CONTROL_OFFERED, SETTING_IDS, settingElementId } from './settings-manifest'
 import {
@@ -1421,7 +1422,12 @@ function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailP
 
   const bodyRows = (
     <>
-      {show('general') && <>{showFeedback && metricsGate === 'on' && <SimplifiedAgentFeedback />}</>}
+      {show('general') && (
+        <>
+          <ProModeRow />
+          {showFeedback && metricsGate === 'on' && <SimplifiedAgentFeedback />}
+        </>
+      )}
 
       {show('general') && (
         <ListRow

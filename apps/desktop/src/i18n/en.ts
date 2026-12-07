@@ -760,8 +760,8 @@ export const en: Translations = {
     exportConfig: 'Export config',
     proMode: {
       label: 'Pro Mode',
-      offHint: 'Turn on Brain: its interface, Library, tools and the Pro panel on the right',
-      onHint: 'Turn off to use the original Hermes interface'
+      offHint: 'Add Brain to this interface: the Pro panel on the right, Brain’s jobs in the + menu, Context and Usage',
+      onHint: 'Turn off to use the community app as it ships'
     },
     importConfig: 'Import config',
     resetToDefaults: 'Reset to defaults',

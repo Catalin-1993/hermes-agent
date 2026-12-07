@@ -7,13 +7,13 @@ import { PROFILE_IDENTITY_AREA } from '@/contrib/profile-identity'
 import { registry } from '@/contrib/registry'
 import { I18nProvider } from '@/i18n'
 import { $identityLinks } from '@/store/identity-links'
-import { $shellChoice } from '@/store/shell-variant'
+import { $proMode } from '@/store/pro-mode'
 
 import { IdentityMenu } from './identity-menu'
 
-// Brain: these surfaces belong to Pro Mode, i.e. the classic shell (store/pro-mode.ts).
-beforeEach(() => $shellChoice.set(false))
-afterEach(() => $shellChoice.set(null))
+// Brain: these surfaces belong to Pro Mode (store/pro-mode.ts).
+beforeEach(() => $proMode.set(true))
+afterEach(() => $proMode.set(false))
 
 afterEach(() => {
   cleanup()

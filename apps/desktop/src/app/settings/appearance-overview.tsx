@@ -18,6 +18,7 @@ import { $artworkChoice, NO_ARTWORK, setArtworkShown } from '../redesign/artwork
 
 import { appearanceOverviewCopy } from './appearance-overview-copy'
 import { ListRow, RowFootnoteAction, SettingsContent, ToggleRow } from './primitives'
+import { ProModeRow } from './pro-mode-switch'
 import { SettingsCard, SettingsDisclosure, SettingsGroup, SettingsPageDescription } from './settings-card'
 import { SETTING_IDS, settingElementId } from './settings-manifest'
 import {
@@ -91,6 +92,7 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
 
           <SettingsGroup meta={forHost(pages.savedHere)} title={copy.reading}>
             <SettingsCard>
+              <ProModeRow />
               <ListRow
                 action={
                   <SegmentedControl
