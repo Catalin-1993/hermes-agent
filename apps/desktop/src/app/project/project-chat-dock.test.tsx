@@ -111,4 +111,64 @@ describe('project chat dock', () => {
 
     expect(agentRows).toEqual([])
   })
+
+  describe('with a top row to share (the chat column has a zone header)', () => {
+    const inColumn = () => {
+      const zone = window.document.createElement('div')
+      zone.setAttribute('data-tree-group', '')
+      const header = window.document.createElement('div')
+      header.setAttribute('data-panel-header', '')
+      const body = window.document.createElement('div')
+      zone.append(header, body)
+      window.document.body.append(zone)
+
+      return render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter>
+            <ProjectChatDock cwd="/cafe/menu" />
+          </MemoryRouter>
+        </QueryClientProvider>,
+        { container: body }
+      )
+    }
+
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        bottom: 44,
+        height: 44,
+        left: 0,
+        right: 800,
+        top: 0,
+        width: 800,
+        x: 0,
+        y: 0,
+        toJSON: () => ({})
+      } as DOMRect)
+    })
+
+    afterEach(() => {
+      cleanup()
+      vi.restoreAllMocks()
+      window.document.body.innerHTML = ''
+    })
+
+    it('lifts the name and the hub button into the row in classic', async () => {
+      act(() => $shellChoice.set(false))
+      inColumn()
+
+      expect(await screen.findByRole('heading', { name: 'Cafenea' })).toBeTruthy()
+      expect(window.document.querySelector('[data-project-title]')).not.toBeNull()
+    })
+
+    // Brain over the community interface: Portal's top row holds its own controls (the right sidebar toggle),
+    // which the lifted hub button used to cover.
+    it('keeps them in the bar at the top of the chat in Portal, off the community top row', async () => {
+      act(() => $shellChoice.set(null))
+      const { container } = inColumn()
+
+      expect(await screen.findByRole('heading', { name: 'Cafenea' })).toBeTruthy()
+      expect(window.document.querySelector('[data-project-title]')).toBeNull()
+      expect(container.querySelector('[data-project-bar] button')?.textContent).toContain('Project hub')
+    })
+  })
 })
