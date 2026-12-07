@@ -124,7 +124,7 @@ function BrainSections({ actions }: ProNavSectionsProps) {
 
       <SidebarSessionsSection
         {...rowActions}
-        contentClassName="flex min-h-0 flex-1 flex-col gap-px pb-1.75 overflow-y-auto"
+        contentClassName="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto pb-1.75"
         emptyState={<p className="brain-nav-empty">{pinned.length > 0 ? s.allPinned : s.noSessions}</p>}
         footer={
           hasMore ? (
@@ -144,7 +144,7 @@ function BrainSections({ actions }: ProNavSectionsProps) {
         onToggle={() => setSidebarRecentsOpen(!recentsOpen)}
         open={recentsOpen}
         pinned={false}
-        rootClassName="min-h-0 flex-1 overflow-hidden p-0"
+        rootClassName="brain-nav-history p-0"
         sessions={recents}
       />
     </div>

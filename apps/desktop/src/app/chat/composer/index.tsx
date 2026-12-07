@@ -26,11 +26,11 @@ import { parkQueuedPrompts } from '@/store/composer-queue'
 import { $hudMode } from '@/store/hud'
 import { $chatOnboardingSolo } from '@/store/onboarding-intro'
 import { useReplyPaused } from '@/store/paused-replies'
+import { useBrainComposer } from '@/store/pro-mode'
 import { sessionBlockingPrompt } from '@/store/prompts'
 import { $gatewayState } from '@/store/session'
 import { $botChatSessionIds, $sessionStates, $sessionTiles, isBotChatSession } from '@/store/session-states'
 import { $setupGuideOnboarding } from '@/store/shell-policy'
-import { usePortalShell } from '@/store/shell-variant'
 import { useForcedTextDirection } from '@/store/text-direction'
 import { $threadScrolledUpBySession } from '@/store/thread-scroll'
 import { $autoSpeakReplies } from '@/store/voice-prefs'
@@ -365,7 +365,8 @@ export function ChatBar({
   onTranscribeAudio
 }: ChatBarProps) {
   const hudMode = useStore($hudMode)
-  const redesigned = usePortalShell()
+  // Brain (Pro Mode): Brain's own chat bar in the community interface too (store/pro-mode.ts).
+  const redesigned = !useBrainComposer()
   const compactSheet = useCompactControlsSheet(redesigned, hudMode)
   // Behaviour, not looks: the classic first run's composer rules follow the window-independent
   // preference, so a HUD (classic look) never runs them while the redesign is preferred.

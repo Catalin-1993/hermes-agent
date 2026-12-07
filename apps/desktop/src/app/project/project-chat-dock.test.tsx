@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { COMPOSER_AREAS } from '@/app/chat/composer/contrib'
 import { registry } from '@/contrib/registry'
+import { $proMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 import { $projectHubOpen, setProjectHubOpen } from '@/store/project-hub'
 import { $projectTree } from '@/store/project-tree'
@@ -101,6 +102,22 @@ describe('project chat dock', () => {
 
   // Brain over the community interface: Portal's + menu lists rows flat and keeps the agents in its left
   // navigation, so the agent rows stay out of it.
+  // Pro Mode brings Brain's chat bar into the community interface, and with it the Agents submenu.
+  it('offers the agents in the community interface while Pro Mode is on', () => {
+    act(() => {
+      $shellChoice.set(null)
+      $proMode.set(true)
+    })
+    show('/elsewhere')
+
+    const agentRows = registry
+      .getArea(COMPOSER_AREAS.attachments)
+      .filter(row => (row.data as { group?: string }).group === 'agents')
+
+    expect(agentRows.map(row => (row.data as { label: string }).label)).toEqual(['max'])
+    act(() => $proMode.set(false))
+  })
+
   it('keeps the agents out of the community (Portal) + menu', () => {
     act(() => $shellChoice.set(null))
     show('/elsewhere')

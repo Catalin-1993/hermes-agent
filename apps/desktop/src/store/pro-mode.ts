@@ -1,8 +1,9 @@
 import { useStore } from '@nanostores/react'
+import { computed } from 'nanostores'
 
 import { Codecs, persistentAtom } from '@/lib/persisted'
 
-import { $shellChoice } from './shell-variant'
+import { $portalShell, $shellChoice } from './shell-variant'
 
 /**
  * Brain: Pro Mode — the one switch (Settings, at the foot of the left rail) for everything Brain adds on top of the
@@ -18,6 +19,15 @@ export function setProMode(on: boolean): void {
 }
 
 export const useProMode = (): boolean => useStore($proMode)
+
+/**
+ * Whether the chat bar is Brain's own (its "+" menu with the Agents submenu and Brain's jobs, its pills and their
+ * places): always in the classic interface, and in the community interface while Pro Mode is on. Off, the community
+ * interface keeps its own chat bar as it ships.
+ */
+export const $brainComposer = computed([$proMode, $portalShell], (pro, portal) => pro || !portal)
+
+export const useBrainComposer = (): boolean => useStore($brainComposer)
 
 /**
  * Once per machine, at boot: the previous Pro Mode WAS the classic shell (it stored the shell choice `false`). Carry

@@ -3,8 +3,8 @@
  * the Bots plugin's mention handling turns into "ask that agent" for the main agent. Rows are contributed to the
  * composer's own `composer.attachments` area and follow the profile list as agents are created or removed.
  *
- * Classic only: the community (Portal) "+" menu has no submenus and lists every row flat, and Portal already keeps
- * the agents in its left navigation, so there the rows would only flood the menu.
+ * Brain's chat bar only (store/pro-mode.ts): the community (Portal) "+" menu has no submenus and lists every row
+ * flat, and Portal already keeps the agents in its left navigation, so there the rows would only flood the menu.
  */
 
 import { useStore } from '@nanostores/react'
@@ -12,8 +12,8 @@ import { useEffect } from 'react'
 
 import { COMPOSER_AREAS } from '@/app/chat/composer/contrib'
 import { registry } from '@/contrib/registry'
+import { useBrainComposer } from '@/store/pro-mode'
 import { $profiles, profileLabel } from '@/store/profile'
-import { usePortalShell } from '@/store/shell-variant'
 import type { ProfileInfo } from '@/types/hermes'
 
 const MAX_ROWS = 8
@@ -24,8 +24,8 @@ export const mentionOf = (agent: Pick<ProfileInfo, 'is_default' | 'name'>) =>
 
 export function AgentMenuRows() {
   const profiles = useStore($profiles)
-  const portal = usePortalShell()
-  const agents = portal ? [] : profiles.filter(profile => !profile.is_default).slice(0, MAX_ROWS)
+  const brainComposer = useBrainComposer()
+  const agents = !brainComposer ? [] : profiles.filter(profile => !profile.is_default).slice(0, MAX_ROWS)
   const signature = agents.map(agent => `${agent.name}:${profileLabel(agent)}`).join('|')
 
   useEffect(() => {
