@@ -742,10 +742,13 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
 
   // The redesign draws these as labelled rows on Advanced (config-transfer.tsx); classic keeps its icons.
   const navFooter = simplified ? (
-    <Button onClick={() => openExternalLink(DOCS_URL)} size="sm" type="button" variant="ghost">
-      <ExternalLink />
-      {t.catalog.documentation}
-    </Button>
+    <>
+      <Button onClick={() => openExternalLink(DOCS_URL)} size="sm" type="button" variant="ghost">
+        <ExternalLink />
+        {t.catalog.documentation}
+      </Button>
+      <ProModeSwitch />
+    </>
   ) : (
     <>
       <Tip label={t.settings.exportConfig}>

@@ -43,29 +43,26 @@ export function RedesignedInterfaceToggle() {
   )
 }
 
-export function InterfaceModeSettings({ includeShellToggle = true }: { includeShellToggle?: boolean } = {}) {
+export function InterfaceModeSettings() {
   const { t } = useI18n()
   const mode = useStore($interfaceMode)
   const ids = SETTING_IDS.appearance
 
   return (
-    <>
-      {includeShellToggle && <RedesignedInterfaceToggle />}
-      <ListRow
-        action={
-          <SegmentedControl
-            onChange={id => {
-              triggerHaptic('selection')
-              setInterfaceMode(id)
-            }}
-            options={INTERFACE_MODES.map(id => ({ id, label: t.interfaceMode[id].label }))}
-            value={mode}
-          />
-        }
-        description={t.interfaceMode.hint}
-        id={settingElementId(ids.interfaceMode)}
-        title={t.interfaceMode.title}
-      />
-    </>
+    <ListRow
+      action={
+        <SegmentedControl
+          onChange={id => {
+            triggerHaptic('selection')
+            setInterfaceMode(id)
+          }}
+          options={INTERFACE_MODES.map(id => ({ id, label: t.interfaceMode[id].label }))}
+          value={mode}
+        />
+      }
+      description={t.interfaceMode.hint}
+      id={settingElementId(ids.interfaceMode)}
+      title={t.interfaceMode.title}
+    />
   )
 }

@@ -31,7 +31,6 @@ import {
 } from '@/store/layout'
 import { clearFeed, recordFeedItem } from '@/store/notification-feed'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
-import { $proMode } from '@/store/pro-mode'
 import { REVIEW_PANE_ID } from '@/store/review'
 import { $shellChoice, usePortalShell } from '@/store/shell-variant'
 import { setTitlebarAppActionsSide } from '@/store/titlebar-app-actions'
@@ -608,8 +607,6 @@ describe('titlebar app-action cluster', () => {
 describe('titlebar right edge', () => {
   beforeEach(() => {
     $shellChoice.set(false)
-    // The community right edge; Brain's Pro fold is covered in app/pro/titlebar-more.test.ts.
-    $proMode.set(false)
     vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, hud: { open: vi.fn() } })
   })
 
@@ -632,29 +629,6 @@ describe('titlebar right edge', () => {
     expect(rightButtons()).toEqual(['Show right sidebar'])
   })
 
-  it('brings layout, HUD and the sidebar swap back while the right sidebar is open', () => {
-    act(() => setFileBrowserOpen(true))
-    renderControls('/')
-
-    expect(rightButtons()).toEqual([
-      'Layout editor',
-      'HUD mode',
-      'Swap sidebar sides',
-      'Notifications',
-      'Hide right sidebar'
-    ])
-  })
-
-  it('follows the sidebar as it opens and closes', () => {
-    renderControls('/')
-
-    act(() => setFileBrowserOpen(true))
-    expect(rightButtons()).toContain('Swap sidebar sides')
-
-    act(() => setFileBrowserOpen(false))
-    expect(rightButtons()).toEqual(['Show right sidebar'])
-  })
-
   it('counts on the bell the notifications not opened yet, while the sidebar is open', () => {
     recordFeedItem({ kind: 'scheduled', title: 'Nightly report' })
     recordFeedItem({ kind: 'agent', title: 'Wrote the migration' })
@@ -672,21 +646,6 @@ describe('titlebar right edge', () => {
 
     expect(within(screen.getByLabelText('Window controls')).getByLabelText('Layout editor')).toBeTruthy()
     expect(rightButtons()).toEqual(['Show right sidebar'])
-  })
-
-  it('keeps HUD hidden in the browser on either app-action side', () => {
-    $shellChoice.set(false)
-    vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, hud: undefined })
-    act(() => setFileBrowserOpen(true))
-    renderControls('/')
-
-    expect(screen.queryByLabelText('HUD mode')).toBeNull()
-    expect(screen.getByLabelText('Layout editor')).toBeTruthy()
-
-    // Each side assembles its own cluster, so the move must keep the filter.
-    act(() => setTitlebarAppActionsSide('left'))
-    expect(screen.queryByLabelText('HUD mode')).toBeNull()
-    expect(within(screen.getByLabelText('Window controls')).getByLabelText('Layout editor')).toBeTruthy()
   })
 })
 

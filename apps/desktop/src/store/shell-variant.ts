@@ -34,16 +34,14 @@ export function forcedShellFromQuery(): boolean | null {
 const $shellForced = atom(forcedShellFromQuery())
 
 /** Resolves the effective shell preference given the release kill switch (`PORTAL_SHELL_RELEASE_ENABLED`),
- *  persisted choice, and one-load `?shell=…` override. Brain defaults to classic: the Portal (with its
- *  Agents section) is opt-in from Settings → Redesigned interface. When the kill switch is `false`,
- *  users always get classic regardless of stored preferences; `?shell=redesign` remains a local dev
- *  escape hatch. */
+ *  persisted choice, and one-load `?shell=…` override. When the kill switch is `false`, users always
+ *  default to classic regardless of stored preferences; `?shell=redesign` remains a local dev escape hatch. */
 export function resolvePortalPreferred(
   choice: boolean | null,
   forced: boolean | null,
   enabled: boolean = PORTAL_SHELL_RELEASE_ENABLED
 ): boolean {
-  return enabled ? (forced ?? choice) === true : forced === true
+  return enabled ? (forced ?? choice) !== false : forced === true
 }
 
 /** The redesign preference this window runs with: a forced `?shell=…` boot shell, else the stored
@@ -56,8 +54,10 @@ export const $portalPreferred = computed([$shellChoice, $shellForced], (choice, 
 /** Whether THIS window renders the portal shell for a stored choice. The HUD does: it is the same
  *  composer and transcript, so it takes the redesign's look (app/redesign/portal-hud.css) while its
  *  own layout stands. The popped-out Browser keeps the classic look; it was never redesigned. */
-export const rendersPortalShell = (choice: boolean | null, enabled: boolean = PORTAL_SHELL_RELEASE_ENABLED): boolean =>
-  resolvePortalPreferred(choice, $shellForced.get(), enabled) && !isBrowserWindow()
+export const rendersPortalShell = (
+  choice: boolean | null,
+  enabled: boolean = PORTAL_SHELL_RELEASE_ENABLED
+): boolean => resolvePortalPreferred(choice, $shellForced.get(), enabled) && !isBrowserWindow()
 
 /** Whether THIS window renders the redesigned (portal) shell — the one presentation read, mirrored
  *  to `<html data-shell="portal">` for CSS. */

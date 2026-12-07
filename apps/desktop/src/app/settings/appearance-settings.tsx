@@ -83,11 +83,7 @@ import { APPEARANCE_SUBPAGES, type AppearanceSubpageId } from './appearance-subp
 import { ChatFontSetting } from './chat-font-setting'
 import { MODE_OPTIONS } from './constants'
 import { setNested } from './helpers'
-import {
-  InterfaceModeFeedbackContext,
-  InterfaceModeSettings,
-  RedesignedInterfaceToggle
-} from './interface-mode-settings'
+import { InterfaceModeFeedbackContext, InterfaceModeSettings } from './interface-mode-settings'
 import { MinimizeToTraySetting } from './minimize-to-tray-setting'
 import { PaneSideSettings } from './pane-side-settings'
 import { PetSettings } from './pet-settings'
@@ -854,7 +850,7 @@ function WindowDeviceRows() {
 function AppearanceWindowLayoutSettings() {
   return (
     <>
-      <InterfaceModeSettings includeShellToggle={false} />
+      <InterfaceModeSettings />
       {usePortalShell() ? (
         <>
           <SpacingRow />
@@ -1386,7 +1382,7 @@ export function AppearanceAdvancedSettings() {
         <div id={settingElementId(ids.terminalFont)}>
           <TerminalFontSetting />
         </div>
-        <InterfaceModeSettings includeShellToggle={false} />
+        <InterfaceModeSettings />
         <WindowDeviceRows />
         <FileBrowserRow />
         <ComposerPopoutRow />
@@ -1425,12 +1421,7 @@ function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailP
 
   const bodyRows = (
     <>
-      {show('general') && (
-        <>
-          <RedesignedInterfaceToggle />
-          {showFeedback && metricsGate === 'on' && <SimplifiedAgentFeedback />}
-        </>
-      )}
+      {show('general') && <>{showFeedback && metricsGate === 'on' && <SimplifiedAgentFeedback />}</>}
 
       {show('general') && (
         <ListRow

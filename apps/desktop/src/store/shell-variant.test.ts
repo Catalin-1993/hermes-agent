@@ -34,19 +34,10 @@ afterEach(() => {
   vi.resetModules()
 })
 
-it('boots the classic shell when no choice is stored (Brain default)', async () => {
-  const { $portalPreferred, $portalShell } = await launch()
-  expect($portalPreferred.get()).toBe(false)
-  expect($portalShell.get()).toBe(false)
-  expect(paintedShell()).toBeNull()
-})
-
-it('boots the portal shell once the user opted in', async () => {
-  localStorage.setItem(shellKey, 'true')
+it('boots the portal shell when no choice is stored', async () => {
   const { $portalPreferred, $portalShell } = await launch()
   expect($portalPreferred.get()).toBe(true)
   expect($portalShell.get()).toBe(true)
-  expect(paintedShell()).toBe('portal')
 })
 
 it('keeps an explicit classic rollback across launches and can restore the portal shell', async () => {
@@ -68,13 +59,12 @@ it('marks <html> on load and follows runtime toggles both ways; classic leaves n
   classic.setPortalPreferred(false)
   expect(paintedShell()).toBeNull()
 
-  localStorage.setItem(shellKey, 'true')
+  localStorage.removeItem(shellKey)
   await launch()
   expect(paintedShell()).toBe('portal')
 })
 
 it('keeps the popped-out Browser window classic without changing the preference', async () => {
-  localStorage.setItem(shellKey, 'true')
   const browser = await launch('?win=browser&tab=t1')
   expect(browser.$portalPreferred.get()).toBe(true)
   expect(browser.$portalShell.get()).toBe(false)
@@ -128,7 +118,6 @@ it('lets an explicit Settings flip turn off a forced redesign', async () => {
 })
 
 it('renders the redesign in the chromeless HUD window, and classic there once it is rolled back', async () => {
-  localStorage.setItem(shellKey, 'true')
   const hud = await launch('?win=hud')
   expect(hud.$portalShell.get()).toBe(true)
   expect(paintedShell()).toBe('portal')

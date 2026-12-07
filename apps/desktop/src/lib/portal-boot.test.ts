@@ -103,15 +103,7 @@ it('installs immediately for a stored redesign choice', async () => {
   expectInstalled(installers)
 })
 
-it('skips the installers when no choice is stored (Brain defaults to classic)', async () => {
-  const { installers } = await launch()
-
-  expectSkipped(installers)
-})
-
-it('installs immediately once the user opted in', async () => {
-  localStorage.setItem(shellKey, 'true')
-
+it('installs immediately when no choice is stored (redesign is the default)', async () => {
   const { installers } = await launch()
 
   expectInstalled(installers)

@@ -17,7 +17,6 @@ import { MakeItYours } from '../discovery/make-it-yours'
 import { $artworkChoice, NO_ARTWORK, setArtworkShown } from '../redesign/artwork'
 
 import { appearanceOverviewCopy } from './appearance-overview-copy'
-import { RedesignedInterfaceToggle } from './interface-mode-settings'
 import { ListRow, RowFootnoteAction, SettingsContent, ToggleRow } from './primitives'
 import { SettingsCard, SettingsDisclosure, SettingsGroup, SettingsPageDescription } from './settings-card'
 import { SETTING_IDS, settingElementId } from './settings-manifest'
@@ -92,7 +91,6 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
 
           <SettingsGroup meta={forHost(pages.savedHere)} title={copy.reading}>
             <SettingsCard>
-              <RedesignedInterfaceToggle />
               <ListRow
                 action={
                   <SegmentedControl

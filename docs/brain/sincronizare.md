@@ -40,6 +40,14 @@ actualizările, fără să piardă modificările proprii.
 
 ## Jurnal
 
+### 7 decembrie 2026 — Pro Mode devine singurul comutator
+
+Decizie (varianta C): un singur buton, **Pro Mode** (Setări, jos în stânga, în ambele interfețe).
+- **Oprit (implicit):** interfața comunității (Portal, cu secțiunea Agenți), cât mai aproape de original.
+- **Pornit:** interfața Brain cu tot ce adaugă Brain (meniul +, Context/Usage, Identity, panoul Pro).
+- Rândul „Redesigned interface” din Setări a dispărut; Pro Mode este alegerea de interfață citită invers (`store/pro-mode.ts` derivă din `store/shell-variant.ts`), deci cele două nu pot fi în dezacord.
+- Pasul următor (B, treptat): mutarea a tot ce se poate din Brain în pluginuri, ca diferențele față de comunitate să scadă; butonul Pro Mode va ajunge să pornească pachetul de pluginuri.
+
 ### 5 decembrie 2026 — `sync/upstream-2026-12-05` (≈9.300 de commit-uri ale comunității)
 
 Îmbinare mare, comisă și împinsă doar pe branch-ul `sync/upstream-2026-12-05` (`main` neatins). Reguli: aspectul Brain rămâne, funcțiile noi ale comunității intră.

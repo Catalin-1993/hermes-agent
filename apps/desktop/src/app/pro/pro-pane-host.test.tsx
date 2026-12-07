@@ -20,6 +20,8 @@ const strandedTree = {
 describe('ProPaneHost', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    // Brain: these panes belong to Pro Mode, i.e. the classic shell (store/pro-mode.ts).
+    window.localStorage.setItem('hermes.desktop.agentShell.v1', 'false')
     vi.resetModules()
   })
 

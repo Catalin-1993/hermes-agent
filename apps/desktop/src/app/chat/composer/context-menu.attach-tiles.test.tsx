@@ -1,14 +1,19 @@
 /** Brain: the + menu's Library tile runs the Library provider (and leaves the list below), its job rows start
  * `/goal` and `/learn` at the head of the draft, and the agents sit in one submenu. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { registry } from '@/contrib/registry'
 import { I18nProvider } from '@/i18n'
+import { $shellChoice } from '@/store/shell-variant'
 
 import { ContextMenu } from './context-menu'
 import { COMPOSER_AREAS } from './contrib'
 import { onComposerInsertRequest } from './focus'
+
+// Brain: these surfaces belong to Pro Mode, i.e. the classic shell (store/pro-mode.ts).
+beforeEach(() => $shellChoice.set(false))
+afterEach(() => $shellChoice.set(null))
 
 afterEach(cleanup)
 

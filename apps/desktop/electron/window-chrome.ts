@@ -20,13 +20,13 @@ export const MACOS_TRAFFIC_LIGHTS_HEIGHT = 14
  *  Browser keeps the classic layout in every mode (as the renderer does). */
 export type WindowChromeKind = 'browser' | 'chat'
 
-/** The redesign is on only when the release switch allows it and the user opted in (`'true'`);
- *  Brain defaults to classic. Matches the renderer's `$portalPreferred`. */
+/** The redesign is on unless the release kill switch is off or the user rolled it back
+ *  (`'false'`), matching the renderer's `$portalPreferred`. */
 export function portalShellPreferred(
   values: Readonly<Record<string, string>> | null | undefined,
   enabled: boolean = PORTAL_SHELL_RELEASE_ENABLED
 ): boolean {
-  return enabled && values?.[SHELL_CHOICE_KEY] === 'true'
+  return enabled && values?.[SHELL_CHOICE_KEY] !== 'false'
 }
 export function windowTitlebarHeight({ kind, portal }: { kind: WindowChromeKind; portal: boolean }): number {
   return portal && kind === 'chat' ? PORTAL_TITLEBAR_HEIGHT : CLASSIC_TITLEBAR_HEIGHT

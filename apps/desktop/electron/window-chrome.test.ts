@@ -11,9 +11,9 @@ import {
   windowTitlebarHeight
 } from './window-chrome'
 
-test('the redesign is opt-in (Brain defaults to classic), and stays off when the release kill switch is false', () => {
-  assert.equal(portalShellPreferred(null), false)
-  assert.equal(portalShellPreferred({}), false)
+test('the redesign is on until the user rolls it back, and stays off when the release kill switch is false', () => {
+  assert.equal(portalShellPreferred(null), true)
+  assert.equal(portalShellPreferred({}), true)
   assert.equal(portalShellPreferred({ [SHELL_CHOICE_KEY]: 'true' }), true)
   assert.equal(portalShellPreferred({ [SHELL_CHOICE_KEY]: 'false' }), false)
   assert.equal(portalShellPreferred(null, false), false)

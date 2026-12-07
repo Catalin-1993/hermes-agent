@@ -1,14 +1,19 @@
 /** Brain: the profile menu's Identity submenu lists only identity tools, and keeps the social links you paste. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PROFILE_IDENTITY_AREA } from '@/contrib/profile-identity'
 import { registry } from '@/contrib/registry'
 import { I18nProvider } from '@/i18n'
 import { $identityLinks } from '@/store/identity-links'
+import { $shellChoice } from '@/store/shell-variant'
 
 import { IdentityMenu } from './identity-menu'
+
+// Brain: these surfaces belong to Pro Mode, i.e. the classic shell (store/pro-mode.ts).
+beforeEach(() => $shellChoice.set(false))
+afterEach(() => $shellChoice.set(null))
 
 afterEach(() => {
   cleanup()
