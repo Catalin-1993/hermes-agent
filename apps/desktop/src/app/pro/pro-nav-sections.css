@@ -1,8 +1,9 @@
 /* Brain (Pro Mode): the projects and chat history in the community rail (pro-nav-sections.tsx). They take the
    rail's free height and scroll on their own; the rail's plugin pages above them keep their natural height. */
 
-[data-slot='global-nav']:has([data-slot='brain-nav-sections']) .portal-rail-plugins,
-[data-slot='global-nav']:has([data-slot='brain-nav-sections']) [data-slot='rail-core'] {
+/* `:root[data-shell='portal']` outranks the community rule that lets the plugin pages grow (portal-shell.css). */
+:root[data-shell='portal'] [data-slot='global-nav']:has([data-slot='brain-nav-sections']) .portal-rail-plugins,
+:root[data-shell='portal'] [data-slot='global-nav']:has([data-slot='brain-nav-sections']) [data-slot='rail-core'] {
   flex: 0 0 auto;
 }
 
