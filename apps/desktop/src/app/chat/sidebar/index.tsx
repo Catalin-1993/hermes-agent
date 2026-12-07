@@ -153,13 +153,7 @@ import {
 import { $sidebarSessionRankIds } from '@/store/sidebar-sort'
 
 import { startProjectChat } from '../../project/start-chat'
-import {
-  type AppView,
-  ARTIFACTS_ROUTE,
-  CRON_ROUTE,
-  SIDEBAR_NAV_AREA,
-  type SidebarNavContribution
-} from '../../routes'
+import { type AppView, ARTIFACTS_ROUTE, CRON_ROUTE, SIDEBAR_NAV_AREA, type SidebarNavContribution } from '../../routes'
 import type { SidebarNavItem } from '../../types'
 import { type NewSessionSplitHandler, startNewSessionDrag } from '../new-session-drag'
 
@@ -1590,7 +1584,7 @@ export function ChatSidebar({
   const showSessionSkeletons = sessionsLoading && scopedSessions.length === 0
 
   const showSessionSections = hasSessionArea({
-    cronJobs: showsAdvancedChrome ? cronJobs.length : 0,
+    cronJobs: showsAdvancedChrome && !embedded ? cronJobs.length : 0,
     loading: showSessionSkeletons || Boolean(sessionsLoadError) || filtersActive,
     messaging: messagingGroups.length,
     profileGroups: profileGroups?.length ?? 0,
@@ -2146,7 +2140,8 @@ export function ChatSidebar({
               />
             )}
 
-            {!trimmedQuery && !worktreeGroupingActive && showsAdvancedChrome && cronJobs.length > 0 && (
+            {/* Embedded (Brain in the community rail): Routines left the rail for Automations, so their list goes too. */}
+            {!embedded && !trimmedQuery && !worktreeGroupingActive && showsAdvancedChrome && cronJobs.length > 0 && (
               <SidebarCronJobsSection
                 jobs={cronJobs}
                 label={s.cronJobs}

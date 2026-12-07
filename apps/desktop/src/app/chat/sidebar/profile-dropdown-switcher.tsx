@@ -312,7 +312,7 @@ export function ProfileSwitcher() {
           <DropdownMenuSeparator />
           {/* The free tier's standing Sign in rides the account menu, above who you are here. */}
           {freeTierSignIn && (
-            <DropdownMenuItem data-slot="profile-switcher-sign-in" onSelect={() => openFreeTierSignIn()}>
+            <DropdownMenuItem onSelect={() => openFreeTierSignIn()}>
               <Codicon aria-hidden="true" name="account" size="0.875rem" />
               <span className="truncate">{t.freeTier.signIn}</span>
             </DropdownMenuItem>
