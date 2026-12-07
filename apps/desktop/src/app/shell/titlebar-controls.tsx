@@ -13,6 +13,7 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
+import { NotificationBell } from '@/app/discovery/notification-tray'
 import { notificationTray } from '@/app/discovery/tray-items'
 import { hudTargetSessionId } from '@/app/hud/handoff'
 import { NotificationsPanel } from '@/app/notifications'
@@ -939,13 +940,39 @@ const NOTHING_NEW: ReadonlySet<string> = new Set()
  * Its count is what you have not opened yet — feed rows plus the app's own news (updates, routine results);
  * it stands beside the right-sidebar toggle in every layout.
  */
-/** Brain (Pro Mode) over the community interface: Brain's bell at the top-right of the chat, beside the
- *  side-panel toggle, as in Brain's own titlebar. The community band is parked, so the chat's chrome carries it. */
+/** Brain (Pro Mode) over the community interface: the community's own bell and tray, standing at the
+ *  top-right of the chat beside the side-panel toggle instead of at the foot of the rail. */
 export function ProNotificationsBell({ floating = false }: { floating?: boolean }) {
-  return useProMode() ? <NotificationsBell portal={floating ? 'floating' : true} /> : null
+  const { t } = useI18n()
+  const pro = useProMode()
+
+  if (!pro) {
+    return null
+  }
+
+  return (
+    <NotificationBell
+      button={unseen => (
+        <Button
+          aria-label={
+            unseen > 0 ? `${t.sidebar.notifications} · ${t.titlebar.unreadNotifications(unseen)}` : t.sidebar.notifications
+          }
+          className={cn(floating ? 'portal-simple-panel-toggle me-2' : 'portal-chrome-button', 'select-none')}
+          data-nav-spot="notifications"
+          data-slot="notifications-bell"
+          onPointerDown={event => event.stopPropagation()}
+          size="icon-titlebar"
+          type="button"
+          variant="ghost"
+        >
+          {withCountBadge(<TitlebarIcon name="bell" />, unseen)}
+        </Button>
+      )}
+    />
+  )
 }
 
-function NotificationsBell({ portal = false }: { portal?: boolean | 'floating' }) {
+function NotificationsBell() {
   const { t } = useI18n()
   const feedUnread = useStore($notificationFeedUnread)
   const trayUnseen = useStore(notificationTray.$unseen)
@@ -972,14 +999,7 @@ function NotificationsBell({ portal = false }: { portal?: boolean | 'floating' }
         <PopoverTrigger asChild>
           <Button
             aria-label={label}
-            className={cn(
-              portal === 'floating'
-                ? 'portal-simple-panel-toggle me-2'
-                : portal
-                  ? 'portal-chrome-button'
-                  : [titlebarButtonClass, 'bg-transparent'],
-              'select-none'
-            )}
+            className={cn(titlebarButtonClass, 'bg-transparent select-none')}
             data-slot="notifications-bell"
             onPointerDown={event => event.stopPropagation()}
             size="icon-titlebar"

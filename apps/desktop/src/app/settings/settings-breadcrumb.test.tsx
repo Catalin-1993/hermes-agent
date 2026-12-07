@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { createPluginContext } from '@/contrib/plugin'
 import { en } from '@/i18n/en'
+import { $proMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 import { $shellChoice } from '@/store/shell-variant'
 
@@ -25,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   $shellChoice.set(null)
+  $proMode.set(false)
   $profiles.set([])
   disposers.splice(0).forEach(dispose => dispose())
   window.hermesDesktop = originalDesktop
@@ -159,5 +161,25 @@ describe('Settings breadcrumb clickability (HADESK-395)', () => {
     expect(desktopBreadcrumb.querySelector('[aria-current="page"]')?.textContent).toBe(
       en.settings.subpages.advancedDesktop
     )
+  })
+})
+
+describe('Settings list under Brain (Pro Mode)', () => {
+  it('lists every page beside the open one, where the community redesign lists none', () => {
+    $shellChoice.set(true)
+    const { container, unmount } = renderSettings('/settings')
+    expect(container.querySelector('[data-tour="overlay-nav"]')).toBeNull()
+    unmount()
+
+    $proMode.set(true)
+    renderSettings('/settings')
+
+    const list = document.querySelector<HTMLElement>('[data-tour="overlay-nav"]')!
+    for (const label of [en.settings.sections.model, en.settings.sections.appearance, en.settings.nav.gateway]) {
+      expect(within(list).getAllByText(label).length).toBeGreaterThan(0)
+    }
+
+    fireEvent.click(within(list).getAllByText(en.settings.nav.gateway)[0])
+    expect(screen.getByTestId('settings-search').textContent).toContain('tab=gateway')
   })
 })

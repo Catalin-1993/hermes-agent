@@ -151,6 +151,9 @@ describe('TitlebarControls fixed clusters', () => {
     renderHeader()
     expect(bell()?.closest('[hidden]')).toBeNull()
     expect(bell()?.closest('[data-slot="portal-chat-bar-tools"]')).not.toBeNull()
+    // It opens the community's own tray, not a panel of Brain's.
+    fireEvent.click(bell()!)
+    expect(window.document.querySelector('[data-slot="notification-tray"]')).not.toBeNull()
     cleanup()
     $proMode.set(false)
   })

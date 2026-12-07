@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'vitest'
 
 import { $guidanceLedger } from '@/store/guidance-ledger'
 import { holdPrompt, takeHeldPrompt } from '@/store/held-prompt'
+import { $proMode } from '@/store/pro-mode'
 import { $shellChoice } from '@/store/shell-variant'
 import { $visitorAccess } from '@/store/visitor-access'
 
@@ -14,6 +15,7 @@ afterEach(() => {
   cleanup()
   $guidanceLedger.set({})
   $shellChoice.set(null)
+  $proMode.set(false)
 })
 
 it('centers normal-shell drafts, preserving classic and onboarding', () => {
@@ -26,13 +28,26 @@ it('centers normal-shell drafts, preserving classic and onboarding', () => {
 
   expect(result.current.intro).toEqual({ personality: 'friendly', seed: 3 })
   act(() => $shellChoice.set(true))
-  expect(result.current).toEqual({ centered: true, intro: undefined })
+  expect(result.current).toMatchObject({ centered: true, intro: undefined })
   rerender({ draft: true, onboarding: true, setup: false })
   expect(result.current.centered).toBe(false)
   rerender({ draft: true, onboarding: false, setup: true })
   expect(result.current.centered).toBe(false)
   rerender({ draft: false, onboarding: false, setup: false })
-  expect(result.current).toEqual({ centered: false, intro: undefined })
+  expect(result.current).toMatchObject({ centered: false, intro: undefined })
+})
+
+it('gives Brain (Pro Mode) its own new-chat splash and a conversation’s compact composer', () => {
+  $shellChoice.set(true)
+
+  const { result } = renderHook(() => useChatLanding(true, false, false, 'friendly', 3))
+
+  expect(result.current).toMatchObject({ centered: true, intro: undefined })
+  expect(result.current.composerHome(true)).toBe(true)
+
+  act(() => $proMode.set(true))
+  expect(result.current).toMatchObject({ centered: false, intro: { personality: 'friendly', seed: 3 } })
+  expect(result.current.composerHome(true)).toBe(false)
 })
 
 it('gives the composer no ideas to point at while a held message takes the new chat’s landing', () => {

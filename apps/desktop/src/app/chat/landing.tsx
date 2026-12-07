@@ -5,6 +5,7 @@ import { LandingGreeting } from '@/app/discovery/starter-ideas'
 import { $introHoldsThread } from '@/components/onboarding/first-run/intro'
 import { useStoreSelector } from '@/lib/use-session-slice'
 import { $introView } from '@/store/onboarding-intro'
+import { useProMode } from '@/store/pro-mode'
 import { $setupGuideOnboarding } from '@/store/shell-policy'
 import { usePortalShell } from '@/store/shell-variant'
 import { $signUpRequired } from '@/store/visitor-access'
@@ -31,9 +32,14 @@ export function useChatLanding(
   seed?: number
 ) {
   const enabled = usePortalShell()
-  const centered = enabled && showIntro && !onboarding && !setup
+  // Brain (Pro Mode): a new chat shows Brain's own splash (the brain and its greeting), not the centred landing.
+  const brain = useProMode()
+  const centered = enabled && !brain && showIntro && !onboarding && !setup
 
-  return { centered, intro: showIntro && !centered ? { personality, seed } : undefined }
+  // Brain also keeps a new chat's composer the compact bar a conversation has, not the roomier home one.
+  const composerHome = (draft: boolean) => draft && !brain
+
+  return { centered, composerHome, intro: showIntro && !centered ? { personality, seed } : undefined }
 }
 
 interface ComposerLanding {

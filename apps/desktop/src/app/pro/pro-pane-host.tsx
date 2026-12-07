@@ -4,13 +4,14 @@
  *
  * Portal (the community interface): the panel is one more tab of the community's right-hand side panel, beside
  * Overview — joined the same way upstream docks a tool-panel plugin pane (sdk/open-workspace.ts), so it shares that
- * panel's width and its show/hide button instead of standing as a column of its own.
+ * panel's width and its show/hide button instead of standing as a column of its own. It opens and closes with
+ * that panel (the community keeps it per chat, closed on a new one), so it is never there alone.
  * Classic: a pane of its own, docked as the first tab of the right column (beside Files).
  */
 
 import { useEffect } from 'react'
 
-import { revealTreePane } from '@/components/pane-shell/tree/store'
+import { revealTreePane, setTreePaneHidden } from '@/components/pane-shell/tree/store'
 import { Codicon } from '@/components/ui/codicon'
 import { registry } from '@/contrib/registry'
 import { LocalizedTabTitle, translateNow } from '@/i18n'
@@ -20,7 +21,7 @@ import { useProMode } from '@/store/pro-mode'
 import { usePortalShell } from '@/store/shell-variant'
 import { prepareRegisteredToolPanel, registerToolPanelPane, unregisterToolPanelPane } from '@/store/tool-panel-panes'
 
-import { developerToolSizing } from '../redesign/developer-tool-panel'
+import { $builtInToolOpen, developerToolSizing } from '../redesign/developer-tool-panel'
 
 import { ProPanel } from './pro-panel'
 
@@ -83,13 +84,17 @@ export function ProPaneHost() {
     })
 
     revealTreePane(PRO_PANE_ID)
+    let stopFollowing: (() => void) | undefined
 
     if (portal) {
       // Gathers the tab into the side panel when a saved layout left it in a column of its own.
       prepareRegisteredToolPanel(PRO_PANE_ID)
+      stopFollowing = $builtInToolOpen.subscribe(open => setTreePaneHidden(PRO_PANE_ID, !open))
     }
 
     return () => {
+      stopFollowing?.()
+      setTreePaneHidden(PRO_PANE_ID, false)
       unregisterToolPanelPane(PRO_PANE_ID)
       dispose()
     }

@@ -264,6 +264,14 @@
   }
 }
 
+/* Brain (Pro Mode) runs thinner chrome: the chat bar 15% (mirrored by app/shell/titlebar.ts
+   BRAIN_CHAT_BAR_HEIGHT) and the open status bar's floor 10%, its chips centred in it. */
+:root[data-shell='portal'][data-pro-mode] {
+  --portal-chat-bar-height: 2.5625rem;
+  --portal-status-bar-floor: 0.5rem;
+  --portal-status-bar-open-inset: 2.25rem;
+}
+
 /* Medium (breakpoints.ts: max-width 1023.98px). */
 @media (max-width: 1023.98px) {
   :root[data-shell='portal'] {

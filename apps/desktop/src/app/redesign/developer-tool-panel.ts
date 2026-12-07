@@ -350,6 +350,17 @@ function hideTool(id: string): void {
   }
 }
 
+/** Whether the app's own side of the panel is open: a built-in tool or a Browser tab that is not hidden,
+ *  fronted or not. A companion tab (Brain) follows it, so it never stands in the panel alone. */
+export const $builtInToolOpen = computed(
+  [$layoutTree, $dismissedPanes, $hiddenTreePanes],
+  (tree, dismissed, hidden) =>
+    tree !== null &&
+    allPaneIds(tree).some(
+      id => isTool(id) && !isRegisteredToolPanelPane(id) && !dismissed.has(id) && !hidden.has(id)
+    )
+)
+
 // The side's tools on screen: the built-in ones wherever they stand, and the Browser tabs in the
 // panel. Browser tabs the user tiled into a zone of their own are theirs, not the side.
 const shownTools = (): string[] => {

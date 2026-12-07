@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { $narrowViewport } from '@/components/pane-shell/tree/store'
 import { $interfaceMode, type InterfaceMode, setInterfaceMode } from '@/store/interface-mode'
 import { setSidebarOpen } from '@/store/layout'
+import { $proMode } from '@/store/pro-mode'
 import { $shellChoice } from '@/store/shell-variant'
 import {
   setTitlebarAppActionsSide,
@@ -14,7 +15,7 @@ import {
 
 import { $widthClass } from '../redesign/breakpoints'
 
-import { useBandHiddenTools, useTitlebarClusterCounts } from './band-tools'
+import { $sidebarRevealSurface, useBandHiddenTools, useTitlebarClusterCounts } from './band-tools'
 
 let previousMode: InterfaceMode
 
@@ -82,4 +83,15 @@ it('keeps the layout editor in the band in Simple mode, where the way back to Ad
   // A compact band has no room for it; Settings carries the same switch.
   act(() => $widthClass.set('compact'))
   expect(result.current.has('layout')).toBe(true)
+})
+
+// Brain keeps its chats in the rail and holds the chat column folded: a button to bring it back would do nothing.
+it('offers no way back to the chat column under Brain (Pro Mode)', () => {
+  setInterfaceMode('simple')
+  setSidebarOpen(false)
+  expect($sidebarRevealSurface.get()).toBe('floating')
+
+  act(() => $proMode.set(true))
+  expect($sidebarRevealSurface.get()).toBeNull()
+  act(() => $proMode.set(false))
 })

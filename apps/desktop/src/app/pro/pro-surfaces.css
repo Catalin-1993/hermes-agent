@@ -54,6 +54,20 @@
     box-shadow: none;
   }
 
+  /* The side panel runs to the window's floor, like the rail across from it: its deepest stop carries on under it,
+     behind the status bar's chips. The tree clips its zones, so its clip gives way by that much. */
+  :root[data-shell='portal'][data-pro-mode][data-portal-status-bar] [data-slot='layout-tree'] {
+    overflow-clip-margin: var(--portal-workspace-inset-bottom);
+  }
+
+  :root[data-shell='portal'][data-pro-mode][data-portal-status-bar]
+    [data-tree-group][data-window-top]:is([data-zone-pane='portal-overview'], [data-zone-pane='brain-pro']) {
+    /* The fill, one pixel in from the start edge, leaves the seam's hairline running down beside it. */
+    box-shadow:
+      1px var(--portal-workspace-inset-bottom) 0 0 var(--theme-rail-bottom, var(--shell-rail-bottom)),
+      0 var(--portal-workspace-inset-bottom) 0 0 var(--portal-stroke-divider);
+  }
+
   :root[data-shell='portal'][data-pro-mode] [data-slot='layout-tree'],
   :root[data-shell='portal'][data-pro-mode] [data-overlay-surface][data-page-surface] [data-glass-raised] {
     border: 0;
@@ -73,6 +87,11 @@
   :root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'][data-collapsed].portal-rail {
     min-inline-size: calc(var(--window-native-start, 0px) * 0.85);
   }
+}
+
+/* No line under the top bar: the tabs and their tools stand on the surface below them. */
+:root[data-shell='portal'][data-pro-mode] [data-tree-group] > [data-panel-header]::after {
+  content: none;
 }
 
 /* The rail's glyphs and badge stay centred on the narrower strip. */

@@ -350,6 +350,21 @@ function ClassicCommandCenterTabRedirect({ simplified, view }: { simplified: boo
   return null
 }
 
+/** The destinations listed beside the page; the redesign draws no list. Brain (Pro Mode) lists every page,
+ *  as its classic Settings did. */
+function settingsColumnGroups(
+  pro: boolean,
+  simplified: boolean,
+  all: OverlayNavGroup[],
+  displayed: OverlayNavGroup[]
+): null | OverlayNavGroup[] {
+  if (pro) {
+    return all
+  }
+
+  return simplified ? null : displayed
+}
+
 /** Brain (Pro Mode): Settings opens on Appearance › General, not on Account & plan. */
 function defaultSettingsView(pro: boolean, simplified: boolean): SettingsViewId {
   if (pro) {
@@ -751,6 +766,8 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
     redesignSettingsLabels(t, redesignCopy)
   )
 
+  const columnGroups = settingsColumnGroups(pro, simplified, navGroups, displayedGroups)
+
   // The redesign draws these as labelled rows on Advanced (config-transfer.tsx); classic keeps its icons.
   const navFooter = simplified ? (
     <>
@@ -837,10 +854,10 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
       titlebarActions={simplified ? undefined : <SettingsSearchPill revealShortcut />}
     >
       <OverlaySplitLayout>
-        {!simplified && (
+        {columnGroups && (
           <OverlayNav
             footer={navFooter}
-            groups={displayedGroups}
+            groups={columnGroups}
             title={undefined}
             titleAction={<SettingsSearchButton />}
           />

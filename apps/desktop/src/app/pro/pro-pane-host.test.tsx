@@ -1,7 +1,7 @@
 /** Brain: the Pro panel lives beside Files on the right. A saved layout that left it stacked in the chat zone (a
  *  drag, or an adoption pass that ran while Files was away) must not hide it there for good — each launch puts it
  *  back on the right. */
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const TREE_KEY = 'hermes.desktop.layoutTree.v2'
@@ -110,5 +110,12 @@ describe('ProPaneHost', () => {
 
     expect(model.findGroupOfPane(tree, PRO_PANE_ID)?.id).toBe(model.findGroupOfPane(tree, OVERVIEW_PANE_ID)?.id)
     expect(columns).toBe(2)
+
+    // The panel is the community's: Brain leaves with Overview and returns with it, never standing there alone.
+    expect(store.$hiddenTreePanes.get().has(PRO_PANE_ID)).toBe(false)
+    act(() => store.setTreePaneHidden(OVERVIEW_PANE_ID, true))
+    expect(store.$hiddenTreePanes.get().has(PRO_PANE_ID)).toBe(true)
+    act(() => store.setTreePaneHidden(OVERVIEW_PANE_ID, false))
+    expect(store.$hiddenTreePanes.get().has(PRO_PANE_ID)).toBe(false)
   }, 30_000)
 })

@@ -25,7 +25,7 @@ import {
 import { ShellMenuItems } from '@/app/context-menu/shell-menu-items'
 import { $widthClass } from '@/app/redesign/breakpoints'
 import {
-  PORTAL_CHAT_BAR_HEIGHT,
+  portalChatBarHeight,
   TITLEBAR_DRAG_HANDLE_WIDTH,
   TITLEBAR_PAGE_HEADER_HANDLE_WIDTH
 } from '@/app/shell/titlebar'
@@ -50,6 +50,7 @@ import { useI18n } from '@/i18n'
 import { useKeybindHint } from '@/lib/keybinds/use-keybind-hint'
 import { isBrowserOwnedTouch } from '@/lib/touch-interaction'
 import { cn } from '@/lib/utils'
+import { useProMode } from '@/store/pro-mode'
 import { closeAllOpenSessionTiles, setZoneParkedTiles } from '@/store/session-states'
 import { usePortalShell } from '@/store/shell-variant'
 
@@ -444,15 +445,17 @@ function CollapsedZoneRail({ activeId, children, menu, railSide }: CollapsedZone
   )
 }
 
-function computeTopHeaderHeight(opts: {
+function useTopHeaderHeight(opts: {
   headerVisible: boolean
   portal: boolean
   tabStripHeight: number
   tabsBelowControls: boolean
   titlebarHeight: number
 }): number {
+  const brain = useProMode()
+
   if (opts.portal) {
-    return opts.headerVisible ? PORTAL_CHAT_BAR_HEIGHT : 0
+    return opts.headerVisible ? portalChatBarHeight(brain) : 0
   }
 
   return opts.titlebarHeight + (opts.tabsBelowControls && opts.headerVisible ? opts.tabStripHeight : 0)
@@ -747,7 +750,7 @@ export function TreeGroup({
   // chat bar) is the top of the chat column and exists even when the user hides the tab strip.
   const stripShown = zoneStripShown({ conversationBar, minimized: node.minimized, stripVisible })
   const headerVisible = isZoneHeaderVisible({ headerLeading, isEmpty, pageHeader, stripShown, verticalCollapse })
-  const topHeaderHeight = computeTopHeaderHeight({
+  const topHeaderHeight = useTopHeaderHeight({
     headerVisible,
     portal,
     tabStripHeight,

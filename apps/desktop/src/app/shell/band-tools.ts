@@ -7,6 +7,7 @@ import { $chromiumAppWindow } from '@/lib/keybinds/app-window'
 import { canUseHud } from '@/store/hud'
 import { $interfaceMode, type InterfaceMode } from '@/store/interface-mode'
 import { $leftSideOpen, $sidebarOpen } from '@/store/layout'
+import { $proMode } from '@/store/pro-mode'
 import { $rightSideOpen } from '@/store/right-side'
 import { $portalShell } from '@/store/shell-variant'
 import { $titlebarAppActionsSide, type BandToolId, titlebarAppActionsClusterCounts } from '@/store/titlebar-app-actions'
@@ -20,9 +21,10 @@ import { bandOffersHistory } from './history-position'
  *  folds it (Figma 1054:20985); pages have no sidebar to bring back. The floating button names the
  *  chats, so it follows the sidebar itself; the band's is positional. */
 export const $sidebarRevealSurface = computed(
-  [$portalShell, $narrowViewport, $workspaceIsPage, $interfaceMode, $sidebarOpen, $leftSideOpen],
-  (portal, narrow, workspacePage, mode, sidebarOpen, leftSideOpen): 'band' | 'floating' | null => {
-    if (!portal || narrow || workspacePage) {
+  [$portalShell, $narrowViewport, $workspaceIsPage, $interfaceMode, $sidebarOpen, $leftSideOpen, $proMode],
+  (portal, narrow, workspacePage, mode, sidebarOpen, leftSideOpen, brain): 'band' | 'floating' | null => {
+    // Brain (Pro Mode) keeps its chats in the rail and holds that column folded, so there is nothing to bring back.
+    if (!portal || narrow || workspacePage || brain) {
       return null
     }
 
