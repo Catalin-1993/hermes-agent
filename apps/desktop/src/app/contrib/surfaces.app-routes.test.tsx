@@ -3,6 +3,7 @@ import { atom } from 'nanostores'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { $proMode } from '@/store/pro-mode'
 import { $shellChoice } from '@/store/shell-variant'
 
 import { APP_ROUTES, isOverlayView } from '../routes'
@@ -26,7 +27,7 @@ vi.mock('@/store/session', () => ({
 }))
 vi.mock('../chat', () => ({ ChatView: () => <div data-testid="chat-view" /> }))
 vi.mock('../page-views', () => ({
-  ArtifactsView: () => null,
+  ArtifactsView: () => <div data-testid="community-library" />,
   CapabilitiesView: () => <div data-testid="capabilities-view" />,
   ConnectionsView: () => <div data-testid="connections-view" />,
   DesignSystemView: () => null,
@@ -34,6 +35,7 @@ vi.mock('../page-views', () => ({
   MessagingView: () => null
 }))
 vi.mock('../chat/sidebar', () => ({ ChatSidebar: () => null }))
+vi.mock('../library', () => ({ LibraryView: () => <div data-testid="brain-library" /> }))
 // The splash reads the live session store this file mocks; with no splash the pane is its routes.
 vi.mock('../discovery/splash-layer', async () => ({
   SplashCoveredRoutes: (await import('./route-cover')).KeptChatRoutes
@@ -110,5 +112,30 @@ describe('the Capabilities split keeps old links alive', () => {
 
     expect(await screen.findByTestId('capabilities-view')).toBeTruthy()
     expect(screen.queryByTestId('connections-view')).toBeNull()
+  })
+})
+
+// Brain: one Library with both libraries' functions (Brain's holds upstream's page as its "Generated" section). The
+// community interface shows it while Pro Mode is on, and upstream's page as it ships while Pro Mode is off.
+describe('the Library route', () => {
+  const actions = { getGateway: () => null } as unknown as WiringActions
+
+  afterEach(() => $proMode.set(false))
+
+  it.each([
+    ['the community interface with Pro Mode off', true, false, 'community-library'],
+    ['the community interface with Pro Mode on', true, true, 'brain-library'],
+    ['the classic interface', false, false, 'brain-library']
+  ])('opens the right library in %s', async (_name, portal, pro, shown) => {
+    $shellChoice.set(portal ? null : false)
+    $proMode.set(pro)
+
+    render(
+      <MemoryRouter initialEntries={['/artifacts']}>
+        <ChatRoutesSurface actions={actions} />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByTestId(shown)).toBeTruthy()
   })
 })

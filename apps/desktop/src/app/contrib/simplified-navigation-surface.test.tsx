@@ -13,6 +13,7 @@ import {
 import { $routeCollapsedPanes } from '@/components/pane-shell/tree/store-route-collapse'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { $sidebarOpen, setSidebarOpen } from '@/store/layout'
+import { $proMode } from '@/store/pro-mode'
 import { $shellChoice } from '@/store/shell-variant'
 
 import { SimplifiedNavigationSurface } from './simplified-navigation-surface'
@@ -53,6 +54,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  $proMode.set(false)
   $shellChoice.set(false)
   $hiddenStripTabs.set(new Set())
   $hiddenTreePanes.set(new Set())
@@ -120,4 +122,17 @@ it('shows sessions for a focused chat tile even with a global page in the worksp
   expect($routeCollapsedPanes.get().has('sessions')).toBe(false)
   act(() => noteActiveTreeGroup('workspace-group'))
   expect($routeCollapsedPanes.get().has('sessions')).toBe(true)
+})
+
+// Brain (Pro Mode): the chat list sits in the rail itself (app/pro/pro-nav-sections.tsx), so the community's separate
+// Chats column stays folded, on the chat too, and Chats opens the chat instead of folding a column nobody sees.
+it('keeps the separate Chats column folded on the chat while Pro Mode is on', () => {
+  $proMode.set(true)
+  mount()
+
+  expect($routeCollapsedPanes.get().has('sessions')).toBe(true)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Chats' }))
+  expect($routeCollapsedPanes.get().has('sessions')).toBe(true)
+  expect($sidebarOpen.get()).toBe(true)
 })

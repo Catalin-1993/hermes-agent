@@ -16,6 +16,7 @@ import { useContributions } from '@/contrib/react/use-contributions'
 import { $activeConnectionId } from '@/store/connections'
 import { $gateway } from '@/store/gateway'
 import { $chatOnboardingSolo } from '@/store/onboarding-intro'
+import { useProMode } from '@/store/pro-mode'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $freshDraftReady, $gatewayState } from '@/store/session'
 import { $focusedSessionIsTile } from '@/store/session-focus'
@@ -59,8 +60,9 @@ import { setStatusbarItemGroup, useStatusbarContributions } from './panes'
 import { useStatusRequester } from './status-requester'
 import type { SidebarActions, WiringActions } from './types'
 
-// Brain's Library owns the artifacts route in classic (generated outputs are one of its sections); the
-// redesign draws upstream's Library page through ArtifactsView.
+// Brain's Library owns the artifacts route in classic, and in the community interface (Portal) while Pro Mode is on:
+// it holds upstream's Library (ArtifactsView) as its "Generated" section, so both libraries' functions stay in one
+// place. Portal with Pro Mode off draws upstream's page as it ships.
 const LibraryView = lazy(async () => ({ default: (await import('../library')).LibraryView }))
 
 export function LegacySessionRedirect() {
@@ -271,6 +273,7 @@ export const ChatRoutesSurface = memo(function ChatRoutesSurface({
 
   const chatActions = useMemo(() => latestChatActions(actions), [actions])
   const portal = usePortalShell()
+  const pro = useProMode()
 
   const chatView = (
     <ChatView
@@ -329,7 +332,7 @@ export const ChatRoutesSurface = memo(function ChatRoutesSurface({
       />
       <Route
         element={page(
-          portal ? (
+          portal && !pro ? (
             <ArtifactsView setStatusbarItemGroup={setStatusbarItemGroup} />
           ) : (
             <LibraryView setStatusbarItemGroup={setStatusbarItemGroup} />

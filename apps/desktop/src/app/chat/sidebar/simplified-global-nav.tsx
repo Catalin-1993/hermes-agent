@@ -54,6 +54,7 @@ import {
 import { recordIaAction } from '@/store/ia-metrics'
 import type { IaAction } from '@/store/ia-metrics-contract'
 import { $sidebarOpen, toggleSidebarOpen } from '@/store/layout'
+import { useProMode } from '@/store/pro-mode'
 import { openRouteTile } from '@/store/route-tiles'
 import { $selectedStoredSessionId } from '@/store/session'
 import { $focusedSessionIsTile } from '@/store/session-focus'
@@ -89,6 +90,8 @@ import { useSimplifiedPluginPages } from './use-simplified-plugin-pages'
 interface SimplifiedGlobalNavProps {
   onNavigate: (item: SidebarNavItem) => void
   footer?: ReactNode
+  /** Brain (Pro Mode): projects and chat history under the navigation, Brain's sidebar split (app/pro). */
+  brainSections?: ReactNode
 }
 
 /** Only Chats keeps a list panel beside the stage (HADESK-265 §6). */
@@ -112,10 +115,12 @@ function usePanelToggle(): (area: string, active: boolean) => null | PanelToggle
   const wide = useStore($widthClass) === 'wide'
   const sheet = useStore($openSheet)
   const pageHasSidebar = useStore($pageHasSidebar)
+  // Brain (Pro Mode): the chat list lives in this rail (app/pro/pro-nav-sections.tsx), so Chats just opens the chat.
+  const pro = useProMode()
   const copy = t.simplifiedAgents
 
   return (area, active) => {
-    if (!active) {
+    if (!active || (pro && area === 'chat')) {
       return null
     }
 
@@ -833,7 +838,7 @@ function useGlobalNavResize() {
 /** The redesign's global nav sidebar (HADESK-265 / Figma 2660:22050, HADESK-326): a 200px default
  *  labelled sidebar that resizes 200–240px and collapses to an 80px icon strip, one row tree at
  *  every width so the glyphs and their labels interpolate instead of swapping. */
-export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavProps) {
+export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: SimplifiedGlobalNavProps) {
   const { t } = useI18n()
   const { pathname, search } = useLocation()
   const focusedSessionIsTile = useStore($focusedSessionIsTile)
@@ -1082,6 +1087,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
           </div>
         </>
       )}
+      {!collapsed && brainSections}
       <div className="portal-rail-group portal-rail-foot">
         {footer}
         <PortalSettingsMenu active={view === 'settings'} />

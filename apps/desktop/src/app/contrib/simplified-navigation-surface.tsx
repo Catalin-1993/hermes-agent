@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 
 import { $hiddenStripTabs, $hiddenTreePanes, setTreePaneHidden } from '@/components/pane-shell/tree/store'
 import { setPaneRouteCollapsed } from '@/components/pane-shell/tree/store-route-collapse'
+import { useProMode } from '@/store/pro-mode'
 import { $focusedSessionIsTile } from '@/store/session-focus'
 import { usePortalShell } from '@/store/shell-variant'
 import { $signInFailed } from '@/store/visitor-access'
@@ -35,6 +36,9 @@ function NavigationWithChatSidebar(props: Props) {
   const recoveryHoldsSidebar = recovering && wide
   const titlebarHeight = useTitlebarHeight()
   const view = appViewForPath(pathname)
+  // Brain (Pro Mode): the chat list sits in the rail itself (app/pro/pro-nav-sections.tsx), so the separate
+  // Chats column stays folded on every page.
+  const pro = useProMode()
   // Chats show the sidebar; workspace pages take the whole stage. A route overlay covers whichever
   // layout it opened over without changing it (route-cover.tsx), so closing it reveals that layout
   // instead of remounting it, and moving between overlays and pages never mounts a covered sidebar.
@@ -55,9 +59,9 @@ function NavigationWithChatSidebar(props: Props) {
   // navigation where it sits, and a sidebar that came and went under a row's hover moved the page.
   useLayoutEffect(() => {
     const offChat = covering ? coveredPageLayout : pageLayout
-    setPaneRouteCollapsed('sessions', offChat || recoveryHoldsSidebar)
+    setPaneRouteCollapsed('sessions', offChat || recoveryHoldsSidebar || pro)
     setChatToolsOffRoute(offChat)
-  }, [covering, coveredPageLayout, pageLayout, recoveryHoldsSidebar])
+  }, [covering, coveredPageLayout, pageLayout, pro, recoveryHoldsSidebar])
   useLayoutEffect(() => {
     setTreePaneHidden('sessions', userHidden)
   }, [userHidden, hiddenPanes])

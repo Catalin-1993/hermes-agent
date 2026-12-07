@@ -128,6 +128,7 @@ import {
   WebhooksView
 } from '../page-views'
 import { PetGenerateOverlay } from '../pet-generate/pet-generate-overlay'
+import { ProNavSections } from '../pro/pro-nav-sections'
 import { PortalFreeTierSignIn } from '../redesign/portal-free-tier-sign-in'
 import { PortalStatusBar } from '../redesign/portal-status-bar'
 import { FileActionDialogs } from '../right-sidebar/file-actions'
@@ -270,6 +271,7 @@ function useStatusbarSurfaces(
       ),
       globalNavNode: (
         <SimplifiedNavigationSurface
+          brainSections={<ProNavSections actions={actions} />}
           footer={
             <>
               <NotificationBell />

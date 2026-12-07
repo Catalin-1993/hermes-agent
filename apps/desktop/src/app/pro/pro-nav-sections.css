@@ -1,0 +1,63 @@
+/* Brain (Pro Mode): the projects and chat history in the community rail (pro-nav-sections.tsx). They take the
+   rail's free height and scroll on their own; the rail's plugin pages above them keep their natural height. */
+
+[data-slot='global-nav']:has([data-slot='brain-nav-sections']) .portal-rail-plugins,
+[data-slot='global-nav']:has([data-slot='brain-nav-sections']) [data-slot='rail-core'] {
+  flex: 0 0 auto;
+}
+
+.brain-nav-sections {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-block-size: 0;
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--portal-stroke-divider, var(--ui-stroke-tertiary));
+  overflow: hidden;
+}
+
+.brain-nav-projects {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 1px;
+  max-block-size: 30%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.brain-nav-heading {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--ui-text-tertiary);
+}
+
+.brain-nav-project {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--ui-text-secondary);
+  text-align: start;
+}
+
+.brain-nav-project:hover {
+  background-color: var(--ui-bg-quaternary, color-mix(in srgb, currentColor 8%, transparent));
+  color: var(--ui-text-primary, currentColor);
+}
+
+.brain-nav-empty {
+  display: grid;
+  min-block-size: 4rem;
+  place-items: center;
+  padding-inline: 0.5rem;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--ui-text-tertiary);
+}
