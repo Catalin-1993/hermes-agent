@@ -29,6 +29,12 @@ export const $brainComposer = computed([$proMode, $portalShell], (pro, portal) =
 
 export const useBrainComposer = (): boolean => useStore($brainComposer)
 
+/** Mirrors Pro Mode onto `<html data-pro-mode>`, so Brain's own paint (its rails' gradient — app/pro/pro-surfaces.css)
+ *  follows the switch; called once at boot, before the first render. */
+export function installProModeAttribute(root: HTMLElement = window.document.documentElement): () => void {
+  return $proMode.subscribe(on => root.toggleAttribute('data-pro-mode', on))
+}
+
 /**
  * Once per machine, at boot: the previous Pro Mode WAS the classic shell (it stored the shell choice `false`). Carry
  * that over as Pro Mode on, and hand the shell back to the community default, so an update lands in the same place

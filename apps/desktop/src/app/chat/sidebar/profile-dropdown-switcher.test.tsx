@@ -20,6 +20,7 @@ vi.mock('react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@/i18n', () => ({
   useI18n: () => ({
     t: {
+      freeTier: { signIn: 'Sign in' },
       sidebar: { nav: { capabilities: 'Capabilities' } },
       titlebar: { openSettings: 'Open settings' },
       profiles: {
@@ -69,6 +70,21 @@ vi.mock('@/store/connections', () => ({
 }))
 
 vi.mock('@/store/profile-share', () => ({ runImportProfileFlow: vi.fn() }))
+
+const { freeTierSignInOpen, openFreeTierSignIn } = vi.hoisted(() => ({
+  freeTierSignInOpen: { value: false, listeners: new Set<(value: boolean) => void>() },
+  openFreeTierSignIn: vi.fn()
+}))
+
+vi.mock('@/store/free-tier', async () => {
+  const { atom: makeAtom } = await import('nanostores')
+  const open = makeAtom(false)
+  freeTierSignInOpen.listeners.add(value => open.set(value))
+
+  return { $freeTierSignInOpen: open }
+})
+vi.mock('@/store/free-tier-sign-in', () => ({ openFreeTierSignIn: () => openFreeTierSignIn() }))
+const setFreeTierSignInOpen = (value: boolean) => freeTierSignInOpen.listeners.forEach(listener => listener(value))
 vi.mock('./use-profile-prewarm', () => ({
   useProfilePrewarm: () => ({ cancelPrewarm: vi.fn(), startPrewarm: vi.fn() })
 }))
@@ -223,4 +239,23 @@ it('leaves agents to the Bots page and shows "All profiles" only with two or mor
   expect(screen.getByRole('menuitemradio', { name: 'All profiles' })).toBeTruthy()
 
   act(() => $profiles.set(before))
+})
+
+// Brain: the free tier's standing Sign in rides the account menu, above Personalization, only while it is offered.
+it('offers Sign in at the top of who-you-are-here while the free tier asks for it', async () => {
+  await openMenu()
+  expect(screen.queryByRole('menuitem', { name: 'Sign in' })).toBeNull()
+  cleanup()
+
+  act(() => setFreeTierSignInOpen(true))
+  await openMenu()
+  const items = (await screen.findAllByRole('menuitem')).map(item => item.textContent)
+  expect(items.indexOf('Sign in')).toBe(items.indexOf('Personalization') - 1)
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign in' }))
+    await Promise.resolve()
+  })
+  expect(openFreeTierSignIn).toHaveBeenCalled()
+  act(() => setFreeTierSignInOpen(false))
 })

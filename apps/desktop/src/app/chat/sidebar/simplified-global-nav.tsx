@@ -879,6 +879,7 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
   const pluginPages = useSimplifiedPluginPages()
   const navPrefs = useContributions(SIDEBAR_NAV_PREFS_AREA)
   const routinesAlert = useRoutinesAlert()
+  const pro = useProMode()
   useIaNavigationMetrics(view)
   // (the session list, the profile switcher), so a nav preference never moves or hides them, just as
   // Settings stays at the foot. The rest are classic's nav rows by the same ids, and plugin pages.
@@ -968,19 +969,29 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
       )
   })
 
+  const pluginRow = (page: (typeof pluginPages)[number]) => ({
+    ...page,
+    area: 'plugin' as const,
+    metric: 'ia.rail.plugin' as const,
+    spot: undefined,
+    // A plugin page owns its route's subtree (`/board/settings` is still the board).
+    active: !focusedSessionIsTile && (pathname === page.route || pathname.startsWith(`${page.route}/`))
+  })
+
+  // Brain (Pro Mode): a plugin page that replaces a core destination takes its place among the core rows, as in
+  // Brain's classic sidebar — Automations stands where Routines stood, and Routines leaves the rail.
+  const replacing = new Map(pro ? pluginPages.flatMap(page => (page.replaces ? [[page.replaces, page]] : [])) : [])
+
   const items = [
     ...anchored.map(coreItem),
     ...applySidebarNavPrefs(
       [
-        ...movable.map(coreItem),
-        ...pluginPages.map(page => ({
-          ...page,
-          area: 'plugin' as const,
-          metric: 'ia.rail.plugin' as const,
-          spot: undefined,
-          // A plugin page owns its route's subtree (`/board/settings` is still the board).
-          active: !focusedSessionIsTile && (pathname === page.route || pathname.startsWith(`${page.route}/`))
-        }))
+        ...movable.map(item => {
+          const page = replacing.get(item.id)
+
+          return page ? { ...pluginRow(page), core: true } : coreItem(item)
+        }),
+        ...pluginPages.filter(page => !replacing.has(page.replaces ?? '')).map(pluginRow)
       ],
       navPrefs
     )
@@ -988,7 +999,7 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
 
   let pluginSplit = items.length
 
-  while (pluginSplit > 0 && items[pluginSplit - 1].area === 'plugin') {
+  while (pluginSplit > 0 && items[pluginSplit - 1].area === 'plugin' && !('core' in items[pluginSplit - 1])) {
     pluginSplit -= 1
   }
 
@@ -1057,7 +1068,8 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
     >
       <div className="portal-nav-header" data-slot="global-nav-header">
         <GlobalNavWingBadge />
-        <span className="portal-nav-brand">Hermes Agent</span>
+        {/* Brain (Pro Mode): the rail wears Brain's name, as Brain's own sidebar did. */}
+        <span className="portal-nav-brand">{pro ? t.sidebar.projectName : 'Hermes Agent'}</span>
         <Tip label={t.titlebar.search}>
           <Button
             aria-hidden={progress < 1 ? true : undefined}
@@ -1090,7 +1102,8 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
       {!collapsed && brainSections}
       <div className="portal-rail-group portal-rail-foot">
         {footer}
-        <PortalSettingsMenu active={view === 'settings'} />
+        {/* Brain (Pro Mode): Settings is the gear beside the profile button in the footer (pro-rail-foot.tsx). */}
+        {!pro && <PortalSettingsMenu active={view === 'settings'} />}
       </div>
       {collapsingPreview && (
         <>

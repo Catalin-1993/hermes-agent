@@ -1,21 +1,20 @@
-/** Brain (Pro Mode) in the community interface: the left menu carries Brain's split — Projects, Pinned and the chat
- *  history under the navigation — and nothing of it while Pro Mode is off. */
+/** Brain (Pro Mode) in the community interface: the left menu carries Brain's own sidebar sections — its projects and
+ *  chat history with every control they have in Brain — and nothing of it while Pro Mode is off. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { SidebarProvider } from '@/components/ui/sidebar'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
-import { $pinnedSessionIds } from '@/store/layout'
+import { en } from '@/i18n/en'
 import { $proMode } from '@/store/pro-mode'
-import { $projectTree } from '@/store/projects'
 import { $sessions } from '@/store/session'
+import { $removedSessionIds } from '@/store/session-removal'
+import { makeSessionInfo } from '@/test/session-info'
 
 import type { SidebarActions } from '../contrib/types'
 
 import { ProNavSections } from './pro-nav-sections'
-
-const session = (id: string, title: string) =>
-  ({ id, title, started_at: 1_700_000_000, last_active: 1_700_000_000, message_count: 2 }) as never
 
 const actions = () =>
   ({
@@ -23,26 +22,34 @@ const actions = () =>
     onBranchSession: vi.fn(),
     onDeleteSession: vi.fn(),
     onLoadMoreSessions: vi.fn(),
+    onManageCronJob: vi.fn(),
+    onNavigate: vi.fn(),
     onNewSessionInWorkspace: vi.fn(),
     onNewSessionSplit: vi.fn(),
-    onResumeSession: vi.fn()
+    onResumeSession: vi.fn(),
+    onRetrySessions: vi.fn(),
+    onTriggerCronJob: vi.fn()
   }) as unknown as SidebarActions
 
 const show = (handlers: SidebarActions) =>
   render(
     <MemoryRouter>
-      <RootTooltipProvider>
-        <ProNavSections actions={handlers} />
-      </RootTooltipProvider>
+      <SidebarProvider>
+        <RootTooltipProvider>
+          <ProNavSections actions={handlers} />
+        </RootTooltipProvider>
+      </SidebarProvider>
     </MemoryRouter>
   )
 
 describe('ProNavSections', () => {
   beforeEach(() => {
     act(() => {
-      $sessions.set([session('s1', 'Plan the launch'), session('s2', 'Weekly report')])
-      $pinnedSessionIds.set(['s2'])
-      $projectTree.set([{ id: 'p1', label: 'Cafenea', path: '/cafe', repos: [], sessionCount: 0 }] as never)
+      $removedSessionIds.set(new Set())
+      $sessions.set([
+        makeSessionInfo({ id: 's1', last_active: 2, profile: 'default', started_at: 1, title: 'Plan the launch' }),
+        makeSessionInfo({ id: 's2', last_active: 2, profile: 'default', started_at: 1, title: 'Weekly report' })
+      ])
     })
   })
 
@@ -51,25 +58,25 @@ describe('ProNavSections', () => {
     act(() => {
       $proMode.set(false)
       $sessions.set([])
-      $pinnedSessionIds.set([])
-      $projectTree.set([])
     })
   })
 
   it('adds nothing to the community menu while Pro Mode is off', () => {
     const { container } = show(actions())
 
-    expect(container.innerHTML).toBe('')
+    expect(container.querySelector('[data-slot="brain-nav-sections"]')).toBeNull()
   })
 
-  it('shows Projects, Pinned and the chat history, and opens a chat from it', () => {
+  it('is Brain’s own history — its + and filter menu, its rows — without a second name, nav or foot', () => {
     act(() => $proMode.set(true))
     const handlers = actions()
-    show(handlers)
+    const { container } = show(handlers)
 
-    expect(screen.getByRole('button', { name: /Cafenea/ })).toBeTruthy()
-    expect(screen.getByText('Pinned')).toBeTruthy()
-    expect(screen.getByText('Weekly report')).toBeTruthy()
+    expect(screen.getByRole('button', { name: en.sidebar.nav['new-session'] })).toBeTruthy()
+    expect(screen.getByRole('button', { name: en.sidebar.filter.filters })).toBeTruthy()
+    // The rail keeps its own name, destinations and foot.
+    expect(container.querySelector('[data-slot="sidebar-brand"]')).toBeNull()
+    expect(container.querySelector('[data-slot="sidebar-account"]')).toBeNull()
 
     fireEvent.click(screen.getByText('Plan the launch'))
     expect(handlers.onResumeSession).toHaveBeenCalledWith('s1', expect.objectContaining({ id: 's1' }))

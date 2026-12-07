@@ -29,6 +29,8 @@ import {
   selectConnection
 } from '@/store/connections'
 import { $fleetRoster } from '@/store/fleet-roster'
+import { $freeTierSignInOpen } from '@/store/free-tier'
+import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { notifyError } from '@/store/notifications'
 import {
   $activeGatewayProfile,
@@ -85,6 +87,7 @@ export function ProfileSwitcher() {
   const registry = useStore($connectionsRegistry)
   const activeConnectionId = useStore($activeConnectionId)
   const roster = useStore($fleetRoster)
+  const freeTierSignIn = useStore($freeTierSignInOpen)
   const [createOpen, setCreateOpen] = useState(false)
   const [naming, setNaming] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -307,6 +310,13 @@ export function ProfileSwitcher() {
             />
           ))}
           <DropdownMenuSeparator />
+          {/* The free tier's standing Sign in rides the account menu, above who you are here. */}
+          {freeTierSignIn && (
+            <DropdownMenuItem data-slot="profile-switcher-sign-in" onSelect={() => openFreeTierSignIn()}>
+              <Codicon aria-hidden="true" name="account" size="0.875rem" />
+              <span className="truncate">{t.freeTier.signIn}</span>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => navigate(PROFILES_ROUTE)}>
             <Codicon aria-hidden="true" name="sparkle" size="0.875rem" />
             <span className="truncate">{p.personalization}</span>

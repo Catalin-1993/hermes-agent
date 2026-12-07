@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n'
 import { $freeTierSignInOpen } from '@/store/free-tier'
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $globalNavEffectiveWidth, globalNavProgress } from '@/store/global-nav'
+import { useProMode } from '@/store/pro-mode'
 
 import { $widthClass } from './breakpoints'
 
@@ -15,11 +16,13 @@ import { $widthClass } from './breakpoints'
 export function PortalFreeTierSignIn() {
   const { t } = useI18n()
   const open = useStore($freeTierSignInOpen)
+  // Brain (Pro Mode): Sign in rides Brain's profile menu instead (profile-dropdown-switcher.tsx).
+  const pro = useProMode()
   const width = useStore($globalNavEffectiveWidth)
   const compact = useStore($widthClass) === 'compact'
   const collapsed = globalNavProgress(width) === 0 || compact
 
-  if (!open) {
+  if (!open || pro) {
     return null
   }
 

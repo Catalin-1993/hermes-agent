@@ -8,6 +8,7 @@ import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { registry } from '@/contrib/registry'
 import { en } from '@/i18n/en'
 import { $interfaceMode, setInterfaceMode } from '@/store/interface-mode'
+import { $proMode } from '@/store/pro-mode'
 import { SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-nav'
 
 import { ROUTES_AREA, SIDEBAR_NAV_AREA } from '../../routes'
@@ -294,5 +295,51 @@ it('separates plugin destinations behind a horizontal divider and scrollable plu
   } finally {
     cleanup()
     dispose()
+  }
+})
+
+// Brain (Pro Mode): the rail wears Brain's name, a page that replaces a core destination takes its place among the
+// core rows (Automations where Routines stood), and Settings moves to the gear beside the profile button.
+it('puts Brain’s name, Automations in Routines’ place and no Settings row on the rail under Pro Mode', () => {
+  const dispose = registry.registerMany([
+    { area: ROUTES_AREA, id: 'test-automations-route', data: { path: '/automations' }, render: () => null },
+    {
+      area: SIDEBAR_NAV_AREA,
+      id: 'test-automations',
+      data: { codicon: 'zap', label: 'Automations', path: '/automations', replaces: 'cron' }
+    },
+    { area: SIDEBAR_NAV_AREA, id: 'test-board', data: { label: 'Test board', path: '/board' } }
+  ])
+  const show = () =>
+    render(
+      <MemoryRouter>
+        <RootTooltipProvider>
+          <SimplifiedGlobalNav onNavigate={vi.fn()} />
+        </RootTooltipProvider>
+      </MemoryRouter>
+    )
+  const coreLabels = () =>
+    within(window.document.querySelector('[data-slot="rail-core"]') as HTMLElement)
+      .getAllByRole('button')
+      .map(button => button.getAttribute('aria-label') ?? button.textContent)
+
+  try {
+    show()
+    expect(screen.getByText('Hermes Agent')).toBeTruthy()
+    expect(coreLabels()).toContain(en.cron.title)
+    expect(coreLabels()).not.toContain('Automations')
+    expect(window.document.querySelector('[data-slot="global-nav-settings"]')).not.toBeNull()
+    cleanup()
+
+    act(() => $proMode.set(true))
+    show()
+    expect(screen.getByText(en.sidebar.projectName)).toBeTruthy()
+    expect(coreLabels()).not.toContain(en.cron.title)
+    expect(coreLabels().at(-1)).toBe('Automations')
+    expect(screen.getByRole('button', { name: 'Test board' }).closest('[data-slot="rail-plugins"]')).not.toBeNull()
+    expect(window.document.querySelector('[data-slot="global-nav-settings"]')).toBeNull()
+  } finally {
+    act(() => $proMode.set(false))
+    act(dispose)
   }
 })

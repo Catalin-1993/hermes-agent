@@ -32,7 +32,9 @@ export function useSimplifiedPluginPages() {
           contribution.source?.startsWith('plugin:') && settings.some(page => page.source === contribution.source)
             ? pluginSettingsRouteHref({ plugin: contribution.source.slice('plugin:'.length) }, profile)
             : undefined,
-        icon: (props: { className?: string }) => <Codicon name={data.codicon || 'plug'} {...props} />
+        icon: (props: { className?: string }) => <Codicon name={data.codicon || 'plug'} {...props} />,
+        /** The core destination this page stands in for (Automations replaces Routines), as in classic's sidebar. */
+        replaces: data.replaces
       }
     ]
   })

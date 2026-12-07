@@ -1,0 +1,19 @@
+/* Brain (Pro Mode) over the community (Portal) interface: Brain's side menus wear Brain's own gradient again — lit at
+   the top and deepening toward the bottom, in every theme. It is the same paint as Brain's classic shell
+   (shell/shell-surfaces.css, "One background"): a theme's own stops (`--theme-rail-top/bottom`, from its
+   `sidebarTop/Bottom`), or the stops derived from its sidebar colour (`--shell-rail-top/bottom`). Here it replaces
+   the community artwork on the window canvas the left rail sits on, and the right side panel (Overview / Brain);
+   the chat in the middle keeps its own surface. Gated on `<html data-pro-mode>` (store/pro-mode.ts), so with Pro Mode
+   off the community paint is untouched. */
+
+:root[data-shell='portal'][data-pro-mode] [data-contrib-shell],
+:root[data-shell='portal'][data-pro-mode]
+  [data-tree-group][data-window-top]:is([data-zone-pane='portal-overview'], [data-zone-pane='brain-pro']) {
+  background: linear-gradient(
+    to bottom,
+    var(--theme-rail-top, var(--shell-rail-top)),
+    var(--theme-rail-bottom, var(--shell-rail-bottom))
+  );
+  background-color: var(--ui-bg-sidebar);
+  background-blend-mode: normal;
+}
