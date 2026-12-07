@@ -31,6 +31,7 @@ import {
 } from '@/store/layout'
 import { clearFeed, recordFeedItem } from '@/store/notification-feed'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
+import { $proMode } from '@/store/pro-mode'
 import { REVIEW_PANE_ID } from '@/store/review'
 import { $shellChoice, usePortalShell } from '@/store/shell-variant'
 import { setTitlebarAppActionsSide } from '@/store/titlebar-app-actions'
@@ -122,6 +123,21 @@ describe('TitlebarControls fixed clusters', () => {
 
     expect(windowControls()).not.toBeNull()
     expect(appControls()).not.toBeNull()
+  })
+
+  // Brain (Pro Mode) over the community interface: Brain's bell stands in the window's top-right corner.
+  it('puts Brain’s bell in the redesign’s top-right cluster only while Pro Mode is on', () => {
+    $shellChoice.set(true)
+    const bell = () => appControls()?.querySelector('[data-slot="notifications-bell"]') ?? null
+
+    renderControls('/')
+    expect(bell()).toBeNull()
+    cleanup()
+
+    $proMode.set(true)
+    renderControls('/')
+    expect(bell()).not.toBeNull()
+    $proMode.set(false)
   })
 
   it('hides the app clusters on an overlay', () => {

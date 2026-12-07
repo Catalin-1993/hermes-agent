@@ -497,6 +497,7 @@ function PortalParkedBand({ leftTools = [], tools = [] }: Pick<TitlebarControlsP
   useMouseHistoryButtons(true, navigate)
   const visibleLeftTools = leftTools.filter(visibleTool)
   const visiblePaneTools = tools.filter(visibleTool)
+  const pro = useProMode()
 
   return (
     <>
@@ -520,6 +521,8 @@ function PortalParkedBand({ leftTools = [], tools = [] }: Pick<TitlebarControlsP
         ))}
         <PortalBandAgentSettings />
         <Slot area="titleBar.right" />
+        {/* Brain (Pro Mode): Brain's bell in the window's top-right corner, as in Brain's own interface. */}
+        {pro && <NotificationsBell portal />}
       </div>
     </>
   )
@@ -939,7 +942,7 @@ const NOTHING_NEW: ReadonlySet<string> = new Set()
  * Its count is what you have not opened yet — feed rows plus the app's own news (updates, routine results);
  * it stands beside the right-sidebar toggle in every layout.
  */
-function NotificationsBell() {
+function NotificationsBell({ portal = false }: { portal?: boolean }) {
   const { t } = useI18n()
   const feedUnread = useStore($notificationFeedUnread)
   const trayUnseen = useStore(notificationTray.$unseen)
@@ -966,7 +969,7 @@ function NotificationsBell() {
         <PopoverTrigger asChild>
           <Button
             aria-label={label}
-            className={cn(titlebarButtonClass, 'bg-transparent select-none')}
+            className={cn(portal ? 'portal-chrome-button' : [titlebarButtonClass, 'bg-transparent'], 'select-none')}
             data-slot="notifications-bell"
             onPointerDown={event => event.stopPropagation()}
             size="icon-titlebar"

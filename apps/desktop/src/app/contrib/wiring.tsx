@@ -107,7 +107,6 @@ import { CommandPalette } from '../command-palette'
 import { triggerAndRefreshCronJobs } from '../cron/cron-actions'
 import { useHeldPromptRun } from '../discovery/held-prompt-run'
 import { NewVersionNotice } from '../discovery/new-version-notice'
-import { NotificationBell } from '../discovery/notification-tray'
 import { useGatewayBoot } from '../gateway/hooks/use-gateway-boot'
 import { useGatewayRequest } from '../gateway/hooks/use-gateway-request'
 import { useHermesConfigRecord } from '../hooks/use-config-record'
@@ -129,6 +128,7 @@ import {
 } from '../page-views'
 import { PetGenerateOverlay } from '../pet-generate/pet-generate-overlay'
 import { ProNavSections } from '../pro/pro-nav-sections'
+import { ProRailFoot } from '../pro/pro-rail-foot'
 import { PortalFreeTierSignIn } from '../redesign/portal-free-tier-sign-in'
 import { PortalStatusBar } from '../redesign/portal-status-bar'
 import { FileActionDialogs } from '../right-sidebar/file-actions'
@@ -274,7 +274,7 @@ function useStatusbarSurfaces(
           brainSections={<ProNavSections actions={actions} />}
           footer={
             <>
-              <NotificationBell />
+              <ProRailFoot />
               <NewVersionNotice />
               <PortalFreeTierSignIn />
               <PortalStatusBarSource
