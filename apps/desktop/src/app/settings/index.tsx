@@ -54,6 +54,7 @@ import { useRouteEnumParam } from '../hooks/use-route-enum-param'
 import { OverlayIconButton } from '../overlays/overlay-chrome'
 import { OverlayMain, OverlayNav, type OverlayNavGroup, OverlaySplitLayout } from '../overlays/overlay-split-layout'
 import { OverlayView } from '../overlays/overlay-view'
+import { SettingsRailList, useSettingsRailSlot } from '../pro/settings-rail'
 import { PageHero, type PageHeroArt } from '../redesign/page-hero'
 import { COMMAND_CENTER_ROUTE, SETTINGS_ROUTE } from '../routes'
 
@@ -351,19 +352,28 @@ function ClassicCommandCenterTabRedirect({ simplified, view }: { simplified: boo
 }
 
 /** The destinations listed beside the page; the redesign draws no list. Brain (Pro Mode) lists every page,
- *  as its classic Settings did. */
+ *  as its classic Settings did — in the left rail when it is open, else beside the page. */
 function settingsColumnGroups(
   pro: boolean,
   simplified: boolean,
   all: OverlayNavGroup[],
-  displayed: OverlayNavGroup[]
+  displayed: OverlayNavGroup[],
+  inRail: boolean
 ): null | OverlayNavGroup[] {
+  // Brain: the list stands in the left rail while it is open there, not as a column beside the page.
+  if (pro && inRail) {
+    return null
+  }
+
   if (pro) {
     return all
   }
 
   return simplified ? null : displayed
 }
+
+/** The community's pages close from their rail; Brain's Settings keeps its X at the top right. */
+const hidesClose = (simplified: boolean, pro: boolean) => simplified && !pro
 
 /** Brain (Pro Mode): Settings opens on Appearance › General, not on Account & plan. */
 function defaultSettingsView(pro: boolean, simplified: boolean): SettingsViewId {
@@ -766,7 +776,8 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
     redesignSettingsLabels(t, redesignCopy)
   )
 
-  const columnGroups = settingsColumnGroups(pro, simplified, navGroups, displayedGroups)
+  const inRail = useSettingsRailSlot() !== null
+  const columnGroups = settingsColumnGroups(pro, simplified, navGroups, displayedGroups, inRail)
 
   // The redesign draws these as labelled rows on Advanced (config-transfer.tsx); classic keeps its icons.
   const navFooter = simplified ? (
@@ -849,10 +860,11 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
     <OverlayView
       besideSidebar={false}
       closeLabel={t.settings.closeSettings}
-      hideClose={simplified}
+      hideClose={hidesClose(simplified, pro)}
       onClose={onClose}
       titlebarActions={simplified ? undefined : <SettingsSearchPill revealShortcut />}
     >
+      <SettingsRailList footer={navFooter} groups={navGroups} />
       <OverlaySplitLayout>
         {columnGroups && (
           <OverlayNav

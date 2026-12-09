@@ -213,6 +213,8 @@ export interface OverlayNavGroup extends OverlayNavLink {
 interface OverlayNavProps {
   footer?: ReactNode
   groups: OverlayNavGroup[]
+  /** The rows alone, for a host that draws the list somewhere of its own (Brain: the left rail while Settings is open). */
+  inRail?: boolean
   title?: string
   /** A related destination outside this rail (Settings → Agent settings), set off by a divider. */
   related?: ReactNode
@@ -220,7 +222,7 @@ interface OverlayNavProps {
   titleAction?: ReactNode
 }
 
-export function OverlayNav({ footer, groups, related, title, titleAction }: OverlayNavProps) {
+export function OverlayNav({ footer, groups, inRail, related, title, titleAction }: OverlayNavProps) {
   const { t } = useI18n()
   const navId = useId()
   const [disclosures, setDisclosures] = useState<Record<string, boolean>>({})
@@ -349,6 +351,10 @@ export function OverlayNav({ footer, groups, related, title, titleAction }: Over
       {footer && <div className="mt-auto flex items-center gap-1 pt-2">{footer}</div>}
     </>
   )
+
+  if (inRail) {
+    return <>{rows}</>
+  }
 
   return (
     <>

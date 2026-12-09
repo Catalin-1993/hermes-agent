@@ -118,4 +118,59 @@ describe('ProPaneHost', () => {
     act(() => store.setTreePaneHidden(OVERVIEW_PANE_ID, false))
     expect(store.$hiddenTreePanes.get().has(PRO_PANE_ID)).toBe(false)
   }, 30_000)
+  it('docks a plugin pane that asks for the right side into the side panel, at the panel width, and not on its own', async () => {
+    window.localStorage.removeItem('hermes.desktop.agentShell.v1')
+    const store = await import('@/components/pane-shell/tree/store')
+    const model = await import('@/components/pane-shell/tree/model')
+    const { registry } = await import('@/contrib/registry')
+    const { OVERVIEW_PANE_ID } = await import('@/store/overview-pane')
+    const { ProPaneHost } = await import('./pro-pane-host')
+
+    store.$layoutTree.set(
+      model.split('row', [model.group(['workspace']), model.group(['globe']), model.group([OVERVIEW_PANE_ID])], [3, 1, 1])
+    )
+    registry.register({ area: 'panes', data: { placement: 'main' }, id: 'workspace', render: () => null, title: 'chat' })
+    registry.register({
+      area: 'panes',
+      data: { dock: { pane: 'workspace', pos: 'right' }, placement: 'right' },
+      id: OVERVIEW_PANE_ID,
+      render: () => null,
+      title: 'Overview'
+    })
+    // A plugin's own pane: its source is the plugin, and it declares a 900px column.
+    registry.register({
+      area: 'panes',
+      data: { placement: 'right', width: '900px' },
+      id: 'globe',
+      render: () => null,
+      source: 'plugin:globe',
+      title: 'Globe'
+    })
+    store.watchContributedPanes()
+
+    const { unmount } = render(<ProPaneHost />)
+
+    let tree = store.$layoutTree.get()!
+
+    expect(model.findGroupOfPane(tree, 'globe')?.id).toBe(model.findGroupOfPane(tree, OVERVIEW_PANE_ID)?.id)
+    expect(tree.type === 'split' ? tree.children.length : 1).toBe(2)
+
+    const declared = registry.getArea('panes').find(c => c.id === 'globe')?.data as { width?: string }
+
+    expect(declared.width).not.toBe('900px')
+
+    // It opens and closes with the panel's button, never standing there alone.
+    expect(store.$hiddenTreePanes.get().has('globe')).toBe(false)
+    act(() => store.setTreePaneHidden(OVERVIEW_PANE_ID, true))
+    expect(store.$hiddenTreePanes.get().has('globe')).toBe(true)
+    act(() => store.setTreePaneHidden(OVERVIEW_PANE_ID, false))
+    expect(store.$hiddenTreePanes.get().has('globe')).toBe(false)
+
+    // Leaving Pro Mode hands the plugin's pane back as it declared it.
+    unmount()
+    tree = store.$layoutTree.get()!
+    const restored = registry.getArea('panes').find(c => c.id === 'globe')?.data as { width?: string } | undefined
+
+    expect(restored?.width).toBe('900px')
+  }, 30_000)
 })

@@ -6,7 +6,8 @@
  *
  * The projects and the history ARE Brain's classic sidebar (chat/sidebar/index.tsx, `embedded`): the same Projects
  * section, Pinned lead, day dividers, row menus, drag to reorder, the "+" (also a drag source), mark-all-read and the
- * filter menu (sort, grouping, archived, all profiles) — not a copy of them.
+ * filter menu (sort, grouping, archived, all profiles) — not a copy of them. While Settings is open the same space holds
+ * Settings' list of pages (settings-rail.tsx).
  */
 
 import './pro-nav-sections.css'
@@ -19,7 +20,9 @@ import { useProMode } from '@/store/pro-mode'
 import { ChatSidebar } from '../chat/sidebar'
 import { latestSidebarActions } from '../contrib/latest-actions'
 import type { SidebarActions } from '../contrib/types'
-import { appViewForPath } from '../routes'
+import { appViewForPath, SETTINGS_ROUTE } from '../routes'
+
+import { SettingsRailSlot } from './settings-rail'
 
 export interface ProNavSectionsProps {
   actions: SidebarActions
@@ -30,8 +33,13 @@ export function ProNavSections({ actions }: ProNavSectionsProps) {
 }
 
 function BrainSections({ actions }: ProNavSectionsProps) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const latestActions = useMemo(() => latestSidebarActions(actions), [actions])
+
+  // Settings' own pages (not an agent's settings page) list themselves here instead of the chat history.
+  if (pathname === SETTINGS_ROUTE && !new URLSearchParams(search).get('agentProfile')) {
+    return <SettingsRailSlot />
+  }
 
   return (
     <div className="brain-nav-sections" data-slot="brain-nav-sections">

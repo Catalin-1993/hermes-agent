@@ -1,0 +1,84 @@
+/* The Library's top in the community (Portal) interface: the same page header and tab bar the community's own pages
+   wear (redesign/portal-page-header.css) — a display-face title, quiet actions at its end, and the views as tabs
+   over a hairline with a 2px underline under the one showing. Only the look changes: the title menu, the tabs, the
+   drop targets on All / Favorites (library.css), "N more…", the tools at the row's end and the page below keep their places and
+   behaviour. Classic keeps its pills (library-nav-tabs.tsx). */
+
+:root[data-shell='portal'] .library-portal-header {
+  /* The page's own gutter (library-browser.tsx), so the title and tabs stay on the columns below them. */
+  padding: 1.25rem 2rem 0;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+:root[data-shell='portal'] .library-portal-header[data-under-band] {
+  padding-block-start: 0.5rem;
+}
+
+:root[data-shell='portal'] .library-portal-header .portal-page-header-title {
+  min-height: 3.5rem;
+}
+
+:root[data-shell='portal'] .library-portal-header .portal-page-header-title > h1 {
+  margin: 0;
+  overflow: visible;
+  color: var(--ui-text-primary);
+  font-family: var(--portal-font-display);
+  font-size: var(--portal-type-display-xl-size);
+  font-weight: var(--portal-weight-display);
+  letter-spacing: var(--portal-tracking-title);
+  line-height: 1.1;
+}
+
+/* The title is a menu (mine / Brain's notebook): it reads as the title, and a soft fill answers the pointer. */
+:root[data-shell='portal'] .library-portal-header [data-library-space] {
+  border-radius: var(--portal-radius-control);
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+:root[data-shell='portal'] .library-portal-header [data-library-space] > .codicon {
+  margin-block-start: 0.375rem;
+}
+
+/* The tabs and the view tools share one row over one hairline. */
+:root[data-shell='portal'] .library-portal-tabrow {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  gap: 1rem;
+  border-block-end: 1px solid var(--portal-stroke-divider);
+}
+
+:root[data-shell='portal'] .library-portal-tabrow > .portal-page-tabs {
+  min-width: 0;
+  flex: 1 1 auto;
+  border-block-end: 0;
+}
+
+:root[data-shell='portal'] .library-portal-tabrow .portal-page-tabs-list > [role='tab'],
+:root[data-shell='portal'] .library-portal-tabrow .portal-page-tabs-more {
+  height: 2.5rem;
+  cursor: pointer;
+}
+
+:root[data-shell='portal'] .library-portal-tabrow .portal-page-tabs-more {
+  margin-block-end: -1px;
+  border-block-end: 2px solid transparent;
+  transition: color var(--portal-motion-fast) var(--portal-ease);
+}
+
+:root[data-shell='portal'] .library-portal-tabrow .portal-page-tabs-more[data-active] {
+  border-block-end-color: var(--portal-tab-underline-active);
+  color: var(--portal-tab-ink-active);
+  font-weight: var(--portal-weight-medium);
+}
+
+:root[data-shell='portal'] .library-portal-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  padding-block-end: 0.125rem;
+}

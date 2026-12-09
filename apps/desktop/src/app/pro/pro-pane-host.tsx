@@ -5,7 +5,8 @@
  * Portal (the community interface): the panel is one more tab of the community's right-hand side panel, beside
  * Overview — joined the same way upstream docks a tool-panel plugin pane (sdk/open-workspace.ts), so it shares that
  * panel's width and its show/hide button instead of standing as a column of its own. It opens and closes with
- * that panel (the community keeps it per chat, closed on a new one), so it is never there alone.
+ * that panel (the community keeps it per chat, closed on a new one), so it is never there alone. Plugin panes that ask
+ * for the right side dock there too (plugin-pane-dock.ts).
  * Classic: a pane of its own, docked as the first tab of the right column (beside Files).
  */
 
@@ -23,6 +24,7 @@ import { prepareRegisteredToolPanel, registerToolPanelPane, unregisterToolPanelP
 
 import { $builtInToolOpen, developerToolSizing } from '../redesign/developer-tool-panel'
 
+import { dockPluginSidePanes } from './plugin-pane-dock'
 import { ProPanel } from './pro-panel'
 
 export const PRO_PANE_ID = 'brain-pro'
@@ -85,14 +87,18 @@ export function ProPaneHost() {
 
     revealTreePane(PRO_PANE_ID)
     let stopFollowing: (() => void) | undefined
+    let stopDocking: (() => void) | undefined
 
     if (portal) {
       // Gathers the tab into the side panel when a saved layout left it in a column of its own.
       prepareRegisteredToolPanel(PRO_PANE_ID)
       stopFollowing = $builtInToolOpen.subscribe(open => setTreePaneHidden(PRO_PANE_ID, !open))
+      // Plugin panes that ask for the right side (the Eye Of Hermes globe) become tabs of it too.
+      stopDocking = dockPluginSidePanes()
     }
 
     return () => {
+      stopDocking?.()
       stopFollowing?.()
       setTreePaneHidden(PRO_PANE_ID, false)
       unregisterToolPanelPane(PRO_PANE_ID)

@@ -33,6 +33,7 @@ import { isDesktopFsRemoteMode, selectDesktopPaths } from '@/lib/desktop-fs'
 import { cn } from '@/lib/utils'
 import { confirm } from '@/store/confirm'
 import { notifyError } from '@/store/notifications'
+import { usePortalShell } from '@/store/shell-variant'
 
 import { ACCESS_META, ACCESS_ORDER } from './access'
 import { $libraryClipboard } from './clipboard'
@@ -185,6 +186,28 @@ interface LibraryHeaderProps {
  *  without crowding the window's own buttons; in a split tile, which has no such band, it opens with air. */
 export function LibraryHeader({ actions, crumbs, heading, tabs, tools }: LibraryHeaderProps) {
   const underBand = useContext(WorkspacePageHeaderHostContext)
+  const portal = usePortalShell()
+
+  // The community interface: the page header and tab bar of its own pages (portal-page-header.css), in the
+  // Library's column — same title, actions and tabs, drawn as the community draws them.
+  if (portal) {
+    return (
+      <header className="portal-page-header library-portal-header" data-tabs="" data-under-band={underBand || undefined}>
+        <div className="portal-page-header-block">
+          {crumbs}
+          <div className="portal-page-header-title">
+            <h1>{heading ?? <SpaceSwitch variant="title" />}</h1>
+            {actions && <div className="portal-page-header-actions">{actions}</div>}
+          </div>
+        </div>
+        <NotebookBar />
+        <div className="library-portal-tabrow">
+          {tabs}
+          <div className="library-portal-tools">{tools}</div>
+        </div>
+      </header>
+    )
+  }
 
   return (
     <header className={cn('shrink-0 px-8', underBand ? 'pt-1' : 'pt-7')}>
