@@ -20,6 +20,8 @@ import { $activeSavedSearch, refreshSavedSearches } from './organize'
 
 export type Section = 'chats' | 'generated' | LibrarySection
 
+type TabEntry = 'memory' | Section
+
 // Views read as a row under the title: the everyday few, then the rest behind "N more…" (a
 // kind of item is also a filter, in Sort & filter). All is where the Library opens; the agent's memory is a
 // view of All (the toolbar's Memory button), not a section of its own.
@@ -52,6 +54,9 @@ interface LibraryNavTabsProps {
   dropProps: (section: Section) => React.HTMLAttributes<HTMLButtonElement>
   /** Leave a saved search (or the memory view) for a section. */
   onGo: (section: Section) => void
+  /** The Memory tab: All as the agent's memory instead of the items. */
+  memoryOn: boolean
+  onMemory: () => void
   onOpenSaved: (id: string) => void
   savedSearches: readonly LibrarySavedSearch[]
   section: Section
@@ -63,8 +68,10 @@ interface LibraryNavTabsProps {
 export function LibraryNavTabs({
   activeSaved,
   dropProps,
+  memoryOn,
   notebook,
   onGo,
+  onMemory,
   onOpenSaved,
   savedSearches,
   section
@@ -76,38 +83,48 @@ export function LibraryNavTabs({
   const mainTabs = notebook ? TABS.filter(entry => entry !== 'chats') : TABS
   const moreTabs = notebook ? MORE_TABS.filter(entry => entry === 'trash') : MORE_TABS
   const moreActive = moreTabs.includes(section) || Boolean(activeSaved)
-  const showing = (entry: Section) => section === entry && !activeSaved
+  const showing = (entry: Section) => section === entry && !activeSaved && !memoryOn
 
-  const tab = (entry: Section) =>
-    portal ? (
+  // Memory sits after Favorites, as one more view of its own: the agent's page.
+  const entries = mainTabs.flatMap((entry): TabEntry[] => (entry === 'favorites' ? [entry, 'memory'] : [entry]))
+
+  const tab = (entry: TabEntry) => {
+    const memory = entry === 'memory'
+    const selected = memory ? memoryOn : showing(entry)
+    const label = memory ? copy.view.memory : copy.nav[entry]
+    const go = memory ? onMemory : () => onGo(entry)
+    const drops = memory ? {} : dropProps(entry)
+
+    return portal ? (
       <button
-        aria-selected={showing(entry)}
+        aria-selected={selected}
         data-library-nav={entry}
         key={entry}
-        onClick={() => onGo(entry)}
+        onClick={go}
         role="tab"
-        tabIndex={showing(entry) ? 0 : -1}
+        tabIndex={selected ? 0 : -1}
         type="button"
-        {...dropProps(entry)}
+        {...drops}
       >
         <span className="portal-page-tab-content">
-          <span className="portal-page-tab-label">{copy.nav[entry]}</span>
+          <span className="portal-page-tab-label">{label}</span>
         </span>
       </button>
     ) : (
       <button
-        aria-current={showing(entry) ? 'page' : undefined}
-        className={cn(TAB, showing(entry) && TAB_ACTIVE)}
+        aria-current={selected ? 'page' : undefined}
+        className={cn(TAB, selected && TAB_ACTIVE)}
         data-library-nav={entry}
         key={entry}
-        onClick={() => onGo(entry)}
+        onClick={go}
         type="button"
-        {...dropProps(entry)}
+        {...drops}
       >
-        <Codicon className="opacity-80" name={SECTION_ICON[entry]} size="0.875rem" />
-        {copy.nav[entry]}
+        <Codicon className="opacity-80" name={memory ? 'graph-scatter' : SECTION_ICON[entry]} size="0.875rem" />
+        {label}
       </button>
     )
+  }
 
   const moreLabel = activeSaved ? (
     <>
@@ -181,10 +198,10 @@ export function LibraryNavTabs({
     >
       {portal ? (
         <div aria-label={copy.title} className="portal-page-tabs-list" role="tablist">
-          {mainTabs.map(tab)}
+          {entries.map(tab)}
         </div>
       ) : (
-        mainTabs.map(tab)
+        entries.map(tab)
       )}
       {more}
     </nav>

@@ -4438,6 +4438,7 @@ export const jaOverrides = {
         desc: '降順'
       },
       sortAndFilter: '並べ替えとフィルタ',
+      viewOptions: '表示',
       filter: {
         label: 'フィルター',
         type: '種類',

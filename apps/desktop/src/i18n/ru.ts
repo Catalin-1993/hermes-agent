@@ -4530,6 +4530,7 @@ export const ruOverrides = {
         desc: 'По убыванию'
       },
       sortAndFilter: 'Сортировка и фильтр',
+      viewOptions: 'Вид',
       filter: {
         label: 'Фильтр',
         type: 'Тип',

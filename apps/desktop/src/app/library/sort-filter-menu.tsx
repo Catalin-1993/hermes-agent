@@ -46,7 +46,7 @@ interface SortFilterMenuProps {
   sortable: boolean
 }
 
-/** One menu for what the listing shows and in what order: Sort first, then Filter. */
+/** The Library's one menu for the listing: how it looks (list or grid), in what order, and what it shows. */
 export function SortFilterMenu({ filters, order, prefs, setFilters, sortable }: SortFilterMenuProps) {
   const { t } = useI18n()
   const copy = t.library
@@ -63,9 +63,9 @@ export function SortFilterMenu({ filters, order, prefs, setFilters, sortable }: 
 
   return (
     <DropdownMenu>
-      <Tip label={ws.sortAndFilter}>
+      <Tip label={ws.viewOptions}>
         <DropdownMenuTrigger asChild>
-          <Button aria-label={ws.sortAndFilter} className="relative" size="icon-sm" variant="ghost">
+          <Button aria-label={ws.viewOptions} className="relative" size="icon-sm" variant="ghost">
             <Codicon name="list-filter" size="0.9375rem" />
             {count > 0 && (
               <span className="absolute right-0.5 top-0.5 grid size-3.5 place-items-center rounded-full bg-(--ui-accent) text-[0.5625rem] font-semibold text-white">
@@ -76,6 +76,23 @@ export function SortFilterMenu({ filters, order, prefs, setFilters, sortable }: 
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent align="end" className="max-h-[70vh] min-w-56 overflow-y-auto">
+        <>
+          <DropdownMenuLabel className={HEADING_CLASS}>{ws.viewOptions}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            onValueChange={value => setLibraryViewPrefs({ view: value as 'grid' | 'list' })}
+            value={prefs.view}
+          >
+            <DropdownMenuRadioItem value="list">
+              <Codicon name="list-flat" size="0.8125rem" />
+              {copy.view.list}
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="grid">
+              <Codicon name="layout" size="0.8125rem" />
+              {copy.view.grid}
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator className="my-1.5" />
+        </>
         {sortable && (
           <>
             <DropdownMenuLabel className={HEADING_CLASS}>{ws.sort.label}</DropdownMenuLabel>

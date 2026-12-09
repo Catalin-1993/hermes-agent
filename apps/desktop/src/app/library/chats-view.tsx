@@ -19,7 +19,7 @@ import { ITEM_TYPE_ICON, ITEM_TYPE_TINT, itemTypeOf } from './file-types'
 import { LibraryHeader } from './library-browser'
 import { $libraryViewPrefs, type LibraryFilters, naturalOrder, NO_FILTERS } from './library-prefs'
 import { LibraryThumb } from './library-thumb'
-import { SearchTool, ViewToggle } from './library-tools'
+import { SearchTool } from './library-tools'
 import { SortFilterMenu } from './sort-filter-menu'
 
 export interface ChatGroup {
@@ -125,7 +125,6 @@ export function ChatsView({ actions, onCreateWithHermes, onOpen, tabs }: ChatsVi
         setFilters={setFilters}
         sortable
       />
-      <ViewToggle view={prefs.view} />
     </>
   )
 
@@ -170,8 +169,8 @@ export function ChatsView({ actions, onCreateWithHermes, onOpen, tabs }: ChatsVi
     )
   } else {
     content = (
-      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-16">
-        <div className="flex flex-col gap-4">
+      <div className="library-gutter min-h-0 flex-1 overflow-y-auto px-8 pb-16">
+        <div className="library-column flex flex-col gap-4">
           {groups.map(group => (
             <section
               className="rounded-xl border border-(--ui-stroke-tertiary) bg-[color-mix(in_srgb,var(--ui-bg-elevated)_55%,transparent)] p-4"

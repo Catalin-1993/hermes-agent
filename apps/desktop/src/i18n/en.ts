@@ -5714,6 +5714,7 @@ export const en: Translations = {
         desc: 'Descending'
       },
       sortAndFilter: 'Sort & filter',
+      viewOptions: 'View',
       filter: {
         label: 'Filter',
         type: 'Type',

@@ -19,6 +19,10 @@ import { $builtInToolOpen, developerToolSizing, isTool } from '../redesign/devel
 
 const DOCKED = 'toolPanelDocked'
 
+/** A plugin pane built for a wide column (the globe asks for 900px: a toolbar of buttons, an overlay sidebar) is
+ *  cramped at the panel's default 380px, so docked it gets room to breathe, never more than the window can spare. */
+const DOCKED_MIN_WIDTH = 'min(30rem, 40vw)'
+
 interface PaneData {
   [DOCKED]?: boolean
   placement?: string
@@ -56,7 +60,7 @@ export function dockPluginSidePanes(): () => void {
           [DOCKED]: true,
           collapsible: true,
           dock: { pane: OVERVIEW_PANE_ID, pos: 'center' as const },
-          ...developerToolSizing('22rem')
+          ...developerToolSizing(DOCKED_MIN_WIDTH)
         }
       }))
     )

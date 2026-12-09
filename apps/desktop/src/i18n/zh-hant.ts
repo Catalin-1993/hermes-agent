@@ -600,6 +600,7 @@ export const zhHantOverrides = {
         desc: '遞減'
       },
       sortAndFilter: '排序與篩選',
+      viewOptions: '檢視',
       filter: {
         label: '篩選',
         type: '類型',

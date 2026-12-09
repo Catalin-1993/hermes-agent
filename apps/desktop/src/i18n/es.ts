@@ -6209,6 +6209,7 @@ export const esOverrides = {
         desc: 'Descendente'
       },
       sortAndFilter: 'Ordenar y filtrar',
+      viewOptions: 'Vista',
       filter: {
         label: 'Filtrar',
         type: 'Tipo',

@@ -3,28 +3,30 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { $portalShell } from '@/store/shell-variant'
+import { setPortalPreferred } from '@/store/shell-variant'
 
 import { LibraryNavTabs } from './library-nav-tabs'
 
 afterEach(() => {
   cleanup()
   act(() => {
-    $portalShell.set(false)
+    setPortalPreferred(false)
   })
 })
 
-const show = (portal: boolean, onGo = vi.fn()) => {
+const show = (portal: boolean, onGo = vi.fn(), { memoryOn = false, onMemory = vi.fn() } = {}) => {
   act(() => {
-    $portalShell.set(portal)
+    setPortalPreferred(portal)
   })
 
   return render(
     <LibraryNavTabs
       activeSaved={undefined}
       dropProps={() => ({})}
+      memoryOn={memoryOn}
       notebook={false}
       onGo={onGo}
+      onMemory={onMemory}
       onOpenSaved={vi.fn()}
       savedSearches={[]}
       section="recents"
@@ -40,7 +42,13 @@ describe('LibraryNavTabs', () => {
     const tabs = screen.getAllByRole('tab')
 
     expect(container.querySelector('.portal-page-tabs')).not.toBeNull()
-    expect(tabs.map(tab => tab.getAttribute('data-library-nav'))).toEqual(['all', 'recents', 'favorites', 'chats'])
+    expect(tabs.map(tab => tab.getAttribute('data-library-nav'))).toEqual([
+      'all',
+      'recents',
+      'favorites',
+      'memory',
+      'chats'
+    ])
     expect(tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.getAttribute('data-library-nav')).toBe(
       'recents'
     )
@@ -49,6 +57,21 @@ describe('LibraryNavTabs', () => {
     expect(onGo).toHaveBeenCalledWith('favorites')
     // The rest of the views stay behind "N more…".
     expect(container.querySelector('[data-library-nav="more"]')).not.toBeNull()
+  })
+
+  it('opens the agent memory from its own tab, which is the one selected while it shows', () => {
+    const onGo = vi.fn()
+    const onMemory = vi.fn()
+    show(true, onGo, { memoryOn: true, onMemory })
+
+    const tabs = screen.getAllByRole('tab')
+    const memory = tabs.find(tab => tab.getAttribute('data-library-nav') === 'memory')!
+
+    expect(tabs.filter(tab => tab.getAttribute('aria-selected') === 'true')).toEqual([memory])
+
+    fireEvent.click(memory)
+    expect(onMemory).toHaveBeenCalledOnce()
+    expect(onGo).not.toHaveBeenCalled()
   })
 
   it('keeps the pills in classic', () => {

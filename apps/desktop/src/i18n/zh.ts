@@ -5400,6 +5400,7 @@ export const zhOverrides = {
         desc: '降序'
       },
       sortAndFilter: '排序与筛选',
+      viewOptions: '视图',
       filter: {
         label: '筛选',
         type: '类型',

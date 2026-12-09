@@ -4951,6 +4951,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       folderEmptyBody: string
       sort: Record<'asc' | 'created' | 'desc' | 'kind' | 'label' | 'name' | 'size' | 'updated', string>
       sortAndFilter: string
+      viewOptions: string
       filter: {
         label: string
         type: string

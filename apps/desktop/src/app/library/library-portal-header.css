@@ -4,19 +4,25 @@
    drop targets on All / Favorites (library.css), "N more…", the tools at the row's end and the page below keep their places and
    behaviour. Classic keeps its pills (library-nav-tabs.tsx). */
 
+:root[data-shell='portal'] .library-portal-header,
+:root[data-shell='portal'] .library .library-column {
+  /* The community pages' column (page-search-shell.css `.page-header`): centred in a box of the page's maximum
+     width and inset by the page's own gutter, so the title, the tabs and the list below all start on the same
+     edge as the H1 of Agents, Connections and Hermes Market. */
+  width: 100%;
+  max-width: var(--page-content-max-width);
+  margin-inline: auto;
+  padding-inline: var(--page-content-inset);
+}
+
+/* The scrollers keep the whole width for their scrollbar; the column is inside them. */
+:root[data-shell='portal'] .library .library-gutter {
+  padding-inline: 0;
+}
+
 :root[data-shell='portal'] .library-portal-header {
-  /* The page's own gutter (library-browser.tsx), so the title and tabs stay on the columns below them. */
-  padding: 1.25rem 2rem 0;
-  gap: 0.25rem;
-  margin-bottom: 0.75rem;
-}
-
-:root[data-shell='portal'] .library-portal-header[data-under-band] {
-  padding-block-start: 0.5rem;
-}
-
-:root[data-shell='portal'] .library-portal-header .portal-page-header-title {
-  min-height: 3.5rem;
+  /* The same top as every page's H1 (--portal-page-top). */
+  padding-block: calc(var(--titlebar-height, 0px) + var(--portal-page-top)) 0;
 }
 
 :root[data-shell='portal'] .library-portal-header .portal-page-header-title > h1 {
@@ -58,7 +64,6 @@
 
 :root[data-shell='portal'] .library-portal-tabrow .portal-page-tabs-list > [role='tab'],
 :root[data-shell='portal'] .library-portal-tabrow .portal-page-tabs-more {
-  height: 2.5rem;
   cursor: pointer;
 }
 

@@ -6229,6 +6229,7 @@ export const deOverrides = {
         desc: 'Absteigend'
       },
       sortAndFilter: 'Sortieren & filtern',
+      viewOptions: 'Ansicht',
       filter: {
         label: 'Filtern',
         type: 'Typ',

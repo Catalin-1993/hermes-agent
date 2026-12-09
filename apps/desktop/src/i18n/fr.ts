@@ -6233,6 +6233,7 @@ export const frOverrides = {
         desc: 'Décroissant'
       },
       sortAndFilter: 'Trier et filtrer',
+      viewOptions: 'Affichage',
       filter: {
         label: 'Filtrer',
         type: 'Type',

@@ -2,7 +2,7 @@ import './library.css'
 
 import { useStore } from '@nanostores/react'
 import type * as React from 'react'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
@@ -31,13 +31,12 @@ import { LibraryBrowser, LibraryHeader } from './library-browser'
 import { carries, dragIds, LIBRARY_DND } from './library-dnd'
 import { LibraryItemView } from './library-item'
 import { LibraryNavTabs, type Section, SECTIONS } from './library-nav-tabs'
-import { $libraryViewPrefs } from './library-prefs'
 import { LibraryTabs, openLibraryTab } from './library-tabs'
-import { LibraryMemoryContext, MemoryViewToggle, ViewToggle } from './library-tools'
 import { $activeSavedSearch, $savedSearches, refreshLibraryTags, refreshSavedSearches } from './organize'
 import { OrganizeDialogs } from './organize-ui'
 import { LIBRARY_TEMPLATES, type LibraryTemplateId } from './templates'
 import { LibraryUploadPanel } from './upload-panel'
+import { useMemoryView } from './use-memory-view'
 
 // What sessions produced (images, files, links) — the former Artifacts page, now a Library section.
 const ArtifactsView = lazy(async () => ({ default: (await import('../artifacts')).ArtifactsView }))
@@ -157,13 +156,19 @@ export function LibraryView({
     void refreshSavedSearches()
   }, [revision])
 
-  // The memory view is a look at All's root, held by this view alone.
-  const [memoryOn, setMemoryOn] = useState(false)
+  // Leaving All's root (another section, a folder, a saved search, an opened item) shows the items again,
+  // and they are what comes back after.
+  const atAllRoot = nav.section === 'all' && !nav.folder && !activeSavedId && !nav.item
+
+  const memory = useMemoryView(atAllRoot, () => {
+    $activeSavedSearch.set(null)
+    nav.open({ folder: null, item: null, section: 'all' })
+  })
 
   /** Leave a saved search (or the memory view) for a section or folder. */
   const go = (target: Parameters<typeof nav.open>[0]) => {
     $activeSavedSearch.set(null)
-    setMemoryOn(false)
+    memory.close()
     nav.open(target)
   }
 
@@ -283,8 +288,10 @@ export function LibraryView({
     <LibraryNavTabs
       activeSaved={activeSaved}
       dropProps={tabDrop}
+      memoryOn={memory.showing}
       notebook={space === 'agent'}
       onGo={section => go({ folder: null, section })}
+      onMemory={memory.open}
       onOpenSaved={id => {
         nav.open({ folder: null, item: null, section: 'all' })
         $activeSavedSearch.set(id)
@@ -294,20 +301,6 @@ export function LibraryView({
     />
   )
 
-  // Leaving All's root (another section, a folder, a saved search, an opened item) shows the items again,
-  // and they are what comes back after.
-  const viewPrefs = useStore($libraryViewPrefs)
-  const atAllRoot = nav.section === 'all' && !nav.folder && !activeSavedId && !nav.item
-  const memoryView = memoryOn && atAllRoot
-
-  useEffect(() => {
-    if (memoryOn && !atAllRoot) {
-      setMemoryOn(false)
-    }
-  }, [atAllRoot, memoryOn])
-
-  const memoryContext = useMemo(() => ({ on: memoryView, set: setMemoryOn }), [memoryView])
-
   const newPage = (
     <Button onClick={() => void createPage('blank')} size="sm">
       <Codicon name="add" size="0.8125rem" />
@@ -316,74 +309,63 @@ export function LibraryView({
   )
 
   return (
-    <LibraryMemoryContext.Provider value={memoryContext}>
-      <section
-        className={cn('library relative flex h-full min-h-0 min-w-0 flex-col', className)}
-        data-slot="library"
-        {...props}
-      >
-        <LibraryTabs activeId={nav.item} onActivate={id => nav.open({ item: id })} />
-        {nav.item ? (
-          <LibraryItemView
-            itemId={nav.item}
-            onBack={() => nav.open({ item: null })}
-            onNavigate={folderId => go({ folder: folderId, item: null, section: 'all' })}
-            onOpenItem={id => nav.open({ item: id })}
-          />
-        ) : memoryView ? (
-          <LibraryMemory
-            actions={newPage}
-            tabs={tabs}
-            tools={
-              <>
-                <MemoryViewToggle />
-                <ViewToggle view={viewPrefs.view} />
-              </>
-            }
-          />
-        ) : nav.section === 'chats' ? (
-          <ChatsView
-            actions={<CreateWithHermesButton onClick={() => setCreatingIn({ parentId: null })} />}
-            onCreateWithHermes={() => setCreatingIn({ parentId: null })}
-            onOpen={openItem}
-            tabs={tabs}
-          />
-        ) : nav.section === 'generated' ? (
-          <>
-            <LibraryHeader actions={newPage} tabs={tabs} />
-            <div className="min-h-0 flex-1">
-              <Suspense
-                fallback={
-                  <div className="grid h-full place-items-center">
-                    <Loader />
-                  </div>
-                }
-              >
-                <ArtifactsView />
-              </Suspense>
-            </div>
-          </>
-        ) : (
-          <LibraryBrowser
-            folderId={nav.section === 'all' ? nav.folder : null}
-            onCreateDeck={parentId => void createDeck(parentId)}
-            onCreatePage={(id, parentId) => void createPage(id, parentId)}
-            onCreateTable={parentId => void createTable(parentId)}
-            onCreateWithHermes={parentId => setCreatingIn({ parentId })}
-            onOpen={openItem}
-            onOpenFolder={folderId => go({ folder: folderId, item: null, section: 'all' })}
-            section={nav.section}
-            tabs={tabs}
-          />
-        )}
-        <LibraryUploadPanel />
-        <OrganizeDialogs />
-        <CreateWithHermesDialog
-          onCreate={createWithHermes}
-          onOpenChange={open => !open && setCreatingIn(null)}
-          open={creatingIn !== null}
+    <section
+      className={cn('library relative flex h-full min-h-0 min-w-0 flex-col', className)}
+      data-slot="library"
+      {...props}
+    >
+      <LibraryTabs activeId={nav.item} onActivate={id => nav.open({ item: id })} />
+      {nav.item ? (
+        <LibraryItemView
+          itemId={nav.item}
+          onBack={() => nav.open({ item: null })}
+          onNavigate={folderId => go({ folder: folderId, item: null, section: 'all' })}
+          onOpenItem={id => nav.open({ item: id })}
         />
-      </section>
-    </LibraryMemoryContext.Provider>
+      ) : memory.showing ? (
+        <LibraryMemory actions={newPage} tabs={tabs} />
+      ) : nav.section === 'chats' ? (
+        <ChatsView
+          actions={<CreateWithHermesButton onClick={() => setCreatingIn({ parentId: null })} />}
+          onCreateWithHermes={() => setCreatingIn({ parentId: null })}
+          onOpen={openItem}
+          tabs={tabs}
+        />
+      ) : nav.section === 'generated' ? (
+        <>
+          <LibraryHeader actions={newPage} tabs={tabs} />
+          <div className="min-h-0 flex-1">
+            <Suspense
+              fallback={
+                <div className="grid h-full place-items-center">
+                  <Loader />
+                </div>
+              }
+            >
+              <ArtifactsView />
+            </Suspense>
+          </div>
+        </>
+      ) : (
+        <LibraryBrowser
+          folderId={nav.section === 'all' ? nav.folder : null}
+          onCreateDeck={parentId => void createDeck(parentId)}
+          onCreatePage={(id, parentId) => void createPage(id, parentId)}
+          onCreateTable={parentId => void createTable(parentId)}
+          onCreateWithHermes={parentId => setCreatingIn({ parentId })}
+          onOpen={openItem}
+          onOpenFolder={folderId => go({ folder: folderId, item: null, section: 'all' })}
+          section={nav.section}
+          tabs={tabs}
+        />
+      )}
+      <LibraryUploadPanel />
+      <OrganizeDialogs />
+      <CreateWithHermesDialog
+        onCreate={createWithHermes}
+        onOpenChange={open => !open && setCreatingIn(null)}
+        open={creatingIn !== null}
+      />
+    </section>
   )
 }

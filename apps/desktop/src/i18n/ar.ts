@@ -536,6 +536,7 @@ export const arOverrides = {
         desc: 'تنازلي'
       },
       sortAndFilter: 'الفرز والتصفية',
+      viewOptions: 'العرض',
       filter: {
         label: 'تصفية',
         type: 'النوع',

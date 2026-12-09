@@ -17,7 +17,7 @@ function open(sortable: boolean, filters = NO_FILTERS) {
     />
   )
 
-  const trigger = screen.getByRole('button', { name: 'Sort & filter' })
+  const trigger = screen.getByRole('button', { name: 'View' })
 
   fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' })
 
@@ -26,16 +26,31 @@ function open(sortable: boolean, filters = NO_FILTERS) {
 
 const text = () => screen.getByRole('menu').textContent ?? ''
 
-describe('the Library sort & filter menu', () => {
-  it('lists every sort, then every filter group, in one menu', () => {
+describe('the Library view menu', () => {
+  it('lists the view, then every sort, then every filter group, in one menu', () => {
     open(true)
 
-    const order = ['Sort', 'Last edited', 'Descending', 'Filter', 'Folder', 'Brain access', 'Created by'].map(label =>
-      text().indexOf(label)
-    )
+    const order = [
+      'List view',
+      'Grid view',
+      'Sort',
+      'Last edited',
+      'Descending',
+      'Filter',
+      'Folder',
+      'Brain access',
+      'Created by'
+    ].map(label => text().indexOf(label))
 
     expect(order.every(index => index >= 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  it('switches between the list and the grid from the same menu', () => {
+    open(true)
+
+    expect(screen.getByRole('menuitemradio', { name: 'List view' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('menuitemradio', { name: 'Grid view' }).getAttribute('aria-checked')).toBe('false')
   })
 
   it('leaves out the sort where there is no order to choose', () => {
