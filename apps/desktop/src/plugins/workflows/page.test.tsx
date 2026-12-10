@@ -8,6 +8,7 @@ import { routinesCopy } from '@/app/routines/routines-copy'
 import { closeRoutineSheet, selectRoutine } from '@/app/routines/routines-store'
 import type * as HermesApi from '@/hermes'
 import type { CronJob, ProfileInfo } from '@/hermes'
+import { en } from '@/i18n/en'
 import { queryClient } from '@/lib/query-client'
 import { setCronJobs } from '@/store/cron'
 import { $profiles } from '@/store/profile'
@@ -19,7 +20,9 @@ import { COPY } from './copy'
 import { WorkflowsPage } from './page'
 
 const rest = vi.hoisted(() => ({
-  getAutomationBlueprints: vi.fn(async () => ({ blueprints: [] })),
+  createCronJob: vi.fn(),
+  getAutomationBlueprints: vi.fn(),
+  getCronJobConversation: vi.fn(),
   getCronJobRuns: vi.fn(async () => []),
   getCronJobs: vi.fn(),
   getOwnerCronDeliveryTargets: vi.fn(async () => []),
@@ -88,9 +91,12 @@ function show({ jobs, flows }: { flows: object[]; jobs: CronJob[] }) {
   )
 }
 
+const words = routinesCopy('en')
 const openList = () => fireEvent.click(screen.getByRole('button', { name: COPY.page.openList }))
 
 beforeEach(() => {
+  // Radix scrolls its picked option into view; jsdom has no layout to scroll.
+  Element.prototype.scrollIntoView = vi.fn()
   $shellChoice.set(true)
   $profiles.set([{ name: 'default' }] as ProfileInfo[])
 })
@@ -107,11 +113,66 @@ afterEach(() => {
 })
 
 describe('routines on the Automations page', () => {
-  it('starts one from the empty page, in the app’s own create sheet', async () => {
-    show({ flows: [], jobs: [] })
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${COPY.automations.start.recommended}`) }))
+  it('sets up a new one in the page’s right panel, with nothing opening over the page', async () => {
+    rest.createCronJob.mockResolvedValue(brief)
+    show({ flows: [invoices], jobs: [] })
+    await screen.findByText('canvas: Invoices')
+    fireEvent.click(screen.getByRole('button', { name: COPY.newRoutine }))
 
-    expect(await screen.findByRole('dialog', { name: routinesCopy('en').createTitle })).toBeTruthy()
+    const panel = await screen.findByRole('complementary')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByText('canvas: Invoices')).toBeNull()
+    expect((within(panel).getByRole('tab', { name: COPY.toolbar.runs }) as HTMLButtonElement).disabled).toBe(true)
+
+    // Nothing is made while something is missing; the panel says what.
+    fireEvent.click(within(panel).getByRole('button', { name: en.cron.createAction }))
+    expect(await within(panel).findByText(words.scheduleRequired)).toBeTruthy()
+    expect(rest.createCronJob).not.toHaveBeenCalled()
+
+    fireEvent.change(within(panel).getByLabelText(words.instruction), { target: { value: 'Brief me' } })
+    fireEvent.click(within(panel).getByRole('combobox', { name: words.frequency }))
+    fireEvent.click(await screen.findByRole('option', { name: words.frequencies.daily }))
+    fireEvent.click(within(panel).getByRole('radio', { name: new RegExp(words.conversation.same) }))
+    rest.getCronJobs.mockResolvedValue([brief])
+    await act(async () => fireEvent.click(within(panel).getByRole('button', { name: en.cron.createAction })))
+
+    expect(rest.createCronJob).toHaveBeenCalledWith(
+      { deliver: 'conversation', prompt: 'Brief me', schedule: '0 9 * * *' },
+      { profile: 'default' }
+    )
+    // The same panel now holds the routine that was made.
+    expect(((await screen.findByLabelText(new RegExp(`^${words.name}`))) as HTMLInputElement).value).toBe('Daily brief')
+  })
+
+  it('starts one from the empty page in the same panel, and Cancel goes back', async () => {
+    show({ flows: [], jobs: [] })
+    const start = { name: new RegExp(`^${COPY.automations.start.recommended}`) }
+    fireEvent.click(await screen.findByRole('button', start))
+    fireEvent.click(within(await screen.findByRole('complementary')).getByRole('button', { name: en.common.cancel }))
+
+    expect(await screen.findByRole('button', start)).toBeTruthy()
+  })
+
+  it('fills a new one from a template picked in the panel', async () => {
+    rest.getAutomationBlueprints.mockResolvedValue({
+      blueprints: [
+        {
+          category: 'daily',
+          description: 'A short start-of-day note.',
+          key: 'workday',
+          prefill: { deliver: 'origin', name: 'Workday start', prompt: 'Nudge me', schedule: '0 9 * * 1-5' },
+          title: 'Workday start'
+        }
+      ]
+    })
+    show({ flows: [invoices], jobs: [] })
+    await screen.findByText('canvas: Invoices')
+    fireEvent.click(screen.getByRole('button', { name: COPY.newRoutine }))
+    fireEvent.click(await screen.findByRole('button', { name: words.template }))
+    fireEvent.click(await screen.findByRole('button', { name: /Workday start/ }))
+
+    expect((screen.getByLabelText(words.instruction) as HTMLTextAreaElement).value).toBe('Nudge me')
+    expect(screen.getAllByText('Monday to Friday at 9:00 AM').length).toBeGreaterThan(0)
   })
 
   it('lists routines with the workflows, without the job behind a workflow’s own schedule', async () => {
@@ -134,7 +195,7 @@ describe('routines on the Automations page', () => {
     openList()
     fireEvent.click(await screen.findByText('Daily brief'))
 
-    expect(await screen.findByRole('heading', { level: 1, name: /Daily brief/ })).toBeTruthy()
+    expect(((await screen.findByLabelText(words.instruction)) as HTMLTextAreaElement).value).toBe('Brief me')
     expect(screen.queryByText('canvas: Invoices')).toBeNull()
     expect(screen.getByRole('button', { name: COPY.newRoutine })).toBeTruthy()
 
@@ -143,18 +204,59 @@ describe('routines on the Automations page', () => {
     expect(await screen.findByText('canvas: Invoices')).toBeTruthy()
   })
 
-  it('shows the first routine when there is no workflow, and renames it from the title', async () => {
-    rest.updateCronJob.mockResolvedValue(brief)
+  it('shows the first routine when there is no workflow, and saves it as it is edited', async () => {
+    rest.updateCronJob.mockImplementation(async (_id: string, updates: object) => ({ ...brief, ...updates }))
     show({ flows: [], jobs: [brief] })
-    await screen.findByRole('heading', { level: 1, name: /Daily brief/ })
+    const instruction = await screen.findByLabelText(words.instruction)
+
+    // Left half-typed with a trailing space: saved trimmed, and the field keeps what was typed.
+    fireEvent.change(instruction, { target: { value: 'Brief me on ' } })
+    await act(async () => fireEvent.blur(instruction))
+    expect(rest.updateCronJob).toHaveBeenLastCalledWith(
+      'job-brief',
+      expect.objectContaining({ prompt: 'Brief me on', schedule: '0 7 * * *' }),
+      { profile: 'default' }
+    )
+    expect((instruction as HTMLTextAreaElement).value).toBe('Brief me on ')
+
+    // An empty instruction would leave a routine that cannot run: it is refused, not saved.
+    fireEvent.change(instruction, { target: { value: '' } })
+    await act(async () => fireEvent.blur(instruction))
+    expect(rest.updateCronJob).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(COPY.toolbar.saveFailed)).toBeTruthy()
+  })
+
+  it('finds the conversation its first report makes a moment after the run ended', async () => {
+    const ran = { ...brief, deliver: 'conversation', last_run_at: new Date().toISOString() }
+    rest.getCronJobConversation.mockResolvedValueOnce(null).mockResolvedValue({ id: 'chat-brief' })
+    show({ flows: [], jobs: [ran] })
+
+    expect(await screen.findByText(words.conversation.notStarted)).toBeTruthy()
+    expect(await screen.findByRole('button', { name: words.conversation.open }, { timeout: 5_000 })).toBeTruthy()
+  })
+
+  it('renames it from the title, and saves what was typed before it runs', async () => {
+    const order: string[] = []
+    rest.updateCronJob.mockImplementation(async (_id: string, updates: { name: string }) => {
+      order.push(updates.name)
+
+      return { ...brief, ...updates }
+    })
+    rest.triggerCronJob.mockImplementation(async () => {
+      order.push('run')
+
+      return brief
+    })
+    show({ flows: [], jobs: [brief] })
+    await screen.findByLabelText(words.instruction)
 
     fireEvent.doubleClick(screen.getByRole('button', { name: COPY.page.openList }))
     const field = screen.getByRole('textbox', { name: COPY.toolbar.rename })
     fireEvent.change(field, { target: { value: 'Morning news' } })
     await act(async () => fireEvent.keyDown(field, { key: 'Enter' }))
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${words.name}`)), { target: { value: 'Evening news' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: words.actions.runNow })))
 
-    await waitFor(() =>
-      expect(rest.updateCronJob).toHaveBeenCalledWith('job-brief', { name: 'Morning news' }, { profile: 'default' })
-    )
+    await waitFor(() => expect(order).toEqual(['Morning news', 'Evening news', 'run']))
   })
 })

@@ -1581,13 +1581,15 @@ export {
   WORKSPACE_PAGE_HEADER_AREA
 } from '@/app/routes'
 /** Routines (scheduled agent jobs) inside a page that gathers more than routines: wrap the page in
- *  `RoutinesWorkspace` (it reads the routines and renders the one create/edit sheet, templates
- *  included), then draw `useRoutinesWorkspace().routines` as rows of your own and put `stage(routine)`
- *  where the open one shows and `deletedNotice` (Undo) where there is room. Never re-implement the form
- *  or the run controls: the Routines page and this share them. */
+ *  `RoutinesWorkspace` (it reads the routines), then draw `useRoutinesWorkspace().routines` as rows of your
+ *  own, lay out `editor(routine)` (or `editor(null)` while `creating`) where the open one shows, and
+ *  `deletedNotice` (Undo) where there is room. Never re-implement the fields, the saving or the run
+ *  controls: the Routines page and this share them. */
 export {
+  type RoutineEditorView,
   type RoutineEntry,
   type RoutineEntryAction,
+  type RoutineStep,
   RoutinesWorkspace,
   useRoutinesWorkspace
 } from '@/app/routines/routines-embed'

@@ -25,6 +25,7 @@ export const zhHant: WorkflowsCopy = {
       hint: '一個排程，加上完成任務的代理。',
       when: '何時執行',
       what: '代理做什麼',
+      results: '結果傳送到哪裡',
       more: '需要更多步驟？從「Add」新增，工作會變成完整工作流程。'
     },
     chat: {

@@ -26,6 +26,7 @@ export const ja: WorkflowsCopy = {
       hint: 'スケジュールと、タスクを実行するエージェント。',
       when: '実行するタイミング',
       what: 'エージェントがすること',
+      results: '結果の送り先',
       more: 'ステップを増やしたい場合は「Add」から追加すると、完全なワークフローになります。'
     },
     chat: {

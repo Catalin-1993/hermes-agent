@@ -148,7 +148,7 @@ function DeleteConfirmation({ onCancel, onDelete }: { onCancel: () => void; onDe
 
 /** "Create in chat" starts the new chat's composer on a starter sentence, once the fresh draft has
  *  replaced the previous one, and never over words the user already typed there. */
-function seedChatDraft(text: string) {
+export function seedChatDraft(text: string) {
   window.setTimeout(() => {
     if (!$composerDraft.get().trim()) {
       setComposerDraft(text)

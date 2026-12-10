@@ -26,6 +26,7 @@ export const de: WorkflowsCopy = {
       hint: 'Ein Zeitplan und ein Agent, der die Aufgabe erledigt.',
       when: 'Wann er läuft',
       what: 'Was der Agent tut',
+      results: 'Wohin die Ergebnisse gehen',
       more: 'Mehr Schritte nötig? Füge sie über „Add“ hinzu; der Job wird zum vollständigen Workflow.'
     },
     chat: {

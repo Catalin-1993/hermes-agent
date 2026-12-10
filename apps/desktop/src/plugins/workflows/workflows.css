@@ -149,6 +149,92 @@
   }
 }
 
+/* A routine on the board: its three steps in a row, drawn as the canvas draws steps and their links. With
+   no room for a row they stack. The top padding clears the New buttons that float over the corner. */
+.wf-routine-board {
+  display: flex;
+  /* The canvas's own grid at 100%. */
+  background-size: 20px 20px;
+  container-type: inline-size;
+}
+
+.wf-routine-flow {
+  display: flex;
+  width: 100%;
+  max-width: 62rem;
+  margin: auto;
+  padding: 4rem 1.5rem;
+}
+
+.wf-routine-slot {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: center;
+}
+
+.wf-routine-slot:not(:first-child) {
+  flex-grow: 1.2;
+}
+
+.wf-routine-step {
+  flex: 1;
+  height: 104px;
+  cursor: pointer;
+}
+
+.wf-routine-link {
+  position: relative;
+  width: 2.75rem;
+  height: 2px;
+  flex-shrink: 0;
+  background: var(--wf-edge);
+}
+
+.wf-routine-link::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  border-block: 5px solid transparent;
+  border-left: 8px solid var(--wf-edge);
+  translate: 0 -50%;
+}
+
+@container (max-width: 44rem) {
+  .wf-routine-flow {
+    max-width: 21rem;
+    flex-direction: column;
+  }
+
+  .wf-routine-slot,
+  .wf-routine-slot:not(:first-child) {
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wf-routine-step {
+    flex: none;
+  }
+
+  .wf-routine-link {
+    width: 2px;
+    height: 1.75rem;
+    align-self: center;
+  }
+
+  .wf-routine-link::after {
+    top: auto;
+    right: 50%;
+    bottom: 0;
+    border-block: 0;
+    border-inline: 5px solid transparent;
+    border-top: 8px solid var(--wf-edge);
+    translate: 50% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wf-edge-running,
   .wf-edge-draft {

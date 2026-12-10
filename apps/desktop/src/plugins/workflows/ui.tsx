@@ -54,9 +54,12 @@ export function Field({ children, hint, label }: { children: ReactNode; hint?: R
   )
 }
 
-export function Section({ children, title }: { children: ReactNode; title?: string }) {
+export function Section({ children, title, ...props }: Omit<ComponentProps<'section'>, 'className'>) {
   return (
-    <section className="flex flex-col gap-3.5 border-b border-(--card-well-stroke) px-4 py-4 last:border-b-0">
+    <section
+      {...props}
+      className="flex flex-col gap-3.5 border-b border-(--card-well-stroke) px-4 py-4 last:border-b-0"
+    >
       {title && (
         <h3 className="m-0 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
           {title}

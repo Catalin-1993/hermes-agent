@@ -4,39 +4,38 @@ import { useStore } from '@nanostores/react'
 import { useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 
-import { type CronJob, updateCronJob } from '@/hermes'
+import type { CronJob } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { setCronFocusJobId } from '@/store/cron'
-import { notifyError } from '@/store/notifications'
+import { $activeGatewayProfile } from '@/store/profile'
 import { usePortalShell } from '@/store/shell-variant'
 
-import { openStoredSession } from '../open-stored-session'
+import { openStoredSession, type SessionOwner } from '../open-stored-session'
 import { CRON_ROUTE } from '../routes'
 
 import { DeletedBanner } from './routine-deleted-banner'
-import { RoutineDetail } from './routine-detail'
+import { NewRoutineEditor, OpenRoutineEditor } from './routine-editor'
 import {
   neighbourInList,
-  routineNameParts,
   routinePaused,
   routinesInPanelOrder,
   routineSpent,
   routineStatus,
-  routineTitle,
-  withRoutineNameTag
+  routineTitle
 } from './routine-model'
 import { describeSchedule } from './routine-schedule'
-import { RoutineSheet } from './routine-sheet'
 import { type RoutineSource, useRailRoutineSource } from './routine-source'
 import { useRoutinesCopy } from './routines-copy'
 import {
   type RoutineEntry,
   type RoutineEntryAction,
   RoutinesWorkspaceContext,
-  type RoutinesWorkspaceProps
+  type RoutinesWorkspaceProps,
+  type RoutinesWorkspaceValue
 } from './routines-embed'
 import {
   $routineSelection,
+  $routineSheet,
   closeRoutineSheet,
   openRoutineSheet,
   refOf,
@@ -49,7 +48,7 @@ import { useListOnNextVisit } from './use-list-on-next-visit'
 import { type RoutineActions, useRoutineActions } from './use-routine-actions'
 
 /** The routines for a page that embeds them (routines-embed.tsx). In the classic shell, which
- *  has its own Scheduled jobs page and not this sheet, a routine opens there. */
+ *  has its own Scheduled jobs page, a routine opens there. */
 export function RoutinesWorkspace({ children, hides }: RoutinesWorkspaceProps) {
   const all = useRailRoutineSource()
   const source = useMemo(() => (hides ? { ...all, jobs: all.jobs.filter(job => !hides(job)) } : all), [all, hides])
@@ -58,9 +57,11 @@ export function RoutinesWorkspace({ children, hides }: RoutinesWorkspaceProps) {
   const portal = usePortalShell()
   const navigate = useNavigate()
   const selection = useStore($routineSelection)
+  const creating = useStore($routineSheet)
+  const activeProfile = useStore($activeGatewayProfile)
   const selected = portal && source.jobs.find(candidate => sameRoutine(candidate, selection))
 
-  // The sheet is store state: leaving the page with one open must not leave it waiting for the next visit.
+  // The new routine is store state: leaving the page with one open must not leave it waiting for the next visit.
   useEffect(() => () => closeRoutineSheet(), [])
   useListOnNextVisit()
 
@@ -81,57 +82,76 @@ export function RoutinesWorkspace({ children, hides }: RoutinesWorkspaceProps) {
 
   const entryOf = useEntry({
     actions,
-    edit: target => (portal ? openRoutineSheet({ mode: 'edit', ref: refOf(target) }) : classic(target)),
-    open: target => (portal ? selectRoutine(refOf(target)) : classic(target)),
+    open: target => {
+      if (portal) {
+        closeRoutineSheet()
+        selectRoutine(refOf(target))
+      } else {
+        classic(target)
+      }
+    },
     remove,
     source
   })
 
   const routines = routinesInPanelOrder(source.jobs).map(entryOf)
+  const openSession = (id: string, owner?: SessionOwner) => openStoredSession(navigate, id, owner)
+
+  const editor: RoutinesWorkspaceValue['editor'] = (routine, render) => {
+    if (!routine) {
+      const profile = (creating.mode === 'create' && creating.profile) || activeProfile || 'default'
+
+      return <NewRoutineEditor profile={profile} render={render} source={source} />
+    }
+
+    const job = source.jobs.find(candidate => routineKey(candidate) === routine.key)
+
+    return job ? (
+      <OpenRoutineEditor
+        actions={actions}
+        job={job}
+        key={routine.key}
+        onOpenSession={openSession}
+        render={render}
+        source={source}
+      />
+    ) : null
+  }
 
   return (
     <RoutinesWorkspaceContext.Provider
       value={{
-        close: () => selectRoutine(null),
+        close: () => {
+          closeRoutineSheet()
+          selectRoutine(null)
+        },
         create: () => (portal ? openRoutineSheet({ mode: 'create', profile: null }) : classic(null)),
+        creating: portal && creating.mode === 'create',
         deletedNotice: <DeletedBanner held={held} />,
+        editor,
         loading: source.loading,
         routines,
-        shown: (selected && routines.find(entry => entry.key === routineKey(selected))) || null,
-        stage: routine => <RoutineStage actions={actions} routine={routine} source={source} />
+        shown: (selected && routines.find(entry => entry.key === routineKey(selected))) || null
       }}
     >
       {children}
-      {portal && <RoutineSheet onDelete={remove} source={source} />}
     </RoutinesWorkspaceContext.Provider>
   )
 }
 
 interface EntryVerbs {
   actions: RoutineActions
-  edit: (job: CronJob) => void
   open: (job: CronJob) => void
   remove: (job: CronJob) => void
   source: RoutineSource
 }
 
 /** A routine's row: its words in the app's language and everything its menu can do. */
-function useEntry({ actions, edit, open, remove, source }: EntryVerbs): (job: CronJob) => RoutineEntry {
+function useEntry({ actions, open, remove, source }: EntryVerbs): (job: CronJob) => RoutineEntry {
   const { locale, t } = useI18n()
   const copy = useRoutinesCopy()
   const c = t.cron
   const words = { copy, dayName: (day: string) => c.days[day] ?? day, locale }
-
-  const rename = (job: CronJob, label: string) =>
-    source
-      .mutate(() =>
-        updateCronJob(
-          job.id,
-          { name: withRoutineNameTag(routineNameParts(job.name).tag, label.trim()) },
-          source.scopeFor(job)
-        )
-      )
-      .catch((error: unknown) => notifyError(error, c.failedUpdate))
 
   return job => {
     const live = actions.isLive(job)
@@ -171,7 +191,7 @@ function useEntry({ actions, edit, open, remove, source }: EntryVerbs): (job: Cr
       actions: [
         runOrStop,
         ...toggle,
-        { icon: 'edit', id: 'edit', label: c.edit, run: () => edit(job) },
+        { icon: 'edit', id: 'edit', label: c.edit, run: () => open(job) },
         { danger: true, icon: 'trash', id: 'delete', label: copy.actions.delete, run: () => remove(job) }
       ],
       frequency: describeSchedule(job.schedule, words, job.next_run_at),
@@ -179,34 +199,8 @@ function useEntry({ actions, edit, open, remove, source }: EntryVerbs): (job: Cr
       lastRunAt: job.last_run_at ? Date.parse(job.last_run_at) : null,
       name: routineTitle(job),
       open: () => open(job),
-      rename: label => void rename(job, label),
       status,
       statusLabel: copy.status[status]
     }
   }
-}
-
-interface RoutineStageProps {
-  actions: RoutineActions
-  routine: RoutineEntry
-  source: RoutineSource
-}
-
-function RoutineStage({ actions, routine, source }: RoutineStageProps) {
-  const navigate = useNavigate()
-  const job = source.jobs.find(candidate => routineKey(candidate) === routine.key)
-
-  return job ? (
-    <div className="routines-embed" data-page-surface="">
-      <div className="routines-stage page-stage" data-scrolls="">
-        <RoutineDetail
-          actions={actions}
-          embedded
-          job={job}
-          onOpenSession={(id, owner) => openStoredSession(navigate, id, owner)}
-          source={source}
-        />
-      </div>
-    </div>
-  ) : null
 }

@@ -5,8 +5,9 @@ import { lazyView } from '@/lib/lazy-view'
 
 import type { RoutineStatus } from './routine-model'
 
-// Routines inside a page that gathers more than routines (the Automations page): the same data, sheet,
-// detail and Delete with Undo as the Routines page, handed over as a list the page draws its own way.
+// Routines inside a page that gathers more than routines (the Automations page): the same data, fields,
+// run controls and Delete with Undo as the Routines page, handed over as a list and the parts of an
+// editor, which the page lays out its own way: nothing here covers it.
 // This module is what such a page imports; the routines themselves are a chunk of their own.
 
 /** One thing a routine's menu offers, in the app's language. */
@@ -29,24 +30,60 @@ export interface RoutineEntry {
   lastRunAt: null | number
   name: string
   open: () => void
-  rename: (name: string) => void
   status: RoutineStatus
   statusLabel: string
 }
 
+/** One of the three things a routine is: when it runs, what the agent does, where the results go. */
+export interface RoutineStep {
+  /** A line or two under the title: the next run, the instruction, the places results are sent to. */
+  detail: string
+  id: 'results' | 'task' | 'when'
+  /** It still has to be filled in before the routine can run. */
+  missing: boolean
+  title: string
+}
+
+/** A routine being set up or changed, in parts. The sections are fields only, sized for a side panel; the
+ *  page gives them their titles and their place. */
+export interface RoutineEditorView {
+  /** Not made yet: it is created from `footer`, and has no runs. */
+  creating: boolean
+  /** Save what is still waiting (an open routine saves itself shortly after each change). */
+  flush: () => Promise<void>
+  /** Create and Cancel for a new routine; null for an open one. */
+  footer: ReactNode
+  name: string
+  /** What went wrong with its last run, with Retry; renders nothing when all is well. */
+  problem: ReactNode
+  rename: (name: string) => void
+  /** Its run history; null for a new one. */
+  runs: ReactNode
+  saveState: 'failed' | 'idle' | 'saved' | 'saving'
+  sections: Record<'about' | 'advanced' | RoutineStep['id'], ReactNode>
+  /** Other ways to start a new routine than filling in the fields: a template, or a chat. */
+  starters: { active: boolean; icon: string; id: string; label: string; run: () => void }[]
+  status: ReactNode
+  steps: RoutineStep[]
+  /** The template list while one is being picked: it takes the sections' place. */
+  templates: ReactNode
+}
+
 export interface RoutinesWorkspaceValue {
-  /** Start a new routine: the create sheet, with its templates. */
+  /** Start a new routine: `creating` turns on and `editor` shows it, blank. */
   create: () => void
+  /** A new routine is being set up. */
+  creating: boolean
   /** The routines have not been read yet. */
   loading: boolean
-  /** The routine on the page's stage; null when the page shows something of its own. */
+  /** The open routine; null when the page shows something of its own. */
   shown: null | RoutineEntry
   /** Every routine, problems first. */
   routines: RoutineEntry[]
-  /** Take the open routine off the stage. */
+  /** Take the open (or new) routine off the page. */
   close: () => void
-  /** A routine across the page: its controls, what it does and when, and its run history. */
-  stage: (routine: RoutineEntry) => ReactNode
+  /** Edit `routine`, or a new one for null: the page draws the view it is given. */
+  editor: (routine: null | RoutineEntry, render: (view: RoutineEditorView) => ReactNode) => ReactNode
   /** "<name> deleted." with Undo, for wherever the page has room; nothing while no delete is held. */
   deletedNotice: ReactNode
 }
@@ -71,7 +108,7 @@ export interface RoutinesWorkspaceProps {
 
 const Workspace = lazyView(async () => (await import('./routines-workspace')).RoutinesWorkspace)
 
-/** Holds the routines for the page inside it, and the one create/edit sheet. */
+/** Holds the routines for the page inside it. */
 export function RoutinesWorkspace(props: RoutinesWorkspaceProps) {
   return (
     <Suspense fallback={null}>

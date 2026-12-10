@@ -33,7 +33,7 @@ import {
   type WorkflowDetail,
   type WorkflowEdge
 } from './api'
-import { AsideHandle, useAsideStyle } from './aside-resize'
+import { Aside } from './aside'
 import { AssistBar } from './assist-bar'
 import { WorkflowCanvas } from './canvas'
 import { COPY } from './copy'
@@ -42,6 +42,7 @@ import { type Editor, useWorkflowEditor } from './editor-state'
 import { Inspector } from './inspector'
 import { isVisual, nodeLabel } from './kinds'
 import { RunsPanel } from './runs-panel'
+import { SaveBadge } from './save-badge'
 import { IconButton, TOOL_BTN, TOOL_PRIMARY } from './ui'
 import { VersionsPanel } from './versions-panel'
 import type { SwitcherTitle } from './workflow-switcher'
@@ -55,28 +56,6 @@ const TABS: { icon: string; id: Tab; label: () => string }[] = [
 ]
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
-
-function SaveBadge({ state }: { state: Editor['saveState'] }) {
-  if (state === 'idle') {
-    return null
-  }
-
-  const view = {
-    failed: { icon: 'warning', text: COPY.toolbar.saveFailed, tone: 'text-(--ui-red)' },
-    saved: { icon: 'check', text: COPY.toolbar.saved, tone: 'text-(--ui-text-tertiary)' },
-    saving: { icon: 'sync', text: COPY.toolbar.saving, tone: 'text-(--ui-text-tertiary)' }
-  }[state]
-
-  return (
-    <span
-      className={cn('flex shrink-0 items-center gap-1 text-[0.71875rem]', view.tone, state === 'saved' && 'wf-saved')}
-      title={view.text}
-    >
-      <Codicon name={view.icon} size="0.75rem" spinning={state === 'saving'} />
-      <span className="wf-compact-hide">{view.text}</span>
-    </span>
-  )
-}
 
 function RunMenu({ editor, onRun }: { editor: Editor; onRun: (mode: RunSummary['mode'], nodeId?: string) => void }) {
   const [open, setOpen] = useState(false)
@@ -356,8 +335,6 @@ export function EditorView({
   }>(null)
 
   const viewportRef = useRef<{ center: () => { x: number; y: number } } | null>(null)
-  const asideRef = useRef<HTMLElement>(null)
-  const asideStyle = useAsideStyle()
   const runStatus = useRunOverlay(openRun, overlay)
   const onKeyDown = useShortcuts(editor)
 
@@ -461,55 +438,19 @@ export function EditorView({
           </div>
         </div>
 
-        <aside
-          className="wf-aside relative flex shrink-0 flex-col border-l border-(--card-well-stroke) bg-(--wf-panel)"
-          ref={asideRef}
-          style={asideStyle}
-        >
-          <AsideHandle aside={asideRef} />
-          <div className="shrink-0 border-b border-(--card-well-stroke) px-3 py-2.5">
-            <div
-              className="grid grid-cols-3 gap-px rounded-[9px] bg-(--card-well) p-[3px] shadow-[inset_0_0_0_1px_var(--card-well-stroke)]"
-              role="tablist"
-            >
-              {TABS.map(t => (
-                <button
-                  aria-selected={tab === t.id}
-                  className={cn(
-                    'flex h-[26px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-2 text-[0.71875rem] font-medium tracking-[0.005em] transition-colors',
-                    tab === t.id
-                      ? 'bg-(--card-surface) text-(--ui-text-primary) shadow-[0_1px_2px_rgba(0,0,0,.18),inset_0_0_0_1px_var(--card-stroke)]'
-                      : 'text-(--ui-text-tertiary) hover:text-(--ui-text-primary)'
-                  )}
-                  key={t.id}
-                  onClick={() => setTab(t.id)}
-                  role="tab"
-                  type="button"
-                >
-                  <Codicon
-                    className={cn('shrink-0', tab === t.id ? 'opacity-100' : 'opacity-70')}
-                    name={t.icon}
-                    size="0.6875rem"
-                  />
-                  <span className="truncate">{t.label()}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {tab === 'settings' && <Inspector editor={editor} onRun={(mode, nodeId) => void run(mode, nodeId)} />}
-            {tab === 'runs' && (
-              <RunsPanel
-                onOpenRun={setOpenRun}
-                openRun={openRun}
-                overlay={overlay}
-                setOverlay={setOverlay}
-                workflowId={detail.id}
-              />
-            )}
-            {tab === 'versions' && <VersionsPanel editor={editor} onRestored={onOpen} />}
-          </div>
-        </aside>
+        <Aside onTab={setTab} tab={tab} tabs={TABS.map(t => ({ ...t, label: t.label() }))}>
+          {tab === 'settings' && <Inspector editor={editor} onRun={(mode, nodeId) => void run(mode, nodeId)} />}
+          {tab === 'runs' && (
+            <RunsPanel
+              onOpenRun={setOpenRun}
+              openRun={openRun}
+              overlay={overlay}
+              setOverlay={setOverlay}
+              workflowId={detail.id}
+            />
+          )}
+          {tab === 'versions' && <VersionsPanel editor={editor} onRestored={onOpen} />}
+        </Aside>
       </div>
 
       {quick && quickNode && (

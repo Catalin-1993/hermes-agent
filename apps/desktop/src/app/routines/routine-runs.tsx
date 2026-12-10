@@ -31,7 +31,7 @@ const LIVE_POLL_MS = 1500
 export const RUNS_BATCH = 20
 export const RUNS_CAP = 100
 
-interface RoutineRunsProps {
+export interface RoutineRunsProps {
   job: CronJob
   live: boolean
   source: RoutineSource
@@ -45,10 +45,8 @@ function runAttemptKey(job: CronJob): string {
   return [execution?.id, execution?.status, job.last_run_at, job.last_status].map(part => part ?? '').join('|')
 }
 
-/** Run history (rev 1383:21029): When · Duration · Outcome, newest first, each run opening as a chat
- *  (`openCronRun`); its View / View error shows on hover, on keyboard focus, and always on touch. */
-export function RoutineRuns({ job, live, onOpenSession, source }: RoutineRunsProps) {
-  const copy = useRoutinesCopy()
+/** A routine's runs, newest first, a batch at a time, kept current while the page shows them. */
+export function useRoutineRuns({ job, live, source }: RoutineRunsProps) {
   const changeEvents = useStore($changeEventsAvailable)
   const cronChangeTick = useStore($cronChangeTick)
   const scope = source.scopeFor(job)
@@ -85,6 +83,23 @@ export function RoutineRuns({ job, live, onOpenSession, source }: RoutineRunsPro
   const more = list.length >= limit && limit < RUNS_CAP
   const loadingMore = runs.isFetching && runs.isPlaceholderData
 
+  return {
+    list,
+    loadMore: () => setLimit(current => Math.min(current + RUNS_BATCH, RUNS_CAP)),
+    loadingMore,
+    more,
+    pending: runs.isPending,
+    starting
+  }
+}
+
+/** Run history (rev 1383:21029): When · Duration · Outcome, newest first, each run opening as a chat
+ *  (`openCronRun`); its View / View error shows on hover, on keyboard focus, and always on touch. */
+export function RoutineRuns(props: RoutineRunsProps) {
+  const { job, onOpenSession } = props
+  const copy = useRoutinesCopy()
+  const { list, loadingMore, loadMore, more, pending, starting } = useRoutineRuns(props)
+
   return (
     <PageSection
       aria-labelledby="routine-runs-title"
@@ -92,7 +107,7 @@ export function RoutineRuns({ job, live, onOpenSession, source }: RoutineRunsPro
       headingId="routine-runs-title"
       title={copy.runs}
     >
-      {runs.isPending ? (
+      {pending ? (
         <RunsSkeleton />
       ) : list.length === 0 && !starting ? (
         <PageCard>
@@ -118,16 +133,14 @@ export function RoutineRuns({ job, live, onOpenSession, source }: RoutineRunsPro
           </table>
         </PageCard>
       )}
-      {more && (
-        <MoreRuns loading={loadingMore} onReach={() => setLimit(current => Math.min(current + RUNS_BATCH, RUNS_CAP))} />
-      )}
+      {more && <MoreRuns loading={loadingMore} onReach={loadMore} />}
       {!more && list.length >= RUNS_CAP && <p className="routines-runs-note">{copy.newestRuns(RUNS_CAP)}</p>}
     </PageSection>
   )
 }
 
 /** The end of the loaded history: reaching it (scrolled into view) loads the next batch. */
-function MoreRuns({ loading, onReach }: { loading: boolean; onReach: () => void }) {
+export function MoreRuns({ loading, onReach }: { loading: boolean; onReach: () => void }) {
   const copy = useRoutinesCopy()
   const ref = useRef<HTMLParagraphElement>(null)
   const reach = useRef(onReach)
@@ -173,30 +186,43 @@ function StartingRow() {
   )
 }
 
-interface RunRowProps {
+export interface RunRowProps {
   job: CronJob
   run: SessionInfo
   onOpenSession?: (sessionId: string, owner?: SessionOwner) => void
 }
 
-function RunRow({ job, onOpenSession, run }: RunRowProps) {
+/** What a run's row says and does, whichever way the row is drawn. */
+export function useRunFacts({ job, onOpenSession, run }: RunRowProps) {
   const { locale } = useI18n()
   const copy = useRoutinesCopy()
   const agentLabel = useAgentLabel()
-  const [showError, setShowError] = useState(false)
   const chip = runChip(run, job)
   const seconds = runDurationSeconds(run)
-  const when = capitalized(formatMoment((run.started_at || run.last_active) * 1000, locale), locale)
   const opens = isCronRunRow(run) && Boolean(onOpenSession)
   const failed = chip === 'failed' || chip === 'delivery' || chip === 'missed'
-  // A run with no chat behind it says what went wrong in place.
-  const reason =
-    failed && !opens
-      ? plainRunError(outputRunStatus(run)?.reason ?? run.preview ?? '', copy, agentLabel(job.profile ?? ''))
-      : ''
 
-  const action = opens ? (
-    <Button onClick={() => onOpenSession && openCronRun(run, onOpenSession)} size="sm" variant="secondary">
+  return {
+    chip,
+    duration: seconds === null ? null : formatDuration(seconds, locale),
+    failed,
+    open: opens && onOpenSession ? () => openCronRun(run, onOpenSession) : null,
+    // A run with no chat behind it says what went wrong in place.
+    reason:
+      failed && !opens
+        ? plainRunError(outputRunStatus(run)?.reason ?? run.preview ?? '', copy, agentLabel(job.profile ?? ''))
+        : '',
+    when: capitalized(formatMoment((run.started_at || run.last_active) * 1000, locale), locale)
+  }
+}
+
+function RunRow(props: RunRowProps) {
+  const copy = useRoutinesCopy()
+  const [showError, setShowError] = useState(false)
+  const { chip, duration, failed, open, reason, when } = useRunFacts(props)
+
+  const action = open ? (
+    <Button onClick={open} size="sm" variant="secondary">
       {failed ? copy.actions.viewError : copy.actions.view}
     </Button>
   ) : reason ? (
@@ -209,7 +235,7 @@ function RunRow({ job, onOpenSession, run }: RunRowProps) {
     <>
       <tr className="routines-runs-row">
         <td>{when}</td>
-        <td className="routines-runs-muted">{seconds === null ? '—' : formatDuration(seconds, locale)}</td>
+        <td className="routines-runs-muted">{duration ?? '—'}</td>
         <td>
           {chip ? (
             <StatusLabel tone={RUN_LABEL_TONE[RUN_TONE[chip]]}>{copy.runChips[chip]}</StatusLabel>

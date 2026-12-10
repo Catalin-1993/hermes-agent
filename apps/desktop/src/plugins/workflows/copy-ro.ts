@@ -39,6 +39,7 @@ export const ro = {
       hint: 'Un program și un agent care face sarcina.',
       when: 'Când rulează',
       what: 'Ce face agentul',
+      results: 'Unde ajung rezultatele',
       more: 'Ai nevoie de mai mulți pași? Adaugă-i din „Add”; jobul devine un workflow complet.'
     },
     chat: {

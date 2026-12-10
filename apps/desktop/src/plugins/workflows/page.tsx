@@ -3,7 +3,7 @@
  * every other workflow behind "Automations ▾" at the start of it (workflow-switcher.tsx). Under the title, on
  * the board, New routine and New workflow; along the bottom, floating over the board, the chat bar. With
  * none yet, the page explains the two ways to start and makes the first. A routine (one agent task on a
- * schedule) opens in the same place, with the app's own routine view and create sheet (RoutinesWorkspace).
+ * schedule) opens in the same place, on the same board and panel (routine-view.tsx).
  */
 
 import './workflows.css'
@@ -12,13 +12,11 @@ import {
   cn,
   Codicon,
   host,
-  type RoutineEntry,
   RoutinesWorkspace,
   useQuery,
   useQueryClient,
   useRoutinesWorkspace,
-  useValue,
-  WorkspacePageHeaderControl
+  useValue
 } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
@@ -29,6 +27,7 @@ import { $openWorkflowId } from './automate-card'
 import { COPY, useWorkflowsLanguage } from './copy'
 import { EditorView } from './editor-view'
 import { ImportButton } from './import-button'
+import { RoutineView } from './routine-view'
 import { BTN_GHOST, DISPLAY, KindTile } from './ui'
 import { type SwitcherTitle, WorkflowSwitcher } from './workflow-switcher'
 
@@ -201,31 +200,6 @@ function OpenWorkflow({
   )
 }
 
-/** A routine in the workflow's place: its name in the top bar, the New buttons under it, then the routine. */
-function OpenRoutine({
-  corner,
-  routine,
-  switcher
-}: {
-  corner: ReactNode
-  routine: RoutineEntry
-  switcher: (title: SwitcherTitle) => ReactNode
-}) {
-  return (
-    <div className="wf-editor flex h-full min-w-0 flex-1 flex-col">
-      <WorkspacePageHeaderControl bare id="workflows:topbar">
-        <header className="wf-top" data-nodrag="">
-          {switcher({ name: routine.name, onRename: routine.rename })}
-        </header>
-      </WorkspacePageHeaderControl>
-      <div className="wf-routine relative flex min-h-0 flex-1 flex-col">
-        <div className="p-3">{corner}</div>
-        {useRoutinesWorkspace().stage(routine)}
-      </div>
-    </div>
-  )
-}
-
 /** "<name> deleted." with Undo, floating over whatever the page shows next. */
 function DeletedNotice() {
   return (
@@ -261,14 +235,14 @@ function Automations() {
     isLoading
   } = useQuery({ queryFn: fetchWorkflows, queryKey: keys.list, refetchInterval: 30_000 })
 
-  const { close: closeRoutine, create: createRoutine, loading, routines, shown } = useRoutinesWorkspace()
+  const { close: closeRoutine, create: createRoutine, creating, loading, routines, shown } = useRoutinesWorkspace()
   const openId = useValue($openWorkflowId)
   const setOpenId = (id: null | string) => $openWorkflowId.set(id)
 
   const current = openId && workflows?.some(w => w.id === openId) ? openId : (workflows?.[0]?.id ?? null)
   const empty = !isLoading && !error && !workflows?.length
-  // One thing is open at a time: the routine that was picked, else a workflow, else the first routine.
-  const routine = shown ?? (current || isLoading ? null : (routines[0] ?? null))
+  // One thing is open at a time: a new routine, the routine that was picked, else a workflow, else the first routine.
+  const routine = creating ? null : (shown ?? (current || isLoading ? null : (routines[0] ?? null)))
 
   const open = (workflow: WorkflowDetail | WorkflowSummary) => {
     if ('nodes' in workflow) {
@@ -293,7 +267,7 @@ function Automations() {
   // Made by the chat bar: already stored, so the list learns of it before the page opens it.
   const madeElsewhere = (detail: WorkflowDetail) => void made(Promise.resolve(detail))
 
-  if (empty && !loading && !routine) {
+  if (empty && !loading && !routine && !creating) {
     return (
       <div className="relative h-full bg-(--ui-surface-background)" data-workflows="" key={language}>
         <Start
@@ -309,7 +283,7 @@ function Automations() {
 
   const switcher = (title: null | SwitcherTitle) => (
     <WorkflowSwitcher
-      currentKey={routine?.key ?? current}
+      currentKey={creating ? null : (routine?.key ?? current)}
       onDeleted={id => id === current && setOpenId(null)}
       onOpen={open}
       routines={routines}
@@ -323,8 +297,8 @@ function Automations() {
   return (
     <div className="relative flex h-full overflow-hidden bg-(--ui-surface-background)" data-workflows="" key={language}>
       <main className="flex min-w-0 flex-1">
-        {routine ? (
-          <OpenRoutine corner={newButtons} key={routine.key} routine={routine} switcher={switcher} />
+        {creating || routine ? (
+          <RoutineView corner={newButtons} key={routine?.key ?? 'new'} routine={routine} switcher={switcher} />
         ) : current ? (
           <OpenWorkflow
             corner={newButtons}

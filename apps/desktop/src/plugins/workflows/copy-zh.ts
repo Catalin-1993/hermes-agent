@@ -25,6 +25,7 @@ export const zh: WorkflowsCopy = {
       hint: '一个计划，加上完成任务的智能体。',
       when: '何时运行',
       what: '智能体做什么',
+      results: '结果发送到哪里',
       more: '需要更多步骤？从“Add”添加，任务会变成完整工作流。'
     },
     chat: {

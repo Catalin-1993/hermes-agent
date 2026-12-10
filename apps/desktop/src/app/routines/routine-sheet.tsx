@@ -1,10 +1,7 @@
 import { useStore } from '@nanostores/react'
-import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Field, FieldHint } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import {
   Sheet,
   SheetContent,
@@ -13,10 +10,8 @@ import {
   SheetTitle,
   useSheetExitPayload
 } from '@/components/ui/sheet'
-import { Textarea } from '@/components/ui/textarea'
-import { type AutomationBlueprint, createCronJob, type CronJob, getAutomationBlueprints, updateCronJob } from '@/hermes'
+import type { AutomationBlueprint, CronJob } from '@/hermes'
 import { useI18n } from '@/i18n'
-import { firstRunText, nextFirstRun } from '@/lib/routine-first-run'
 import { $interfaceMode } from '@/store/interface-mode'
 import { notify, notifyError } from '@/store/notifications'
 import { $activeGatewayProfile } from '@/store/profile'
@@ -25,15 +20,14 @@ import { jobIsScriptOnly } from '../cron/cron-job-model'
 
 import {
   blankDraft,
-  createPayload,
   type DraftError,
   draftFromJob,
   draftFromTemplate,
   type RoutineDraft,
-  updatePayload,
   validateDraft
 } from './routine-draft'
 import { DeliveryField, ScheduleField } from './routine-fields'
+import { focusDraftError, saveRoutine, useAnnounceCreated, useRoutineTemplates } from './routine-form'
 import { routineTitle } from './routine-model'
 import {
   AdvancedFields,
@@ -46,6 +40,7 @@ import {
 import { ROUTINE_FORM_ID, RoutineSheetFooter } from './routine-sheet-footer'
 import type { RoutineSource } from './routine-source'
 import { RoutineTemplates } from './routine-templates'
+import { InstructionField, NameField } from './routine-text-fields'
 import { useRoutinesCopy } from './routines-copy'
 import {
   $routineSheet,
@@ -55,9 +50,6 @@ import {
   selectRoutine,
   type RoutineSheet as SheetState
 } from './routines-store'
-
-/** Where each draft error sends focus: the field that has to change. */
-const ERROR_FIELD: Record<DraftError, string> = { prompt: 'routine-instruction', schedule: 'routine-frequency' }
 
 interface RoutineSheetProps {
   source: RoutineSource
@@ -134,18 +126,10 @@ function initialDraft(sheet: SheetState, job: CronJob | null, fallbackProfile: s
   return blankDraft((sheet.mode === 'create' && sheet.profile) || fallbackProfile || 'default')
 }
 
-/** The ready-made catalog for the agent a new routine is for, read once Template is chosen. */
-function useTemplates(source: RoutineSource, profile: string, wanted: boolean) {
-  return useQuery({
-    enabled: wanted && Boolean(profile),
-    queryFn: async () => (await getAutomationBlueprints(profile, source.connectionId)).blueprints,
-    queryKey: ['cron-blueprints', source.connectionId ?? '', profile]
-  })
-}
-
 function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
-  const { locale, t } = useI18n()
+  const { t } = useI18n()
   const copy = useRoutinesCopy()
+  const announceCreated = useAnnounceCreated()
   const activeProfile = useStore($activeGatewayProfile)
   const developer = useStore($interfaceMode) === 'advanced'
   const agentChoice = useHasAgentChoice()
@@ -155,7 +139,7 @@ function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
   const [error, setError] = useState<DraftError | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const templates = useTemplates(source, draft.profile, !job && start === 'template')
+  const templates = useRoutineTemplates(source, draft.profile, !job && start === 'template')
   const set = (patch: Partial<RoutineDraft>) => setDraft(current => ({ ...current, ...patch }))
   const choosing = !job && start === 'template' && !template
   const showFields = Boolean(job) || start === 'blank' || Boolean(template)
@@ -180,11 +164,7 @@ function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
     setError(invalid)
 
     if (invalid) {
-      const field = document.getElementById(ERROR_FIELD[invalid])
-      const control = field?.matches('input, textarea')
-        ? field
-        : field?.querySelector<HTMLElement>('button, input, textarea')
-      control?.focus()
+      focusDraftError(invalid)
 
       return
     }
@@ -192,18 +172,15 @@ function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
     setSaving(true)
 
     try {
-      const saved = await save(job, draft, source)
+      const saved = await saveRoutine(job, draft, source)
 
       if (saved) {
-        // A new routine's toast says when it first runs (rev 1406:24302).
-        const first = job ? null : nextFirstRun(draft.pick, Date.now())
-        const when = first ? copy.firstRun(firstRunText(first, locale, Date.now())) : ''
+        if (job) {
+          notify({ kind: 'success', message: routineTitle(saved), title: t.cron.updated })
+        } else {
+          announceCreated(saved, draft)
+        }
 
-        notify({
-          kind: 'success',
-          message: [routineTitle(saved), when].filter(Boolean).join(' · '),
-          title: job ? t.cron.updated : t.cron.created
-        })
         closeRoutineSheet()
         selectRoutine(refOf(saved))
       }
@@ -288,41 +265,17 @@ interface FieldsProps {
 
 /** Name, instruction, frequency, where results go, and Advanced. */
 function RoutineFields({ developer, draft, error, job, set, source }: FieldsProps) {
-  const copy = useRoutinesCopy()
   const scriptOnly = job ? jobIsScriptOnly(job) : false
 
   return (
     <>
-      <Field htmlFor="routine-name" label={copy.name} optional optionalLabel={copy.optional}>
-        <Input
-          id="routine-name"
-          onChange={event => set({ name: event.target.value })}
-          placeholder={copy.namePlaceholder}
-          value={draft.name}
-        />
-      </Field>
-      {scriptOnly && !draft.prompt ? (
-        <Field label={copy.instruction}>
-          <FieldHint>{copy.scriptRoutine}</FieldHint>
-        </Field>
-      ) : (
-        <Field htmlFor="routine-instruction" label={copy.instruction}>
-          <Textarea
-            aria-describedby={error === 'prompt' ? 'routine-instruction-error' : undefined}
-            aria-invalid={error === 'prompt' || undefined}
-            className="routines-instruction-input"
-            id="routine-instruction"
-            onChange={event => set({ prompt: event.target.value })}
-            placeholder={copy.instructionPlaceholder}
-            value={draft.prompt}
-          />
-          {error === 'prompt' && (
-            <span id="routine-instruction-error">
-              <FieldHint error>{copy.instructionRequired}</FieldHint>
-            </span>
-          )}
-        </Field>
-      )}
+      <NameField onChange={name => set({ name })} value={draft.name} />
+      <InstructionField
+        invalid={error === 'prompt'}
+        onChange={prompt => set({ prompt })}
+        scriptOnly={scriptOnly}
+        value={draft.prompt}
+      />
       <ScheduleField invalid={error === 'schedule'} onChange={pick => set({ pick })} pick={draft.pick} />
       {!scriptOnly && <ConversationField onChange={conversation => set({ conversation })} value={draft.conversation} />}
       <DeliveryField
@@ -338,15 +291,5 @@ function RoutineFields({ developer, draft, error, job, set, source }: FieldsProp
         set={set}
       />
     </>
-  )
-}
-
-/** Create through the ordinary job path, or update only what changed; null when a switch made the
- *  answer stale. */
-function save(job: CronJob | null, draft: RoutineDraft, source: RoutineSource): Promise<CronJob | null> {
-  return source.mutate(() =>
-    job
-      ? updateCronJob(job.id, updatePayload(draft, job), source.scopeFor(job))
-      : createCronJob(createPayload(draft), source.createScope(draft.profile))
   )
 }

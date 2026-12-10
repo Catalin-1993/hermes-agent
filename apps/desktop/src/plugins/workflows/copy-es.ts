@@ -26,6 +26,7 @@ export const es: WorkflowsCopy = {
       hint: 'Un horario y un agente que hace la tarea.',
       when: 'Cuándo se ejecuta',
       what: 'Qué hace el agente',
+      results: 'Adónde van los resultados',
       more: '¿Necesitas más pasos? Añádelos desde «Add»; la tarea pasa a ser un workflow completo.'
     },
     chat: {

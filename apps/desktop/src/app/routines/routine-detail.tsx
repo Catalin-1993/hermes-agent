@@ -60,15 +60,13 @@ interface RoutineDetailProps {
   actions: RoutineActions
   /** Below wide the breadcrumb's first crumb goes back to the list. */
   onBack?: () => void
-  /** Inside a page whose own top bar already says where this is: no breadcrumb. */
-  embedded?: boolean
   onOpenSession?: (sessionId: string, owner?: SessionOwner) => void
 }
 
 /** One routine on the stage (rev 1383:21029): breadcrumb, its name and status with Run now, Pause or
  *  Resume and Edit; the failed-run banner; one card with its instruction beside when it runs and where
  *  results go; and its run history. */
-export function RoutineDetail({ actions, embedded, job, onBack, onOpenSession, source }: RoutineDetailProps) {
+export function RoutineDetail({ actions, job, onBack, onOpenSession, source }: RoutineDetailProps) {
   const { t } = useI18n()
   const title = routineTitle(job)
   const live = actions.isLive(job)
@@ -78,12 +76,10 @@ export function RoutineDetail({ actions, embedded, job, onBack, onOpenSession, s
       <PageHeader
         actions={<RoutineHeaderActions actions={actions} job={job} />}
         breadcrumb={
-          !embedded && (
-            <PageBreadcrumb
-              items={[onBack ? { label: t.cron.title, onClick: onBack } : { label: t.cron.title }, { label: title }]}
-              label={t.cron.title}
-            />
-          )
+          <PageBreadcrumb
+            items={[onBack ? { label: t.cron.title, onClick: onBack } : { label: t.cron.title }, { label: title }]}
+            label={t.cron.title}
+          />
         }
         className="routines-detail-header"
         title={
@@ -155,8 +151,11 @@ function RoutineHeaderActions({ actions, job }: { actions: RoutineActions; job: 
   )
 }
 
+const REPORT_POLL_MS = 2_000
+const REPORT_WINDOW_MS = 60_000
+
 /** The one chat this routine reports into, and the way there once its first run made it. */
-function KeptConversation({
+export function KeptConversation({
   job,
   onOpenSession,
   source
@@ -167,7 +166,11 @@ function KeptConversation({
   const { data: chat } = useQuery({
     queryFn: () => getCronJobConversation(job.id, scope),
     // A run may have made it: a new last run is a new read.
-    queryKey: ['routine-conversation', source.connectionId ?? '', job.profile ?? '', job.id, job.last_run_at ?? '']
+    queryKey: ['routine-conversation', source.connectionId ?? '', job.profile ?? '', job.id, job.last_run_at ?? ''],
+    // The first report is written from a queue, a moment after its run is booked as finished.
+    refetchInterval: ({ state }) =>
+      state.data === null && Date.now() - Date.parse(job.last_run_at ?? '') < REPORT_WINDOW_MS && REPORT_POLL_MS,
+    staleTime: 0
   })
 
   return (

@@ -207,20 +207,6 @@
   color: var(--portal-status-online);
 }
 
-/* A routine across a page that has its own top bar (routines-workspace.tsx). */
-.routines-embed {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-}
-
-/* The host page's own row of buttons already stands above it, so the title keeps the closer band. */
-.routines-embed > .routines-stage {
-  padding-block-start: var(--portal-page-top-breadcrumb);
-}
-
 /* ── Detail ── */
 
 /* Routine detail reuses the shared .portal-page-breadcrumb contract (portal-page-header.css). */
@@ -696,6 +682,8 @@
 }
 
 .routines-tile {
+  /* Holds its visually hidden radio: without it the input is laid out against the page and scrolls it. */
+  position: relative;
   display: flex;
   min-width: 0;
   align-items: center;
@@ -941,6 +929,228 @@ button.routines-template:focus-visible {
 .routines-locked {
   cursor: not-allowed;
   opacity: 0.4;
+}
+
+/* ── A routine set up in a page's side panel (routine-editor.tsx): the sheet's fields at the scale of the
+   panel around them, one column wide ── */
+
+.routines-inspector {
+  display: grid;
+  min-width: 0;
+  gap: 0.875rem;
+}
+
+.routines-inspector :is([data-slot='field-label'], .routines-field > legend) {
+  color: var(--ui-text-secondary);
+  font-size: var(--portal-type-caption-size);
+  line-height: 1.4;
+}
+
+.routines-inspector :is([data-slot='field-hint'], [data-slot='field-optional'], .routines-field-note) {
+  font-size: var(--portal-type-caption-size);
+  line-height: 1.5;
+}
+
+.routines-inspector :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+  border: 1px solid var(--card-stroke);
+  border-radius: var(--portal-radius-composer-control);
+  background: var(--card-well);
+  box-shadow: none;
+  color: var(--ui-text-primary);
+  font-size: var(--portal-type-body-size);
+}
+
+.routines-inspector :is([data-slot='input'], [data-slot='select-trigger']) {
+  height: 2.125rem;
+  padding: 0 0.75rem;
+}
+
+.routines-inspector [data-slot='textarea'] {
+  min-height: 9rem;
+  padding: 0.5rem 0.75rem;
+  line-height: 1.625;
+  resize: vertical;
+}
+
+.routines-inspector :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']):focus-visible {
+  border-color: var(--ui-text-tertiary);
+  outline: none;
+}
+
+.routines-inspector :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'])[aria-invalid] {
+  border-color: var(--portal-stroke-danger);
+}
+
+.routines-inspector .routines-field > legend {
+  margin-bottom: 0;
+}
+
+/* The board's first step already says the schedule in words. */
+.routines-inspector .routines-readback {
+  display: none;
+}
+
+.routines-inspector .routines-when-frequency {
+  width: 100%;
+}
+
+.routines-inspector :is(.routines-when-day, .routines-when-date) {
+  width: auto;
+  flex: 1;
+}
+
+.routines-inspector .routines-when-inline {
+  font-size: var(--portal-type-compact-size);
+}
+
+.routines-inspector .routines-tiles {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+}
+
+.routines-inspector .routines-tile {
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-color: var(--card-stroke);
+  border-radius: var(--portal-radius-composer-control);
+  background: none;
+}
+
+.routines-inspector .routines-tile:hover {
+  border-color: var(--ui-text-quaternary);
+}
+
+.routines-inspector .routines-tile[data-checked] {
+  border-color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 10%, transparent);
+}
+
+.routines-inspector .routines-tile-title {
+  font-size: var(--portal-type-compact-size);
+}
+
+.routines-inspector .routines-tile-hint {
+  font-family: inherit;
+  font-size: var(--portal-type-caption-size);
+}
+
+/* The settings page's filled row would stand out past the panel's edges: here the section is the box. */
+.routines-inspector .routines-advanced-disclosure {
+  margin-inline: 0;
+  background: none;
+}
+
+.routines-inspector .routines-advanced-disclosure > summary:hover {
+  background: none;
+}
+
+.routines-inspector .routines-advanced-disclosure > :is(summary, .global-settings-disclosure-body) {
+  padding-inline: 0;
+}
+
+.routines-inspector :is(.routines-checks, .routines-templates-list) {
+  border-color: var(--card-stroke);
+  border-radius: var(--portal-radius-composer-control);
+  background: var(--card-well);
+}
+
+.routines-inspector .routines-check {
+  gap: 0.625rem;
+  padding: 0.375rem 0.5rem;
+}
+
+.routines-inspector .routines-advanced .routines-check {
+  padding-inline: 0;
+}
+
+.routines-inspector .routines-check-text {
+  font-size: var(--portal-type-compact-size);
+}
+
+.routines-inspector .routines-checks > .routines-field-note {
+  padding: 0.25rem 0.5rem;
+}
+
+.routines-inspector .routines-template {
+  font-size: var(--portal-type-compact-size);
+}
+
+.routines-inspector .routines-template-description {
+  display: -webkit-box;
+  font-size: var(--portal-type-caption-size);
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.routines-inspector > .routines-banner {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  margin: 0.75rem 0.75rem 0;
+  padding: 0.75rem;
+  border-radius: var(--portal-radius-composer-control);
+}
+
+.routines-create-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-top: 1px solid var(--card-well-stroke);
+  background: var(--wf-panel, var(--card-surface));
+}
+
+.routines-run-list {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.5rem;
+}
+
+.routines-run-item {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--portal-radius-tile);
+  font-weight: var(--portal-weight-regular);
+  text-align: start;
+}
+
+.routines-run-item-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  color: var(--ui-text-primary);
+  font-size: var(--portal-type-compact-size);
+  line-height: 1.4;
+}
+
+.routines-run-item-meta,
+.routines-run-item-reason {
+  color: var(--ui-text-tertiary);
+  font-size: var(--portal-type-caption-size);
+  line-height: 1.5;
+}
+
+.routines-run-item-reason {
+  padding: 0 0.75rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.routines-run-list-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 3rem 1.5rem;
+  color: var(--ui-text-tertiary);
+  font-size: var(--portal-type-compact-size);
 }
 
 /* ── An agent's Settings › Routines: its list, read only, linking to the Routines page ── */
