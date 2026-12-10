@@ -35,6 +35,35 @@ it('keeps full-page destinations open on background clicks and closes explicitly
   expect(close).toHaveBeenCalledOnce()
 })
 
+// Brain's Settings: a card over the whole app on a dimmed backdrop, as the original Hermes opens it — the backdrop
+// closes it, and nothing of the rail's drawer toggle is drawn for it.
+it('closes a card page from its backdrop, from Escape and from its Close button, but not from a click inside it', () => {
+  $shellChoice.set(true)
+  const close = vi.fn()
+  const { container } = render(
+    <OverlayView card onClose={close}>
+      <p>Appearance</p>
+    </OverlayView>
+  )
+
+  const surface = container.querySelector('[data-overlay-surface]')!
+
+  expect(surface.getAttribute('data-overlay-card')).toBe('true')
+  expect(container.querySelector('[data-slot="overlay-nav-toggle"]')).toBeNull()
+
+  fireEvent.click(screen.getByText('Appearance'))
+  expect(close).not.toHaveBeenCalled()
+
+  fireEvent.click(surface)
+  expect(close).toHaveBeenCalledOnce()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(close).toHaveBeenCalledTimes(2)
+
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(close).toHaveBeenCalledTimes(3)
+})
+
 // Brain's classic pages open beside the sidebar as pages of the app, not as a card over a dimmed backdrop,
 // so there is no backdrop to click: they close from their Close button or Escape.
 it('closes a classic page only explicitly, never from a click on its surface', () => {

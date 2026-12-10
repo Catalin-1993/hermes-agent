@@ -107,6 +107,10 @@ interface OverlayViewProps {
   /** False: the page takes the whole window and the app's sidebar steps aside (Settings, which brings its own
    *  menu in the sidebar's colours). True (default): it opens beside the sidebar. */
   besideSidebar?: boolean
+  /** The redesign page as a card floating over the app on a dimmed backdrop, rather than a page beside the rail: the
+   *  page's own menu stands inside it, a click on the backdrop or Escape closes it (Brain's Settings, as the original
+   *  Hermes opens it). Classic is a card already. */
+  card?: boolean
 }
 
 function ClassicOverlayTitlebar({
@@ -147,12 +151,15 @@ function ClassicOverlayTitlebar({
 }
 
 function PortalOverlayChrome({
+  card = false,
   closeLabel,
   edgeBadge,
   hideClose = false,
   onClose,
   titlebarActions
 }: {
+  /** A card has no rail beside it to open or close: the toggle and its scrim stay out. */
+  card?: boolean
   closeLabel: string
   edgeBadge?: ReactNode
   hideClose?: boolean
@@ -167,21 +174,25 @@ function PortalOverlayChrome({
 
   return (
     <>
-      <ShellSheetScrim />
-      <div className="pointer-events-auto absolute start-[var(--portal-space-tight)] top-[var(--portal-space-tight)] z-20 flex items-center sm:hidden [-webkit-app-region:no-drag] rtl:start-[max(var(--portal-space-tight),var(--window-controls-right,0px))]">
-        <Button
-          aria-expanded={sheetOpen}
-          aria-label={sheetOpen ? t.titlebar.hideSidebar : t.titlebar.showSidebar}
-          className="portal-chrome-button"
-          data-slot="overlay-nav-toggle"
-          onClick={() => toggleShellSheet(targetSheet)}
-          size="icon-titlebar"
-          type="button"
-          variant="ghost"
-        >
-          <TitlebarIcon name={sheetOpen ? 'layout-sidebar-left' : 'layout-sidebar-left-off'} />
-        </Button>
-      </div>
+      {!card && (
+        <>
+          <ShellSheetScrim />
+          <div className="pointer-events-auto absolute start-[var(--portal-space-tight)] top-[var(--portal-space-tight)] z-20 flex items-center sm:hidden [-webkit-app-region:no-drag] rtl:start-[max(var(--portal-space-tight),var(--window-controls-right,0px))]">
+            <Button
+              aria-expanded={sheetOpen}
+              aria-label={sheetOpen ? t.titlebar.hideSidebar : t.titlebar.showSidebar}
+              className="portal-chrome-button"
+              data-slot="overlay-nav-toggle"
+              onClick={() => toggleShellSheet(targetSheet)}
+              size="icon-titlebar"
+              type="button"
+              variant="ghost"
+            >
+              <TitlebarIcon name={sheetOpen ? 'layout-sidebar-left' : 'layout-sidebar-left-off'} />
+            </Button>
+          </div>
+        </>
+      )}
       {(titlebarActions || !hideClose) && (
         // The close rides the window's end edge, where Windows/Linux paint their native caption
         // buttons: clear their real footprint (--window-controls-right) rather than sitting on the
@@ -222,7 +233,8 @@ export function OverlayView({
   hideClose = false,
   rootClassName,
   titlebarActions,
-  besideSidebar = true
+  besideSidebar = true,
+  card = false
 }: OverlayViewProps) {
   const page = usePortalShell()
   const inTile = useContext(RouteTileContext)
@@ -268,6 +280,7 @@ export function OverlayView({
 
   const rail = useRailRight()
   const classic = !page && !inTile
+  const floating = card && page && !inTile
   const railRight = besideSidebar ? rail : 0
 
   // These pages open beside the left sidebar, as a page of the app: the sidebar comes out if it was folded away
@@ -283,11 +296,14 @@ export function OverlayView({
       className={cn(
         inTile
           ? 'relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-background outline-none'
-          : page
-            ? // The redesign's page card sits in the workspace frame: flush at the rail's edge and
-              // 6px from the window's top, end and floor (portal-shell.css insets the surface).
-              'fixed bottom-0 start-(--global-nav-width) end-0 top-0 z-50 bg-background outline-none'
-            : 'fixed inset-y-0 right-0 z-50'
+          : floating
+            ? // A card over the whole window, rail included, on a dimmed backdrop (pro-surfaces.css sizes its gaps).
+              'fixed inset-0 z-50 flex items-center justify-center bg-black/22 outline-none'
+            : page
+              ? // The redesign's page card sits in the workspace frame: flush at the rail's edge and
+                // 6px from the window's top, end and floor (portal-shell.css insets the surface).
+                'fixed bottom-0 start-(--global-nav-width) end-0 top-0 z-50 bg-background outline-none'
+              : 'fixed inset-y-0 right-0 z-50'
       )}
       // Every OverlayView-based page (settings, command-center, agents, cron,
       // profiles, star map, …) covers the chat while the composer stays mounted
@@ -297,9 +313,15 @@ export function OverlayView({
       // e.g. star map's Space, keep working).
       data-in-tile={inTile || undefined}
       // A whole-window classic page: its menu clears the window controls and wears the sidebar's gradient (shell-surfaces.css).
+      data-overlay-card={floating || undefined}
       data-overlay-fullbleed={classic && !besideSidebar ? '' : undefined}
       data-overlay-surface=""
       data-page-surface={page || undefined}
+      onClick={event => {
+        if (floating && event.target === event.currentTarget) {
+          closeOverlay()
+        }
+      }}
       ref={surfaceRef}
       role="presentation"
       // Window-level chrome: these pages always clear the real titlebar. The
@@ -324,7 +346,12 @@ export function OverlayView({
       // the page; it is not a control, so it stays out of the tab order and draws no focus ring.
       tabIndex={page && !inTile ? -1 : undefined}
     >
-      <div className="relative h-full min-h-0">
+      <div
+        className={cn('relative h-full min-h-0', floating && 'w-full max-w-[68rem] max-h-[50rem]')}
+        // Inside the card the page has no window band above it: its own top spacing is all there is.
+        // The close button rides the card's own corner, not the window's native caption buttons.
+        style={floating ? ({ '--titlebar-height': '0px', '--window-controls-right': '0px' } as CSSProperties) : undefined}
+      >
         <div
           className={cn(
             'relative flex h-full min-h-0 flex-col overflow-hidden bg-(--ui-chat-surface-background)',
@@ -363,6 +390,7 @@ export function OverlayView({
             control floats at the card's top-end corner, clear of the scrolling page. */}
         {page && !inTile && (
           <PortalOverlayChrome
+            card={floating}
             closeLabel={closeLabel}
             edgeBadge={edgeBadge}
             hideClose={hideClose}

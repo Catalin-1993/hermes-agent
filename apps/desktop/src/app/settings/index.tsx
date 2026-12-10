@@ -54,7 +54,6 @@ import { useRouteEnumParam } from '../hooks/use-route-enum-param'
 import { OverlayIconButton } from '../overlays/overlay-chrome'
 import { OverlayMain, OverlayNav, type OverlayNavGroup, OverlaySplitLayout } from '../overlays/overlay-split-layout'
 import { OverlayView } from '../overlays/overlay-view'
-import { SettingsRailList, useSettingsRailSlot } from '../pro/settings-rail'
 import { PageHero, type PageHeroArt } from '../redesign/page-hero'
 import { COMMAND_CENTER_ROUTE, SETTINGS_ROUTE } from '../routes'
 
@@ -352,19 +351,13 @@ function ClassicCommandCenterTabRedirect({ simplified, view }: { simplified: boo
 }
 
 /** The destinations listed beside the page; the redesign draws no list. Brain (Pro Mode) lists every page,
- *  as its classic Settings did — in the left rail when it is open, else beside the page. */
+ *  as its classic Settings did — in the column of the card Settings opens as. */
 function settingsColumnGroups(
   pro: boolean,
   simplified: boolean,
   all: OverlayNavGroup[],
-  displayed: OverlayNavGroup[],
-  inRail: boolean
+  displayed: OverlayNavGroup[]
 ): null | OverlayNavGroup[] {
-  // Brain: the list stands in the left rail while it is open there, not as a column beside the page.
-  if (pro && inRail) {
-    return null
-  }
-
   if (pro) {
     return all
   }
@@ -776,8 +769,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
     redesignSettingsLabels(t, redesignCopy)
   )
 
-  const inRail = useSettingsRailSlot() !== null
-  const columnGroups = settingsColumnGroups(pro, simplified, navGroups, displayedGroups, inRail)
+  const columnGroups = settingsColumnGroups(pro, simplified, navGroups, displayedGroups)
 
   // The redesign draws these as labelled rows on Advanced (config-transfer.tsx); classic keeps its icons.
   const navFooter = simplified ? (
@@ -859,12 +851,12 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   return (
     <OverlayView
       besideSidebar={false}
+      card={pro}
       closeLabel={t.settings.closeSettings}
       hideClose={hidesClose(simplified, pro)}
       onClose={onClose}
       titlebarActions={simplified ? undefined : <SettingsSearchPill revealShortcut />}
     >
-      <SettingsRailList footer={navFooter} groups={navGroups} />
       <OverlaySplitLayout>
         {columnGroups && (
           <OverlayNav

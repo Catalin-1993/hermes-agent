@@ -29,21 +29,3 @@
 .brain-nav-sections [data-slot='sidebar-content'] {
   padding-inline: 0;
 }
-
-/* Settings open: its list of pages takes the rail in place of the destinations and the chat history, and scrolls on
-   its own. The rail's header and foot stay. */
-:root[data-shell='portal'] [data-slot='global-nav']:has([data-slot='brain-settings-rail']) :is(.portal-rail-plugins, [data-slot='rail-core'], [data-slot='rail-divider']) {
-  display: none;
-}
-
-.brain-settings-rail {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-block-size: 0;
-  margin-block-start: 0.5rem;
-  padding-block-start: 0.5rem;
-  border-block-start: 1px solid var(--portal-stroke-divider, var(--ui-stroke-tertiary));
-  overflow: hidden auto;
-}

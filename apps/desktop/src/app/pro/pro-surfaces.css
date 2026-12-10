@@ -126,3 +126,65 @@
 :root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='profile-switcher-name'] {
   display: none;
 }
+
+/* ── Settings as a card ── Brain's Settings (settings/index.tsx) floats over the whole app on a dimmed backdrop, as the
+   original Hermes opens it: the frame's inset around a page and the flat, square no-frame look above both stand down
+   for it, and the card keeps the community's rounded corners, hairline and shadow. */
+:root[data-shell='portal'] [data-overlay-surface][data-page-surface][data-overlay-card] {
+  padding: 1.5rem;
+  padding-block-start: calc(var(--titlebar-height) + 0.5rem);
+  /* The page paints the canvas over the whole window; here the app stays in view behind a dimmed backdrop. */
+  background: rgb(0 0 0 / 0.22);
+}
+
+:root[data-shell='portal'][data-pro-mode]
+  [data-overlay-surface][data-page-surface][data-overlay-card]
+  [data-glass-raised] {
+  border: 1px solid var(--portal-stroke-hairline);
+  border-radius: var(--portal-radius-frame);
+  box-shadow: var(--portal-shadow-workspace);
+}
+
+/* Below wide a page's menu leaves its page and becomes a sheet from the band's menu (portal-pages.css). The card has no
+   band to open it from and stands apart from the rail: until the card itself is too narrow for two columns (the 47.5rem
+   at which the menu folds into a dropdown bar), its menu stays a column inside it. */
+@media (min-width: 47.5001rem) and (max-width: 1023.98px) {
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-tour='overlay-nav'] {
+    position: static;
+    inset: auto;
+    z-index: auto;
+    width: auto;
+    padding-top: var(--portal-settings-nav-inset);
+    padding-bottom: 1rem;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-split'] {
+    grid-template-columns: var(--portal-panel-width, 13rem) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-split'] > [data-slot='overlay-main'] {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-nav-bar'] {
+    display: none;
+  }
+}
+
+/* Folded into its dropdown bar, the card's menu has no window band to stand in: the bar is a row of its own. */
+:root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-nav-bar'] {
+  height: auto;
+  min-height: var(--portal-page-tab-height);
+  padding-block: var(--portal-space-tight);
+}
+
+@media (max-width: 639.98px) {
+  :root[data-shell='portal'] [data-overlay-surface][data-page-surface][data-overlay-card] {
+    padding: 0.5rem;
+    padding-block-start: calc(var(--titlebar-height) + 0.25rem);
+  }
+}

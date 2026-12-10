@@ -15,7 +15,6 @@ import { makeSessionInfo } from '@/test/session-info'
 import type { SidebarActions } from '../contrib/types'
 
 import { ProNavSections } from './pro-nav-sections'
-import { SettingsRailList } from './settings-rail'
 
 const actions = () =>
   ({
@@ -83,42 +82,12 @@ describe('ProNavSections', () => {
     expect(handlers.onResumeSession).toHaveBeenCalledWith('s1', expect.objectContaining({ id: 's1' }))
   })
 
-  it('hands the rail to Settings’ list of pages while Settings is open, and draws that list there', () => {
+  it('keeps Brain’s history in the rail while Settings is open: Settings is a card over it, not a list in it', () => {
     act(() => $proMode.set(true))
-    const onSelect = vi.fn()
-
-    const { container } = render(
-      <MemoryRouter initialEntries={['/settings']}>
-        <SidebarProvider>
-          <RootTooltipProvider>
-            <ProNavSections actions={actions()} />
-            <SettingsRailList
-              groups={[
-                { active: true, icon: () => null, id: 'models', label: 'Models', onSelect },
-                { active: false, icon: () => null, id: 'chat', label: 'Chat', onSelect: vi.fn() }
-              ]}
-            />
-          </RootTooltipProvider>
-        </SidebarProvider>
-      </MemoryRouter>
-    )
-
-    const rail = container.querySelector('[data-slot="brain-settings-rail"]')
-
-    expect(rail).not.toBeNull()
-    expect(container.querySelector('[data-slot="brain-nav-sections"]')).toBeNull()
-    expect(rail?.textContent).toContain('Models')
-    expect(rail?.textContent).toContain('Chat')
-
-    fireEvent.click(screen.getByText('Models'))
-    expect(onSelect).toHaveBeenCalled()
-  })
-
-  it('keeps the chat history for an agent’s own settings page', () => {
-    act(() => $proMode.set(true))
-    const { container } = show(actions(), '/settings?agentProfile=default')
+    const { container } = show(actions(), '/settings')
 
     expect(container.querySelector('[data-slot="brain-settings-rail"]')).toBeNull()
     expect(container.querySelector('[data-slot="brain-nav-sections"]')).not.toBeNull()
+    expect(screen.getByText('Plan the launch')).toBeTruthy()
   })
 })
