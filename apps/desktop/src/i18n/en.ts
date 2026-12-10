@@ -3135,6 +3135,7 @@ export const en: Translations = {
     editJob: 'Edit job',
     runAgain: 'Run again',
     deliveryLabels: {
+      conversation: 'Same conversation',
       local: 'This desktop',
       telegram: 'Telegram',
       discord: 'Discord',

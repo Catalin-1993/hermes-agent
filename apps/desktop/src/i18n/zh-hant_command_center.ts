@@ -516,6 +516,7 @@ export const zhHantCommandCenter = {
       completed: '已完成'
     },
     deliveryLabels: {
+      conversation: '同一對話',
       local: '此桌面',
       telegram: 'Telegram',
       discord: 'Discord',

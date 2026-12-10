@@ -18,6 +18,7 @@ import threading
 from typing import Optional
 
 from cron import inbox as _inbox
+from cron import routine_chat as _routine_chat
 from cron.env_settings import cron_env_setting
 from cron.job_args import cron_send_base_url
 
@@ -451,8 +452,8 @@ def _preflight_check_delivery(job: dict) -> Optional[str]:
                 continue
             if _delivery.parse_room_deliver_token(part) is not None:
                 continue  # Group Chat posts write the room store directly; no adapter needed.
-            if _inbox.is_inbox_token(part):
-                continue  # Filing marks the run's own session row; no adapter needed.
+            if _inbox.is_inbox_token(part) or _routine_chat.is_routine_chat_token(part):
+                continue  # The run's own session row, or the job's lasting chat; no adapter needed.
             for token in _delivery._expand_routing_tokens(part):
                 # A dry run of delivery: the same resolver names the install exactly when delivery would.
                 target, error = _delivery.resolve_cron_destination(job, token, from_broadcast=part.lower() in _delivery._ROUTING_TOKENS)

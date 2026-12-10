@@ -29,6 +29,7 @@ const api = vi.hoisted(() => ({
   createCronJob: vi.fn(),
   deleteCronJob: vi.fn(),
   getAutomationBlueprints: vi.fn(),
+  getCronJobConversation: vi.fn(),
   getCronJobRuns: vi.fn(),
   getCronJobs: vi.fn(),
   getOwnerCronDeliveryTargets: vi.fn(),
@@ -104,11 +105,11 @@ function LocationProbe() {
   return <span data-testid="location">{`${location.pathname}${location.search}`}</span>
 }
 
-function renderPage(path = '/cron', { strict = false } = {}) {
+function renderPage(path = '/cron', { onOpenSession = vi.fn(), strict = false } = {}) {
   const page = (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
-        <RoutinesPage onClose={vi.fn()} />
+        <RoutinesPage onClose={vi.fn()} onOpenSession={onOpenSession} />
         <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>
@@ -316,6 +317,26 @@ describe('the Routines page', () => {
   })
 })
 
+describe('a routine that keeps one conversation', () => {
+  it('opens that conversation on its owner, and says when there is none yet', async () => {
+    const chat = { connection_id: undefined, id: 'brief-chat', profile: 'default' }
+    const kept = { ...brief, deliver: 'conversation' } as CronJob
+    const onOpenSession = vi.fn()
+    api.getCronJobConversation.mockResolvedValueOnce(null).mockResolvedValue(chat)
+    api.getCronJobs.mockResolvedValue([kept])
+    setCronJobs([kept])
+    selectRoutine({ id: brief.id, profile: 'default' })
+    renderPage('/cron', { onOpenSession })
+
+    expect(await screen.findByText(copy.conversation.notStarted)).toBeTruthy()
+    expect(screen.queryByText(copy.keptInRuns)).toBeNull()
+    // Its first run made the chat.
+    act(() => setCronJobs([{ ...kept, last_run_at: new Date().toISOString() }]))
+    fireEvent.click(await screen.findByRole('button', { name: copy.conversation.open }))
+    expect(onOpenSession).toHaveBeenCalledWith('brief-chat', chat)
+  })
+})
+
 describe('the run history', () => {
   const run = (id: string, patch: Record<string, unknown> = {}) => ({
     ended_at: 1_700_000_052,
@@ -429,6 +450,27 @@ describe('creating a routine', () => {
     expect(vi.mocked(notify)).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success', title: en.cron.created }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect($routineSelection.get()).toEqual({ id: 'job-new', profile: 'default' })
+  })
+
+  it('keeps one conversation for every run when asked to', async () => {
+    api.createCronJob.mockResolvedValue({ ...brief, deliver: 'conversation' })
+    openRoutineSheet({ mode: 'create', profile: null })
+    renderPage()
+    const created = await screen.findByRole('dialog', { name: copy.createTitle })
+    fireEvent.click(within(created).getByRole('radio', { name: new RegExp(copy.blank) }))
+    fireEvent.change(within(created).getByLabelText(copy.instruction), { target: { value: 'Brief me' } })
+    fireEvent.click(within(created).getByRole('combobox', { name: copy.frequency }))
+    fireEvent.click(await screen.findByRole('option', { name: copy.frequencies.daily }))
+
+    // Every run is a new conversation until the person says otherwise.
+    const same = within(created).getByRole('radio', { name: new RegExp(copy.conversation.same) }) as HTMLInputElement
+    expect(same.checked).toBe(false)
+    fireEvent.click(same)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: en.cron.createAction })))
+
+    expect(api.createCronJob).toHaveBeenCalledWith(expect.objectContaining({ deliver: 'conversation' }), {
+      profile: 'default'
+    })
   })
 
   it('starts from a template: searched by category, everything it can fill already filled', async () => {

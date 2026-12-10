@@ -10,7 +10,6 @@
   padding: 0;
 }
 
-
 /* The stage scrolls at its own edge; its column is the page stage contract's (portal-pages.css). The
    first row (the deleted banner, else the breadcrumb) starts at the page top; the scroller ends in the
    page end space. */
@@ -208,6 +207,20 @@
   color: var(--portal-status-online);
 }
 
+/* A routine across a page that has its own top bar (routines-workspace.tsx). */
+.routines-embed {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* The host page's own row of buttons already stands above it, so the title keeps the closer band. */
+.routines-embed > .routines-stage {
+  padding-block-start: var(--portal-page-top-breadcrumb);
+}
+
 /* ── Detail ── */
 
 /* Routine detail reuses the shared .portal-page-breadcrumb contract (portal-page-header.css). */
@@ -245,9 +258,7 @@
 
 /* Routines secondary buttons (Pause, Edit, Retry, View / View error) wear Figma 1383:21029's
    borderless frosty glass fill in dark mode (overriding portal-controls' 1px inset stroke). */
-:root[data-shell='portal'].dark
-  .routines-detail
-  :is(button, a)[data-size][data-variant][data-variant='secondary'] {
+:root[data-shell='portal'].dark .routines-detail :is(button, a)[data-size][data-variant][data-variant='secondary'] {
   background-color: color-mix(in srgb, var(--portal-raw-pure-white) 7%, transparent);
   box-shadow: none;
 }
@@ -386,6 +397,14 @@
   font-weight: var(--portal-weight-display);
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+/* The kept conversation: its name, then the way into it on the same line when there is room. */
+.routines-kept-conversation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
 }
 
 /* ── Run history (HADESK-379): sits inside shared borderless PageCard, columns flush on text edges ── */

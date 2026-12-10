@@ -3045,6 +3045,7 @@ export const zhOverrides = {
       completed: '已完成'
     },
     deliveryLabels: {
+      conversation: '同一对话',
       local: '此桌面',
       telegram: 'Telegram',
       discord: 'Discord',

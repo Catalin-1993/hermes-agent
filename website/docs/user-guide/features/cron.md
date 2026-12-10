@@ -708,6 +708,7 @@ When scheduling jobs, you specify where the output goes:
 | `"bluebubbles"` | BlueBubbles (iMessage) | |
 | `"qqbot"` | QQ Bot (Tencent QQ) (plugin) | Uses `QQBOT_HOME_CHANNEL`; requires the [`qqbot` plugin](../messaging/qqbot.md) |
 | `"inbox"` | The Desktop/Web Inbox: the run's own session, unread, continuable | Default for jobs created in a Desktop/Web chat (not Bot Chat) |
+| `"conversation"` | One lasting chat for this job: every run reports there and reads what came before | Needs the profile's gateway running |
 | `"bot-chat"` | This profile's canonical Bot Chat — the bot reads the output and responds | Machine-local |
 | `"bot-chat:research"` | Another local profile's Bot Chat | Validated at create time |
 | `"all"` | Fan out to every connected home channel | Resolved at fire time |
@@ -767,6 +768,26 @@ policy is rebuilt once as a fresh chat of that client (the Desktop gets its norm
 rebuilt for it. That one turn re-sends the prompt prefix uncached; afterwards the conversation is
 cached like any other chat. A run that is still executing stays read-only until it finishes, and
 a reply from the CLI or TUI keeps the run read-only.
+
+### Same conversation every run (`conversation`)
+
+By default every run starts from scratch, in a conversation of its own. `conversation` gives the job
+**one lasting chat** instead: an ordinary chat named after the job, made on its first delivery.
+
+- Every run's report is added to that chat as the agent's reply, under a line naming the run. Writing it
+  costs no extra model call.
+- Before each run the agent reads the recent part of that chat (up to about 40,000 characters, whole
+  messages): its earlier reports and anything you answered. A daily brief can say what changed since
+  yesterday, and "skip the weather" written there is followed the next morning. Older messages stay in
+  the chat but are not read.
+- The chat is yours to use: reply in it, rename it, archive it (the next report brings it back). If you
+  delete it, the next report starts a new one.
+- Each run still has its own entry, approvals and model in the run history. A report never interrupts a
+  turn you are having in the chat; it waits for that turn to end.
+- It combines with other targets (`conversation,telegram`) and is never part of `all`.
+
+In the Desktop app this is the **Conversation** choice of a routine: *Same conversation* or *New
+conversation each time*.
 
 ### Bot Chat delivery (`bot-chat`)
 

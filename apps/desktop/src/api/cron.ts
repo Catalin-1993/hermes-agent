@@ -26,6 +26,9 @@ export interface CronOwnerScope {
   profile?: null | string
 }
 
+/** A session named with its owner, enough to open it. */
+export type SessionOwnerRow = Pick<SessionInfo, 'connection_id' | 'id' | 'profile'>
+
 function cronScoped(owner?: CronOwnerScope) {
   return owner ? capabilityScoped(owner) : { ...profileScoped(), ...connectionScoped() }
 }
@@ -88,6 +91,19 @@ export async function getCronJobRuns(jobId: string, limit = 20, scope?: CronOwne
   // stamps `profile` (the job's owning profile); this adds the connection
   // half, exactly as /api/sessions and the sidebar slices do.
   return stampRowsWithOwningConnection(runs ?? [], owner, true)
+}
+
+/** The one chat every run of a routine reports into (`deliver: conversation`), with the owner that opens
+ *  it; null before its first report. */
+export async function getCronJobConversation(jobId: string, scope: CronOwnerScope): Promise<null | SessionOwnerRow> {
+  const connection = scope.connectionId?.trim() || getApiRequestConnection()
+
+  const { session_id: id } = await hermesApi<{ session_id: null | string }>({
+    ...cronScoped(scope),
+    path: `/api/cron/jobs/${encodeURIComponent(jobId)}/conversation${ownerQuery(scope)}`
+  })
+
+  return id ? { connection_id: connection ?? undefined, id, profile: scope.profile ?? undefined } : null
 }
 
 // The single source of truth for cron delivery targets (local + configured

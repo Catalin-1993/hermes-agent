@@ -80,11 +80,8 @@ import {
   $selectedStoredSessionId,
   $sessionResumeRequest,
   $sessions,
-  forgetSessionOwnerHintsForSession,
   ownerLookupSessionRows,
-  requestSessionResume,
   sessionMatchesStoredId,
-  sessionOwnerRouteFromRow,
   sessionPinId,
   setAwaitingResponse,
   setBusy,
@@ -97,7 +94,6 @@ import { $archivedSessions } from '@/store/sidebar-archive'
 import { armWakeWord, stopClientCapture } from '@/store/wake-word'
 import { isAuxiliaryWindow, isBrowserWindow, isHudWindow } from '@/store/windows'
 import { useSkinCommand } from '@/themes/use-skin-command'
-import type { SessionInfo } from '@/types/hermes'
 
 import { closeWorkspaceTab } from '../chat/close-tab'
 import { requestComposerInsert } from '../chat/composer/focus'
@@ -115,6 +111,7 @@ import { useHudHandoff } from '../hud/handoff'
 import { ModelPickerOverlay } from '../model-picker-overlay'
 import { ModelVisibilityOverlay } from '../model-visibility-overlay'
 import { mainChatOccupied, openSession, openSessionFromPicker } from '../open-session'
+import { openStoredSession as openStored, type SessionOwner } from '../open-stored-session'
 import { AgentsFrameFallback, PageFrameFallback, SettingsFrameFallback } from '../overlays/page-frame-fallback'
 import {
   AgentsView,
@@ -1112,18 +1109,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   // hint first: older builds incorrectly persisted those rows as `local`,
   // which made a remote session click switch to the Mac backend and fail with
   // "session not found".
-  const openStoredSession = (sessionId: string, session?: SessionInfo) => {
-    const ownerRoute = sessionOwnerRouteFromRow(session)
-
-    if (ownerRoute) {
-      requestSessionResume(sessionId, ownerRoute)
-    } else {
-      forgetSessionOwnerHintsForSession(sessionId)
-      requestSessionResume(sessionId)
-    }
-
-    openSession(sessionId, navigate)
-  }
+  const openStoredSession = (sessionId: string, owner?: SessionOwner) => openStored(navigate, sessionId, owner)
 
   // The controller's entire callback surface, gathered into the stable
   // `actions` bag. `nextActions` is TS-checked against WiringActions each

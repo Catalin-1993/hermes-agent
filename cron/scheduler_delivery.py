@@ -20,6 +20,7 @@ from typing import Any, List, Optional
 from gateway.inbound_reply_context import record_cron_delivery, recording_cron_delivery
 from gateway.outbound.targets import unknown_platform_error
 from cron import inbox as _inbox
+from cron import routine_chat as _routine_chat
 
 
 # Log-record parity with the origin module.
@@ -647,6 +648,33 @@ def _home_target(platform_name: str, chat_id: str, resolved_from: Optional[str] 
     return target
 
 
+def _resolve_origin_target(job: dict, origin: Optional[dict], skipped: Optional[list]) -> Optional[dict]:
+    """deliver=origin: the chat the job was made in, else the home channel standing in for it."""
+    if origin:
+        return {
+            "platform": origin["platform"],
+            "chat_id": str(origin["chat_id"]),
+            "thread_id": _origin_delivery_thread(origin),
+            "_resolved_from": "origin",  # provenance for _target_mirror_eligible
+        }
+    # No origin (API/script job): fall back to a home channel instead of silently dropping. A saved
+    # home ranked ahead of the one chosen but whose plugin is not loaded is reported, not skipped silently.
+    deliverable = list(_iter_home_target_platforms())
+    unloaded = [n for n in _unloaded._unloaded_home_platforms() if n not in deliverable]
+    for platform_name in _home_target_order(deliverable + unloaded):
+        if platform_name in unloaded:
+            _unloaded._note_unloaded_homes([platform_name], skipped)
+            continue
+        chat_id = _get_home_target_chat_id(platform_name)
+        if chat_id:
+            logger.info(
+                "Job '%s' has deliver=origin but no origin; falling back to %s home channel",
+                job.get("name", job.get("id", "?")), platform_name)
+            # Stands in for the primary conversation (NOT a broadcast): mirror-eligible.
+            return _home_target(platform_name, chat_id, "origin_fallback")
+    return None
+
+
 def _resolve_single_delivery_target(
     job: dict, deliver_value: str, *, from_broadcast: bool = False, skipped: Optional[list] = None
 ) -> Optional[dict]:
@@ -662,6 +690,8 @@ def _resolve_single_delivery_target(
         return None
     if _inbox.is_inbox_token(deliver_value):
         return _inbox.target_for(job, lambda: _resolve_single_delivery_target(job, "origin", skipped=skipped))
+    if _routine_chat.is_routine_chat_token(deliver_value):
+        return _routine_chat.routine_chat_target()
     room_address = parse_room_deliver_token(deliver_value)
     if room_address is not None:
         return resolve_room_target(job, room_address)
@@ -671,30 +701,7 @@ def _resolve_single_delivery_target(
         return _resolve_bot_chat_target(job, bot_chat_profile)
 
     if deliver_value == "origin":
-        if origin:
-            return {
-                "platform": origin["platform"],
-                "chat_id": str(origin["chat_id"]),
-                "thread_id": _origin_delivery_thread(origin),
-                "_resolved_from": "origin",  # provenance for _target_mirror_eligible
-            }
-        # No origin (API/script job): fall back to a home channel instead of silently dropping. A saved
-        # home ranked ahead of the one chosen but whose plugin is not loaded is reported, not skipped silently.
-        deliverable = list(_iter_home_target_platforms())
-        unloaded = [n for n in _unloaded._unloaded_home_platforms() if n not in deliverable]
-        for platform_name in _home_target_order(deliverable + unloaded):
-            if platform_name in unloaded:
-                _unloaded._note_unloaded_homes([platform_name], skipped)
-                continue
-            chat_id = _get_home_target_chat_id(platform_name)
-            if chat_id:
-                logger.info(
-                    "Job '%s' has deliver=origin but no origin; falling back to %s home channel",
-                    job.get("name", job.get("id", "?")), platform_name)
-                # Stands in for the primary conversation (NOT a broadcast): mirror-eligible.
-                return _home_target(platform_name, chat_id, "origin_fallback")
-        return None
-
+        return _resolve_origin_target(job, origin, skipped)
     if ":" in deliver_value:
         platform_name, rest = deliver_value.split(":", 1)
         platform_key = platform_name.lower()
@@ -1944,19 +1951,11 @@ def _deliver_result(
             # A queued, claimed or ambiguous send may still arrive; anything else reached nobody.
             reached += not bot_chat_error or bool(receipt and receipt["status"] in ("queued", "claimed", "ambiguous"))
             continue
-        if target["platform"] in (ROOM_PLATFORM, _inbox.INBOX_PLATFORM):  # local stores, no adapter
-            store_error = (deliver_to_room(job, content, target["chat_id"], for_failure=for_failure)
-                           if target["platform"] == ROOM_PLATFORM else _inbox.file_run(job, mirror_text))
+        if target["platform"] in IN_HERMES_PLATFORMS:  # Hermes's own stores and chats, no adapter
+            store_error = deliver_in_hermes(job, target, content, mirror_text, cleaned_delivery_content,
+                                            for_failure=for_failure)
             delivery_errors.extend([store_error] if store_error else [])
             reached += not store_error
-            continue
-        if target["platform"] == "local":
-            from gateway.session_cron import deliver_to_local_chat
-            from hermes_constants import get_hermes_home
-            local_error = deliver_to_local_chat(get_hermes_home(), target["chat_id"],
-                                                cleaned_delivery_content, diagnostic=for_failure)
-            delivery_errors.extend([local_error] if local_error else [])
-            reached += not local_error
             continue
 
         t = _prepare_target_delivery(
@@ -1988,8 +1987,8 @@ def _deliver_result(
 # Late-bound origin namespace (see module docstring). Imported LAST so this module is fully
 # populated before ``scheduler`` re-exports from it.
 from cron import scheduler as _sched
-from cron.scheduler_delivery_room import (
-    ROOM_PLATFORM, deliver_to_room, parse_room_deliver_token, resolve_room_target)
+from cron.scheduler_delivery_hermes import IN_HERMES_PLATFORMS, deliver_in_hermes
+from cron.scheduler_delivery_room import ROOM_PLATFORM, parse_room_deliver_token, resolve_room_target
 from cron import scheduler_delivery_origin as _origin
 from cron.scheduler_delivery_media import _send_media_via_adapter
 from cron import scheduler_preflight as _preflight

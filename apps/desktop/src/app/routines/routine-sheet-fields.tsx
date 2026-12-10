@@ -25,6 +25,7 @@ import { SettingsDisclosure } from '../settings/settings-card'
 
 import { MODEL_DEFAULT, type RoutineDraft } from './routine-draft'
 import { AgentSelect } from './routine-fields'
+import type { RoutineConversation } from './routine-model'
 import { useAgentLabel } from './routine-parts'
 import { useRoutinesCopy } from './routines-copy'
 
@@ -78,41 +79,51 @@ export function AgentField({ locked, onChange, profile }: AgentFieldProps) {
   )
 }
 
-export type StartFrom = 'blank' | 'template'
-
-const START_ICONS: Record<StartFrom, string> = { blank: 'file', template: 'folder-library' }
-
-interface StartFromFieldProps {
-  value: null | StartFrom
-  onChange: (value: StartFrom) => void
+interface ChoiceTile<Id extends string> {
+  hint: string
+  icon: string
+  id: Id
+  title: string
 }
 
-/** Start from: Blank or Template, two tiles that are one radio group (arrow keys move between them). */
-export function StartFromField({ onChange, value }: StartFromFieldProps) {
-  const copy = useRoutinesCopy()
+interface TileFieldProps<Id extends string> {
+  /** Opens the field's description from an info button beside the legend. */
+  about?: string
+  legend: string
+  name: string
+  onChange: (value: Id) => void
+  tiles: readonly ChoiceTile<Id>[]
+  value: Id | null
+}
 
-  const tiles: { id: StartFrom; title: string; hint: string }[] = [
-    { hint: copy.blankHint, id: 'blank', title: copy.blank },
-    { hint: copy.templateHint, id: 'template', title: copy.template }
-  ]
-
+/** Two tiles that are one radio group (arrow keys move between them). */
+function TileField<Id extends string>({ about, legend, name, onChange, tiles, value }: TileFieldProps<Id>) {
   return (
     <fieldset className="routines-field" data-sheet-reveal="children">
-      <legend>{copy.startFrom}</legend>
+      <legend>
+        {about ? (
+          <span className="routines-label-row">
+            {legend}
+            <InfoTip hint={about} label={legend} />
+          </span>
+        ) : (
+          legend
+        )}
+      </legend>
       <div className="routines-tiles">
         {tiles.map(tile => (
           <label className="routines-tile" data-checked={value === tile.id || undefined} key={tile.id}>
             <input
               checked={value === tile.id}
               className="sr-only"
-              name="routine-start-from"
+              name={name}
               onChange={() => onChange(tile.id)}
               // A second click on Template returns to the list after one was picked.
               onClick={() => value === tile.id && onChange(tile.id)}
               type="radio"
               value={tile.id}
             />
-            <Codicon aria-hidden className="routines-tile-icon" name={START_ICONS[tile.id]} size="1.25rem" />
+            <Codicon aria-hidden className="routines-tile-icon" name={tile.icon} size="1.25rem" />
             <span className="routines-tile-text">
               <span className="routines-tile-title">{tile.title}</span>
               <span className="routines-tile-hint">{tile.hint}</span>
@@ -121,6 +132,55 @@ export function StartFromField({ onChange, value }: StartFromFieldProps) {
         ))}
       </div>
     </fieldset>
+  )
+}
+
+export type StartFrom = 'blank' | 'template'
+
+interface StartFromFieldProps {
+  value: null | StartFrom
+  onChange: (value: StartFrom) => void
+}
+
+/** Start from: Blank or Template. */
+export function StartFromField({ onChange, value }: StartFromFieldProps) {
+  const copy = useRoutinesCopy()
+
+  return (
+    <TileField
+      legend={copy.startFrom}
+      name="routine-start-from"
+      onChange={onChange}
+      tiles={[
+        { hint: copy.blankHint, icon: 'file', id: 'blank', title: copy.blank },
+        { hint: copy.templateHint, icon: 'folder-library', id: 'template', title: copy.template }
+      ]}
+      value={value}
+    />
+  )
+}
+
+interface ConversationFieldProps {
+  value: RoutineConversation
+  onChange: (value: RoutineConversation) => void
+}
+
+/** Conversation: one chat the routine keeps and reads before each run, or a new one every time. */
+export function ConversationField({ onChange, value }: ConversationFieldProps) {
+  const copy = useRoutinesCopy().conversation
+
+  return (
+    <TileField
+      about={copy.hint}
+      legend={copy.label}
+      name="routine-conversation"
+      onChange={onChange}
+      tiles={[
+        { hint: copy.sameHint, icon: 'history', id: 'same', title: copy.same },
+        { hint: copy.newHint, icon: 'comment', id: 'new', title: copy.new }
+      ]}
+      value={value}
+    />
   )
 }
 
@@ -190,13 +250,16 @@ export function AdvancedFields({ draft, routineId, scriptOnly, set }: AdvancedFi
             <span>{copy.runsUnit}</span>
           </span>
         </Field>
-        <div className="routines-label-row">
-          <label className="routines-check">
-            <Checkbox checked={draft.remember} onCheckedChange={next => set({ remember: next === true })} />
-            <span>{copy.rememberLastRun}</span>
-          </label>
-          <InfoTip hint={copy.rememberHint} label={copy.rememberLastRun} />
-        </div>
+        {/* A routine that keeps one conversation already reads its earlier runs there. */}
+        {draft.conversation === 'new' && (
+          <div className="routines-label-row">
+            <label className="routines-check">
+              <Checkbox checked={draft.remember} onCheckedChange={next => set({ remember: next === true })} />
+              <span>{copy.rememberLastRun}</span>
+            </label>
+            <InfoTip hint={copy.rememberHint} label={copy.rememberLastRun} />
+          </div>
+        )}
         {routineId && (
           <p className="routines-field-note">
             {copy.routineId}: <code>{routineId}</code>

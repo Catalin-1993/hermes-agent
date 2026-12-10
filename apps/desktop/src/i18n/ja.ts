@@ -2125,6 +2125,7 @@ export const jaOverrides = {
       completed: '完了'
     },
     deliveryLabels: {
+      conversation: '同じ会話',
       local: 'このデスクトップ',
       telegram: 'Telegram',
       discord: 'Discord',

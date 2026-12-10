@@ -3580,6 +3580,7 @@ export const deOverrides = {
     editJob: 'Job bearbeiten',
     runAgain: 'Erneut ausführen',
     deliveryLabels: {
+      conversation: 'Dieselbe Unterhaltung',
       local: 'Dieser Desktop',
       telegram: 'Telegram',
       discord: 'Discord',

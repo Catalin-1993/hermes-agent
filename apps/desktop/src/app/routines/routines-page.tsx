@@ -6,15 +6,16 @@ import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { EmptyState } from '@/components/ui/empty-state'
-import type { CronJob, SessionInfo } from '@/hermes'
+import type { CronJob } from '@/hermes'
 import { useI18n } from '@/i18n'
 
 import { useJobFocus } from '../cron/use-job-focus'
+import type { SessionOwner } from '../open-stored-session'
 import { Panel } from '../overlays/panel'
 import { PageHeader } from '../redesign/page-header'
 
+import { DeletedBanner } from './routine-deleted-banner'
 import { RoutineDetail } from './routine-detail'
-import { $heldRoutine } from './routine-held-delete'
 import { neighbourInList, routinesInPanelOrder } from './routine-model'
 import { RoutineSheet } from './routine-sheet'
 import { type RoutineSource, useRailRoutineSource } from './routine-source'
@@ -29,12 +30,13 @@ import {
   sameRoutine,
   selectRoutine
 } from './routines-store'
-import { type HeldDelete, useHeldDelete } from './use-held-delete'
+import { useHeldDelete } from './use-held-delete'
+import { useListOnNextVisit } from './use-list-on-next-visit'
 import { type RoutineActions, useRoutineActions } from './use-routine-actions'
 
 interface RoutinesPageProps {
   onClose: () => void
-  onOpenSession?: (sessionId: string, session?: SessionInfo) => void
+  onOpenSession?: (sessionId: string, owner?: SessionOwner) => void
 }
 
 const openJob = (job: CronJob) => selectRoutine(refOf(job))
@@ -45,21 +47,6 @@ function useShownRoutine(source: RoutineSource): CronJob | null {
   const selection = useStore($routineSelection)
 
   return selection ? (source.jobs.find(job => sameRoutine(job, selection)) ?? null) : null
-}
-
-let pendingListReset: ReturnType<typeof setTimeout> | undefined
-
-/** Leaving Routines with a routine open lands the next visit on the list. The reset waits a tick
- *  and a mount cancels it: React's development remount check (mount, cleanup, mount) must not drop
- *  the routine a link opened on the way in. */
-function useListOnNextVisit() {
-  useEffect(() => {
-    clearTimeout(pendingListReset)
-
-    return () => {
-      pendingListReset = setTimeout(() => selectRoutine(null))
-    }
-  }, [])
 }
 
 /** The rail's Routines destination in the redesign (HADESK-265 §6 / Figma 2663:15525):
@@ -112,7 +99,7 @@ interface RoutinesStageProps {
   actions: RoutineActions
   shown: CronJob | null
   onCreate: () => void
-  onOpenSession?: (sessionId: string, session?: SessionInfo) => void
+  onOpenSession?: (sessionId: string, owner?: SessionOwner) => void
 }
 
 function RoutinesStage({ actions, onCreate, onOpenSession, shown, source }: RoutinesStageProps) {
@@ -151,31 +138,6 @@ function RoutinesStage({ actions, onCreate, onOpenSession, shown, source }: Rout
     <div className="routines-detail">
       <PageHeader actions={newRoutine} description={copy.emptyDescription} title={t.cron.title} />
       <RoutineGroups actions={actions} shown={null} source={source} />
-    </div>
-  )
-}
-
-/** "<name> deleted." with Undo and ×, at the stage's top above the breadcrumb: a change to the list,
- *  not to the routine on screen (rev 1406:24625). It stays until it is answered. */
-function DeletedBanner({ held }: { held: HeldDelete }) {
-  const { t } = useI18n()
-  const copy = useRoutinesCopy()
-  const routine = useStore($heldRoutine)
-
-  if (!routine) {
-    return null
-  }
-
-  return (
-    <div className="routines-deleted" role="status">
-      <Codicon aria-hidden className="routines-deleted-icon" name="pass" />
-      <p>{copy.deleted(routine.name)}</p>
-      <Button onClick={() => void held.undo()} size="sm" variant="secondary">
-        {copy.actions.undo}
-      </Button>
-      <Button aria-label={t.common.close} onClick={() => void held.dismiss()} size="icon-sm" variant="ghost">
-        <Codicon name="close" />
-      </Button>
     </div>
   )
 }

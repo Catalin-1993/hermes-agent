@@ -14,6 +14,8 @@ import re
 from hermes_time import now as _hermes_now
 from typing import Optional
 
+from cron import routine_chat as _routine_chat
+
 # Log-record parity with the origin module.
 logger = logging.getLogger("cron.scheduler")
 
@@ -352,6 +354,10 @@ def _build_job_prompt(
 
     prompt, _ctx_injected = _inject_context_from(job, prompt)
     has_injected_data = has_injected_data or _ctx_injected
+    if conversation := _routine_chat.recent_context(job):
+        prompt = _prepend_context_block(
+            prompt, "This routine's conversation so far", _routine_chat.CONTEXT_INTRO, conversation)
+        has_injected_data = True
 
     # Durable per-job notepad; empty renders as "" so unused → byte-identical prompt.
     from cron import notepad as cron_notepad

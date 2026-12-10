@@ -54,6 +54,7 @@ import { $profileScope, ALL_PROFILES } from '@/store/profile'
 import { usePortalShell } from '@/store/shell-variant'
 
 import { useRefreshHotkey } from '../hooks/use-refresh-hotkey'
+import type { SessionOwner } from '../open-stored-session'
 import {
   Panel,
   PanelAction,
@@ -311,7 +312,7 @@ function matchesQuery(job: CronJob, q: string): boolean {
 
 interface CronViewProps extends React.ComponentProps<'section'> {
   onClose: () => void
-  onOpenSession?: (sessionId: string, session?: SessionInfo) => void
+  onOpenSession?: (sessionId: string, owner?: SessionOwner) => void
   setStatusbarItemGroup?: SetStatusbarItemGroup
 }
 
@@ -880,7 +881,7 @@ interface CronJobDetailProps {
   c: Translations['cron']
   job: CronJob
   onEdit: () => void
-  onOpenSession?: (sessionId: string, session?: SessionInfo) => void
+  onOpenSession?: (sessionId: string, owner?: SessionOwner) => void
   onPauseResume: () => void
   onPendingRunSettled: (key: string, requestedAt: number) => void
   onStop: () => void
@@ -1077,7 +1078,7 @@ function CronJobRuns({
 }: {
   c: Translations['cron']
   jobId: string
-  onOpenSession?: (sessionId: string, session?: SessionInfo) => void
+  onOpenSession?: (sessionId: string, owner?: SessionOwner) => void
   onPendingRunSettled: (key: string, requestedAt: number) => void
   pendingJobKey?: string
   pendingRunAt?: number

@@ -1580,6 +1580,17 @@ export {
   type SidebarRouteSectionContribution,
   WORKSPACE_PAGE_HEADER_AREA
 } from '@/app/routes'
+/** Routines (scheduled agent jobs) inside a page that gathers more than routines: wrap the page in
+ *  `RoutinesWorkspace` (it reads the routines and renders the one create/edit sheet, templates
+ *  included), then draw `useRoutinesWorkspace().routines` as rows of your own and put `stage(routine)`
+ *  where the open one shows and `deletedNotice` (Undo) where there is room. Never re-implement the form
+ *  or the run controls: the Routines page and this share them. */
+export {
+  type RoutineEntry,
+  type RoutineEntryAction,
+  RoutinesWorkspace,
+  useRoutinesWorkspace
+} from '@/app/routines/routines-embed'
 /** Appearance settings' plugin seam: register a render contribution at
  *  `APPEARANCE_AREAS.extra` to add controls at the end of the Appearance page.
  *  `ColorSwatches` is the app's own swatch grid (profile rail / project dialog

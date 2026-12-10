@@ -3567,6 +3567,7 @@ export const esOverrides = {
     editJob: 'Editar tarea',
     runAgain: 'Ejecutar de nuevo',
     deliveryLabels: {
+      conversation: 'Misma conversación',
       local: 'Este escritorio',
       telegram: 'Telegram',
       discord: 'Discord',

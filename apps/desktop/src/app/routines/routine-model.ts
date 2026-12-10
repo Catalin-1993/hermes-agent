@@ -192,10 +192,28 @@ export function withRoutineNameTag(tag: string, label: string): string {
 
 // ── Delivery ──────────────────────────────────────────────────────────────────────────────────────
 
+/** The target that gives a routine one lasting chat (cron/routine_chat.py). It is a choice of its own
+ *  (the sheet's Conversation field), not one of the places results are sent to. */
+const CONVERSATION_TARGET = 'conversation'
+
+/** A new conversation for every run, or one the routine keeps and reads before each run. */
+export type RoutineConversation = 'new' | 'same'
+
 /** Where a routine sends its results, as target ids. `local` is "save only" (every run is kept in
  *  Runs anyway), so it is the empty selection, not a destination. */
 export function deliveryTargets(deliver: null | string | undefined): string[] {
-  return parseCronDeliveryTargets(deliver ?? '').filter(target => target !== 'local')
+  return parseCronDeliveryTargets(deliver ?? '').filter(target => target !== 'local' && target !== CONVERSATION_TARGET)
+}
+
+export function routineConversation(deliver: null | string | undefined): RoutineConversation {
+  return parseCronDeliveryTargets(deliver ?? '').includes(CONVERSATION_TARGET) ? 'same' : 'new'
+}
+
+/** The stored `deliver` of a conversation choice and the places results are sent to. */
+export function composeDelivery(conversation: RoutineConversation, deliver: string): string {
+  const targets = [...(conversation === 'same' ? [CONVERSATION_TARGET] : []), ...deliveryTargets(deliver)]
+
+  return targets.length ? targets.join(',') : 'local'
 }
 
 /** Toggle one destination; nothing left selected is `local` (save only), never an empty string. */

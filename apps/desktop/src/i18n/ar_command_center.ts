@@ -591,6 +591,7 @@ export const arCommandCenter = {
       completed: 'مكتمل'
     },
     deliveryLabels: {
+      conversation: 'المحادثة نفسها',
       local: 'سطح المكتب هذا',
       telegram: 'Telegram',
       discord: 'Discord',

@@ -195,7 +195,9 @@ const NOTICE_DISPLAY_KINDS = [
   // greyed with a notice. Rendered through the system path, never a user bubble.
   'content_refused',
   // A plugin's card (`ctx.post_card`): a note no one typed, rendered by the plugin.
-  'plugin_card'
+  'plugin_card',
+  // A routine's run in its own conversation: which run the reply after it belongs to.
+  'routine_run'
 ] as const
 
 // agent/turn_failure_copy.py::CONTENT_REFUSED_DISPLAY_KIND. The retained turn
@@ -424,6 +426,11 @@ function timelineDisplayContent(message: SessionMessage, content: string): strin
 
   if (message.display_kind === 'plugin_card') {
     // The row's content is the model's factual line; people read the card's own text.
+    return timelineDisplayText(message.display_metadata) ?? content
+  }
+
+  if (message.display_kind === 'routine_run') {
+    // The row's content tells the model what the reply is; people read the routine's name and time.
     return timelineDisplayText(message.display_metadata) ?? content
   }
 

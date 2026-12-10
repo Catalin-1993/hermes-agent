@@ -8,7 +8,15 @@ import {
 } from '../cron/cron-job-model'
 import { type CatchUpChoice, catchUpChoice, catchUpValue } from '../cron/run-control'
 
-import { remembersLastRun, runLimit, withRememberLastRun } from './routine-model'
+import {
+  composeDelivery,
+  deliveryTargets,
+  remembersLastRun,
+  type RoutineConversation,
+  routineConversation,
+  runLimit,
+  withRememberLastRun
+} from './routine-model'
 import { composeSchedule, pickForSchedule, type SchedulePick } from './routine-schedule'
 
 // The routine sheet's form state and its translation to the existing create/update payloads. Edits
@@ -25,7 +33,9 @@ export interface RoutineDraft {
   prompt: string
   /** null until a frequency is picked: a new routine starts with none. */
   pick: null | SchedulePick
+  /** Where results are sent, without the conversation choice below. */
   deliver: string
+  conversation: RoutineConversation
   /** `cronModelChoiceValue(provider, model)` or MODEL_DEFAULT. */
   model: string
   catchUp: CatchUpChoice
@@ -39,6 +49,7 @@ export interface RoutineDraft {
 export function blankDraft(profile: string): RoutineDraft {
   return {
     catchUp: 'default',
+    conversation: 'new',
     deliver: 'local',
     model: MODEL_DEFAULT,
     name: '',
@@ -74,7 +85,8 @@ export function draftFromJob(job: CronJob, nowMs = Date.now()): RoutineDraft {
 
   return {
     catchUp: catchUpChoice(job.catch_up),
-    deliver: (job.deliver ?? '').trim() || 'local',
+    conversation: routineConversation(job.deliver),
+    deliver: deliveryTargets(job.deliver).join(',') || 'local',
     model: model ? cronModelChoiceValue((job.provider ?? '').trim(), model) : MODEL_DEFAULT,
     name: (job.name ?? '').trim(),
     pick: pickForSchedule(job.schedule, job.schedule_display ?? '', nowMs),
@@ -108,13 +120,18 @@ function modelFields(draft: RoutineDraft): { model: string; provider: string } {
   return { model: choice?.model ?? '', provider: choice?.provider ?? '' }
 }
 
+/** One lasting conversation already holds the last run, so the separate reminder would say it twice. */
+function remembers(draft: RoutineDraft): boolean {
+  return draft.remember && draft.conversation === 'new'
+}
+
 export function createPayload(draft: RoutineDraft): CronJobCreatePayload {
   const { model, provider } = modelFields(draft)
   const limit = limitValue(draft.runLimit)
   const catchUp = catchUpValue(draft.catchUp)
 
   return {
-    deliver: draft.deliver || 'local',
+    deliver: composeDelivery(draft.conversation, draft.deliver),
     prompt: draft.prompt.trim(),
     schedule: draft.pick ? composeSchedule(draft.pick) : '',
     ...(draft.name.trim() ? { name: draft.name.trim() } : {}),
@@ -122,7 +139,7 @@ export function createPayload(draft: RoutineDraft): CronJobCreatePayload {
     ...(model ? { model, provider: provider || undefined } : {}),
     ...(catchUp === null ? {} : { catch_up: catchUp }),
     ...(limit === null ? {} : { repeat: limit }),
-    ...(draft.remember ? { context_from: ['self'] } : {})
+    ...(remembers(draft) ? { context_from: ['self'] } : {})
   }
 }
 
@@ -135,7 +152,7 @@ export function updatePayload(draft: RoutineDraft, job: CronJob): CronJobUpdates
     {
       ...modelFields(draft),
       catchUp: draft.catchUp === before.catchUp ? undefined : catchUpValue(draft.catchUp),
-      deliver: draft.deliver || 'local',
+      deliver: composeDelivery(draft.conversation, draft.deliver),
       name: draft.name.trim(),
       prompt: draft.prompt,
       // An untouched schedule is sent back as stored, so a natural phrase is never re-parsed. A
@@ -154,8 +171,8 @@ export function updatePayload(draft: RoutineDraft, job: CronJob): CronJobUpdates
     updates.repeat = limitValue(draft.runLimit)
   }
 
-  if (draft.remember !== before.remember) {
-    updates.context_from = withRememberLastRun(job.context_from, draft.remember)
+  if (remembers(draft) !== before.remember) {
+    updates.context_from = withRememberLastRun(job.context_from, remembers(draft))
   }
 
   return updates

@@ -41,6 +41,17 @@
   }
 }
 
+/* "<name> deleted." with Undo, over the board: the app's notice on the panel's own surface. */
+.wf-notice {
+  border-radius: var(--portal-radius-surface);
+  background: var(--wf-panel);
+  box-shadow: var(--card-shadow);
+}
+
+.wf-notice .routines-deleted {
+  margin: 0;
+}
+
 /* What floats over the board (the New buttons, the chat bar) is not the board: no grab hand. */
 .wf-overlay {
   cursor: auto;

@@ -111,6 +111,28 @@ describe('a new routine', () => {
   })
 })
 
+describe('the conversation a routine reports into', () => {
+  it('is kept apart from the places results are sent to, and stored beside them', () => {
+    const draft = { ...blankDraft('default'), pick: daily, prompt: 'Brief me' }
+
+    expect(createPayload({ ...draft, conversation: 'same' }).deliver).toBe('conversation')
+    expect(createPayload({ ...draft, conversation: 'same', deliver: 'telegram' }).deliver).toBe('conversation,telegram')
+
+    const job = { ...stored, deliver: 'conversation,telegram' } as CronJob
+    const reopened = draftFromJob(job)
+    expect(reopened).toMatchObject({ conversation: 'same', deliver: 'telegram' })
+    expect(updatePayload(reopened, job).deliver).toBe('conversation,telegram')
+    expect(updatePayload({ ...reopened, conversation: 'new' }, job).deliver).toBe('telegram')
+  })
+
+  it('replaces "remember last run": one lasting conversation already holds it', () => {
+    const draft = { ...blankDraft('default'), pick: daily, prompt: 'Brief me', remember: true }
+
+    expect(createPayload({ ...draft, conversation: 'same' }).context_from).toBeUndefined()
+    expect(updatePayload({ ...draftFromJob(stored), conversation: 'same' }, stored).context_from).toEqual([])
+  })
+})
+
 describe('editing a routine', () => {
   it('reopens every field as stored', () => {
     expect(draftFromJob(stored, NOW)).toMatchObject({

@@ -76,7 +76,9 @@ _CONVERSATION_MODEL_CONFIG_KEYS = ("onboarding_run", "prompt_refresh_epoch", "_c
                                    # conversation-level provenance. Without these a continued item
                                    # would leave the Inbox the moment its chat compressed, or re-badge
                                    # as unread on the rotation.
-                                   "cron_inbox", "cron_inbox_continued")
+                                   "cron_inbox", "cron_inbox_continued",
+                                   # A job's one lasting chat (cron/routine_chat.py).
+                                   "cron_routine_chat")
 
 
 def _walk_compression_chain(session_id: str, step) -> list[str]:

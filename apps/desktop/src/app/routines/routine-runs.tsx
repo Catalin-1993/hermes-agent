@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n'
 import { $changeEventsAvailable, $cronChangeTick } from '@/store/live-sync'
 
 import { isCronRunRow, openCronRun, reconcileCronRunVerdicts } from '../cron/open-cron-run'
+import type { SessionOwner } from '../open-stored-session'
 import { PageCard, PageSection } from '../redesign/page-section'
 import { StatusLabel } from '../redesign/status-label'
 
@@ -34,7 +35,7 @@ interface RoutineRunsProps {
   job: CronJob
   live: boolean
   source: RoutineSource
-  onOpenSession?: (sessionId: string, session?: SessionInfo) => void
+  onOpenSession?: (sessionId: string, owner?: SessionOwner) => void
 }
 
 /** What changes when the routine makes a new attempt or one settles. */
@@ -175,7 +176,7 @@ function StartingRow() {
 interface RunRowProps {
   job: CronJob
   run: SessionInfo
-  onOpenSession?: (sessionId: string, session?: SessionInfo) => void
+  onOpenSession?: (sessionId: string, owner?: SessionOwner) => void
 }
 
 function RunRow({ job, onOpenSession, run }: RunRowProps) {

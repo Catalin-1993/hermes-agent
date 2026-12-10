@@ -131,6 +131,18 @@ export interface RoutinesCopy {
   createTitle: string
   editTitle: (name: string) => string
   startFrom: string
+  /** Where a run's result is written: a chat of its own, or the one chat the routine keeps. */
+  conversation: {
+    label: string
+    hint: string
+    same: string
+    sameHint: string
+    new: string
+    newHint: string
+    open: string
+    /** The kept chat does not exist yet. */
+    notStarted: string
+  }
   blank: string
   blankHint: string
   template: string
@@ -286,6 +298,16 @@ const en: RoutinesCopy = {
   undoFailed: name => `${name} is back, but couldn’t be resumed. It’s paused.`,
   createTitle: 'Create a new routine',
   editTitle: name => `Edit “${name}”`,
+  conversation: {
+    label: 'Conversation',
+    hint: 'With the same conversation, every result is added to one chat named after the routine, and the agent reads the recent part of it before each run, your replies included. With a new one, every run starts with no memory of the last.',
+    same: 'Same conversation',
+    sameHint: 'Remembers earlier runs',
+    new: 'New each time',
+    newHint: 'Every run starts fresh',
+    open: 'Open conversation',
+    notStarted: 'Starts with the first run'
+  },
   startFrom: 'Start from',
   blank: 'Blank',
   blankHint: 'Create your own routine',
@@ -439,6 +461,16 @@ const fr: RoutinesCopy = {
   undoFailed: name => `${name} est revenue, mais n’a pas pu reprendre. Elle est en pause.`,
   createTitle: 'Créer une routine',
   editTitle: name => `Modifier « ${name} »`,
+  conversation: {
+    label: 'Conversation',
+    hint: 'Avec la même conversation, chaque résultat s’ajoute à une seule discussion au nom de la routine, et l’agent en lit la partie récente avant chaque exécution, vos réponses comprises. Avec une nouvelle, chaque exécution repart sans souvenir de la précédente.',
+    same: 'Même conversation',
+    sameHint: 'Se souvient des précédentes',
+    new: 'Nouvelle à chaque fois',
+    newHint: 'Chaque exécution repart de zéro',
+    open: 'Ouvrir la conversation',
+    notStarted: 'Commence à la première exécution'
+  },
   startFrom: 'Partir de',
   blank: 'Vide',
   blankHint: 'Créez votre propre routine',
@@ -592,6 +624,16 @@ const de: RoutinesCopy = {
   undoFailed: name => `${name} ist zurück, konnte aber nicht fortgesetzt werden. Sie ist pausiert.`,
   createTitle: 'Neue Routine erstellen',
   editTitle: name => `„${name}“ bearbeiten`,
+  conversation: {
+    label: 'Unterhaltung',
+    hint: 'Bei derselben Unterhaltung kommt jedes Ergebnis in einen Chat mit dem Namen der Routine, und der Agent liest vor jedem Lauf dessen neueren Teil samt Ihrer Antworten. Bei einer neuen beginnt jeder Lauf ohne Erinnerung an den letzten.',
+    same: 'Dieselbe Unterhaltung',
+    sameHint: 'Kennt frühere Läufe',
+    new: 'Jedes Mal neu',
+    newHint: 'Jeder Lauf beginnt frisch',
+    open: 'Unterhaltung öffnen',
+    notStarted: 'Beginnt mit dem ersten Lauf'
+  },
   startFrom: 'Beginnen mit',
   blank: 'Leer',
   blankHint: 'Eigene Routine erstellen',
@@ -745,6 +787,16 @@ const es: RoutinesCopy = {
   undoFailed: name => `${name} ha vuelto, pero no se pudo reanudar. Está en pausa.`,
   createTitle: 'Crear una rutina',
   editTitle: name => `Editar «${name}»`,
+  conversation: {
+    label: 'Conversación',
+    hint: 'Con la misma conversación, cada resultado se añade a un solo chat con el nombre de la rutina, y el agente lee su parte reciente antes de cada ejecución, incluidas tus respuestas. Con una nueva, cada ejecución empieza sin recordar la anterior.',
+    same: 'Misma conversación',
+    sameHint: 'Recuerda las anteriores',
+    new: 'Nueva cada vez',
+    newHint: 'Cada ejecución empieza de cero',
+    open: 'Abrir conversación',
+    notStarted: 'Empieza con la primera ejecución'
+  },
   startFrom: 'Empezar desde',
   blank: 'En blanco',
   blankHint: 'Crea tu propia rutina',
@@ -897,6 +949,16 @@ const ja: RoutinesCopy = {
   undoFailed: name => `${name} を元に戻しましたが、再開できませんでした。一時停止中です。`,
   createTitle: '新しいルーティンを作成',
   editTitle: name => `「${name}」を編集`,
+  conversation: {
+    label: '会話',
+    hint: '同じ会話を選ぶと、結果はすべてルーティン名のチャットに追加され、エージェントは毎回の実行前にその最近の内容（あなたの返信を含む）を読みます。新しい会話を選ぶと、前回の記憶なしで始まります。',
+    same: '同じ会話',
+    sameHint: '前回までを覚えている',
+    new: '毎回新しい会話',
+    newHint: '毎回ゼロから始める',
+    open: '会話を開く',
+    notStarted: '初回の実行で始まります'
+  },
   startFrom: '作成方法',
   blank: '白紙',
   blankHint: '自分でルーティンを作成',
@@ -1048,6 +1110,16 @@ const zh: RoutinesCopy = {
   undoFailed: name => `${name} 已恢复，但无法继续运行。它处于暂停状态。`,
   createTitle: '新建例行任务',
   editTitle: name => `编辑“${name}”`,
+  conversation: {
+    label: '对话',
+    hint: '选择同一对话时，每次结果都会加入以该任务命名的一个对话，智能体在每次运行前会阅读其中最近的内容，包括你的回复。选择新对话时，每次运行都不记得上一次。',
+    same: '同一对话',
+    sameHint: '记得之前的运行',
+    new: '每次新对话',
+    newHint: '每次从头开始',
+    open: '打开对话',
+    notStarted: '首次运行时开始'
+  },
   startFrom: '起点',
   blank: '空白',
   blankHint: '自己创建例行任务',
@@ -1199,6 +1271,16 @@ const zhHant: RoutinesCopy = {
   undoFailed: name => `${name} 已復原，但無法繼續執行。它處於暫停狀態。`,
   createTitle: '建立例行任務',
   editTitle: name => `編輯「${name}」`,
+  conversation: {
+    label: '對話',
+    hint: '選擇同一對話時，每次結果都會加入以該任務命名的一個對話，代理在每次執行前會閱讀其中最近的內容，包括你的回覆。選擇新對話時，每次執行都不記得上一次。',
+    same: '同一對話',
+    sameHint: '記得之前的執行',
+    new: '每次新對話',
+    newHint: '每次從頭開始',
+    open: '開啟對話',
+    notStarted: '首次執行時開始'
+  },
   startFrom: '起點',
   blank: '空白',
   blankHint: '自己建立例行任務',
@@ -1369,6 +1451,16 @@ const ru: RoutinesCopy = {
   undoFailed: name => `${name}: задача восстановлена, но не возобновлена. Она приостановлена.`,
   createTitle: 'Новая регулярная задача',
   editTitle: name => `Изменить «${name}»`,
+  conversation: {
+    label: 'Беседа',
+    hint: 'Если беседа одна, каждый результат добавляется в чат с именем задачи, и агент перед запуском читает его недавнюю часть вместе с вашими ответами. Если беседа новая, каждый запуск начинается без памяти о прошлом.',
+    same: 'Одна беседа',
+    sameHint: 'Помнит прошлые запуски',
+    new: 'Каждый раз новая',
+    newHint: 'Каждый запуск с нуля',
+    open: 'Открыть беседу',
+    notStarted: 'Начнётся с первого запуска'
+  },
   startFrom: 'Начать с',
   blank: 'С нуля',
   blankHint: 'Создайте свою задачу',
@@ -1521,6 +1613,16 @@ const ar: RoutinesCopy = {
   undoFailed: name => `عادت ${name}، لكن تعذّر استئنافها. إنها متوقفة مؤقتًا.`,
   createTitle: 'إنشاء مهمة روتينية',
   editTitle: name => `تعديل «${name}»`,
+  conversation: {
+    label: 'المحادثة',
+    hint: 'مع المحادثة نفسها تُضاف كل نتيجة إلى محادثة واحدة باسم المهمة، ويقرأ الوكيل الجزء الأحدث منها قبل كل تشغيل بما في ذلك ردودك. ومع محادثة جديدة يبدأ كل تشغيل دون تذكر ما قبله.',
+    same: 'المحادثة نفسها',
+    sameHint: 'يتذكر التشغيلات السابقة',
+    new: 'جديدة كل مرة',
+    newHint: 'يبدأ كل تشغيل من جديد',
+    open: 'فتح المحادثة',
+    notStarted: 'تبدأ مع أول تشغيل'
+  },
   startFrom: 'البدء من',
   blank: 'فارغة',
   blankHint: 'أنشئ مهمتك الروتينية',

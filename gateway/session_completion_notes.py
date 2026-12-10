@@ -30,7 +30,7 @@ _NOTED_PRODUCERS = frozenset({'async_delegation', 'completion', 'watch_match', '
 # A cron result for a local chat (``session_cron.deliver_to_local_chat``) is finished text: a note
 # with or without a viewer, since a turn over it would only spend a model call (#143547 CRON-11).
 # A plugin card (``gateway/plugin_cards.py``) is never a turn either, on a local or a messaging route.
-_ALWAYS_NOTED = frozenset({'cron', 'plugin-card'})
+_ALWAYS_NOTED = frozenset({'cron', 'plugin-card', 'routine'})
 _NATIVE_NOTED = frozenset({'plugin-card'})
 # Failed-delegation wakes one session may run in a row with nobody watching. A woken parent that
 # re-dispatches into the same failure (billing, a usage limit) would otherwise wake itself forever; past
@@ -110,6 +110,21 @@ async def reopen_for_turn(authority, ref):
     await tracked_write(authority, partial(reopen, authority, ref))
 
 
+async def _write_note(authority, ref, row, descriptor, target):
+    """The result as one note row; viewers get no reply for it."""
+    from gateway.session_persistence import authority_persistence
+    from gateway.session_runtime_workers import tracked_write
+    metadata = {'completion_note': sorted(set(descriptor.get('identities') or ()) | {descriptor['identity']})}
+    metadata.update({key: descriptor[key] for key in ('display_text', 'notification_category', 'plugin_card')
+                     if key in descriptor})
+    # Keyed by its admission: a claim is never replayed, and this keeps a write retry exact.
+    await tracked_write(authority, partial(
+        authority_persistence(authority).messages.append_completion_note, target, row['admission_id'], row['payload']['text'],
+        descriptor.get('display_kind', 'internal_notification'), metadata))
+    authority.pending_results[row['admission_id']] = {'result': {'final_response': '', 'messages': []}, 'usage': {}}
+    return ''
+
+
 async def note_if_unviewed(authority, ref, row):
     """The claimed *row*'s response when it was written as a note instead of running, else None.
     It is the FIFO head, so the note lands after every input committed before it and before every
@@ -120,27 +135,20 @@ async def note_if_unviewed(authority, ref, row):
         live.unattended_wakes = 0  # someone is watching, or the user sent this: recoveries count afresh
     if descriptor is None:
         return None
-    from gateway.session_runtime_workers import tracked_write
     if (live is None or (live.subscribers and _producer(descriptor['identity']) not in _ALWAYS_NOTED)
             or _wakes_unviewed_parent(authority, ref.session_id, live, descriptor)):
         # The claim left a closed row closed for a note; the turn reopens it as any first turn does.
         await reopen_for_turn(authority, ref)
         return None
-    from gateway.session_persistence import authority_persistence
+    from gateway.session_routine_chat import ROUTINE_PRODUCER, write_report
     from gateway.session_viewer_close import _physical_target
-    metadata = {'completion_note': sorted(set(descriptor.get('identities') or ()) | {descriptor['identity']})}
-    metadata.update({key: descriptor[key] for key in ('display_text', 'notification_category', 'plugin_card')
-                     if key in descriptor})
     target = _physical_target(authority, ref.session_id)
-    # Keyed by its admission: a claim is never replayed, and this keeps a write retry exact.
-    await tracked_write(authority, partial(
-        authority_persistence(authority).messages.append_completion_note, target, row['admission_id'], row['payload']['text'],
-        descriptor.get('display_kind', 'internal_notification'), metadata))
+    write = write_report if _producer(descriptor['identity']) == ROUTINE_PRODUCER else _write_note
+    response = await write(authority, ref, row, descriptor, target)
     refresh = getattr(authority.runner, '_refresh_agent_cache_message_count', None)
     if refresh is not None:  # the owner's own row: a cached agent stays, as after a turn's writes
         await refresh(live.route, target)
     if 'plugin_card' in descriptor:  # viewers attached now paint it; a later one hydrates the row
         card = {**descriptor['plugin_card'], 'text': descriptor['display_text']}
         live.event_stream.publish(ref.session_id, card, event_type='plugin.card')
-    authority.pending_results[row['admission_id']] = {'result': {'final_response': '', 'messages': []}, 'usage': {}}
-    return ''
+    return response

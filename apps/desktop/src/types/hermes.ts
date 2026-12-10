@@ -797,6 +797,7 @@ export interface SessionMessage {
     | 'model_switch'
     | 'personality_switch'
     | 'process_complete'
+    | 'routine_run'
     | 'steer'
     | string
   /**

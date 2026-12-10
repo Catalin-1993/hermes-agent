@@ -3586,6 +3586,7 @@ export const frOverrides = {
     editJob: 'Modifier la tâche',
     runAgain: 'Relancer',
     deliveryLabels: {
+      conversation: 'Même conversation',
       local: 'Ce bureau',
       telegram: 'Telegram',
       discord: 'Discord',

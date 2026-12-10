@@ -35,7 +35,14 @@ import {
 } from './routine-draft'
 import { DeliveryField, ScheduleField } from './routine-fields'
 import { routineTitle } from './routine-model'
-import { AdvancedFields, AgentField, type StartFrom, StartFromField, useHasAgentChoice } from './routine-sheet-fields'
+import {
+  AdvancedFields,
+  AgentField,
+  ConversationField,
+  type StartFrom,
+  StartFromField,
+  useHasAgentChoice
+} from './routine-sheet-fields'
 import { ROUTINE_FORM_ID, RoutineSheetFooter } from './routine-sheet-footer'
 import type { RoutineSource } from './routine-source'
 import { RoutineTemplates } from './routine-templates'
@@ -317,6 +324,7 @@ function RoutineFields({ developer, draft, error, job, set, source }: FieldsProp
         </Field>
       )}
       <ScheduleField invalid={error === 'schedule'} onChange={pick => set({ pick })} pick={draft.pick} />
+      {!scriptOnly && <ConversationField onChange={conversation => set({ conversation })} value={draft.conversation} />}
       <DeliveryField
         onChange={deliver => set({ deliver })}
         profile={draft.profile}

@@ -800,6 +800,23 @@ async def list_cron_job_runs(job_id: str, profile: Optional[str] = None, limit: 
     return await _run_cron_dashboard_io(_list_cron_job_runs_sync, job_id, profile, limit)
 
 
+def _cron_job_conversation_sync(job_id: str, profile: Optional[str] = None):
+    """The job's one lasting chat (``deliver: conversation``); null before its first report."""
+    from cron.routine_chat import find_chat
+    selected = _job_profile(job_id, profile)
+    with _owner_home_scope(selected):
+        store = _open_session_db_for_profile(selected, read_only=True)
+        try:
+            return {"session_id": find_chat(store, job_id)}
+        finally:
+            store.close()
+
+
+@router.get("/api/cron/jobs/{job_id}/conversation")
+async def get_cron_job_conversation(job_id: str, profile: Optional[str] = None):
+    return await _run_cron_dashboard_io(_cron_job_conversation_sync, job_id, profile)
+
+
 @router.post("/api/cron/jobs")
 async def create_cron_job(body: CronJobCreate, profile: Optional[str] = None):
     return await _run_cron_dashboard_io(_create_cron_job_sync, body, profile)

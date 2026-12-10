@@ -2382,6 +2382,7 @@ export const ruOverrides = {
       completed: 'завершено'
     },
     deliveryLabels: {
+      conversation: 'Одна беседа',
       local: 'Это приложение',
       telegram: 'Telegram',
       discord: 'Discord',

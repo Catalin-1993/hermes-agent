@@ -220,3 +220,15 @@ async def test_an_overlapping_attempt_claimed_before_a_runs_doc_keeps_its_own_ro
     assert [r['source'] for r in runs] == ['cron_output', 'cron'], runs
     assert runs[0]['title'].startswith('FAILED') and runs[0]['preview'] == 'owner_unavailable', runs
     assert (runs[1]['id'], runs[1]['cron_execution_id']) == (session_id, fire)
+
+
+@pytest.mark.asyncio
+async def test_a_job_names_its_one_lasting_chat_and_null_before_it_has_one(owner):
+    from cron.routine_chat import ROUTINE_CHAT_MARKER
+    job = jobs.create_job(prompt='brief me', schedule='every 1d', deliver='conversation')['id']
+    other = jobs.create_job(prompt='other', schedule='every 1d', deliver='conversation')['id']
+    assert await cron_routes.get_cron_job_conversation(job, profile='default') == {'session_id': None}
+
+    seed_session(owner.persistence, 'brief-chat', 'gui', model_config={ROUTINE_CHAT_MARKER: {'job_id': job}})
+    assert await cron_routes.get_cron_job_conversation(job, profile='default') == {'session_id': 'brief-chat'}
+    assert await cron_routes.get_cron_job_conversation(other, profile='default') == {'session_id': None}

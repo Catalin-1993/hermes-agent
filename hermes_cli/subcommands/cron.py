@@ -59,7 +59,8 @@ def build_cron_parser(subparsers, *, cmd_cron: Callable) -> None:
         help="Delivery target: origin, local, telegram, discord, signal, "
             "platform:chat_id, or bot-chat[:profile] (inject output into a "
             "local profile's canonical Bot Chat as a message the bot responds to), "
-            "or room:<room_id>[@profile] (post into a Group Chat; wakes only the Bots it @mentions)")
+            "or room:<room_id>[@profile] (post into a Group Chat; wakes only the Bots it @mentions), "
+            "or conversation (one lasting chat for this job: every run reports there and reads what was said)")
     cron_create.add_argument("--failure-deliver", dest="failure_deliver",
         help="Override target for FAILURE notices only (same grammar as "
             "--deliver). 'local' suppresses failure notices entirely; run "
