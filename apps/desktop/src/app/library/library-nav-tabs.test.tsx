@@ -14,7 +14,7 @@ afterEach(() => {
   })
 })
 
-const show = (portal: boolean, onGo = vi.fn(), { memoryOn = false, onMemory = vi.fn() } = {}) => {
+const show = (portal: boolean, onGo = vi.fn()) => {
   act(() => {
     setPortalPreferred(portal)
   })
@@ -23,10 +23,8 @@ const show = (portal: boolean, onGo = vi.fn(), { memoryOn = false, onMemory = vi
     <LibraryNavTabs
       activeSaved={undefined}
       dropProps={() => ({})}
-      memoryOn={memoryOn}
       notebook={false}
       onGo={onGo}
-      onMemory={onMemory}
       onOpenSaved={vi.fn()}
       savedSearches={[]}
       section="recents"
@@ -42,13 +40,7 @@ describe('LibraryNavTabs', () => {
     const tabs = screen.getAllByRole('tab')
 
     expect(container.querySelector('.portal-page-tabs')).not.toBeNull()
-    expect(tabs.map(tab => tab.getAttribute('data-library-nav'))).toEqual([
-      'all',
-      'recents',
-      'favorites',
-      'memory',
-      'chats'
-    ])
+    expect(tabs.map(tab => tab.getAttribute('data-library-nav'))).toEqual(['all', 'recents', 'favorites', 'chats'])
     expect(tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.getAttribute('data-library-nav')).toBe(
       'recents'
     )
@@ -57,21 +49,6 @@ describe('LibraryNavTabs', () => {
     expect(onGo).toHaveBeenCalledWith('favorites')
     // The rest of the views stay behind "N more…".
     expect(container.querySelector('[data-library-nav="more"]')).not.toBeNull()
-  })
-
-  it('opens the agent memory from its own tab, which is the one selected while it shows', () => {
-    const onGo = vi.fn()
-    const onMemory = vi.fn()
-    show(true, onGo, { memoryOn: true, onMemory })
-
-    const tabs = screen.getAllByRole('tab')
-    const memory = tabs.find(tab => tab.getAttribute('data-library-nav') === 'memory')!
-
-    expect(tabs.filter(tab => tab.getAttribute('aria-selected') === 'true')).toEqual([memory])
-
-    fireEvent.click(memory)
-    expect(onMemory).toHaveBeenCalledOnce()
-    expect(onGo).not.toHaveBeenCalled()
   })
 
   it('keeps the pills in classic', () => {

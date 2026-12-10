@@ -66,6 +66,7 @@ import {
   NO_FILTERS,
   setLibraryViewPrefs
 } from './library-prefs'
+import { useLibraryTabBand } from './library-tabs'
 import { SearchTool } from './library-tools'
 import { LibraryGridView, LibraryListView, type LibraryViewModel } from './library-views'
 import { useMarquee } from './marquee'
@@ -177,7 +178,7 @@ interface LibraryHeaderProps {
   heading?: ReactNode
   /** The view tabs. */
   tabs: ReactNode
-  /** End of the tabs row: search, sort, filter, list/grid. */
+  /** End of the tabs row: search, and the View menu. */
   tools?: ReactNode
 }
 
@@ -187,12 +188,17 @@ interface LibraryHeaderProps {
 export function LibraryHeader({ actions, crumbs, heading, tabs, tools }: LibraryHeaderProps) {
   const underBand = useContext(WorkspacePageHeaderHostContext)
   const portal = usePortalShell()
+  const tabBand = useLibraryTabBand()
 
   // The community interface: the page header and tab bar of its own pages (portal-page-header.css), in the
   // Library's column — same title, actions and tabs, drawn as the community draws them.
   if (portal) {
     return (
-      <header className="portal-page-header library-portal-header" data-tabs="">
+      <header
+        className="portal-page-header library-portal-header"
+        data-tab-band={tabBand ? '' : undefined}
+        data-tabs=""
+      >
         <div className="portal-page-header-block">
           {crumbs}
           <div className="portal-page-header-title">
@@ -242,6 +248,8 @@ interface LibraryBrowserProps {
   onCreateTable: (parentId: null | string) => void
   /** Describe-it-and-Hermes-makes-it, into `parentId`. */
   onCreateWithHermes: (parentId: null | string) => void
+  /** Show the agent's memory as a graph, in place of the items. */
+  onGraph: () => void
   onOpen: (item: LibraryItem) => void
   onOpenFolder: (folderId: null | string) => void
   section: LibrarySection
@@ -280,6 +288,7 @@ export function LibraryBrowser({
   onCreateTable,
   onCreatePage,
   onCreateWithHermes,
+  onGraph,
   onOpen,
   onOpenFolder,
   section,
@@ -808,6 +817,7 @@ export function LibraryBrowser({
       />
       <SortFilterMenu
         filters={filters}
+        onGraph={onGraph}
         order={order}
         prefs={prefs}
         setFilters={setFilters}

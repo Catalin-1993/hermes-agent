@@ -15,14 +15,38 @@
   padding-inline: var(--page-content-inset);
 }
 
-/* The scrollers keep the whole width for their scrollbar; the column is inside them. */
+/* Those pages' headers scroll with the page, inside a scroller that keeps its scrollbar's width free on both
+   sides. This header stands above the list's scroller, so it adds that width itself; without it the title starts a
+   scrollbar's width too far left whenever the window is narrower than the column. */
+:root[data-shell='portal'] .library .library-portal-header {
+  max-width: calc(var(--page-content-max-width) + 2 * var(--portal-scrollbar-size));
+  padding-inline: calc(var(--page-content-inset) + var(--portal-scrollbar-size));
+}
+
+/* The scrollers keep the whole width for their scrollbar, reserved on both sides as every page's is; the column is
+   inside them. */
 :root[data-shell='portal'] .library .library-gutter {
   padding-inline: 0;
+  scrollbar-gutter: stable both-edges;
+}
+
+/* The graph's frame does not scroll, so it keeps that width free as padding. */
+:root[data-shell='portal'] .library .library-home-frame {
+  padding-inline: var(--portal-scrollbar-size);
 }
 
 :root[data-shell='portal'] .library-portal-header {
   /* The same top as every page's H1 (--portal-page-top). */
   padding-block: calc(var(--titlebar-height, 0px) + var(--portal-page-top)) 0;
+}
+
+/* With pages open, their tabs take a band above the page (library-tabs.tsx). The title's own space makes way for it,
+   so it stays at the height of every page's H1 instead of dropping by the band. */
+:root[data-shell='portal'] .library-portal-header[data-tab-band] {
+  padding-block-start: max(
+    0.25rem,
+    calc(var(--titlebar-height, 0px) + var(--portal-page-top) - var(--portal-chat-bar-height))
+  );
 }
 
 :root[data-shell='portal'] .library-portal-header .portal-page-header-title > h1 {
@@ -36,8 +60,10 @@
   line-height: 1.1;
 }
 
-/* The title is a menu (mine / Brain's notebook): it reads as the title, and a soft fill answers the pointer. */
+/* The title is a menu (mine / Brain's notebook): it reads as the title, and a soft fill answers the pointer.
+   The fill's padding is taken back on every side, so the words stand exactly where a plain H1's would. */
 :root[data-shell='portal'] .library-portal-header [data-library-space] {
+  margin-block: -0.125rem;
   border-radius: var(--portal-radius-control);
   font: inherit;
   letter-spacing: inherit;

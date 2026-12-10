@@ -6196,7 +6196,8 @@ export const frOverrides = {
     saved: 'Enregistré',
     view: {
       list: 'Vue liste',
-      grid: 'Vue grille'
+      grid: 'Vue grille',
+      graph: 'Vue graphe'
     },
     errors: {
       load: 'Impossible de charger la bibliothèque',

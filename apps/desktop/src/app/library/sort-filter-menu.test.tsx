@@ -1,15 +1,24 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { NO_FILTERS } from './library-prefs'
-import { SortFilterMenu } from './sort-filter-menu'
+import { $libraryViewPrefs, NO_FILTERS } from './library-prefs'
+import { GraphViewMenu, SortFilterMenu } from './sort-filter-menu'
 
 afterEach(cleanup)
 
-function open(sortable: boolean, filters = NO_FILTERS) {
+const press = () => {
+  const trigger = screen.getByRole('button', { name: 'View' })
+
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' })
+
+  return trigger
+}
+
+function open(sortable: boolean, filters = NO_FILTERS, onGraph = vi.fn()) {
   render(
     <SortFilterMenu
       filters={filters}
+      onGraph={onGraph}
       order="desc"
       prefs={{ order: null, sort: 'updated', view: 'list' }}
       setFilters={() => undefined}
@@ -17,11 +26,7 @@ function open(sortable: boolean, filters = NO_FILTERS) {
     />
   )
 
-  const trigger = screen.getByRole('button', { name: 'View' })
-
-  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' })
-
-  return trigger
+  return press()
 }
 
 const text = () => screen.getByRole('menu').textContent ?? ''
@@ -33,6 +38,7 @@ describe('the Library view menu', () => {
     const order = [
       'List view',
       'Grid view',
+      'Graph view',
       'Sort',
       'Last edited',
       'Descending',
@@ -51,6 +57,32 @@ describe('the Library view menu', () => {
 
     expect(screen.getByRole('menuitemradio', { name: 'List view' }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByRole('menuitemradio', { name: 'Grid view' }).getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('opens the agent memory as Graph view, leaving the list or grid preference as it was', () => {
+    const onGraph = vi.fn()
+    const before = $libraryViewPrefs.get()
+    open(true, NO_FILTERS, onGraph)
+
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Graph view' }))
+
+    expect(onGraph).toHaveBeenCalledOnce()
+    expect($libraryViewPrefs.get()).toEqual(before)
+  })
+
+  it('goes from the graph back to the items in the view picked, with nothing to sort or filter there', () => {
+    const onItems = vi.fn()
+    render(<GraphViewMenu onItems={onItems} />)
+    press()
+
+    expect(screen.getByRole('menuitemradio', { name: 'Graph view' }).getAttribute('aria-checked')).toBe('true')
+    expect(text()).not.toContain('Last edited')
+    expect(text()).not.toContain('Brain access')
+
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Grid view' }))
+
+    expect(onItems).toHaveBeenCalledOnce()
+    expect($libraryViewPrefs.get().view).toBe('grid')
   })
 
   it('leaves out the sort where there is no order to choose', () => {

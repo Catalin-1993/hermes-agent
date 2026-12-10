@@ -4493,7 +4493,8 @@ export const ruOverrides = {
     saved: 'Сохранено',
     view: {
       list: 'Список',
-      grid: 'Сетка'
+      grid: 'Сетка',
+      graph: 'Граф'
     },
     errors: {
       load: 'Не удалось загрузить библиотеку',

@@ -118,6 +118,13 @@ function LibraryTab({ active, id, onActivate }: TabProps) {
   )
 }
 
+/** Whether the open items' tabs stand in the top band, above the page. */
+export function useLibraryTabBand() {
+  const open = useStore($libraryTabs).length > 0
+
+  return useContext(WorkspacePageHeaderHostContext) && open
+}
+
 /** The open pages and files as tabs. In the main window they sit in the top band, right after
  *  back / forward, where chat tabs go — the chat strip's own tabs; in a split tile, which has no
  *  such band, they head the Library instead. Nothing shows until something is open. */

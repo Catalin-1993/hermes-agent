@@ -4401,7 +4401,8 @@ export const jaOverrides = {
     saved: '保存済み',
     view: {
       list: 'リスト表示',
-      grid: 'グリッド表示'
+      grid: 'グリッド表示',
+      graph: 'グラフ表示'
     },
     errors: {
       load: 'ライブラリを読み込めませんでした',

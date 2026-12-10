@@ -498,7 +498,8 @@ export const arOverrides = {
     saved: 'تم الحفظ',
     view: {
       list: 'عرض قائمة',
-      grid: 'عرض شبكي'
+      grid: 'عرض شبكي',
+      graph: 'عرض الرسم البياني'
     },
     errors: {
       load: 'تعذّر تحميل المكتبة',

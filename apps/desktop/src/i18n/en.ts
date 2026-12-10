@@ -5673,7 +5673,7 @@ export const en: Translations = {
     },
     saving: 'Saving…',
     saved: 'Saved',
-    view: { list: 'List view', grid: 'Grid view', memory: 'Memory' },
+    view: { list: 'List view', grid: 'Grid view', graph: 'Graph view' },
     errors: {
       load: 'Couldn’t load the Library',
       save: 'Couldn’t save the page',

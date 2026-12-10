@@ -5363,7 +5363,8 @@ export const zhOverrides = {
     saved: '已保存',
     view: {
       list: '列表视图',
-      grid: '网格视图'
+      grid: '网格视图',
+      graph: '图谱视图'
     },
     errors: {
       load: '无法加载资料库',

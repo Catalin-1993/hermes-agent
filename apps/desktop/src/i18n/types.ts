@@ -4930,7 +4930,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     }
     saving: string
     saved: string
-    view: Record<'grid' | 'list' | 'memory', string>
+    view: Record<'graph' | 'grid' | 'list', string>
     errors: Record<'load' | 'save' | 'upload', string>
     purgeConfirm: { title: string; description: (title: string) => string; confirm: string }
     emptyTrashConfirm: { title: string; description: string; confirm: string }

@@ -66,13 +66,15 @@ interface ChatsViewProps {
   /** The Library header's lead action and view tabs, which this view draws under its own tools. */
   actions: ReactNode
   onCreateWithHermes: () => void
+  /** Show the agent's memory as a graph, in place of the chats. */
+  onGraph: () => void
   onOpen: (item: LibraryItem) => void
   tabs: ReactNode
 }
 
 /** The Library's "From chats": each conversation that produced something, as a card with what it
  *  made and the way back into it. */
-export function ChatsView({ actions, onCreateWithHermes, onOpen, tabs }: ChatsViewProps) {
+export function ChatsView({ actions, onCreateWithHermes, onGraph, onOpen, tabs }: ChatsViewProps) {
   const { t } = useI18n()
   const copy = t.library.chats
   const revision = useStore($libraryRevision)
@@ -120,6 +122,7 @@ export function ChatsView({ actions, onCreateWithHermes, onOpen, tabs }: ChatsVi
       />
       <SortFilterMenu
         filters={filters}
+        onGraph={onGraph}
         order={prefs.order ?? naturalOrder(prefs.sort)}
         prefs={prefs}
         setFilters={setFilters}

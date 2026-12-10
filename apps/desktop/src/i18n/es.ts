@@ -6172,7 +6172,8 @@ export const esOverrides = {
     saved: 'Guardado',
     view: {
       list: 'Vista de lista',
-      grid: 'Vista de cuadrícula'
+      grid: 'Vista de cuadrícula',
+      graph: 'Vista de grafo'
     },
     errors: {
       load: 'No se pudo cargar la biblioteca',

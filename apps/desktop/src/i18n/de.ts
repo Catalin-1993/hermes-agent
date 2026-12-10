@@ -6192,7 +6192,8 @@ export const deOverrides = {
     saved: 'Gespeichert',
     view: {
       list: 'Listenansicht',
-      grid: 'Rasteransicht'
+      grid: 'Rasteransicht',
+      graph: 'Graphansicht'
     },
     errors: {
       load: 'Die Bibliothek konnte nicht geladen werden',

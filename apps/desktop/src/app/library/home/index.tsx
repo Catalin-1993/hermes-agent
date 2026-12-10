@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n'
 import { $gatewayState } from '@/store/session'
 
 import { LibraryHeader } from '../library-browser'
+import { GraphViewMenu } from '../sort-filter-menu'
 
 import {
   $atlasMode,
@@ -158,11 +159,13 @@ function StateCard({
 
 interface LibraryMemoryProps {
   actions: React.ReactNode
+  /** Back to the items, as a list or a grid. */
+  onItems: () => void
   tabs: React.ReactNode
 }
 
-/** All as the agent's memory: its graph, large, with the memory at a glance beside it. */
-export function LibraryMemory({ actions, tabs }: LibraryMemoryProps) {
+/** The Library's Graph view: the agent's memory as its graph, large, with the memory at a glance beside it. */
+export function LibraryMemory({ actions, onItems, tabs }: LibraryMemoryProps) {
   const copy = useI18n().t.library.home
   const { graph, message, mode, overview, phase } = useAtlas()
   // A picked memory takes the side column's place; closing it brings the summary back.
@@ -196,7 +199,7 @@ export function LibraryMemory({ actions, tabs }: LibraryMemoryProps) {
 
   return (
     <>
-      <LibraryHeader actions={actions} tabs={tabs} />
+      <LibraryHeader actions={actions} tabs={tabs} tools={<GraphViewMenu onItems={onItems} />} />
       <div className="library-home-frame library-gutter min-h-0 flex-1 px-8 pb-6" data-library-home>
         <div className="library-home library-column h-full">
           <section className="library-home-graph relative flex min-h-0 flex-col" data-memory-kind={mode}>

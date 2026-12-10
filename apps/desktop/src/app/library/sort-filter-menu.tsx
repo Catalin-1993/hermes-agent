@@ -30,14 +30,93 @@ import {
 } from './library-prefs'
 import { $libraryTags, TAG_COLORS } from './organize'
 
+const VIEWS = [
+  { icon: 'list-flat', id: 'list' },
+  { icon: 'layout', id: 'grid' },
+  { icon: 'graph-scatter', id: 'graph' }
+] as const
+
 const SORTS = ['updated', 'created', 'name', 'size', 'kind'] as const
 
 /** A menu's two halves, told apart: the heading is the larger step above the groups it holds. */
 const HEADING_CLASS =
   'px-2.5 pt-1.5 pb-1 text-[0.6875rem] font-semibold tracking-[0.05em] text-(--ui-text-tertiary) uppercase'
 
+/** The button every form of the menu opens from, wearing how many filters are on. */
+function ViewMenuTrigger({ count = 0 }: { count?: number }) {
+  const label = useI18n().t.library.workspace.viewOptions
+
+  return (
+    <Tip label={label}>
+      <DropdownMenuTrigger asChild>
+        <Button aria-label={label} className="relative" size="icon-sm" variant="ghost">
+          <Codicon name="list-filter" size="0.9375rem" />
+          {count > 0 && (
+            <span className="absolute right-0.5 top-0.5 grid size-3.5 place-items-center rounded-full bg-(--ui-accent) text-[0.5625rem] font-semibold text-white">
+              {count}
+            </span>
+          )}
+        </Button>
+      </DropdownMenuTrigger>
+    </Tip>
+  )
+}
+
+interface ViewChoiceProps {
+  /** Show the agent's memory as its graph. */
+  onGraph?: () => void
+  /** Show the items again, in the view just picked. */
+  onItems?: () => void
+  view: 'graph' | LibraryViewPrefs['view']
+}
+
+/** How the Library looks: its items as a list or a grid, or the agent's memory as a graph. */
+function ViewChoice({ onGraph, onItems, view }: ViewChoiceProps) {
+  const copy = useI18n().t.library
+
+  const pick = (next: string) => {
+    if (next === 'graph') {
+      onGraph?.()
+
+      return
+    }
+
+    setLibraryViewPrefs({ view: next as LibraryViewPrefs['view'] })
+    onItems?.()
+  }
+
+  return (
+    <>
+      <DropdownMenuLabel className={HEADING_CLASS}>{copy.workspace.viewOptions}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup onValueChange={pick} value={view}>
+        {VIEWS.map(({ icon, id }) => (
+          <DropdownMenuRadioItem key={id} value={id}>
+            {/* One width for the drawn icons and the font's glyphs, so the labels line up. */}
+            <Codicon className="w-4 text-center" name={icon} size="0.8125rem" />
+            {copy.view[id]}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </>
+  )
+}
+
+/** The same menu over the graph: only the views, since nothing there is sorted or filtered. */
+export function GraphViewMenu({ onItems }: { onItems: () => void }) {
+  return (
+    <DropdownMenu>
+      <ViewMenuTrigger />
+      <DropdownMenuContent align="end" className="min-w-56">
+        <ViewChoice onItems={onItems} view="graph" />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 interface SortFilterMenuProps {
   filters: LibraryFilters
+  /** Leave the items for the agent's memory, as a graph. */
+  onGraph: () => void
   /** The direction in force: the chosen one, or the sort's natural one. */
   order: LibraryOrder
   prefs: LibraryViewPrefs
@@ -46,8 +125,8 @@ interface SortFilterMenuProps {
   sortable: boolean
 }
 
-/** The Library's one menu for the listing: how it looks (list or grid), in what order, and what it shows. */
-export function SortFilterMenu({ filters, order, prefs, setFilters, sortable }: SortFilterMenuProps) {
+/** The Library's one menu for the listing: how it looks (list, grid or graph), in what order, and what it shows. */
+export function SortFilterMenu({ filters, onGraph, order, prefs, setFilters, sortable }: SortFilterMenuProps) {
   const { t } = useI18n()
   const copy = t.library
   const ws = copy.workspace
@@ -63,36 +142,10 @@ export function SortFilterMenu({ filters, order, prefs, setFilters, sortable }: 
 
   return (
     <DropdownMenu>
-      <Tip label={ws.viewOptions}>
-        <DropdownMenuTrigger asChild>
-          <Button aria-label={ws.viewOptions} className="relative" size="icon-sm" variant="ghost">
-            <Codicon name="list-filter" size="0.9375rem" />
-            {count > 0 && (
-              <span className="absolute right-0.5 top-0.5 grid size-3.5 place-items-center rounded-full bg-(--ui-accent) text-[0.5625rem] font-semibold text-white">
-                {count}
-              </span>
-            )}
-          </Button>
-        </DropdownMenuTrigger>
-      </Tip>
+      <ViewMenuTrigger count={count} />
       <DropdownMenuContent align="end" className="max-h-[70vh] min-w-56 overflow-y-auto">
-        <>
-          <DropdownMenuLabel className={HEADING_CLASS}>{ws.viewOptions}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            onValueChange={value => setLibraryViewPrefs({ view: value as 'grid' | 'list' })}
-            value={prefs.view}
-          >
-            <DropdownMenuRadioItem value="list">
-              <Codicon name="list-flat" size="0.8125rem" />
-              {copy.view.list}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="grid">
-              <Codicon name="layout" size="0.8125rem" />
-              {copy.view.grid}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator className="my-1.5" />
-        </>
+        <ViewChoice onGraph={onGraph} view={prefs.view} />
+        <DropdownMenuSeparator className="my-1.5" />
         {sortable && (
           <>
             <DropdownMenuLabel className={HEADING_CLASS}>{ws.sort.label}</DropdownMenuLabel>

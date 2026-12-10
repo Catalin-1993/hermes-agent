@@ -288,10 +288,8 @@ export function LibraryView({
     <LibraryNavTabs
       activeSaved={activeSaved}
       dropProps={tabDrop}
-      memoryOn={memory.showing}
       notebook={space === 'agent'}
       onGo={section => go({ folder: null, section })}
-      onMemory={memory.open}
       onOpenSaved={id => {
         nav.open({ folder: null, item: null, section: 'all' })
         $activeSavedSearch.set(id)
@@ -323,11 +321,12 @@ export function LibraryView({
           onOpenItem={id => nav.open({ item: id })}
         />
       ) : memory.showing ? (
-        <LibraryMemory actions={newPage} tabs={tabs} />
+        <LibraryMemory actions={newPage} onItems={memory.close} tabs={tabs} />
       ) : nav.section === 'chats' ? (
         <ChatsView
           actions={<CreateWithHermesButton onClick={() => setCreatingIn({ parentId: null })} />}
           onCreateWithHermes={() => setCreatingIn({ parentId: null })}
+          onGraph={memory.open}
           onOpen={openItem}
           tabs={tabs}
         />
@@ -353,6 +352,7 @@ export function LibraryView({
           onCreatePage={(id, parentId) => void createPage(id, parentId)}
           onCreateTable={parentId => void createTable(parentId)}
           onCreateWithHermes={parentId => setCreatingIn({ parentId })}
+          onGraph={memory.open}
           onOpen={openItem}
           onOpenFolder={folderId => go({ folder: folderId, item: null, section: 'all' })}
           section={nav.section}

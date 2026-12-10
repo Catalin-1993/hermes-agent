@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
 /**
- * All shown as the agent's memory (its graph and the memory at a glance) instead of the items, opened from the
- * Memory tab. It is a look on request, held by one Library view alone (the page and a split tile never flip each
+ * All shown as the agent's memory (its graph and the memory at a glance) instead of the items: Graph view, in the
+ * View menu. It is a look on request, held by one Library view alone (the page and a split tile never flip each
  * other) and never remembered: the Library always opens on its items. It belongs to All's root, so leaving it for
  * a section, a folder, a saved search or an opened item shows the items again.
  */

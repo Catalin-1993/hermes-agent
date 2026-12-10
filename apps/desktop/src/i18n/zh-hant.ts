@@ -562,7 +562,8 @@ export const zhHantOverrides = {
     saved: '已儲存',
     view: {
       list: '清單檢視',
-      grid: '格狀檢視'
+      grid: '格狀檢視',
+      graph: '圖譜檢視'
     },
     errors: {
       load: '無法載入資料庫',
