@@ -3236,6 +3236,18 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       compacting: string
       context: string
       cost: string
+      /** The button beside "Context": the size this profile's chats compact at by themselves. */
+      limit: {
+        auto: string
+        autoHint: string
+        autoNote: string
+        exceedsModel: (max: string) => string
+        failed: string
+        note: (tokens: string) => string
+        off: string
+        offHint: string
+        title: string
+      }
       noData: string
       resetsIn: (time: string) => string
       tokens: string

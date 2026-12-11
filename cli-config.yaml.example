@@ -742,6 +742,11 @@ compression:
   # cap above the window is a no-op. Survives model switches and fallback activations.
   # threshold_tokens: 200000
 
+  # Compact AT this context size instead of at the ratio (default: null = automatic).
+  # Unlike threshold_tokens it can also sit above the ratio: 800000 lets a 1M model run
+  # to 800K. Never above 85% of the model's input budget, so it can still answer.
+  # trigger_tokens: 600000
+
   # Existing Codex gpt-5.5 behavior: raise Hermes' compaction trigger to 85%
   # for the ChatGPT Codex OAuth route. Set false to opt back down to threshold.
   codex_gpt55_autoraise: true

@@ -3967,6 +3967,19 @@ export const deOverrides = {
     markAllRead: 'Alle als gelesen markieren'
   },
   composer: {
+    modelUsage: {
+      limit: {
+        auto: 'Auto',
+        autoHint: 'empfohlen',
+        autoNote: 'Komprimiert von selbst im richtigen Moment für das Modell.',
+        exceedsModel: max => `Modell fasst ${max}`,
+        failed: 'Das Kontextlimit konnte nicht gespeichert werden',
+        note: tokens => `Komprimiert von selbst, wenn der Kontext ${tokens} erreicht.`,
+        off: 'Aus',
+        offHint: 'Automatisches Komprimieren ist aus. Wähle ein Limit, um es einzuschalten.',
+        title: 'Komprimieren bei'
+      }
+    },
     ...portalComposerCopy.de,
     message: 'Nachricht',
     placeholderStarting: 'Brain wird gestartet…',

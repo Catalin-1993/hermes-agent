@@ -3766,6 +3766,17 @@ export const en: Translations = {
       compacting: 'Compacting…',
       context: 'Context',
       cost: 'Cost',
+      limit: {
+        auto: 'Auto',
+        autoHint: 'recommended',
+        autoNote: 'Compacts by itself at the right moment for the model.',
+        exceedsModel: max => `model holds ${max}`,
+        failed: 'Could not save the context limit',
+        note: tokens => `Compacts by itself when the context reaches ${tokens}.`,
+        off: 'Off',
+        offHint: 'Automatic compacting is off. Choose a limit to turn it on.',
+        title: 'Compact at'
+      },
       noData: 'No data yet',
       resetsIn: time => `resets in ${time}`,
       tokens: 'Tokens',

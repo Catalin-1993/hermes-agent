@@ -579,6 +579,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # lower of the ratio threshold and this count. Clamped to the model's context length.
         # Off by default: no single count suits windows from 64K to 1M+, so the ratio decides.
         "threshold_tokens": None,
+        # trigger_tokens: compact AT this context size instead of at the ratio (the Desktop model menu's
+        # Auto / 200K … 1M). Unlike threshold_tokens it can also sit above the ratio; limited to 85% of
+        # the model's input budget. Open chats adopt a change at their next message. None = automatic.
+        "trigger_tokens": None,
         # "progress_notices": False,    # opt-in (#52995): when True, routine compression
         "target_ratio": 0.20,         # fraction of threshold to preserve as recent tail
         # tail_mode: "lean" = clamped 2.5%-of-window tail (10K floor / 25K cap) plus chunked

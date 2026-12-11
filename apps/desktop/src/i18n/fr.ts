@@ -3974,6 +3974,19 @@ export const frOverrides = {
     markAllRead: 'Tout marquer comme lu'
   },
   composer: {
+    modelUsage: {
+      limit: {
+        auto: 'Auto',
+        autoHint: 'recommandé',
+        autoNote: 'Se compacte tout seul au bon moment pour le modèle.',
+        exceedsModel: max => `le modèle contient ${max}`,
+        failed: 'Impossible d’enregistrer la limite de contexte',
+        note: tokens => `Se compacte tout seul quand le contexte atteint ${tokens}.`,
+        off: 'Désactivé',
+        offHint: 'Le compactage automatique est désactivé. Choisissez une limite pour l’activer.',
+        title: 'Compacter à'
+      }
+    },
     ...portalComposerCopy.fr,
     message: 'Message',
     placeholderStarting: 'Démarrage de Brain…',

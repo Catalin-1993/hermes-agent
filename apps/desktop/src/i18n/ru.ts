@@ -2757,6 +2757,19 @@ export const ruOverrides = {
     markAllRead: 'Отметить все как прочитанные'
   },
   composer: {
+    modelUsage: {
+      limit: {
+        auto: 'Авто',
+        autoHint: 'рекомендуется',
+        autoNote: 'Сжимается сам в подходящий для модели момент.',
+        exceedsModel: max => `модель вмещает ${max}`,
+        failed: 'Не удалось сохранить лимит контекста',
+        note: tokens => `Сжимается сам, когда контекст достигает ${tokens}.`,
+        off: 'Выкл.',
+        offHint: 'Автоматическое сжатие выключено. Выберите лимит, чтобы включить его.',
+        title: 'Сжимать при'
+      }
+    },
     ...portalComposerCopy.ru,
     message: 'Сообщение',
     placeholderStarting: 'Запуск Brain...',

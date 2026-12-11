@@ -2499,6 +2499,19 @@ export const jaOverrides = {
   },
 
   composer: {
+    modelUsage: {
+      limit: {
+        auto: '自動',
+        autoHint: '推奨',
+        autoNote: 'モデルに適したタイミングで自動的に圧縮します。',
+        exceedsModel: max => `モデルの上限は ${max}`,
+        failed: 'コンテキスト上限を保存できませんでした',
+        note: tokens => `コンテキストが ${tokens} に達すると自動的に圧縮します。`,
+        off: 'オフ',
+        offHint: '自動圧縮はオフです。上限を選ぶとオンになります。',
+        title: '圧縮するサイズ'
+      }
+    },
     ...portalComposerCopy.ja,
     message: 'メッセージ',
     placeholderStarting: 'Brain を起動中...',

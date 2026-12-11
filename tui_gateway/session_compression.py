@@ -13,12 +13,12 @@ from .method_ctx import bind_module
 
 def _tui_compression_config_signature(cfg: dict | None) -> tuple:
     """Stable snapshot of compression/context keys that must apply next turn: the messaging-gateway
-    cache-busting extract plus ``idle_compact_after_seconds``/``tail_mode`` (live-TUI-only keys)."""
+    cache-busting extract plus ``idle_compact_after_seconds``/``tail_mode``/``trigger_tokens``."""
     from gateway.run import GatewayRunner
     keys = GatewayRunner._extract_cache_busting_config(cfg)
     picked = {k: v for k, v in keys.items() if k.startswith("compression.") or k == "model.context_length"}
     compression = cfg.get("compression") if isinstance(cfg, dict) and isinstance(cfg.get("compression"), dict) else {}
-    picked.update({f"compression.{k}": compression.get(k) for k in ("idle_compact_after_seconds", "tail_mode")})
+    picked.update({f"compression.{k}": compression.get(k) for k in ("idle_compact_after_seconds", "tail_mode", "trigger_tokens")})
     return tuple(sorted(picked.items()))
 
 
@@ -172,6 +172,8 @@ def _apply_live_compression_config(agent: Any, cfg: dict | None) -> None:
     cc.threshold_tokens_cap = cc._coerce_threshold_tokens_cap(
         compression.get("threshold_tokens", _default_threshold_tokens_cap())
     )
+    from agent.compaction_trigger import compression_trigger_tokens
+    cc.trigger_tokens = compression_trigger_tokens(cfg)
     # Invalidate the cached trigger so the next preflight re-derives from percent/window, then the cap.
     cc._threshold_tokens = cc._tail_token_budget = None
 

@@ -2,6 +2,19 @@ import type { TranslationOverrides } from './define-locale'
 
 export const zhHantChat = {
   composer: {
+    modelUsage: {
+      limit: {
+        auto: '自動',
+        autoHint: '建議',
+        autoNote: '在適合模型的時機自動壓縮。',
+        exceedsModel: max => `模型上限為 ${max}`,
+        failed: '無法儲存上下文上限',
+        note: tokens => `上下文達到 ${tokens} 時自動壓縮。`,
+        off: '關閉',
+        offHint: '自動壓縮已關閉。選擇一個上限即可開啟。',
+        title: '壓縮門檻'
+      }
+    },
     message: '訊息',
     placeholderStarting: '正在啟動 Brain...',
     placeholderReconnecting: '正在重新連線至 Brain…',

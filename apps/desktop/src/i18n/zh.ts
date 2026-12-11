@@ -3421,6 +3421,19 @@ export const zhOverrides = {
   },
 
   composer: {
+    modelUsage: {
+      limit: {
+        auto: '自动',
+        autoHint: '推荐',
+        autoNote: '在适合模型的时机自动压缩。',
+        exceedsModel: max => `模型上限为 ${max}`,
+        failed: '无法保存上下文上限',
+        note: tokens => `上下文达到 ${tokens} 时自动压缩。`,
+        off: '关闭',
+        offHint: '自动压缩已关闭。选择一个上限即可开启。',
+        title: '压缩阈值'
+      }
+    },
     ...portalComposerCopy.zh,
     message: '消息',
     placeholderStarting: '正在启动 Brain…',

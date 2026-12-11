@@ -2,6 +2,19 @@ import type { TranslationOverrides } from './define-locale'
 
 export const arChat = {
   composer: {
+    modelUsage: {
+      limit: {
+        auto: 'تلقائي',
+        autoHint: 'موصى به',
+        autoNote: 'يُضغط تلقائيًا في اللحظة المناسبة للنموذج.',
+        exceedsModel: max => `سعة النموذج ${max}`,
+        failed: 'تعذّر حفظ حد السياق',
+        note: tokens => `يُضغط تلقائيًا عندما يبلغ السياق ${tokens}.`,
+        off: 'متوقف',
+        offHint: 'الضغط التلقائي متوقف. اختر حدًا لتشغيله.',
+        title: 'الضغط عند'
+      }
+    },
     message: 'الرسالة',
     placeholderStarting: 'جار بدء Brain...',
     placeholderReconnecting: 'جار إعادة الاتصال...',
