@@ -28,7 +28,11 @@ const FLUSH_DELAY_MS = 150
 // The store generation this origin has joined (imported its own values into).
 // Until then a key the store lacks is never removed here: it may be this
 // client's data the store has not received yet, not a peer's deletion.
-const JOINED_KEY = 'hermes:ui-preferences:generation'
+// The number is the shared list's own (keys.ts): raise it when a key that people
+// already have set joins that list, so every origin imports its values once more.
+// Left as it was, an origin that had joined would read the new key's absence from
+// the store as a deletion and drop the user's choice.
+const JOINED_KEY = 'hermes:ui-preferences:generation.2'
 const RETRY_DELAY_MS = 5000
 const MAX_RETRY_DELAY_MS = 60_000
 

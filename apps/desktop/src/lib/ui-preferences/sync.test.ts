@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { persistentAtom } from '../persisted'
 import { writeKey } from '../storage'
 
-import { startUiPreferencesSync, type UiPreferencesBridge, type UiPreferencesSnapshot } from './sync'
+import { hydrateFromSnapshot, startUiPreferencesSync, type UiPreferencesBridge, type UiPreferencesSnapshot } from './sync'
 
 // A bridge over an in-memory document with the store's semantics: per-key
 // merge, null deletes, `seed` only adds the keys the store lacks.
@@ -192,9 +192,24 @@ describe('machine UI preferences sync', () => {
     expect(window.localStorage.getItem(MODE)).toBe('x'.repeat(10))
   })
 
+  it('imports a choice made before its key was shared, instead of dropping it as deleted by a peer', async () => {
+    const store = memoryStore({ [DENSITY]: 'compact' })
+    // This origin joined the store with the shorter list; the key it has set is shared since.
+    window.localStorage.setItem('hermes:ui-preferences:generation', 'g1')
+    window.localStorage.setItem(DENSITY, 'compact')
+    window.localStorage.setItem('hermes.desktop.pro-mode.v2', 'true')
+
+    hydrateFromSnapshot(store.snapshot())
+    stop = startUiPreferencesSync({ ...store.bridge, snapshot: store.snapshot() })
+    await vi.runAllTimersAsync()
+
+    expect(window.localStorage.getItem('hermes.desktop.pro-mode.v2')).toBe('true')
+    expect(store.snapshot().values['hermes.desktop.pro-mode.v2']).toBe('true')
+  })
+
   it('reads the store before the first write made on a host snapshot, retrying while it is unreachable', async () => {
     const store = memoryStore({ [DENSITY]: 'compact' })
-    window.localStorage.setItem('hermes:ui-preferences:generation', 'g1')
+    window.localStorage.setItem('hermes:ui-preferences:generation.2', 'g1')
     window.localStorage.setItem(DENSITY, 'compact')
     const read = vi.fn(store.bridge.read).mockRejectedValueOnce(new Error('offline'))
 

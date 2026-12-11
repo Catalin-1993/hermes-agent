@@ -291,7 +291,7 @@ describe('Webapp boot snapshot handoff', () => {
     const file = path.join(dir, 'ui-preferences.json')
     await writeUiPreferences(file, { values: { [FAVORITES]: '["host::A"]' } })
     // The previous load of this tab joined the store and added C, unsent.
-    window.localStorage.setItem('hermes:ui-preferences:generation', readUiPreferences(file).generation ?? '')
+    window.localStorage.setItem('hermes:ui-preferences:generation.2', readUiPreferences(file).generation ?? '')
     window.localStorage.setItem(FAVORITES, '["host::A","mine::C"]')
     window.sessionStorage.setItem('hermes:ui-preferences:tab', 'previous-load')
     window.localStorage.setItem(
@@ -340,7 +340,7 @@ describe('Webapp boot snapshot handoff', () => {
     dirs.push(dir)
     const file = path.join(dir, 'ui-preferences.json')
     await writeUiPreferences(file, { values: { [FAVORITES]: '["host::A"]' } })
-    window.localStorage.setItem('hermes:ui-preferences:generation', readUiPreferences(file).generation ?? '')
+    window.localStorage.setItem('hermes:ui-preferences:generation.2', readUiPreferences(file).generation ?? '')
 
     const json = (snapshot: UiPreferencesSnapshot) => new Response(JSON.stringify(snapshot), { status: 200 })
 

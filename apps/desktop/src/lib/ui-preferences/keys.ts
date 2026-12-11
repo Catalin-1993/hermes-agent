@@ -17,6 +17,7 @@
  * - one-off notices: butterbar, update and real-profile prompts.
  */
 
+// Adding a key people may already have set? Raise JOINED_KEY's number (sync.ts) with it.
 const SHARED_KEYS: ReadonlySet<string> = new Set([
   // Appearance.
   'hermes-desktop-theme-v2',
