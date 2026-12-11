@@ -34,6 +34,20 @@ export const $railNavPrefs = persistentAtom<RailNavPrefs>(
   })
 )
 
+/** Core destinations that open the menu until its owner arranges it; a plugin page stands where the one it replaces would. */
+const FIRST_ROWS: readonly string[] = [RAIL_NAV_LOCKED, 'cron', 'profiles', 'artifacts']
+
+/** The menu's order before anyone arranges it: chat, automations, agents, library, then the rest as they come. */
+export function defaultRailNavOrder<T extends { id: string; replaces?: string }>(items: readonly T[]): T[] {
+  const rank = (item: T) => {
+    const at = FIRST_ROWS.indexOf(item.replaces ?? item.id)
+
+    return at < 0 ? FIRST_ROWS.length : at
+  }
+
+  return [...items].sort((a, b) => rank(a) - rank(b))
+}
+
 export interface RailNavRows<T> {
   more: T[]
   shown: T[]
@@ -48,10 +62,7 @@ export function arrangeRailNav<T extends { id: string }>(
   const byId = new Map(items.map(item => [item.id, item]))
   const named = new Set(prefs.order)
 
-  const ordered = [
-    ...prefs.order.flatMap(id => byId.get(id) ?? []),
-    ...items.filter(item => !named.has(item.id))
-  ]
+  const ordered = [...prefs.order.flatMap(id => byId.get(id) ?? []), ...items.filter(item => !named.has(item.id))]
 
   const away = new Set(prefs.more.filter(id => id !== RAIL_NAV_LOCKED))
   const listed = ordered.filter(item => !away.has(item.id))

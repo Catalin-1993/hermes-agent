@@ -56,6 +56,7 @@ import { recordIaAction } from '@/store/ia-metrics'
 import type { IaAction } from '@/store/ia-metrics-contract'
 import { $sidebarOpen, toggleSidebarOpen } from '@/store/layout'
 import { useProMode } from '@/store/pro-mode'
+import { defaultRailNavOrder } from '@/store/rail-nav'
 import { openRouteTile } from '@/store/route-tiles'
 import { $selectedStoredSessionId } from '@/store/session'
 import { $focusedSessionIsTile } from '@/store/session-focus'
@@ -261,14 +262,7 @@ interface RailSplitMenuProps {
 
 /** Right-click menu on route-backed rail buttons: opens any page in a split tile (Classic parity),
  *  and retains a plugin page's own Settings shortcut when present. */
-function RailSplitMenu({
-  arrange,
-  children,
-  label,
-  openInSplitLabel,
-  settingsAction,
-  splitRoute
-}: RailSplitMenuProps) {
+function RailSplitMenu({ arrange, children, label, openInSplitLabel, settingsAction, splitRoute }: RailSplitMenuProps) {
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
@@ -1161,7 +1155,12 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
         </Tip>
       </div>
       {pro ? (
-        <BrainRailList collapsed={collapsed} items={items} onOpen={openItem} renderRow={renderRailItem} />
+        <BrainRailList
+          collapsed={collapsed}
+          items={defaultRailNavOrder(items)}
+          onOpen={openItem}
+          renderRow={renderRailItem}
+        />
       ) : (
         <div
           className={cn('portal-rail-group', pluginItems.length > 0 ? 'shrink-0' : 'min-h-0 flex-1 overflow-y-auto')}
@@ -1199,10 +1198,7 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
           aria-orientation="vertical"
           aria-valuemax={globalNavMaxWidth()}
           aria-valuemin={globalNavCollapsedWidth()}
-          aria-valuenow={Math.min(
-            globalNavMaxWidth(),
-            Math.max(globalNavCollapsedWidth(), Math.round(effectiveWidth))
-          )}
+          aria-valuenow={Math.min(globalNavMaxWidth(), Math.max(globalNavCollapsedWidth(), Math.round(effectiveWidth)))}
           aria-valuetext={ariaValueText}
           className="portal-nav-resize-handle"
           data-slot="global-nav-resize-handle"
