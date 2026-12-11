@@ -3281,6 +3281,10 @@ export const zhOverrides = {
     },
     profileRail: '配置档案栏',
     navMore: '更多',
+    navMoveUp: '上移',
+    navMoveDown: '下移',
+    navMoveToMore: '移至“更多”',
+    navReset: '重置菜单',
     navEdit: '编辑',
     navEditTitle: '在侧栏中显示',
     gatewayGroups: {

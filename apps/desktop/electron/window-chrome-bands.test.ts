@@ -5,6 +5,7 @@ import { test } from 'vitest'
 import {
   CLASSIC_TITLEBAR_HEIGHT,
   PORTAL_TITLEBAR_HEIGHT,
+  PRO_MODE_KEY,
   SHELL_CHOICE_KEY,
   windowButtonPosition
 } from './window-chrome'
@@ -48,6 +49,20 @@ test('a shell flip moves every open shell window to its new band; the Browser st
   chat.close()
   bands.applyPreferences({})
   assert.deepEqual(relaid, [chat, browser, browser])
+})
+
+test('Brain’s Pro Mode moves the traffic lights level with its tabs, and back when it is turned off', () => {
+  const relaid: unknown[] = []
+  const bands = createWindowChromeBands({ isMac: true, portal: true, relayout: win => relaid.push(win) })
+  const win = fakeWindow()
+
+  bands.track(win, 'chat')
+  bands.applyPreferences({ [PRO_MODE_KEY]: 'true' })
+  assert.deepEqual(win.positions.at(-1), windowButtonPosition(PORTAL_TITLEBAR_HEIGHT, true))
+
+  bands.applyPreferences({ [PRO_MODE_KEY]: 'false' })
+  assert.deepEqual(win.positions.at(-1), windowButtonPosition(PORTAL_TITLEBAR_HEIGHT))
+  assert.equal(relaid.length, 2)
 })
 
 test('only macOS seats traffic lights', () => {

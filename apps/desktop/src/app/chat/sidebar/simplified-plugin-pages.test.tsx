@@ -335,8 +335,9 @@ it('puts Brain’s name, Automations in Routines’ place and no Settings row on
     show()
     expect(screen.getByText(en.sidebar.projectName)).toBeTruthy()
     expect(coreLabels()).not.toContain(en.cron.title)
-    expect(coreLabels().at(-1)).toBe('Automations')
-    expect(screen.getByRole('button', { name: 'Test board' }).closest('[data-slot="rail-plugins"]')).not.toBeNull()
+    // One list, which its owner arranges (app/pro/brain-rail-list.tsx): plugin pages follow in it, with no line between.
+    expect(coreLabels().slice(-2)).toEqual(['Automations', 'Test board'])
+    expect(window.document.querySelector('[data-slot="rail-plugins"]')).toBeNull()
     expect(window.document.querySelector('[data-slot="global-nav-settings"]')).toBeNull()
   } finally {
     act(() => $proMode.set(false))

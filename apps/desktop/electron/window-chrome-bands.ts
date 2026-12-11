@@ -10,6 +10,7 @@
 
 import {
   portalShellPreferred,
+  proModePreferred,
   windowButtonPosition,
   type WindowChromeKind,
   windowTitlebarHeight
@@ -28,6 +29,8 @@ interface WindowChromeBandsOptions<W> {
   isMac: boolean
   /** The shell choice read from the shared UI preferences before the first window exists. */
   portal: boolean
+  /** Brain's Pro Mode, read with it. */
+  pro?: boolean
   /** Re-apply the platform overlay and tell the renderer where its controls now sit. */
   relayout: (win: W) => void
 }
@@ -35,15 +38,17 @@ interface WindowChromeBandsOptions<W> {
 export function createWindowChromeBands<W extends BandWindow>({
   isMac,
   portal,
+  pro = false,
   relayout
 }: WindowChromeBandsOptions<W>) {
   let portalShell = portal
+  let proMode = pro
   const bandWindows = new Set<W>()
   const classicChromeWindows = new WeakSet<object>()
 
   const titlebarHeightFor = (kind: WindowChromeKind) => windowTitlebarHeight({ kind, portal: portalShell })
   const kindOf = (win?: null | object): WindowChromeKind => (win && classicChromeWindows.has(win) ? 'browser' : 'chat')
-  const buttonPositionFor = (kind: WindowChromeKind) => windowButtonPosition(titlebarHeightFor(kind))
+  const buttonPositionFor = (kind: WindowChromeKind) => windowButtonPosition(titlebarHeightFor(kind), proMode)
 
   function placeButtons(win: W) {
     if (isMac && !win.isDestroyed()) {
@@ -68,12 +73,14 @@ export function createWindowChromeBands<W extends BandWindow>({
     /** The shared UI preferences changed: move every open window to its new band. */
     applyPreferences(values: Readonly<Record<string, string>> | null | undefined) {
       const next = portalShellPreferred(values)
+      const nextPro = proModePreferred(values)
 
-      if (next === portalShell) {
+      if (next === portalShell && nextPro === proMode) {
         return
       }
 
       portalShell = next
+      proMode = nextPro
 
       for (const win of bandWindows) {
         placeButtons(win)

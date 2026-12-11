@@ -2333,6 +2333,10 @@ export const jaOverrides = {
   sidebar: {
     profileRail: 'プロファイルバー',
     navMore: 'その他',
+    navMoveUp: '上へ移動',
+    navMoveDown: '下へ移動',
+    navMoveToMore: '「その他」へ移動',
+    navReset: 'メニューをリセット',
     navEdit: '編集',
     navEditTitle: 'サイドバーに表示',
     markAllRead: 'すべて既読にする',

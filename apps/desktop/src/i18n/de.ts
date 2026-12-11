@@ -3830,6 +3830,10 @@ export const deOverrides = {
     },
     profileRail: 'Profil-Leiste',
     navMore: 'Mehr',
+    navMoveUp: 'Nach oben',
+    navMoveDown: 'Nach unten',
+    navMoveToMore: 'Nach „Mehr“ verschieben',
+    navReset: 'Menü zurücksetzen',
     navEdit: 'Bearbeiten',
     navEditTitle: 'In der Seitenleiste zeigen',
     nav: {

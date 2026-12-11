@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { translateNow, useI18n } from '@/i18n'
 import { ESCAPE_PRIORITY, isTopEscapeLayer, pushEscapeLayer } from '@/lib/escape-layers'
 import { triggerHaptic } from '@/lib/haptics'
+import { useRootAttribute } from '@/lib/root-attribute'
 import { cn } from '@/lib/utils'
 import { $sidebarOpen, setSidebarOpen } from '@/store/layout'
 import { usePortalShell } from '@/store/shell-variant'
@@ -283,6 +284,9 @@ export function OverlayView({
   const floating = card && page && !inTile
   const railRight = besideSidebar ? rail : 0
 
+  // The app around a card goes out of focus (pro-surfaces.css).
+  useRootAttribute('data-overlay-card-open', floating)
+
   // These pages open beside the left sidebar, as a page of the app: the sidebar comes out if it was folded away
   // (on a window wide enough to hold both). Block body: an effect's return value is its cleanup.
   useEffect(() => {
@@ -347,7 +351,7 @@ export function OverlayView({
       tabIndex={page && !inTile ? -1 : undefined}
     >
       <div
-        className={cn('relative h-full min-h-0', floating && 'w-full max-w-[68rem] max-h-[50rem]')}
+        className={cn('relative h-full min-h-0', floating && 'max-h-[45rem] w-full max-w-[61.25rem] min-[48rem]:h-[90%] min-[48rem]:w-[90%]')}
         // Inside the card the page has no window band above it: its own top spacing is all there is.
         // The close button rides the card's own corner, not the window's native caption buttons.
         style={floating ? ({ '--titlebar-height': '0px', '--window-controls-right': '0px' } as CSSProperties) : undefined}

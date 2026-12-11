@@ -38,6 +38,7 @@ import {
   $globalNavCollapsed,
   $globalNavDragWidth,
   $globalNavEffectiveWidth,
+  $globalNavHidden,
   $globalNavWidth,
   clampGlobalNavDragWidth,
   clampGlobalNavWidth,
@@ -63,6 +64,7 @@ import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-na
 import { useConnectionsCopy } from '../../capabilities/connectors/redesign/connections-copy'
 import { $pageHasSidebar, togglePageSidebar } from '../../overlays/page-sidebar'
 import { preloadRailPage } from '../../page-views'
+import { BrainRailList } from '../../pro/brain-rail-list'
 import { $widthClass } from '../../redesign/breakpoints'
 import { PortalSettingsMenu } from '../../redesign/portal-settings-menu'
 import {
@@ -247,16 +249,26 @@ function GlobalNavWingBadge() {
 }
 
 interface RailSplitMenuProps {
+  /** Brain (Pro Mode): the row's own moves within the menu (app/pro/brain-rail-list.tsx). */
+  arrange?: ReactNode
   children: ReactNode
   label: string
   openInSplitLabel: string
-  splitRoute: string
+  /** Unset: the page has no split tile of its own (Chat). */
+  splitRoute?: string
   settingsAction?: { label: string; onSelect: () => void }
 }
 
 /** Right-click menu on route-backed rail buttons: opens any page in a split tile (Classic parity),
  *  and retains a plugin page's own Settings shortcut when present. */
-function RailSplitMenu({ children, label, openInSplitLabel, settingsAction, splitRoute }: RailSplitMenuProps) {
+function RailSplitMenu({
+  arrange,
+  children,
+  label,
+  openInSplitLabel,
+  settingsAction,
+  splitRoute
+}: RailSplitMenuProps) {
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
@@ -272,11 +284,15 @@ function RailSplitMenu({ children, label, openInSplitLabel, settingsAction, spli
             <ContextMenuSeparator />
           </>
         ) : null}
-        <SplitSubmenu
-          kit={CONTEXT_SPLIT_KIT}
-          label={openInSplitLabel}
-          onSplit={dir => openRouteTile(splitRoute, dir)}
-        />
+        {arrange}
+        {arrange && splitRoute ? <ContextMenuSeparator /> : null}
+        {splitRoute && (
+          <SplitSubmenu
+            kit={CONTEXT_SPLIT_KIT}
+            label={openInSplitLabel}
+            onSplit={dir => openRouteTile(splitRoute, dir)}
+          />
+        )}
       </ContextMenuContent>
     </ContextMenu>
   )
@@ -365,6 +381,40 @@ function hasKeyboardFocus(): boolean {
   return lastInputModality() === 'keyboard'
 }
 
+/** How long the menu takes to leave through the window's edge or come back (app/pro/brain-rail.css). */
+const HIDE_MS = 240
+
+/** Brain (Pro Mode): the whole menu put away. The root says so to the pages beside it, and marks the trip itself, the
+ *  only time they follow with a transition. */
+function useNavHidden(compact: boolean): boolean {
+  const pro = useProMode()
+  const hidden = useStore($globalNavHidden) && pro && !compact
+  const shown = useRef(hidden)
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+
+    root.toggleAttribute('data-brain-nav-hidden', hidden)
+
+    if (shown.current === hidden) {
+      return
+    }
+
+    shown.current = hidden
+    root.setAttribute('data-brain-nav-sliding', '')
+    const timer = window.setTimeout(() => root.removeAttribute('data-brain-nav-sliding'), HIDE_MS)
+
+    return () => {
+      window.clearTimeout(timer)
+      root.removeAttribute('data-brain-nav-sliding')
+    }
+  }, [hidden])
+
+  useLayoutEffect(() => () => document.documentElement.removeAttribute('data-brain-nav-hidden'), [])
+
+  return hidden
+}
+
 /** Manages global nav sidebar width CSS var sync, `[` keyboard toggle, edge drag-resize/collapse and
  *  the splitter's keyboard/resize contract (HADESK-326). */
 function useGlobalNavResize() {
@@ -376,6 +426,7 @@ function useGlobalNavResize() {
   const storedEffectiveWidth = useStore($globalNavEffectiveWidth)
   const effectiveWidth = compact ? globalNavCollapsedWidth() : storedEffectiveWidth
   const progress = globalNavProgress(effectiveWidth)
+  const hidden = useNavHidden(compact)
   const [dragging, setDragging] = useState(false)
   const [direction, setDirection] = useState<NavDirection>('expanding')
   const [suppressHover, setSuppressHover] = useState(false)
@@ -513,12 +564,19 @@ function useGlobalNavResize() {
   )
 
   const toggleNav = useCallback(() => {
+    // Put away whole, it comes back first, as it was.
+    if (hidden) {
+      $globalNavHidden.set(false)
+
+      return
+    }
+
     if (globalNavProgress($globalNavEffectiveWidth.get()) === 0) {
       startSnap(false, $globalNavWidth.get())
     } else {
       startSnap(true, globalNavCollapsedWidth())
     }
-  }, [startSnap])
+  }, [hidden, startSnap])
 
   useEffect(() => {
     return () => {
@@ -532,14 +590,14 @@ function useGlobalNavResize() {
   // Mirror live sidebar width onto :root so workspace frames, overlays, and status bar stay aligned.
   useLayoutEffect(() => {
     const root = document.documentElement
-    root.style.setProperty('--portal-rail-width', `${effectiveWidth}px`)
+    root.style.setProperty('--portal-rail-width', hidden ? '0px' : `${effectiveWidth}px`)
     root.dataset.globalNavCollapsed = collapsed ? 'true' : 'false'
 
     return () => {
       root.style.removeProperty('--portal-rail-width')
       delete root.dataset.globalNavCollapsed
     }
-  }, [collapsed, effectiveWidth])
+  }, [collapsed, effectiveWidth, hidden])
 
   // `[` toggles the global nav sidebar between collapsed (80px) and remembered expanded width (§4).
   // Capture phase runs ahead of chat type-to-focus in use-keybinds.ts so `[` works on Chat too.
@@ -819,6 +877,7 @@ function useGlobalNavResize() {
     direction,
     dragging,
     effectiveWidth,
+    hidden,
     navId,
     navRef,
     onResizeBlur,
@@ -860,6 +919,7 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
     direction,
     dragging,
     effectiveWidth,
+    hidden,
     navId,
     navRef,
     onResizeBlur,
@@ -1011,7 +1071,12 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
   const primaryItems = items.slice(0, pluginSplit)
   const pluginItems = items.slice(pluginSplit)
 
-  const renderRailItem = (item: (typeof items)[number]) => {
+  const openItem = (item: (typeof items)[number]) => {
+    RAIL_LANDINGS[item.area]?.()
+    onNavigate(item)
+  }
+
+  const renderRailItem = (item: (typeof items)[number], arrange?: ReactNode) => {
     const button = (
       <RailButton
         active={item.active}
@@ -1021,10 +1086,7 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
         key={item.id}
         label={item.label}
         metric={item.metric}
-        onNavigate={() => {
-          RAIL_LANDINGS[item.area]?.()
-          onNavigate(item)
-        }}
+        onNavigate={() => openItem(item)}
         panel={panelFor(item.area, item.active)}
         spot={item.spot}
       >
@@ -1032,13 +1094,15 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
       </RailButton>
     )
 
-    if (item.area === 'chat') {
+    if (item.area === 'chat' && !arrange) {
       return button
     }
+
     const settingsRoute = 'settingsRoute' in item ? item.settingsRoute : undefined
 
     return (
       <RailSplitMenu
+        arrange={arrange}
         key={item.id}
         label={item.label}
         openInSplitLabel={t.sidebar.row.openInSplit}
@@ -1050,7 +1114,7 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
               }
             : undefined
         }
-        splitRoute={item.route}
+        splitRoute={item.area === 'chat' ? undefined : item.route}
       >
         {button}
       </RailSplitMenu>
@@ -1064,12 +1128,18 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
       data-collapsed={collapsed ? 'true' : 'false'}
       data-dragging={dragging ? 'true' : undefined}
       data-expanded={progress === 1 ? 'true' : undefined}
+      data-hidden={hidden ? '' : undefined}
       data-nav-direction={direction}
       data-slot="global-nav"
       data-suppress-hover={suppressHover ? 'true' : undefined}
       id={navId}
+      inert={hidden}
       ref={navRef}
-      style={{ ...navProgressStyle(effectiveWidth, direction), width: `${effectiveWidth}px` }}
+      style={{
+        ...navProgressStyle(effectiveWidth, direction),
+        marginInlineStart: hidden ? `${-effectiveWidth}px` : undefined,
+        width: `${effectiveWidth}px`
+      }}
     >
       <div className="portal-nav-header" data-slot="global-nav-header">
         <GlobalNavWingBadge />
@@ -1090,17 +1160,21 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
           </Button>
         </Tip>
       </div>
-      <div
-        className={cn('portal-rail-group', pluginItems.length > 0 ? 'shrink-0' : 'min-h-0 flex-1 overflow-y-auto')}
-        data-slot="rail-core"
-      >
-        {primaryItems.map(renderRailItem)}
-      </div>
-      {pluginItems.length > 0 && (
+      {pro ? (
+        <BrainRailList collapsed={collapsed} items={items} onOpen={openItem} renderRow={renderRailItem} />
+      ) : (
+        <div
+          className={cn('portal-rail-group', pluginItems.length > 0 ? 'shrink-0' : 'min-h-0 flex-1 overflow-y-auto')}
+          data-slot="rail-core"
+        >
+          {primaryItems.map(item => renderRailItem(item))}
+        </div>
+      )}
+      {!pro && pluginItems.length > 0 && (
         <>
           <div className="portal-rail-divider" data-slot="rail-divider" role="separator" />
           <div className="portal-rail-group portal-rail-plugins scroll-fade-y" data-slot="rail-plugins">
-            {pluginItems.map(renderRailItem)}
+            {pluginItems.map(item => renderRailItem(item))}
           </div>
         </>
       )}

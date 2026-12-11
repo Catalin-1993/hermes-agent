@@ -91,6 +91,14 @@ export const $globalNavWidth = persistentAtom<number>(
 /** Whether the global nav sidebar is collapsed to the icon strip. */
 export const $globalNavCollapsed = persistentAtom<boolean>('hermes.desktop.globalNavCollapsed.v1', false, Codecs.bool)
 
+/** Brain (Pro Mode): the whole sidebar put away, to the last icon. Apart from `$globalNavCollapsed`, so it comes back
+ *  as wide, or as folded, as it was. */
+export const $globalNavHidden = persistentAtom<boolean>('hermes.desktop.globalNavHidden.v1', false, Codecs.bool)
+
+export function toggleGlobalNavHidden(): void {
+  $globalNavHidden.set(!$globalNavHidden.get())
+}
+
 /** Live width during a pointer drag or a release snap, or null when idle. */
 export const $globalNavDragWidth = atom<null | number>(null)
 

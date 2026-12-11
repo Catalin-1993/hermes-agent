@@ -1,0 +1,167 @@
+/* Brain's left menu (Pro Mode): the owner's own arrangement of it (brain-rail-list.tsx) and the window's own controls
+   above it (window-nav.tsx). */
+
+/* ── Arranging the menu ── A press that holds raises a row, a drag carries it; the others make room. */
+.brain-rail-item,
+.brain-rail-more > * {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.brain-rail-item {
+  touch-action: none;
+}
+
+.brain-rail-item[data-dragging] {
+  z-index: 2;
+}
+
+:root[data-shell='portal'] .brain-rail-item[data-dragging] .portal-nav-row {
+  cursor: grabbing;
+  background-color: color-mix(in srgb, var(--ui-bg-elevated) 88%, transparent);
+  color: var(--portal-nav-ink-active);
+  box-shadow: var(--portal-shadow-floating);
+}
+
+/* While a row travels, the ones it passes do not answer the pointer. */
+:root[data-shell='portal'] .brain-rail[data-arranging] .brain-rail-item:not([data-dragging]) .portal-nav-row:not([aria-current='page']) {
+  background-color: transparent;
+}
+
+/* More opens its place under the list when there is something in it, or a row on its way to it. */
+.brain-rail-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-block-start: calc(-1 * (0.5rem - 0.375rem * var(--nav-p)));
+  opacity: 0;
+  visibility: hidden;
+}
+
+.brain-rail-more[data-open] {
+  grid-template-rows: 1fr;
+  margin-block-start: 0;
+  opacity: 1;
+  visibility: visible;
+}
+
+.brain-rail-more > * {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.brain-rail-more[data-open] > * {
+  overflow: visible;
+}
+
+:root[data-shell='portal'] .brain-rail-more[data-over] .portal-nav-row {
+  /* Solid, and over the row about to go into it, so the name of where it lands stays readable. */
+  z-index: 3;
+  background-color: var(--ui-bg-elevated);
+  color: var(--portal-nav-ink-active);
+  box-shadow: inset 0 0 0 1px var(--portal-surface-brand);
+}
+
+/* What has no icon to fold to fades with the names while the menu is made narrow, instead of being cut by its edge. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] :is(.brain-nav-sections, [data-slot='profile-switcher-name']) {
+  opacity: var(--nav-label-opacity);
+}
+
+/* ── The window's controls ── Hide or show the menu, back and forward: beside the macOS window buttons, level with
+   them, wherever the menu's edge is. Pages that reach under them keep `--brain-nav-reserve` free. */
+:root[data-shell='portal'][data-pro-mode] {
+  --brain-window-nav-start: max(0.75rem, calc(var(--window-native-start, 0px) + 0.375rem));
+  --brain-window-nav-size: 1.625rem;
+  --brain-window-nav-end: calc(var(--brain-window-nav-start) + 3 * var(--brain-window-nav-size) + 0.75rem);
+  --brain-nav-reserve: max(0px, calc(var(--brain-window-nav-end) - var(--global-nav-width)));
+}
+
+.brain-window-nav {
+  position: fixed;
+  z-index: var(--portal-layer-nav-resize);
+  inset-block-start: calc(var(--brain-window-nav-center, 1.875rem) - var(--brain-window-nav-size) / 2);
+  inset-inline-start: var(--brain-window-nav-start);
+  display: flex;
+  gap: 0.125rem;
+  -webkit-app-region: no-drag;
+}
+
+.brain-window-nav button {
+  display: grid;
+  inline-size: var(--brain-window-nav-size);
+  block-size: var(--brain-window-nav-size);
+  place-items: center;
+  border-radius: var(--portal-radius-control);
+  color: var(--portal-nav-ink);
+  cursor: pointer;
+}
+
+.brain-window-nav button:hover:not(:disabled) {
+  background-color: var(--portal-nav-fill-hover);
+  color: var(--portal-nav-ink-active);
+}
+
+.brain-window-nav button:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+
+.brain-window-nav button:focus-visible {
+  outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
+  outline-offset: -1px;
+}
+
+@media (min-width: 640px) {
+  /* Put away, the menu leaves through the window's edge whole, so nothing in it is squeezed on the way. */
+  :root[data-shell='portal'][data-pro-mode][data-brain-nav-hidden] {
+    --global-nav-width: 0px;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-tree-group][data-window-top][data-window-start] > [data-panel-header] {
+    padding-inline-start: var(--brain-nav-reserve);
+  }
+}
+
+/* A scrolled page's bar pins its tabs to the window's top: in a window too narrow for the column's own margin to clear
+   the controls, the tabs start after them. */
+:root[data-shell='portal'][data-pro-mode] .portal-page-sticky-bar[data-pinned] > .portal-page-sticky-row {
+  padding-inline-start: max(
+    var(--page-content-inset),
+    calc(var(--brain-nav-reserve) - (100cqi - min(100cqi, var(--page-content-max-width))) / 2)
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brain-rail-more {
+    transition:
+      grid-template-rows var(--portal-motion-fast) var(--portal-ease),
+      margin-block-start var(--portal-motion-fast) var(--portal-ease),
+      opacity var(--portal-motion-fast) var(--portal-ease);
+  }
+
+  /* Held, a row rises before it moves: the hint that it can be carried. A plain click is over before this starts. */
+  .brain-rail-item .portal-nav-row {
+    transition:
+      box-shadow var(--portal-motion-fast) var(--portal-ease),
+      scale var(--portal-motion-fast) var(--portal-ease);
+  }
+
+  .brain-rail-item:active .portal-nav-row {
+    scale: 1.02;
+    box-shadow: var(--portal-shadow-floating);
+    transition-delay: 180ms;
+  }
+
+  /* Only the trip itself moves: a drag of the menu's edge stays under the pointer. */
+  :root[data-shell='portal'][data-brain-nav-sliding] [data-slot='global-nav'] {
+    transition: margin-inline-start 220ms var(--portal-ease);
+  }
+
+  :root[data-shell='portal'][data-brain-nav-sliding] [data-overlay-surface][data-page-surface] {
+    transition: inset-inline-start 220ms var(--portal-ease);
+  }
+
+  :root[data-shell='portal'][data-brain-nav-sliding] [data-tree-group] > [data-panel-header] {
+    transition: padding-inline-start 220ms var(--portal-ease);
+  }
+}

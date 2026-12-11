@@ -40,6 +40,9 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'hermes.desktop.profileColors',
   'hermes.desktop.profileOrder',
   'hermes.desktop.profileRailVisible',
+  // Brain: Pro Mode (main seats the macOS window buttons by it) and its left menu as its owner arranged it.
+  'hermes.desktop.pro-mode.v2',
+  'hermes.desktop.rail-nav.v1',
   'hermes.desktop.sessionListDensity',
   'hermes.desktop.sessionOrder',
   'hermes.desktop.sessionOrder.manual',

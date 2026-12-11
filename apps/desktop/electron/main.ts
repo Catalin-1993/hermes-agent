@@ -723,7 +723,7 @@ import { createWakeIndicatorWindowController } from './wake-indicator-window'
 import { dirWatchSnapshot, fileWatchSnapshot, guardedWatch } from './watch-storm-breaker'
 import { windowAcceleratorAction } from './window-accelerator'
 import { enumerateWindowsFrontToBack, enumerationFailed, readWindowBelow } from './window-below'
-import { type WindowChromeKind } from './window-chrome'
+import { proModePreferred, type WindowChromeKind } from './window-chrome'
 import { createWindowChromeBands } from './window-chrome-bands'
 import { bindWindowChromeEvents } from './window-chrome-events'
 import { appliedPrimaryWindowRoute, WindowConnectionRouteRegistry } from './window-connection-route'
@@ -1456,9 +1456,12 @@ const HUD_WINDOW_TITLE = `${APP_NAME} HUD`
 
 // Native chrome follows the band the renderer draws, from the shell choice in the shared UI
 // preferences read before the first window exists, so it is created at the right height.
+const storedUiPreferences = tryReadUiPreferences(uiPreferencesPath(uiPreferencesRoot(HERMES_HOME)))?.values
+
 const windowChrome = createWindowChromeBands<BrowserWindow>({
   isMac: IS_MAC,
-  portal: adoptShellPreference(tryReadUiPreferences(uiPreferencesPath(uiPreferencesRoot(HERMES_HOME)))?.values),
+  portal: adoptShellPreference(storedUiPreferences),
+  pro: proModePreferred(storedUiPreferences),
   relayout: win => {
     applyTitleBarOverlay(win, getTitleBarOverlayOptions(win))
     sendWindowStateChanged(undefined, win)

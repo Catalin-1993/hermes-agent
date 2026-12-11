@@ -44,6 +44,7 @@ import {
   findPrevious as findPreviousMatch,
   openFindBar
 } from '@/store/find-in-page'
+import { toggleGlobalNavHidden } from '@/store/global-nav'
 import { toggleHud } from '@/store/hud'
 import { $showsAdvancedChrome, toggleSimpleMode } from '@/store/interface-mode'
 import { $capture, $comboIndex, captureStep, endCapture, setBinding } from '@/store/keybinds'
@@ -60,6 +61,7 @@ import { requestNewAgent } from '@/store/new-agent-request'
 import { notifyError } from '@/store/notifications'
 import { togglePortalStatusBarOpen } from '@/store/portal-status-bar'
 import { toggleBrowserTab } from '@/store/preview'
+import { $proMode } from '@/store/pro-mode'
 import {
   $newChatProfile,
   cycleProfile,
@@ -403,7 +405,8 @@ export function useKeybinds(deps: KeybindRuntimeDeps): void {
     'workspace.openFolder': () => void openFolderAsProject(),
 
     // Narrow-viewport reveal is handled inside the store toggles now.
-    'view.toggleSidebar': toggleSidebarOpen,
+    // Brain (Pro Mode) has one sidebar, the left menu with the chats in it: the key puts the whole of it away.
+    'view.toggleSidebar': () => ($portalShell.get() && $proMode.get() ? toggleGlobalNavHidden() : toggleSidebarOpen()),
     'view.cycleSidebarGrouping': cycleSidebarGrouping,
     // ⌘J toggles the physical right side — whatever column lives there in the
     // live tree (the Browser preview column, the files column). Falls back to

@@ -3838,6 +3838,10 @@ export const frOverrides = {
     },
     profileRail: 'Barre des profils',
     navMore: 'Plus',
+    navMoveUp: 'Monter',
+    navMoveDown: 'Descendre',
+    navMoveToMore: 'Déplacer vers Plus',
+    navReset: 'Réinitialiser le menu',
     navEdit: 'Modifier',
     navEditTitle: 'Afficher dans la barre latérale',
     nav: {

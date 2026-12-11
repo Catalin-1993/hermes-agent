@@ -86,6 +86,10 @@ export const zhHantBrain = {
     navEdit: '編輯',
     navEditTitle: '在側邊欄中顯示',
     navMore: '更多',
+    navMoveUp: '上移',
+    navMoveDown: '下移',
+    navMoveToMore: '移至「更多」',
+    navReset: '重設選單',
     notifications: '通知',
     projectName: 'Brain'
   },

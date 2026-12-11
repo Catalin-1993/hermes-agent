@@ -34,4 +34,7 @@ test('traffic lights sit centred in whichever band the window draws', () => {
 
   assert.deepEqual(windowButtonPosition(CLASSIC_TITLEBAR_HEIGHT), { x: 12, y: 10 })
   assert.deepEqual(windowButtonPosition(PORTAL_TITLEBAR_HEIGHT), { x: 11, y: 23 })
+  // Brain's Pro Mode: level with the tabs; classic has its own band whatever Pro Mode says.
+  assert.deepEqual(windowButtonPosition(PORTAL_TITLEBAR_HEIGHT, true), { x: 11, y: 14 })
+  assert.deepEqual(windowButtonPosition(CLASSIC_TITLEBAR_HEIGHT, true), { x: 12, y: 10 })
 })

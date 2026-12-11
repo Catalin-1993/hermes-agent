@@ -2969,6 +2969,11 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     profileRail: string
     /** Disclosure that folds the secondary destinations (Messaging, Scheduled jobs). */
     navMore: string
+    /** Arranging the left menu: a row's own right-click actions, and back to the menu as it ships. */
+    navMoveUp: string
+    navMoveDown: string
+    navMoveToMore: string
+    navReset: string
     navEdit: string
     navEditTitle: string
     nav: Record<string, string>

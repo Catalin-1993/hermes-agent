@@ -104,7 +104,8 @@
 }
 
 :root[data-shell='portal'][data-pro-mode] .portal-nav-collapse-outline {
-  width: 4.25rem;
+  /* The menu keeps its theme's colour while it is made narrow; the hint beside the pointer says it will fold. */
+  display: none;
 }
 
 /* Folded, the account stacks: your picture, and Settings last, under it. */
@@ -133,19 +134,24 @@
 :root[data-shell='portal'] [data-overlay-surface][data-page-surface][data-overlay-card] {
   padding: 1.5rem;
   padding-block-start: calc(var(--titlebar-height) + 0.5rem);
-  /* The page paints the canvas over the whole window; here the app stays in view behind a dimmed, blurred backdrop. */
-  background: transparent;
+  /* The page paints the canvas over the whole window; here the app stays in view behind a light veil. */
+  background: rgb(0 0 0 / 0.1);
 }
 
-/* The backdrop is a layer larger than the window: a blur sampled at the window's own edge mirrors the app's edge
-   back into view (the rail's names reversed along the sides), so the layer reaches past it. */
-:root[data-shell='portal'] [data-overlay-surface][data-page-surface][data-overlay-card]::before {
-  content: '';
-  position: absolute;
-  inset: -6rem;
-  background: rgb(0 0 0 / 0.22);
-  backdrop-filter: blur(1.5rem);
-  pointer-events: none;
+/* The app around the card is out of focus, not gone. Each part of it is blurred itself: a `backdrop-filter` over the
+   whole window mirrors the window's edges back into view. */
+:root[data-shell='portal'][data-overlay-card-open]
+  :is([data-slot='global-nav'], [data-slot='layout-cover'], .brain-window-nav) {
+  filter: blur(0.25rem);
+}
+
+:root[data-shell='portal'][data-overlay-card-open] .brain-window-nav {
+  z-index: auto;
+}
+
+/* The card's own menu: as wide as its longest name needs, so the smaller card leaves the page its room. */
+:root[data-shell='portal'] [data-overlay-card] {
+  --portal-panel-width: 17rem;
 }
 
 :root[data-shell='portal'][data-pro-mode]

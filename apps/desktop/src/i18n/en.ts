@@ -3388,6 +3388,10 @@ export const en: Translations = {
     },
     profileRail: 'Profile rail',
     navMore: 'More',
+    navMoveUp: 'Move up',
+    navMoveDown: 'Move down',
+    navMoveToMore: 'Move to More',
+    navReset: 'Reset menu',
     navEdit: 'Edit',
     navEditTitle: 'Show in sidebar',
     nav: {

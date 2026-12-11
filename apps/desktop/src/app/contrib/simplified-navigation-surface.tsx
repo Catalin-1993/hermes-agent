@@ -10,6 +10,7 @@ import { usePortalShell } from '@/store/shell-variant'
 import { $signInFailed } from '@/store/visitor-access'
 
 import { SimplifiedGlobalNav } from '../chat/sidebar/simplified-global-nav'
+import { BrainWindowNav } from '../pro/window-nav'
 import { $widthClass } from '../redesign/breakpoints'
 import { setChatToolsOffRoute } from '../redesign/chat-tool-panel'
 import { appViewForPath, isOverlayView } from '../routes'
@@ -76,6 +77,7 @@ function NavigationWithChatSidebar(props: Props) {
   return (
     <div className="flex shrink-0" style={{ '--titlebar-height': `${titlebarHeight}px` } as CSSProperties}>
       <SimplifiedGlobalNav {...props} />
+      <BrainWindowNav />
       <ShellSheetController />
     </div>
   )

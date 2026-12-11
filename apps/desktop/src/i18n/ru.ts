@@ -2587,6 +2587,10 @@ export const ruOverrides = {
   sidebar: {
     profileRail: 'Панель профилей',
     navMore: 'Ещё',
+    navMoveUp: 'Переместить выше',
+    navMoveDown: 'Переместить ниже',
+    navMoveToMore: 'Переместить в «Ещё»',
+    navReset: 'Сбросить меню',
     navEdit: 'Изменить',
     navEditTitle: 'Показывать на боковой панели',
     filter: {

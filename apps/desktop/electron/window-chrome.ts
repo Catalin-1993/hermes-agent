@@ -9,6 +9,11 @@ import { PORTAL_SHELL_RELEASE_ENABLED } from '../../shared/src/portal-shell-flag
 
 /** Shared-preferences key of the redesign opt-out (src/store/shell-variant.ts). */
 export const SHELL_CHOICE_KEY = 'hermes.desktop.agentShell.v1'
+/** Shared-preferences key of Brain's Pro Mode (src/store/pro-mode.ts). */
+export const PRO_MODE_KEY = 'hermes.desktop.pro-mode.v2'
+/** Pro Mode has no band: its window controls stand level with the tabs, in the middle of their strip
+ *  (41px, `--portal-chat-bar-height`). */
+export const PRO_WINDOW_BUTTONS_Y = 14
 /** Classic: Electron's compact band. */
 export const CLASSIC_TITLEBAR_HEIGHT = 34
 /** Redesign: Figma's 60px header (906:19463). */
@@ -28,6 +33,12 @@ export function portalShellPreferred(
 ): boolean {
   return enabled && values?.[SHELL_CHOICE_KEY] !== 'false'
 }
+
+/** Brain's Pro Mode is on (off until the user turns it on, as the renderer's `$proMode`). */
+export function proModePreferred(values: Readonly<Record<string, string>> | null | undefined): boolean {
+  return values?.[PRO_MODE_KEY] === 'true'
+}
+
 export function windowTitlebarHeight({ kind, portal }: { kind: WindowChromeKind; portal: boolean }): number {
   return portal && kind === 'chat' ? PORTAL_TITLEBAR_HEIGHT : CLASSIC_TITLEBAR_HEIGHT
 }
@@ -35,7 +46,11 @@ export function windowTitlebarHeight({ kind, portal }: { kind: WindowChromeKind;
 /** Traffic lights vertically centred in the band, and horizontally centred
  *  inside the 80px global rail (58px macOS cluster at x = 11 leaves 11px on
  *  both sides, aligned with the 48px rail buttons centred at x = 40). */
-export function windowButtonPosition(titlebarHeight: number): { x: number; y: number } {
+export function windowButtonPosition(titlebarHeight: number, pro = false): { x: number; y: number } {
+  if (pro && titlebarHeight === PORTAL_TITLEBAR_HEIGHT) {
+    return { x: 11, y: PRO_WINDOW_BUTTONS_Y }
+  }
+
   return {
     x: titlebarHeight === PORTAL_TITLEBAR_HEIGHT ? 11 : 12,
     y: Math.round(titlebarHeight / 2 - MACOS_TRAFFIC_LIGHTS_HEIGHT / 2)
