@@ -1,6 +1,6 @@
 /**
- * The Automations chat bar: the owner says what they want, and the model makes it — a simple scheduled job or a
- * full workflow, or a change to the workflow open on the page. The bar IS the app's chat bar (`EmbeddedChatBar`
+ * The Automations chat bar: the owner says what they want, and the model makes it — a routine or a workflow, or a
+ * change to the one open on the page. The bar IS the app's chat bar (`EmbeddedChatBar`
  * from the SDK): the same + menu, approval pill, model menu, dictation with its waves and voice button. What this
  * file owns is what a send means here, the model the bar runs with, and the answer shown above the bar.
  *
@@ -16,6 +16,8 @@ import {
   type EmbeddedChatAttachment,
   EmbeddedChatBar,
   type EmbeddedModel,
+  type RoutineEditorView,
+  useRoutinesWorkspace,
   useValue
 } from '@hermes/plugin-sdk'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -159,12 +161,15 @@ function ProfileModelRow() {
 export function AssistBar({
   current,
   onCreated,
-  onUpdated
+  onUpdated,
+  routine
 }: {
-  /** The workflow open on the page, which a request may change; null on the empty page. */
+  /** The workflow open on the page, which a request may change; null when there is none. */
   current: null | WorkflowDoc
   onCreated: (detail: WorkflowDetail) => void
   onUpdated?: (doc: WorkflowDoc) => void
+  /** The routine open on the page instead, or being set up there. */
+  routine?: Pick<RoutineEditorView, 'apply' | 'creating' | 'request'>
 }) {
   const language = useWorkflowsLanguage()
   const texts = COPY.automations.chat
@@ -173,8 +178,17 @@ export function AssistBar({
   // A request the owner stopped is let go: its answer, when it comes, changes nothing.
   const generation = useRef(0)
   const { box, height } = useDockHeight()
+  const { add, places } = useRoutinesWorkspace()
 
   const apply = async (result: AssistResult) => {
+    if (result.routine && result.action !== 'answer') {
+      // The one on the page: being set up, anything asked for finishes it; made already, only a change touches it.
+      const here = routine && (routine.creating || result.action === 'update')
+      const name = await (here ? routine.apply : add)(result.routine)
+
+      return here && !routine.creating ? texts.updated(name) : texts.created(name)
+    }
+
     if (result.action === 'create' && result.workflow) {
       onCreated(await createWorkflowFrom(result.workflow))
 
@@ -215,6 +229,9 @@ export function AssistBar({
         message,
         mode: 'auto',
         model: $model.get(),
+        // Without the list the routine still gets made; its results just stay in the app.
+        places: await places(routine?.request.agent ?? '').catch(() => []),
+        routine: routine ? { ...routine.request, making: routine.creating } : null,
         workflow: current
       })
 

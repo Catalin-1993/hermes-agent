@@ -44,19 +44,36 @@ export interface RoutineStep {
   title: string
 }
 
+/** A routine as it is asked for in words (a chat bar): the whole of it, whether it is new or a change. */
+export interface RoutineRequest {
+  /** The agent's profile; '' = the page's own choice. An open routine keeps its agent. */
+  agent: string
+  conversation: 'new' | 'same'
+  /** Where results are sent: ids of `places()`. */
+  deliver: string[]
+  name: string
+  /** A five-field cron line, "every 2h", or a local "YYYY-MM-DDTHH:MM" for once. */
+  schedule: string
+  task: string
+}
+
 /** A routine being set up or changed, in parts. The sections are fields only, sized for a side panel; the
  *  page gives them their titles and their place. */
 export interface RoutineEditorView {
+  /** Make what is asked for: a new routine is created, an open one changed and saved. Its name, once done. */
+  apply: (request: RoutineRequest) => Promise<string>
   /** Not made yet: it is created from `footer`, and has no runs. */
   creating: boolean
-  /** Save what is still waiting (an open routine saves itself shortly after each change). */
-  flush: () => Promise<void>
+  /** Save what is still waiting (an open routine saves itself shortly after each change); false when it could not. */
+  flush: () => Promise<boolean>
   /** Create and Cancel for a new routine; null for an open one. */
   footer: ReactNode
   name: string
   /** What went wrong with its last run, with Retry; renders nothing when all is well. */
   problem: ReactNode
   rename: (name: string) => void
+  /** The form as it stands, for something that changes it in words. */
+  request: RoutineRequest
   /** Its run history; null for a new one. */
   runs: ReactNode
   saveState: 'failed' | 'idle' | 'saved' | 'saving'
@@ -70,12 +87,16 @@ export interface RoutineEditorView {
 }
 
 export interface RoutinesWorkspaceValue {
+  /** Create a routine that was asked for and open it. Its name, once it is made. */
+  add: (request: RoutineRequest) => Promise<string>
   /** Start a new routine: `creating` turns on and `editor` shows it, blank. */
   create: () => void
   /** A new routine is being set up. */
   creating: boolean
   /** The routines have not been read yet. */
   loading: boolean
+  /** Where the routines of an agent ('' = the page's own) can send their results. */
+  places: (agent: string) => Promise<{ id: string; name: string }[]>
   /** The open routine; null when the page shows something of its own. */
   shown: null | RoutineEntry
   /** Every routine, problems first. */

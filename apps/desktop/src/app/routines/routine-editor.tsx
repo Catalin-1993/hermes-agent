@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { type AutomationBlueprint, type CronJob } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { useRootAttribute } from '@/lib/root-attribute'
 import { firstRunText, nextFirstRun } from '@/lib/routine-first-run'
 import { useToastFloor } from '@/lib/toast-floor'
 import { $interfaceMode } from '@/store/interface-mode'
@@ -14,9 +15,17 @@ import { jobIsScriptOnly } from '../cron/cron-job-model'
 import type { SessionOwner } from '../open-stored-session'
 
 import { KeptConversation, useDeliveryLabel } from './routine-detail'
-import { blankDraft, type DraftError, draftFromTemplate, type RoutineDraft, validateDraft } from './routine-draft'
+import {
+  blankDraft,
+  type DraftError,
+  draftFromTemplate,
+  draftWithRequest,
+  requestFromDraft,
+  type RoutineDraft,
+  validateDraft
+} from './routine-draft'
 import { DeliveryField, ScheduleField } from './routine-fields'
-import { focusDraftError, saveRoutine, useAnnounceCreated, useRoutineTemplates } from './routine-form'
+import { focusDraftError, useCreateRoutine, useDraftRefusal, useMakeRoutine, useRoutineTemplates } from './routine-form'
 import {
   deliveryTargets,
   routineConversation,
@@ -36,7 +45,7 @@ import { RoutineTemplates } from './routine-templates'
 import { InstructionField, NameField } from './routine-text-fields'
 import { useRoutinesCopy } from './routines-copy'
 import type { RoutineEditorView, RoutineStep } from './routines-embed'
-import { closeRoutineSheet, refOf, selectRoutine } from './routines-store'
+import { closeRoutineSheet } from './routines-store'
 import type { RoutineActions } from './use-routine-actions'
 import { useRoutineAutosave } from './use-routine-autosave'
 
@@ -196,11 +205,25 @@ interface OpenRoutineProps {
 export function OpenRoutineEditor({ actions, job, onOpenSession, render, source }: OpenRoutineProps) {
   const { draft, error, flush, saveState, set } = useRoutineAutosave(job, source)
   const parts = useRoutineParts({ draft, error, job, onLeave: () => void flush(), onOpenSession, set, source })
+  const { t } = useI18n()
+  const refusal = useDraftRefusal()
   const live = actions.isLive(job)
   const status = routineStatus(job, live)
 
   return render({
     ...parts,
+    apply: async request => {
+      // The agent a routine belongs to is settled when it is made.
+      const next = { ...draftWithRequest(draft, request), profile: draft.profile }
+      refusal(next, job)
+      set(next)
+
+      if (!(await flush())) {
+        throw new Error(t.cron.failedSave)
+      }
+
+      return routineTitle({ ...job, name: next.name })
+    },
     creating: false,
     flush,
     footer: null,
@@ -214,6 +237,7 @@ export function OpenRoutineEditor({ actions, job, onOpenSession, render, source 
       set({ name: withRoutineNameTag(routineNameParts(job.name).tag, label.trim()) })
       void flush()
     },
+    request: requestFromDraft(draft),
     runs: (
       <div className="routines-inspector">
         <RoutineRunList job={job} live={live} onOpenSession={onOpenSession} source={source} />
@@ -237,7 +261,8 @@ interface NewRoutineProps {
 export function NewRoutineEditor({ profile, render, source }: NewRoutineProps) {
   const { t } = useI18n()
   const copy = useRoutinesCopy()
-  const announceCreated = useAnnounceCreated()
+  const createRoutine = useCreateRoutine(source)
+  const makeRoutine = useMakeRoutine(source)
   const [draft, setDraft] = useState(() => blankDraft(profile))
   const [error, setError] = useState<DraftError | null>(null)
   const [saving, setSaving] = useState(false)
@@ -267,13 +292,7 @@ export function NewRoutineEditor({ profile, render, source }: NewRoutineProps) {
     setSaving(true)
 
     try {
-      const saved = await saveRoutine(null, draft, source)
-
-      if (saved) {
-        announceCreated(saved, draft)
-        closeRoutineSheet()
-        selectRoutine(refOf(saved))
-      }
+      await createRoutine(draft)
     } catch (failure) {
       notifyError(failure, t.cron.failedSave)
     } finally {
@@ -283,12 +302,20 @@ export function NewRoutineEditor({ profile, render, source }: NewRoutineProps) {
 
   return render({
     ...parts,
+    apply: request => {
+      const next = draftWithRequest(draft, request)
+      // Not made after all (the server refused it): what was asked for waits in the form.
+      setDraft(next)
+
+      return makeRoutine(next)
+    },
     creating: true,
-    flush: async () => undefined,
+    flush: async () => true,
     footer: <CreateBar onCreate={() => void create()} saving={saving} />,
     name: draft.name.trim(),
     problem: null,
     rename: name => set({ name }),
+    request: requestFromDraft(draft),
     runs: null,
     saveState: 'idle',
     starters: [
@@ -335,6 +362,8 @@ export function NewRoutineEditor({ profile, render, source }: NewRoutineProps) {
 function CreateBar({ onCreate, saving }: { onCreate: () => void; saving: boolean }) {
   const { t } = useI18n()
   const floor = useToastFloor<HTMLDivElement>()
+
+  useRootAttribute('data-corner-actions', true)
 
   return (
     <div className="routines-create-bar" ref={floor}>

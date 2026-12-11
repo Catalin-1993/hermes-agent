@@ -15,6 +15,7 @@ import {
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Tip, TipKeybindLabel } from '@/components/ui/tooltip'
 import { $browserShortViewport, $virtualKeyboardOpen } from '@/lib/browser-viewport'
+import { useRootAttribute } from '@/lib/root-attribute'
 import { requestGatewayForActiveRoute } from '@/store/active-route-request'
 import { syncApprovalModeForProfile } from '@/store/approval-mode'
 import { $gateway } from '@/store/gateway'
@@ -52,6 +53,9 @@ const CARRIED_BY_CHROME = new Set(['command-center', 'gateway-health', 'terminal
 
 /** The frame makes room for the open bar off this attribute (portal-status-bar.css). */
 const OPEN_ATTRIBUTE = 'data-portal-status-bar'
+
+/** Collapsed, its toggle floats in the window's end corner: an action row there keeps a place for it. */
+const TOGGLE_ATTRIBUTE = 'data-portal-status-toggle'
 
 /** Must match the phone breakpoint in portal-status-bar.css, which takes the whole bar off screen. */
 const BAR_HIDDEN_QUERY = '(max-width: 639.98px), (max-height: 30rem)'
@@ -165,6 +169,8 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
 
     return () => root.removeAttribute(OPEN_ATTRIBUTE)
   }, [effectiveOpen])
+
+  useRootAttribute(TOGGLE_ATTRIBUTE, shown && !open)
 
   if (!shown) {
     return null

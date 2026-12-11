@@ -19,6 +19,12 @@
   inset-inline-end: var(--portal-workspace-inset-end);
 }
 
+/* A page's own action row stands in that corner (a new routine's Cancel and Create, routines.css): the collapsed
+   toggle is the row's last item, level with its buttons and as far from the window's side as from its floor. */
+:root[data-shell='portal'][data-corner-actions]:not([data-portal-status-bar]) {
+  --portal-status-bar-corner: calc((var(--toast-floor-height) - var(--portal-status-bar-height)) / 2);
+}
+
 /* A notice strip at the window's floor lifts the frame by its height; the bar rides up with the floor
    so its chips never cover the strip's message or its link, at any width. */
 :root[data-shell='portal'][data-butterbar] [data-slot='portal-status-bar'] {

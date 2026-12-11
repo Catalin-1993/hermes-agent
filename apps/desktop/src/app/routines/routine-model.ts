@@ -233,6 +233,15 @@ export function agentChatTarget(target: string): null | string {
   return target.startsWith('bot-chat:') ? target.slice('bot-chat:'.length) : null
 }
 
+/** The places a routine of `profile` is offered: the channels, and its own agent's chat, never another agent's. */
+export function offeredPlaces<T extends { id: string }>(targets: readonly T[], profile: string): T[] {
+  return targets.filter(({ id }) => {
+    const chat = agentChatTarget(id)
+
+    return id !== 'local' && (chat === null || chat === '' || chat === profile)
+  })
+}
+
 // ── Advanced fields ───────────────────────────────────────────────────────────────────────────────
 
 const SELF = 'self'

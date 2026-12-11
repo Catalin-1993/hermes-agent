@@ -16,14 +16,17 @@ import {
   useQuery,
   useQueryClient,
   useRoutinesWorkspace,
-  useValue
+  useValue,
+  WorkspacePageHeaderControl
 } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { createWorkflow, fetchWorkflow, fetchWorkflows, keys, type WorkflowDetail, type WorkflowSummary } from './api'
+import { Aside } from './aside'
 import { useDefaultAsideOnOpen } from './aside-resize'
 import { AssistBar } from './assist-bar'
 import { $openWorkflowId } from './automate-card'
+import { $boardView, gridAt } from './board'
 import { COPY, useWorkflowsLanguage } from './copy'
 import { EditorView } from './editor-view'
 import { ImportButton } from './import-button'
@@ -110,7 +113,7 @@ function Start({
   const texts = COPY.automations.start
 
   return (
-    <div className="wf-board relative h-full">
+    <div className="wf-board relative h-full" style={gridAt($boardView.get())}>
       <div className="flex h-full items-center justify-center overflow-y-auto px-8 pt-8 pb-36">
         <div className="flex w-full max-w-xl flex-col items-center gap-6 text-center">
           <div className="flex flex-col items-center gap-2">
@@ -148,9 +151,44 @@ function Start({
   )
 }
 
+/** A workflow still being read: the page stands as it will, so opening one never blinks. */
+function Opening({
+  corner,
+  name,
+  onMade,
+  switcher
+}: {
+  corner: ReactNode
+  name: string
+  onMade: (detail: WorkflowDetail) => void
+  switcher: (title: SwitcherTitle) => ReactNode
+}) {
+  return (
+    <div className="wf-editor flex h-full min-w-0 flex-1 flex-col">
+      <WorkspacePageHeaderControl bare id="workflows:topbar">
+        <header className="wf-top" data-nodrag="">
+          {switcher({ name, onRename: () => undefined })}
+        </header>
+      </WorkspacePageHeaderControl>
+      <div className="wf-body flex min-h-0 flex-1">
+        <div className="wf-main relative flex min-w-0 flex-1 flex-col">
+          <div className="wf-board relative min-h-0 min-w-0 flex-1 overflow-hidden" style={gridAt($boardView.get())}>
+            <div className="wf-overlay absolute top-3 left-3 z-10">{corner}</div>
+            <AssistBar current={null} onCreated={onMade} />
+          </div>
+        </div>
+        <Aside onTab={() => undefined} tab="" tabs={[]}>
+          {null}
+        </Aside>
+      </div>
+    </div>
+  )
+}
+
 function OpenWorkflow({
   corner,
   id,
+  name,
   onDeleted,
   onMade,
   onOpen,
@@ -158,6 +196,8 @@ function OpenWorkflow({
 }: {
   corner: ReactNode
   id: string
+  /** As the list knows it, until the workflow itself is read. */
+  name: string
   onDeleted: () => void
   /** A new workflow the chat bar made. */
   onMade: (detail: WorkflowDetail) => void
@@ -178,7 +218,7 @@ function OpenWorkflow({
   }
 
   if (!data) {
-    return <div className="flex-1" />
+    return <Opening corner={corner} name={name} onMade={onMade} switcher={switcher} />
   }
 
   return (
@@ -239,7 +279,8 @@ function Automations() {
   const openId = useValue($openWorkflowId)
   const setOpenId = (id: null | string) => $openWorkflowId.set(id)
 
-  const current = openId && workflows?.some(w => w.id === openId) ? openId : (workflows?.[0]?.id ?? null)
+  const openFlow = workflows?.find(w => w.id === openId) ?? workflows?.[0]
+  const current = openFlow?.id ?? null
   const empty = !isLoading && !error && !workflows?.length
   // One thing is open at a time: a new routine, the routine that was picked, else a workflow, else the first routine.
   const routine = creating ? null : (shown ?? (current || isLoading ? null : (routines[0] ?? null)))
@@ -298,12 +339,19 @@ function Automations() {
     <div className="relative flex h-full overflow-hidden bg-(--ui-surface-background)" data-workflows="" key={language}>
       <main className="flex min-w-0 flex-1">
         {creating || routine ? (
-          <RoutineView corner={newButtons} key={routine?.key ?? 'new'} routine={routine} switcher={switcher} />
-        ) : current ? (
+          <RoutineView
+            corner={newButtons}
+            key={routine?.key ?? 'new'}
+            onMade={madeElsewhere}
+            routine={routine}
+            switcher={switcher}
+          />
+        ) : openFlow ? (
           <OpenWorkflow
             corner={newButtons}
-            id={current}
-            key={current}
+            id={openFlow.id}
+            key={openFlow.id}
+            name={openFlow.name}
             onDeleted={() => setOpenId(null)}
             onMade={madeElsewhere}
             onOpen={open}

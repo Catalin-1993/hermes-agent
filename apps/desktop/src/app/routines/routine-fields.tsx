@@ -10,7 +10,7 @@ import { useI18n } from '@/i18n'
 import { $interfaceMode } from '@/store/interface-mode'
 import { $profiles } from '@/store/profile'
 
-import { agentChatTarget, deliveryTargets, toggleDelivery } from './routine-model'
+import { agentChatTarget, deliveryTargets, offeredPlaces, toggleDelivery } from './routine-model'
 import { useAgentLabel } from './routine-parts'
 import { defaultPick, describePick, FREQUENCIES, type Frequency, type SchedulePick } from './routine-schedule'
 import type { RoutineSource } from './routine-source'
@@ -184,28 +184,25 @@ interface DeliveryFieldProps {
   onChange: (deliver: string) => void
 }
 
+/** The places an agent's results can go to, as its machine lists them. */
+export const deliveryPlacesQuery = (source: RoutineSource, profile: string) => ({
+  queryFn: () => getOwnerCronDeliveryTargets(source.createScope(profile)),
+  queryKey: ['cron-delivery-targets', source.connectionId ?? '', profile]
+})
+
 /** Send results to: the agent's own chat and the messaging channels its machine has connected,
  *  as checkboxes. Nothing checked keeps today's save-only behaviour: every run is kept in Runs. */
 export function DeliveryField({ onChange, profile, source, value }: DeliveryFieldProps) {
   const { t } = useI18n()
   const copy = useRoutinesCopy()
   const agentLabel = useAgentLabel()
-  const scope = source.createScope(profile)
-
-  const targets = useQuery({
-    queryKey: ['cron-delivery-targets', source.connectionId ?? '', profile],
-    queryFn: () => getOwnerCronDeliveryTargets(scope)
-  })
+  const targets = useQuery(deliveryPlacesQuery(source, profile))
 
   const selected = deliveryTargets(value)
 
   // A routine's own chat, channels; other agents' chats are theirs. Saved routes the list does not
   // offer (an older target, another agent's chat) stay listed so an edit never drops them.
-  const offered = (targets.data ?? []).filter(target => {
-    const chat = agentChatTarget(target.id)
-
-    return target.id !== 'local' && (chat === null || chat === '' || chat === profile)
-  })
+  const offered = offeredPlaces(targets.data ?? [], profile)
 
   const options = [
     ...offered,

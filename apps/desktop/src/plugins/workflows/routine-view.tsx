@@ -20,8 +20,10 @@ import {
 import { type ReactNode, useRef, useState } from 'react'
 
 import { MenuItem } from './add-menu'
-import type { NodeKind } from './api'
+import type { NodeKind, WorkflowDetail } from './api'
 import { Aside, type AsideTab } from './aside'
+import { AssistBar } from './assist-bar'
+import { FramedBoard } from './board'
 import { COPY } from './copy'
 import { KIND_ICON, KIND_TONE, TRIGGER_ICON } from './kinds'
 import { SaveBadge } from './save-badge'
@@ -81,7 +83,7 @@ function StepCard({
 }
 
 /** Run or Stop, Pause or Resume, and Delete: what the list's menu offers, as the bar's own controls. */
-function RoutineTools({ flush, routine }: { flush: () => Promise<void>; routine: RoutineEntry }) {
+function RoutineTools({ flush, routine }: { flush: () => Promise<boolean>; routine: RoutineEntry }) {
   const [open, setOpen] = useState(false)
   const find = (...ids: RoutineEntryAction['id'][]) => routine.actions.find(action => ids.includes(action.id))
   const run = find('run', 'stop')
@@ -195,11 +197,13 @@ function RoutineSettings({ onStep, view }: { onStep: (id: StepId | null) => void
 
 function RoutineLayout({
   corner,
+  onMade,
   routine,
   switcher,
   view
 }: {
   corner: ReactNode
+  onMade: (detail: WorkflowDetail) => void
   routine: null | RoutineEntry
   switcher: (title: SwitcherTitle) => ReactNode
   view: RoutineEditorView
@@ -236,22 +240,26 @@ function RoutineLayout({
       </WorkspacePageHeaderControl>
       <div className="wf-body flex min-h-0 flex-1" ref={body}>
         <div className="wf-main relative flex min-w-0 flex-1 flex-col">
-          <div className="wf-board wf-routine-board relative min-h-0 flex-1 overflow-auto">
-            <div className="wf-routine-flow">
-              {view.steps.map((item, index) => (
-                <div className="wf-routine-slot" key={item.id}>
-                  {index > 0 && <span aria-hidden className="wf-routine-link" />}
-                  <StepCard
-                    onSelect={() => openStep(item.id)}
-                    running={item.id === 'task' && routine?.status === 'running'}
-                    selected={step === item.id}
-                    step={item}
-                  />
-                </div>
-              ))}
-            </div>
+          <div className="wf-canvas relative min-h-0 min-w-0 flex-1 overflow-hidden">
+            <FramedBoard>
+              <div className="wf-routine-flow">
+                {view.steps.map((item, index) => (
+                  <div className="wf-routine-slot" key={item.id}>
+                    {index > 0 && <span aria-hidden className="wf-routine-link" />}
+                    <StepCard
+                      onSelect={() => openStep(item.id)}
+                      running={item.id === 'task' && routine?.status === 'running'}
+                      selected={step === item.id}
+                      step={item}
+                    />
+                  </div>
+                ))}
+              </div>
+            </FramedBoard>
+            <div className="wf-overlay absolute top-3 left-3 z-10">{corner}</div>
+            {/* Said instead of filled in: a new routine is made from the words, an open one changed and saved. */}
+            <AssistBar current={null} onCreated={onMade} routine={view} />
           </div>
-          <div className="wf-overlay absolute top-3 left-3 z-10">{corner}</div>
         </div>
         <Aside footer={view.footer} onTab={setTab} tab={tab} tabs={tabs}>
           {view.problem}
@@ -265,14 +273,17 @@ function RoutineLayout({
 /** `routine`, or a new one for null, in the open workflow's place. */
 export function RoutineView({
   corner,
+  onMade,
   routine,
   switcher
 }: {
   corner: ReactNode
+  /** A new workflow the chat bar made. */
+  onMade: (detail: WorkflowDetail) => void
   routine: null | RoutineEntry
   switcher: (title: SwitcherTitle) => ReactNode
 }) {
   return useRoutinesWorkspace().editor(routine, view => (
-    <RoutineLayout corner={corner} routine={routine} switcher={switcher} view={view} />
+    <RoutineLayout corner={corner} onMade={onMade} routine={routine} switcher={switcher} view={view} />
   ))
 }

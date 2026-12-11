@@ -149,21 +149,20 @@
   }
 }
 
-/* A routine on the board: its three steps in a row, drawn as the canvas draws steps and their links. With
-   no room for a row they stack. The top padding clears the New buttons that float over the corner. */
-.wf-routine-board {
-  display: flex;
-  /* The canvas's own grid at 100%. */
-  background-size: 20px 20px;
-  container-type: inline-size;
+/* The status bar's collapsed toggle floats in this corner of the window: the panel's last row scrolls clear of it. */
+:root[data-portal-status-toggle] .wf-aside-end {
+  padding-bottom: 2.25rem;
 }
 
+/* A routine on the board: its three steps in a row, drawn as the canvas draws steps and their links. With
+   no room for a row they stack. The padding is the canvas's own band (SAFE_TOP, SAFE_BOTTOM in canvas.tsx):
+   clear of the New buttons above and of the chat bar below. */
 .wf-routine-flow {
   display: flex;
   width: 100%;
   max-width: 62rem;
   margin: auto;
-  padding: 4rem 1.5rem;
+  padding: 64px 1.5rem 120px;
 }
 
 .wf-routine-slot {

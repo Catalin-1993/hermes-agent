@@ -17,7 +17,8 @@ import {
   runLimit,
   withRememberLastRun
 } from './routine-model'
-import { composeSchedule, pickForSchedule, type SchedulePick } from './routine-schedule'
+import { composeSchedule, pickForSchedule, pickForText, type SchedulePick } from './routine-schedule'
+import type { RoutineRequest } from './routines-embed'
 
 // The routine sheet's form state and its translation to the existing create/update payloads. Edits
 // go through the same `cronEditorUpdates` the classic editor uses, so a field the user did not touch
@@ -95,6 +96,32 @@ export function draftFromJob(job: CronJob, nowMs = Date.now()): RoutineDraft {
     remember: remembersLastRun(job),
     runLimit: limit === null ? '' : String(limit),
     skills: []
+  }
+}
+
+/** The form in the words a chat reads it in. */
+export function requestFromDraft(draft: RoutineDraft): RoutineRequest {
+  return {
+    agent: draft.profile,
+    conversation: draft.conversation,
+    deliver: deliveryTargets(draft.deliver),
+    name: draft.name,
+    schedule: draft.pick ? composeSchedule(draft.pick) : '',
+    task: draft.prompt
+  }
+}
+
+/** The form with what was asked for filled in. What a request cannot say (model, run limit…) stays as it was, and
+ *  so does a schedule it only repeats. */
+export function draftWithRequest(draft: RoutineDraft, request: RoutineRequest): RoutineDraft {
+  return {
+    ...draft,
+    conversation: request.conversation,
+    deliver: request.deliver.join(',') || 'local',
+    name: request.name,
+    pick: request.schedule === requestFromDraft(draft).schedule ? draft.pick : pickForText(request.schedule),
+    profile: request.agent || draft.profile,
+    prompt: request.task
   }
 }
 

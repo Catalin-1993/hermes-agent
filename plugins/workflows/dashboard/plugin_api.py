@@ -79,11 +79,31 @@ class AssistModel(BaseModel):
     model: str
 
 
+class AssistRoutine(BaseModel):
+    """The routine open on the page, or being set up there (``making``)."""
+    name: str = ""
+    task: str = ""
+    schedule: str = ""
+    agent: str = ""
+    deliver: list[str] = []
+    conversation: Literal["new", "same"] = "new"
+    making: bool = False
+
+
+class AssistPlace(BaseModel):
+    id: str
+    name: str = ""
+
+
 class AssistBody(BaseModel):
     message: str
     mode: Literal["auto", "job", "workflow"] = "auto"
     #: The workflow open on the page, when there is one: the request may change it.
     workflow: Optional[dict] = None
+    #: The routine open there instead.
+    routine: Optional[AssistRoutine] = None
+    #: Where a routine's results can be sent.
+    places: list[AssistPlace] = []
     history: list[AssistTurn] = []
     files: list[AssistFile] = []
     language: str = "en"
@@ -320,14 +340,17 @@ def list_agents() -> dict:
 
 @router.post("/assist")
 def assist_request(body: AssistBody) -> dict:
-    """The chat bar: the owner's words (and files) in, a new or changed workflow — or a question — out. Nothing
-    is stored here: the page creates the workflow, or applies the change as one undoable edit and autosaves it."""
+    """The chat bar: the owner's words (and files) in, a new or changed routine or workflow — or a question — out.
+    Nothing is stored here: the page makes the automation, or applies the change and saves it."""
     message = body.message.strip()
     if not message:
         raise HTTPException(400, "Scrie ce vrei să automatizezi.")
     request = assist.Request(
         message=message[:8_000], mode=body.mode,
         current=model.normalize(body.workflow) if body.workflow else None,
+        routine=body.routine.model_dump(exclude={"making"}) if body.routine else None,
+        making=bool(body.routine and body.routine.making),
+        places=tuple((place.id, place.name or place.id) for place in body.places[:40]),
         history=tuple(assist.Turn(turn.role, turn.text[:4_000]) for turn in body.history),
         attachments=_attachments(body.files),
         agents=tuple(agent["name"] for agent in _agents() if not agent["default"]),
@@ -337,8 +360,8 @@ def assist_request(body: AssistBody) -> dict:
         result = assist.run(request)
     except Exception as exc:  # health: allow BLE001 -- the provider's own failure is the bar's message
         raise HTTPException(502, str(exc)[:1_000] or exc.__class__.__name__) from exc
-    return {"action": result.action, "reply": result.reply, "workflow": result.workflow, "model": result.model,
-            "model_denied": result.model_denied}
+    return {"action": result.action, "reply": result.reply, "workflow": result.workflow, "routine": result.routine,
+            "model": result.model, "model_denied": result.model_denied}
 
 
 @router.post("/rules/check")

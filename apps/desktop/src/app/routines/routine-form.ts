@@ -5,10 +5,11 @@ import { useI18n } from '@/i18n'
 import { firstRunText, nextFirstRun } from '@/lib/routine-first-run'
 import { notify } from '@/store/notifications'
 
-import { createPayload, type DraftError, type RoutineDraft, updatePayload } from './routine-draft'
+import { createPayload, type DraftError, type RoutineDraft, updatePayload, validateDraft } from './routine-draft'
 import { routineTitle } from './routine-model'
 import type { RoutineSource } from './routine-source'
 import { useRoutinesCopy } from './routines-copy'
+import { closeRoutineSheet, refOf, selectRoutine } from './routines-store'
 
 // What the routine sheet and the in-page routine editor do alike around their own layouts.
 
@@ -58,5 +59,50 @@ export function useAnnounceCreated(): (saved: CronJob, draft: RoutineDraft) => v
       message: [routineTitle(saved), when].filter(Boolean).join(' · '),
       title: t.cron.created
     })
+  }
+}
+
+/** Create a routine where the page shows it: made and open, which says it all (no notice over the page's chat bar). Null when a switch made the answer stale. */
+export function useCreateRoutine(source: RoutineSource): (draft: RoutineDraft) => Promise<CronJob | null> {
+  return async draft => {
+    const saved = await saveRoutine(null, draft, source)
+
+    if (saved) {
+      closeRoutineSheet()
+      selectRoutine(refOf(saved))
+    }
+
+    return saved
+  }
+}
+
+/** `useCreateRoutine` for a routine asked for in words: its name once made, or why it was not, as an error. */
+export function useMakeRoutine(source: RoutineSource): (draft: RoutineDraft) => Promise<string> {
+  const create = useCreateRoutine(source)
+  const refusal = useDraftRefusal()
+  const { t } = useI18n()
+
+  return async draft => {
+    refusal(draft)
+    const saved = await create(draft)
+
+    if (!saved) {
+      throw new Error(t.cron.failedSave)
+    }
+
+    return routineTitle(saved)
+  }
+}
+
+/** Throws what a draft still misses, in the form's own words. */
+export function useDraftRefusal(): (draft: RoutineDraft, job?: CronJob) => void {
+  const copy = useRoutinesCopy()
+
+  return (draft, job) => {
+    const invalid = validateDraft(draft, job)
+
+    if (invalid) {
+      throw new Error(invalid === 'prompt' ? copy.instructionRequired : copy.scheduleRequired)
+    }
   }
 }

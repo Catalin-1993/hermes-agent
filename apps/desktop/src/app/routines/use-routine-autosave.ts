@@ -18,8 +18,8 @@ const editable = (job: CronJob) => JSON.stringify(draftFromJob(job, 0))
 export interface RoutineAutosave {
   draft: RoutineDraft
   error: DraftError | null
-  /** Save what is waiting now: a field lost focus, or the routine is about to run. */
-  flush: () => Promise<void>
+  /** Save what is waiting now: a field lost focus, or the routine is about to run. False when it was not saved. */
+  flush: () => Promise<boolean>
   saveState: RoutineSaveState
   set: (patch: Partial<RoutineDraft>) => void
 }
@@ -38,7 +38,7 @@ export function useRoutineAutosave(job: CronJob, source: RoutineSource): Routine
     base: job,
     draft,
     pending: false,
-    saving: null as null | Promise<void>,
+    saving: null as null | Promise<boolean>,
     seen: editable(job),
     timer: undefined as number | undefined
   }).current
@@ -51,7 +51,7 @@ export function useRoutineAutosave(job: CronJob, source: RoutineSource): Routine
     await work.saving
 
     if (!work.pending) {
-      return
+      return true
     }
 
     const invalid = validateDraft(work.draft, work.base)
@@ -60,7 +60,7 @@ export function useRoutineAutosave(job: CronJob, source: RoutineSource): Routine
       setError(invalid)
       setSaveState('failed')
 
-      return
+      return false
     }
 
     work.pending = false
@@ -74,16 +74,20 @@ export function useRoutineAutosave(job: CronJob, source: RoutineSource): Routine
         }
 
         setSaveState(work.pending ? 'saving' : 'saved')
+
+        return true
       })
       .catch((failure: unknown) => {
         setSaveState('failed')
         notifyError(failure, latest.current.failed, { id: 'routine-autosave' })
+
+        return false
       })
       .finally(() => {
         work.saving = null
       })
 
-    await work.saving
+    return work.saving
   }, [work])
 
   useEffect(() => {

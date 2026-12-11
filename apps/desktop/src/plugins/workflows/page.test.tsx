@@ -30,10 +30,19 @@ const rest = vi.hoisted(() => ({
   updateCronJob: vi.fn()
 }))
 
-const workflows = vi.hoisted(() => ({ fetchWorkflow: vi.fn(), fetchWorkflows: vi.fn() }))
+const workflows = vi.hoisted(() => ({ assist: vi.fn(), fetchWorkflow: vi.fn(), fetchWorkflows: vi.fn() }))
+const bar = vi.hoisted(() => ({ say: async (_words: string): Promise<unknown> => false }))
 
 vi.mock('@/hermes', async importOriginal => ({ ...(await importOriginal<typeof HermesApi>()), ...rest }))
 vi.mock('./api', async importOriginal => ({ ...(await importOriginal<typeof WorkflowsApi>()), ...workflows }))
+// The chat bar's composer is its own subject: here only what a send does matters.
+vi.mock('@/app/chat/composer/embedded-chat-bar', () => ({
+  EmbeddedChatBar: ({ onSubmit }: { onSubmit: (words: string, chips: never[]) => Promise<unknown> }) => {
+    bar.say = words => onSubmit(words, [])
+
+    return <p>chat bar</p>
+  }
+}))
 // The canvas is its own subject: here only which automation is open matters.
 vi.mock('./editor-view', () => ({
   EditorView: ({
@@ -258,5 +267,63 @@ describe('routines on the Automations page', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: words.actions.runNow })))
 
     await waitFor(() => expect(order).toEqual(['Morning news', 'Evening news', 'run']))
+  })
+
+  const asked = {
+    agent: '',
+    conversation: 'new',
+    deliver: ['telegram'],
+    name: 'Daily brief',
+    schedule: '0 7 * * *',
+    task: 'Brief me'
+  }
+
+  it('makes a routine from what is said in the chat bar of a new one, and opens it', async () => {
+    rest.createCronJob.mockResolvedValue(brief)
+    rest.getOwnerCronDeliveryTargets.mockResolvedValue([
+      { home_env_var: null, home_target_set: true, id: 'telegram', name: 'Telegram' },
+      { home_env_var: 'X', home_target_set: false, id: 'slack', name: 'Slack' }
+    ] as never)
+    workflows.assist.mockResolvedValue({ action: 'create', reply: 'Done: every day at 7.', routine: asked })
+    show({ flows: [invoices], jobs: [] })
+    await screen.findByText('canvas: Invoices')
+    fireEvent.click(screen.getByRole('button', { name: COPY.newRoutine }))
+    fireEvent.change(await screen.findByLabelText(words.instruction), { target: { value: 'Brief me' } })
+    rest.getCronJobs.mockResolvedValue([brief])
+    await act(async () => bar.say('every day at 7, on Telegram'))
+
+    // The model was told what the form already holds and where results can really go.
+    expect(workflows.assist).toHaveBeenCalledWith(
+      expect.objectContaining({
+        places: [{ id: 'telegram', name: 'Telegram' }],
+        routine: expect.objectContaining({ making: true, schedule: '', task: 'Brief me' })
+      })
+    )
+    expect(rest.createCronJob).toHaveBeenCalledWith(
+      { deliver: 'telegram', name: 'Daily brief', prompt: 'Brief me', schedule: '0 7 * * *' },
+      { profile: 'default' }
+    )
+    expect(await screen.findByText('Done: every day at 7.')).toBeTruthy()
+    expect(((await screen.findByLabelText(new RegExp(`^${words.name}`))) as HTMLInputElement).value).toBe('Daily brief')
+  })
+
+  it('changes the open routine from the chat bar, and says so only once it is saved', async () => {
+    const change = { action: 'update', reply: 'It runs at 8 now.', routine: { ...asked, schedule: '0 8 * * *' } }
+    workflows.assist.mockResolvedValue(change)
+    rest.updateCronJob.mockRejectedValueOnce(new Error('offline'))
+    show({ flows: [], jobs: [brief] })
+    await screen.findByLabelText(words.instruction)
+    await act(async () => bar.say('at 8 instead'))
+    expect(screen.queryByText('It runs at 8 now.')).toBeNull()
+
+    rest.updateCronJob.mockImplementation(async (_id: string, updates: object) => ({ ...brief, ...updates }))
+    await act(async () => bar.say('at 8 instead'))
+    expect(rest.updateCronJob).toHaveBeenLastCalledWith(
+      'job-brief',
+      expect.objectContaining({ deliver: 'telegram', schedule: '0 8 * * *' }),
+      { profile: 'default' }
+    )
+    expect(rest.createCronJob).not.toHaveBeenCalled()
+    expect(await screen.findByText('It runs at 8 now.')).toBeTruthy()
   })
 })

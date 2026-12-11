@@ -9,6 +9,8 @@ import {
   createPayload,
   draftFromJob,
   draftFromTemplate,
+  draftWithRequest,
+  requestFromDraft,
   updatePayload,
   validateDraft
 } from './routine-draft'
@@ -180,5 +182,27 @@ describe('editing a routine', () => {
     const renamed = updatePayload({ ...draftFromJob(once, NOW), name: 'Launch reminder renamed' }, once)
 
     expect(renamed).toMatchObject({ name: 'Launch reminder renamed', schedule: '2026-11-14T09:30:45+09:00' })
+  })
+})
+
+describe('a routine asked for in words', () => {
+  const draft = { ...draftFromJob(stored, NOW), model: cronModelChoiceValue('openrouter', 'some/model') }
+  const asked = requestFromDraft(draft)
+
+  it('changes only what was said', () => {
+    expect(draftWithRequest(draft, asked)).toEqual(draft)
+    expect(draftWithRequest(draft, { ...asked, deliver: [] })).toEqual({ ...draft, deliver: 'local' })
+  })
+
+  it.each([
+    ['0 9 * * 1-5', 'weekdays'],
+    ['*/15 * * * *', 'custom'],
+    ['every 2h', 'custom'],
+    ['2026-12-12T09:30', 'once']
+  ])('keeps the schedule %s as it was said', (schedule, frequency) => {
+    const next = draftWithRequest(draft, { ...asked, schedule })
+
+    expect(next.pick?.frequency).toBe(frequency)
+    expect(createPayload(next).schedule).toBe(schedule)
   })
 })

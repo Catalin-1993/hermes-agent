@@ -9,7 +9,7 @@
  * While a run is shown, each step carries its status and the links it took light up.
  */
 
-import { cn, Codicon, Popover, PopoverContent, PopoverTrigger } from '@hermes/plugin-sdk'
+import { cn, Codicon } from '@hermes/plugin-sdk'
 import {
   type PointerEvent as ReactPointerEvent,
   useCallback,
@@ -21,23 +21,20 @@ import {
 } from 'react'
 
 import type { StepStatus, Viewport, WorkflowEdge, WorkflowNode } from './api'
-import { COPY, problemText } from './copy'
+import { $boardView, clampZoom, gridAt, useBoardWheel, ViewControls, zoomAround } from './board'
+import { problemText } from './copy'
 import { bounds, connect, connectRefused, findNode, moveNodes, resizeNode, updateNode } from './doc'
 import type { Editor } from './editor-state'
 import { isVisual, nodeSize, portPoint } from './kinds'
 import { NodeCard, type NodeHandlers, type Port } from './node-card'
-import { IconButton, Kbd } from './ui'
 
 const GRID = 8
-const MIN_ZOOM = 0.25
-const MAX_ZOOM = 2
 /** The board's top edge holds the New buttons and the view controls, its bottom edge the floating chat bar:
  *  framing and revealing keep steps in the band between them. */
 const SAFE_TOP = 64
 const SAFE_BOTTOM = 120
 
 const snap = (value: number) => Math.round(value / GRID) * GRID
-const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
 
 type Gesture =
   | { kind: 'connect'; moved: boolean; port: Port; source: string; startX: number; startY: number }
@@ -149,29 +146,14 @@ function Edges({
   )
 }
 
-function useWheel(ref: React.RefObject<HTMLDivElement | null>, onWheel: (event: WheelEvent) => void) {
-  const handler = useRef(onWheel)
-  handler.current = onWheel
-
-  useEffect(() => {
-    const element = ref.current
-
-    if (!element) {
-      return
-    }
-
-    const listener = (event: WheelEvent) => handler.current(event)
-    element.addEventListener('wheel', listener, { passive: false })
-
-    return () => element.removeEventListener('wheel', listener)
-  }, [ref])
-}
-
 export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, viewportRef }: CanvasProps) {
   const { doc, edit, checkpoint, select, selection } = editor
   const container = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<Viewport>(doc.viewport)
   const gesture = useRef<Gesture | null>(null)
+
+  // What opens in this board's place starts on the same grid.
+  useEffect(() => $boardView.set(view), [view])
 
   const [draft, setDraft] = useState<null | {
     from: { x: number; y: number }
@@ -231,12 +213,9 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
 
   const zoomBy = useCallback(
     (factor: number, around?: { x: number; y: number }) => {
-      const rect = container.current!.getBoundingClientRect()
-      const point = around ?? { x: rect.width / 2, y: rect.height / 2 }
-      const zoom = clampZoom(view.zoom * factor)
-      const scale = zoom / view.zoom
+      const { height, width } = container.current!.getBoundingClientRect()
 
-      changeView({ x: point.x - (point.x - view.x) * scale, y: point.y - (point.y - view.y) * scale, zoom })
+      changeView(zoomAround(view, factor, around ?? { x: width / 2, y: height / 2 }))
     },
     [changeView, view]
   )
@@ -338,15 +317,9 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
     }
   }
 
-  useWheel(container, event => {
-    event.preventDefault()
-    const rect = container.current!.getBoundingClientRect()
-
-    if (event.ctrlKey || event.metaKey) {
-      zoomBy(Math.exp(-event.deltaY * 0.0022), { x: event.clientX - rect.left, y: event.clientY - rect.top })
-    } else {
-      changeView({ ...view, x: view.x - event.deltaX, y: view.y - event.deltaY })
-    }
+  useBoardWheel(container, {
+    onPan: (dx, dy) => changeView({ ...view, x: view.x + dx, y: view.y + dy }),
+    onZoom: zoomBy
   })
 
   const handlers: NodeHandlers = useMemo(
@@ -532,10 +505,7 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       ref={container}
-      style={{
-        backgroundPosition: `${view.x}px ${view.y}px`,
-        backgroundSize: `${20 * view.zoom}px ${20 * view.zoom}px`
-      }}
+      style={gridAt(view)}
       tabIndex={0}
     >
       <div
@@ -553,68 +523,7 @@ export function WorkflowCanvas({ agentLabel, editor, onQuickAdd, runStatus, view
         {steps.map(card)}
       </div>
 
-      {/* The view controls stand at the board's top-right, out of the way of the chat bar along the bottom. */}
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-[10px] border border-(--card-stroke) bg-(--wf-panel) p-0.5 shadow-(--card-shadow)">
-        <IconButton
-          className="size-7 rounded-[7px]"
-          icon="zoom-out"
-          label={COPY.toolbar.zoomOut}
-          onClick={() => zoomBy(1 / 1.2)}
-          onPointerDown={e => e.stopPropagation()}
-        />
-        <button
-          className="wf-zoom-pct h-7 min-w-11 rounded-[7px] px-1.5 text-[0.71875rem] text-(--ui-text-secondary) tabular-nums hover:bg-(--card-well)"
-          onClick={() => zoomBy(1 / view.zoom)}
-          onPointerDown={e => e.stopPropagation()}
-          type="button"
-        >
-          {Math.round(view.zoom * 100)}%
-        </button>
-        <IconButton
-          className="size-7 rounded-[7px]"
-          icon="zoom-in"
-          label={COPY.toolbar.zoomIn}
-          onClick={() => zoomBy(1.2)}
-          onPointerDown={e => e.stopPropagation()}
-        />
-        <span className="mx-0.5 h-5 w-px bg-(--card-well-stroke)" />
-        <IconButton
-          className="size-7 rounded-[7px]"
-          icon="screen-full"
-          label={COPY.toolbar.fit}
-          onClick={fit}
-          onPointerDown={e => e.stopPropagation()}
-        />
-        {/* The keyboard shortcuts, one click away. */}
-        <Popover>
-          <PopoverTrigger asChild>
-            <IconButton
-              className="size-7 rounded-[7px]"
-              icon="keyboard"
-              label={COPY.shortcuts.title}
-              onPointerDown={e => e.stopPropagation()}
-            />
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-60 p-2" side="bottom">
-            <div className="mb-1.5 px-1 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
-              {COPY.shortcuts.title}
-            </div>
-            {COPY.shortcuts.items.map(([keys, label]) => (
-              <div
-                className="flex items-center justify-between gap-3 px-1 py-1 text-[0.75rem] text-(--ui-text-secondary)"
-                key={label}
-              >
-                {label}
-                <span className="flex gap-1">
-                  {keys.map(key => (
-                    <Kbd key={key}>{key}</Kbd>
-                  ))}
-                </span>
-              </div>
-            ))}
-          </PopoverContent>
-        </Popover>
-      </div>
+      <ViewControls editable onFit={fit} onZoom={zoomBy} zoom={view.zoom} />
 
       {selection?.type === 'edge' && (
         <div className="pointer-events-none absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-(--card-stroke) bg-(--wf-panel) px-3 py-1.5 text-[0.75rem] text-(--ui-text-secondary) shadow-(--card-shadow)">

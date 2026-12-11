@@ -1589,6 +1589,7 @@ export {
   type RoutineEditorView,
   type RoutineEntry,
   type RoutineEntryAction,
+  type RoutineRequest,
   type RoutineStep,
   RoutinesWorkspace,
   useRoutinesWorkspace

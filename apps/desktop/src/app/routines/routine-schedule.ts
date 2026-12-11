@@ -166,6 +166,13 @@ export function pickForSchedule(
   return { ...base, custom: scheduleText(schedule, fallback), frequency: 'custom' }
 }
 
+/** The picker for a schedule given as the text the scheduler reads. */
+export function pickForText(text: string, nowMs = Date.now()): SchedulePick {
+  const kind = ISO_LOCAL.test(text) ? 'once' : text.trim().split(/\s+/).length === 5 ? 'cron' : undefined
+
+  return pickForSchedule(kind && { expr: text, kind, run_at: text }, text, nowMs)
+}
+
 // ── Plain-words read-back ─────────────────────────────────────────────────────────────────────────
 
 export interface ScheduleWords {

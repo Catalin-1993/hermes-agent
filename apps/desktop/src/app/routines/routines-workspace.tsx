@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 
 import type { CronJob } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { queryClient } from '@/lib/query-client'
 import { setCronFocusJobId } from '@/store/cron'
 import { $activeGatewayProfile } from '@/store/profile'
 import { usePortalShell } from '@/store/shell-variant'
@@ -14,9 +15,13 @@ import { openStoredSession, type SessionOwner } from '../open-stored-session'
 import { CRON_ROUTE } from '../routes'
 
 import { DeletedBanner } from './routine-deleted-banner'
+import { blankDraft, draftWithRequest } from './routine-draft'
 import { NewRoutineEditor, OpenRoutineEditor } from './routine-editor'
+import { deliveryPlacesQuery } from './routine-fields'
+import { useMakeRoutine } from './routine-form'
 import {
   neighbourInList,
+  offeredPlaces,
   routinePaused,
   routinesInPanelOrder,
   routineSpent,
@@ -59,6 +64,8 @@ export function RoutinesWorkspace({ children, hides }: RoutinesWorkspaceProps) {
   const selection = useStore($routineSelection)
   const creating = useStore($routineSheet)
   const activeProfile = useStore($activeGatewayProfile)
+  const homeProfile = activeProfile || 'default'
+  const make = useMakeRoutine(source)
   const selected = portal && source.jobs.find(candidate => sameRoutine(candidate, selection))
 
   // The new routine is store state: leaving the page with one open must not leave it waiting for the next visit.
@@ -99,7 +106,7 @@ export function RoutinesWorkspace({ children, hides }: RoutinesWorkspaceProps) {
 
   const editor: RoutinesWorkspaceValue['editor'] = (routine, render) => {
     if (!routine) {
-      const profile = (creating.mode === 'create' && creating.profile) || activeProfile || 'default'
+      const profile = (creating.mode === 'create' && creating.profile) || homeProfile
 
       return <NewRoutineEditor profile={profile} render={render} source={source} />
     }
@@ -121,6 +128,7 @@ export function RoutinesWorkspace({ children, hides }: RoutinesWorkspaceProps) {
   return (
     <RoutinesWorkspaceContext.Provider
       value={{
+        add: request => make(draftWithRequest(blankDraft(homeProfile), request)),
         close: () => {
           closeRoutineSheet()
           selectRoutine(null)
@@ -130,6 +138,14 @@ export function RoutinesWorkspace({ children, hides }: RoutinesWorkspaceProps) {
         deletedNotice: <DeletedBanner held={held} />,
         editor,
         loading: source.loading,
+        places: async agent => {
+          const profile = agent || homeProfile
+          const targets = await queryClient.fetchQuery(deliveryPlacesQuery(source, profile))
+
+          return offeredPlaces(targets, profile)
+            .filter(target => target.home_target_set || target.id.startsWith('bot-chat'))
+            .map(({ id, name }) => ({ id, name }))
+        },
         routines,
         shown: (selected && routines.find(entry => entry.key === routineKey(selected))) || null
       }}

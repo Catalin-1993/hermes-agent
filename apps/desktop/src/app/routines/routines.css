@@ -1103,6 +1103,13 @@ button.routines-template:focus-visible {
   background: var(--wf-panel, var(--card-surface));
 }
 
+/* The status bar's collapsed toggle floats in the same corner and stands in this row (portal-status-bar.css). */
+@media (min-width: 640px) and (min-height: 30.01rem) {
+  :root[data-portal-status-toggle] .routines-create-bar {
+    padding-inline-end: calc(var(--portal-status-bar-corner) + var(--portal-status-bar-height) + 0.75rem);
+  }
+}
+
 .routines-run-list {
   display: grid;
   gap: 0.125rem;
