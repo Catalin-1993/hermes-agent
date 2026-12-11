@@ -248,6 +248,8 @@
   --portal-surface-floating-hover: var(--portal-raw-ink-7);
   /* The modal scrim: a plain dim, never a blur. */
   --portal-surface-scrim: var(--portal-raw-shadow-50);
+  /* A veil that leaves what is behind it in view, for a card over the app (Brain's Settings); both themes. */
+  --portal-surface-scrim-quiet: color-mix(in srgb, var(--portal-raw-shadow-20) 50%, transparent);
   /* Danger, one family (1038:7836). The confirm of a destructive dialog (878:7066) is the solid slab
      with white ink (7.3:1); every other destructive mark (outline buttons, menu items, banners) is the
      8% tint with a 50% stroke and the danger ink, which keeps 4.5:1 on that tint: #FF7373 on dark

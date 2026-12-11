@@ -135,7 +135,7 @@
   padding: 1.5rem;
   padding-block-start: calc(var(--titlebar-height) + 0.5rem);
   /* The page paints the canvas over the whole window; here the app stays in view behind a light veil. */
-  background: rgb(0 0 0 / 0.1);
+  background: var(--portal-surface-scrim-quiet);
 }
 
 /* The app around the card is out of focus, not gone. Each part of it is blurred itself: a `backdrop-filter` over the
@@ -151,7 +151,7 @@
 
 /* The card's own menu: as wide as its longest name needs, so the smaller card leaves the page its room. */
 :root[data-shell='portal'] [data-overlay-card] {
-  --portal-panel-width: 17rem;
+  --portal-panel-width: var(--portal-panel-width-card);
 }
 
 :root[data-shell='portal'][data-pro-mode]

@@ -14,7 +14,7 @@
 }
 
 .brain-rail-item[data-dragging] {
-  z-index: 2;
+  z-index: 1;
 }
 
 :root[data-shell='portal'] .brain-rail-item[data-dragging] .portal-nav-row {
@@ -55,8 +55,8 @@
 }
 
 :root[data-shell='portal'] .brain-rail-more[data-over] .portal-nav-row {
-  /* Solid, and over the row about to go into it, so the name of where it lands stays readable. */
-  z-index: 3;
+  /* Solid, and over the row about to go into it (it comes after it), so the name of where it lands stays readable. */
+  z-index: 1;
   background-color: var(--ui-bg-elevated);
   color: var(--portal-nav-ink-active);
   box-shadow: inset 0 0 0 1px var(--portal-surface-brand);
@@ -154,14 +154,14 @@
 
   /* Only the trip itself moves: a drag of the menu's edge stays under the pointer. */
   :root[data-shell='portal'][data-brain-nav-sliding] [data-slot='global-nav'] {
-    transition: margin-inline-start 220ms var(--portal-ease);
+    transition: margin-inline-start var(--portal-motion-slow) var(--portal-ease);
   }
 
   :root[data-shell='portal'][data-brain-nav-sliding] [data-overlay-surface][data-page-surface] {
-    transition: inset-inline-start 220ms var(--portal-ease);
+    transition: inset-inline-start var(--portal-motion-slow) var(--portal-ease);
   }
 
   :root[data-shell='portal'][data-brain-nav-sliding] [data-tree-group] > [data-panel-header] {
-    transition: padding-inline-start 220ms var(--portal-ease);
+    transition: padding-inline-start var(--portal-motion-slow) var(--portal-ease);
   }
 }

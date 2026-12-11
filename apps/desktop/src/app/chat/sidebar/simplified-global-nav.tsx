@@ -347,6 +347,34 @@ function navProgressStyle(width: number, direction: NavDirection): CSSProperties
   } as CSSProperties
 }
 
+/** Where the menu stands: at its width, or put away whole past the window's edge. */
+const navPlace = (width: number, hidden: boolean): CSSProperties => ({
+  marginInlineStart: hidden ? `${-width}px` : undefined,
+  width: `${width}px`
+})
+
+/** The community's rows: its own destinations, then the plugin pages under a hairline. */
+function CommunityRailRows({ pages, plugins }: { pages: ReactNode[]; plugins: ReactNode[] }) {
+  return (
+    <>
+      <div
+        className={cn('portal-rail-group', plugins.length > 0 ? 'shrink-0' : 'min-h-0 flex-1 overflow-y-auto')}
+        data-slot="rail-core"
+      >
+        {pages}
+      </div>
+      {plugins.length > 0 && (
+        <>
+          <div className="portal-rail-divider" data-slot="rail-divider" role="separator" />
+          <div className="portal-rail-group portal-rail-plugins scroll-fade-y" data-slot="rail-plugins">
+            {plugins}
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
 /** Hover-open delay for the resize handle, matching `Tip`'s default: a cursor crossing the
  *  six-pixel strip with no intent must not flash the hint. */
 const RESIZE_TIP_DELAY_MS = 200
@@ -376,7 +404,7 @@ function hasKeyboardFocus(): boolean {
 }
 
 /** How long the menu takes to leave through the window's edge or come back (app/pro/brain-rail.css). */
-const HIDE_MS = 240
+const HIDE_MS = 260
 
 /** Brain (Pro Mode): the whole menu put away. The root says so to the pages beside it, and marks the trip itself, the
  *  only time they follow with a transition. */
@@ -1122,18 +1150,13 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
       data-collapsed={collapsed ? 'true' : 'false'}
       data-dragging={dragging ? 'true' : undefined}
       data-expanded={progress === 1 ? 'true' : undefined}
-      data-hidden={hidden ? '' : undefined}
       data-nav-direction={direction}
       data-slot="global-nav"
       data-suppress-hover={suppressHover ? 'true' : undefined}
       id={navId}
       inert={hidden}
       ref={navRef}
-      style={{
-        ...navProgressStyle(effectiveWidth, direction),
-        marginInlineStart: hidden ? `${-effectiveWidth}px` : undefined,
-        width: `${effectiveWidth}px`
-      }}
+      style={{ ...navProgressStyle(effectiveWidth, direction), ...navPlace(effectiveWidth, hidden) }}
     >
       <div className="portal-nav-header" data-slot="global-nav-header">
         <GlobalNavWingBadge />
@@ -1162,20 +1185,10 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
           renderRow={renderRailItem}
         />
       ) : (
-        <div
-          className={cn('portal-rail-group', pluginItems.length > 0 ? 'shrink-0' : 'min-h-0 flex-1 overflow-y-auto')}
-          data-slot="rail-core"
-        >
-          {primaryItems.map(item => renderRailItem(item))}
-        </div>
-      )}
-      {!pro && pluginItems.length > 0 && (
-        <>
-          <div className="portal-rail-divider" data-slot="rail-divider" role="separator" />
-          <div className="portal-rail-group portal-rail-plugins scroll-fade-y" data-slot="rail-plugins">
-            {pluginItems.map(item => renderRailItem(item))}
-          </div>
-        </>
+        <CommunityRailRows
+          pages={primaryItems.map(item => renderRailItem(item))}
+          plugins={pluginItems.map(item => renderRailItem(item))}
+        />
       )}
       {!collapsed && brainSections}
       <div className="portal-rail-group portal-rail-foot">

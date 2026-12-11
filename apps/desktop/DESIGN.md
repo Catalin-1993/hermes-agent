@@ -1199,6 +1199,7 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-surface-select` | `var(--portal-raw-ink-8)` | `var(--portal-raw-ink-4)` | Select triggers (856:3456). |
 | `--portal-surface-floating-hover` | `var(--portal-raw-ink-7)` | ″ | A menu item under the pointer, on the elevated surface. |
 | `--portal-surface-scrim` | `var(--portal-raw-shadow-50)` | `var(--portal-raw-shadow-20)` | The modal scrim: a plain dim, never a blur. |
+| `--portal-surface-scrim-quiet` | `color-mix(in srgb, var(--portal-raw-shadow-20) 50%, transparent)` | ″ | A veil that leaves what is behind it in view, for a card over the app (Brain's Settings); both themes. |
 | `--portal-surface-danger-solid` | `var(--portal-raw-danger)` | ″ | Danger, one family (1038:7836). The confirm of a destructive dialog (878:7066) is the solid slab with white ink (7.3:1); every other destructive mark (outline buttons, menu items, banners) is the 8% tint with a 50% stroke and the danger ink, which keeps 4.5:1 on that tint: #FF7373 on dark (≈7:1), the slab's own red on light (≈6:1). |
 | `--portal-text-on-danger` | `var(--portal-raw-pure-white)` | ″ |  |
 | `--portal-surface-danger` | `var(--portal-raw-danger-8)` | ″ |  |
@@ -1324,6 +1325,7 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-safe-start` | `env(safe-area-inset-left, 0px)` | ″ |  |
 | `--portal-safe-end` | `env(safe-area-inset-right, 0px)` | ″ |  |
 | `--portal-panel-width` | `var(--portal-sidebar-width, var(--sessions-pane-width))` | ″ | ONE sidebar column for every rail destination: page panels (Agents, Routines, Settings) take the chat sidebar's width — the user's sash width once they size it (published by the pane tree as --portal-sidebar-width), else its default — so switching destinations never moves the panel edge, its divider or the stage's content edge. |
+| `--portal-panel-width-card` | `17rem` | ″ | The menu of a page shown as a card over the app (Brain's Settings, app/pro/pro-surfaces.css). |
 | `--portal-panel-width-compact` | `clamp(11rem, 34cqi, 13rem)` | ″ | Narrow split route tiles (portal-layout.css <= 48rem): keep list panels readable without crushing detail panes. |
 | `--portal-frame-inset` | `1.25rem` | ″ | The page-frame contract: a page's content column sits centred in its stage (the frame past the page's sidebar panel, where it has one), as the chat column does, and never closer to the stage's edges than this inset. Figma left-anchors the column; the owner centres it. `(max-width: 639.98px)`: `1rem`. |
 | `--portal-workspace-inset-top` | `0.375rem` | ″ | The workspace frame's gaps: the content container sits 6px from the window's top, end and floor and flush against the global rail's edge on the leading side. Only that outer container rounds (15px, --portal-radius-frame); the columns inside it keep square corners and are divided by 1px hairlines. The same gaps apply on every section, chat or not. `(min-width: 640px)` on `:root[data-shell='portal'][data-pro-mode]`: `0px`. |
