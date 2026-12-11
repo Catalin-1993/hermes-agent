@@ -11,9 +11,9 @@ import { PORTAL_SHELL_RELEASE_ENABLED } from '../../shared/src/portal-shell-flag
 export const SHELL_CHOICE_KEY = 'hermes.desktop.agentShell.v1'
 /** Shared-preferences key of Brain's Pro Mode (src/store/pro-mode.ts). */
 export const PRO_MODE_KEY = 'hermes.desktop.pro-mode.v2'
-/** Pro Mode has no band: its window controls stand level with the tabs, in the middle of their strip
- *  (41px, `--portal-chat-bar-height`). */
-export const PRO_WINDOW_BUTTONS_Y = 14
+/** Pro Mode has no band: its window controls stand level with the tabs, in the middle of their strip, in CSS px
+ *  (half of `--portal-chat-bar-height`, 41px; the renderer's own buttons stand on the same line). */
+export const PRO_WINDOW_LINE = 20.5
 /** Classic: Electron's compact band. */
 export const CLASSIC_TITLEBAR_HEIGHT = 34
 /** Redesign: Figma's 60px header (906:19463). */
@@ -45,10 +45,11 @@ export function windowTitlebarHeight({ kind, portal }: { kind: WindowChromeKind;
 
 /** Traffic lights vertically centred in the band, and horizontally centred
  *  inside the 80px global rail (58px macOS cluster at x = 11 leaves 11px on
- *  both sides, aligned with the 48px rail buttons centred at x = 40). */
-export function windowButtonPosition(titlebarHeight: number, pro = false): { x: number; y: number } {
+ *  both sides, aligned with the 48px rail buttons centred at x = 40). Pro Mode's line is the page's,
+ *  so it moves with the page's zoom; the lights themselves keep their size. */
+export function windowButtonPosition(titlebarHeight: number, pro = false, zoom = 1): { x: number; y: number } {
   if (pro && titlebarHeight === PORTAL_TITLEBAR_HEIGHT) {
-    return { x: 11, y: PRO_WINDOW_BUTTONS_Y }
+    return { x: 11, y: Math.max(0, Math.round(PRO_WINDOW_LINE * zoom - MACOS_TRAFFIC_LIGHTS_HEIGHT / 2)) }
   }
 
   return {

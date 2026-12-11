@@ -1,7 +1,7 @@
 /* The redesigned chat stage (Figma 906:19804, conversation 16292:16175).
    The transcript and the docked composer share ONE centred column (up to 960,
-   tokens/space.css): the composer's card its full width, the turns inside it by
-   the card's own inset. Both resolve 100cqw against this container, so they
+   tokens/space.css): the turns stand inside it by the inset, and the composer's card
+   is exactly as wide as the turns. Both resolve 100cqw against this container, so they
    measure the same box even though one lives in the scroller and the other
    overlays it. */
 :root[data-shell='portal'] :is([data-chat-surface], [data-room-surface]) {
@@ -9,10 +9,24 @@
   --portal-conversation-inset: var(--portal-composer-inset);
   --portal-conversation-gutter: var(--portal-column-conversation-gutter);
   --portal-conversation-column: min(var(--portal-conversation-width), 100cqw - 2 * var(--portal-conversation-gutter));
+  --portal-conversation-text: calc(var(--portal-conversation-column) - 2 * var(--portal-conversation-inset));
   --portal-landing-composer-width: var(--portal-column-landing);
   /* Figma's sizes are the Default text-size preset; other presets scale from it. */
   --chat-text-scale: var(--chat-text-scale-relative, 1);
   container: chat-stage / inline-size;
+}
+
+/* Brain's composer (not the redesigned card) takes its width from `--composer-width`: as wide as the turns too. */
+:root[data-shell='portal'] :is([data-chat-surface], [data-room-surface]) [data-slot='composer-dock'] {
+  --composer-width: var(--portal-conversation-text);
+}
+
+/* Your question ends where the answer and the composer do (shell-surfaces.css lets it out past the column). */
+:root[data-shell='portal']
+  [data-contrib-shell]
+  [data-slot='aui_user-message-root']
+  [data-slot='aui_user-bubble-actions'] {
+  margin-inline-end: 0;
 }
 
 /* The landing also needs the stage height to decide whether the composer can
@@ -28,7 +42,7 @@
    dissolves instead of being cut mid-glyph (short windows show it most). */
 :root[data-shell='portal'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out]) {
   isolation: isolate;
-  width: calc(var(--portal-conversation-column) + 10px);
+  width: calc(var(--portal-conversation-text) + 10px);
   padding-top: var(--portal-composer-dock-fade);
   padding-bottom: var(--portal-composer-dock-floor);
 }
@@ -114,7 +128,9 @@
   -webkit-app-region: no-drag;
 }
 
-:root[data-shell='portal'] :is([data-slot='portal-chat-bar-leading'], [data-slot='portal-chat-bar-tools']) .portal-chrome-button {
+:root[data-shell='portal']
+  :is([data-slot='portal-chat-bar-leading'], [data-slot='portal-chat-bar-tools'])
+  .portal-chrome-button {
   inline-size: 1.75rem;
   block-size: 1.75rem;
 }

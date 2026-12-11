@@ -1315,7 +1315,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
             <TitlebarControls leftTools={leftTitlebarTools} tools={rightTitlebarTools} />
           )}
           {!isHudWindow() && !isBrowserWindow() && connection?.isFullscreen && connection.windowButtonPosition && (
-            <MacTrafficLights x={connection.windowButtonPosition.x} />
+            <MacTrafficLights position={connection.windowButtonPosition} />
           )}
           {!isHudWindow() && customWindowControls && (
             <WslgWindowControls

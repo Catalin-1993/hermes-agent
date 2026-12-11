@@ -1886,7 +1886,7 @@ function LegacyGroupChatWorkspace({ group, members, onBack, visible = true }: Gr
           above={attachmentRow(null)}
           attach={<div className={ROOM_COMPOSER_AREAS.button}>{attachButton(null)}</div>}
           canSend={Boolean(draft.trim() || imagesFor(null).length)}
-          className="mx-auto w-full max-w-[var(--portal-conversation-column,48rem)]"
+          className="mx-auto w-full max-w-[var(--portal-conversation-text,48rem)]"
           onSubmit={submit}
           sendLabel={b.group.newThread}
         >

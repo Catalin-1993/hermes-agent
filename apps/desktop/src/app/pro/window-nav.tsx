@@ -8,25 +8,28 @@
 import './brain-rail.css'
 
 import { useStore } from '@nanostores/react'
-import type { CSSProperties } from 'react'
+import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 
 import { Tip, TipKeybindLabel } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
-import { $globalNavHidden, toggleGlobalNavHidden } from '@/store/global-nav'
+import {
+  $brainNavPeek,
+  installBrainNavPeek,
+  leaveBrainNav,
+  peekBrainNav,
+  pressBrainNavButton
+} from '@/store/brain-nav-peek'
+import { $globalNavHidden } from '@/store/global-nav'
 import { $historyArrows } from '@/store/history-arrows'
 import { useProMode } from '@/store/pro-mode'
-import { $connection } from '@/store/session'
 
 import { $widthClass } from '../redesign/breakpoints'
 import { $workspaceIsPage } from '../routes'
 import { $historyPosition, canGoBack, canGoForward, goBack, historyForward } from '../shell/history-position'
 import { TitlebarIcon } from '../shell/titlebar-icon'
-
-/** The macOS window buttons are 14px tall: their middle is this far under their top. */
-const WINDOW_BUTTON_MIDDLE_PX = 7
 
 export function BrainWindowNav() {
   const pro = useProMode()
@@ -41,10 +44,10 @@ function WindowNavButtons() {
   const { t } = useI18n()
   const navigate = useNavigate()
   const hidden = useStore($globalNavHidden)
+  const peek = useStore($brainNavPeek)
   const position = useStore($historyPosition)
   const onPage = useStore($workspaceIsPage)
   const claimed = useStore($historyArrows)
-  const windowButtons = useStore($connection)?.windowButtonPosition
 
   const tools = [
     {
@@ -53,7 +56,7 @@ function WindowNavButtons() {
       icon: <TitlebarIcon className="-scale-x-100" name="layout-sidebar-right" size="1rem" />,
       id: 'menu',
       label: hidden ? t.titlebar.showSidebar : t.titlebar.hideSidebar,
-      run: toggleGlobalNavHidden
+      run: pressBrainNavButton
     },
     {
       action: claimed ? undefined : 'nav.back',
@@ -73,26 +76,15 @@ function WindowNavButtons() {
     }
   ]
 
+  // Pointing at the button of the menu put away brings it out; leaving it and the menu puts it back.
+  useEffect(() => installBrainNavPeek(), [])
+
   return (
-    <div
-      aria-label={t.shell.windowControls}
-      className="brain-window-nav"
-      data-slot="brain-window-nav"
-      role="toolbar"
-      style={
-        windowButtons
-          ? ({ '--brain-window-nav-center': `${windowButtons.y + WINDOW_BUTTON_MIDDLE_PX}px` } as CSSProperties)
-          : undefined
-      }
-    >
+    <div aria-label={t.shell.windowControls} className="brain-window-nav" data-slot="brain-window-nav" role="toolbar">
       {tools.map(({ action, enabled, icon, id, label, run }) => (
-        <Tip
-          key={id}
-          label={action ? <TipKeybindLabel actionId={action} text={label} /> : label}
-          placement="toolbar"
-        >
+        <Tip key={id} label={action ? <TipKeybindLabel actionId={action} text={label} /> : label} placement="toolbar">
           <button
-            aria-expanded={id === 'menu' ? !hidden : undefined}
+            aria-expanded={id === 'menu' ? !hidden || peek : undefined}
             aria-label={label}
             data-window-nav={id}
             disabled={!enabled}
@@ -100,6 +92,8 @@ function WindowNavButtons() {
               triggerHaptic('tap')
               run()
             }}
+            onPointerEnter={id === 'menu' ? peekBrainNav : undefined}
+            onPointerLeave={id === 'menu' ? leaveBrainNav : undefined}
             type="button"
           >
             {icon}

@@ -12,11 +12,11 @@ import { $leftSideOpen, CHAT_SIDEBAR_PANE_ID, revealNarrowSidebar, toggleLeftSid
  *  hover asks for that overlay the same way (and takes it back the same way), so a small window behaves like a wide one. */
 
 /** How close to the window's left edge counts as "on" it. */
-const EDGE_PX = 2
+export const SIDEBAR_PEEK_EDGE_PX = 2
 /** How long the pointer must rest on that edge. */
-const EDGE_DWELL_MS = 800
+export const SIDEBAR_PEEK_EDGE_DWELL_MS = 800
 /** How long after the pointer leaves before a peek closes, so it can travel from the button into the sidebar. */
-const CLOSE_GRACE_MS = 260
+export const SIDEBAR_PEEK_CLOSE_GRACE_MS = 260
 
 let peeking = false
 let dwellTimer: null | number = null
@@ -43,7 +43,8 @@ function rail(): HTMLElement | null {
 }
 
 /** Whatever floats above the page from the sidebar — its menus, popovers, dialogs — counts as the sidebar. */
-const FLOATING = '[data-radix-popper-content-wrapper], [role="menu"], [role="dialog"], [role="listbox"]'
+export const SIDEBAR_PEEK_FLOATING =
+  '[data-radix-popper-content-wrapper], [role="menu"], [role="dialog"], [role="listbox"]'
 
 /** Is the sidebar currently shown as the narrow window's overlay (rather than docked)? */
 const overlayShown = () => $narrowOverlayPaneIds.get().has(CHAT_SIDEBAR_PANE_ID)
@@ -58,7 +59,7 @@ const pointerInSidebar = () => {
     return true
   }
 
-  return Boolean(document.elementFromPoint(pointer.x, pointer.y)?.closest(FLOATING))
+  return Boolean(document.elementFromPoint(pointer.x, pointer.y)?.closest(SIDEBAR_PEEK_FLOATING))
 }
 
 export const isSidebarPeeking = () => peeking
@@ -190,7 +191,7 @@ export function leaveSidebarPeek() {
   suppressed = false
 
   if (peeking && closeTimer === null) {
-    closeTimer = window.setTimeout(endSidebarPeek, CLOSE_GRACE_MS)
+    closeTimer = window.setTimeout(endSidebarPeek, SIDEBAR_PEEK_CLOSE_GRACE_MS)
   }
 }
 
@@ -232,8 +233,15 @@ export function installSidebarPeek(): () => void {
       return
     }
 
-    if (event.clientX <= EDGE_PX && event.buttons === 0 && !$leftSideOpen.get() && !$narrowViewport.get()) {
-      dwellTimer ??= window.setTimeout(startSidebarPeek, EDGE_DWELL_MS)
+    // Brain's left menu, put away, owns the edge (brain-nav-peek.ts).
+    if (
+      event.clientX <= SIDEBAR_PEEK_EDGE_PX &&
+      event.buttons === 0 &&
+      !$leftSideOpen.get() &&
+      !$narrowViewport.get() &&
+      !document.documentElement.hasAttribute('data-brain-nav-hidden')
+    ) {
+      dwellTimer ??= window.setTimeout(startSidebarPeek, SIDEBAR_PEEK_EDGE_DWELL_MS)
     } else {
       dwellTimer = clear(dwellTimer)
     }

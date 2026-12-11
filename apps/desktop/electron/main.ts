@@ -6089,13 +6089,9 @@ async function waitForHermes(
 }
 
 function getWindowButtonPosition(win = mainWindow) {
-  if (!IS_MAC || win?.isFullScreen?.()) {
-    return null
-  }
-
   // Kept in fullscreen too: macOS hides the native traffic lights there and the
   // renderer draws its own in the same spot (mac-traffic-lights.tsx).
-  return win?.getWindowButtonPosition?.() || windowChrome.buttonPositionFor(windowChrome.kindOf(win))
+  return IS_MAC ? win?.getWindowButtonPosition?.() || windowChrome.buttonPositionFor(windowChrome.kindOf(win)) : null
 }
 
 const getNativeOverlayWidth = () => nativeOverlayWidth({ isWindows: IS_WINDOWS, isWsl: IS_WSL, isMac: IS_MAC })
@@ -6673,7 +6669,7 @@ function restorePersistedZoomLevel(window) {
     const current = window.webContents?.getZoomLevel?.()
 
     if (current != null && Math.abs(current - saved) < 1e-9) {
-      return
+      return windowChrome.placeButtons(window)
     }
 
     applyZoomLevel(window.webContents, saved)
@@ -6702,6 +6698,7 @@ function restorePersistedZoomLevel(window) {
 }
 
 function syncZoomChrome(window) {
+  windowChrome.placeButtons(window)
   applyTitleBarOverlay(window, getTitleBarOverlayOptions(window))
   sendWindowStateChanged(undefined, window)
 }

@@ -37,4 +37,10 @@ test('traffic lights sit centred in whichever band the window draws', () => {
   // Brain's Pro Mode: level with the tabs; classic has its own band whatever Pro Mode says.
   assert.deepEqual(windowButtonPosition(PORTAL_TITLEBAR_HEIGHT, true), { x: 11, y: 14 })
   assert.deepEqual(windowButtonPosition(CLASSIC_TITLEBAR_HEIGHT, true), { x: 12, y: 10 })
+
+  // The tabs grow with the page's zoom and the lights do not: their middles still share a line.
+  for (const zoom of [0.8, 1, 1.1, 1.5]) {
+    const { y } = windowButtonPosition(PORTAL_TITLEBAR_HEIGHT, true, zoom)
+    assert.ok(Math.abs(y + 7 - (41 / 2) * zoom) <= 0.5)
+  }
 })

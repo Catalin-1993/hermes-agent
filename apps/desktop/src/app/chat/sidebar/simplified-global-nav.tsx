@@ -32,6 +32,7 @@ import { Search } from '@/lib/icons'
 import { lastInputModality } from '@/lib/input-modality'
 import { isEditableTarget } from '@/lib/keybinds/combo'
 import { cn } from '@/lib/utils'
+import { $brainNavPeek } from '@/store/brain-nav-peek'
 import { openCommandPalette } from '@/store/command-palette'
 import { $cronJobs } from '@/store/cron'
 import {
@@ -407,11 +408,15 @@ function hasKeyboardFocus(): boolean {
 const HIDE_MS = 260
 
 /** Brain (Pro Mode): the whole menu put away. The root says so to the pages beside it, and marks the trip itself, the
- *  only time they follow with a transition. */
-function useNavHidden(compact: boolean): boolean {
+ *  only time they follow with a transition. Put away, it can still come out over the page (store/brain-nav-peek.ts):
+ *  `hidden` is its room beside the page, `away` whether it is out of sight. */
+function useNavHidden(compact: boolean): { away: boolean; hidden: boolean } {
   const pro = useProMode()
   const hidden = useStore($globalNavHidden) && pro && !compact
+  const peek = useStore($brainNavPeek) && hidden
   const shown = useRef(hidden)
+
+  useNavPeekAttribute(peek, hidden)
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -434,7 +439,26 @@ function useNavHidden(compact: boolean): boolean {
 
   useLayoutEffect(() => () => document.documentElement.removeAttribute('data-brain-nav-hidden'), [])
 
-  return hidden
+  return { away: hidden && !peek, hidden }
+}
+
+/** The menu out over the page floats there, from its trip out until its trip back has ended. */
+function useNavPeekAttribute(peek: boolean, hidden: boolean) {
+  useLayoutEffect(() => {
+    const root = document.documentElement
+
+    if (peek || !hidden) {
+      root.toggleAttribute('data-brain-nav-peek', peek)
+
+      return
+    }
+
+    const timer = window.setTimeout(() => root.removeAttribute('data-brain-nav-peek'), HIDE_MS)
+
+    return () => window.clearTimeout(timer)
+  }, [hidden, peek])
+
+  useLayoutEffect(() => () => document.documentElement.removeAttribute('data-brain-nav-peek'), [])
 }
 
 /** Manages global nav sidebar width CSS var sync, `[` keyboard toggle, edge drag-resize/collapse and
@@ -448,7 +472,7 @@ function useGlobalNavResize() {
   const storedEffectiveWidth = useStore($globalNavEffectiveWidth)
   const effectiveWidth = compact ? globalNavCollapsedWidth() : storedEffectiveWidth
   const progress = globalNavProgress(effectiveWidth)
-  const hidden = useNavHidden(compact)
+  const { away, hidden } = useNavHidden(compact)
   const [dragging, setDragging] = useState(false)
   const [direction, setDirection] = useState<NavDirection>('expanding')
   const [suppressHover, setSuppressHover] = useState(false)
@@ -898,8 +922,8 @@ function useGlobalNavResize() {
     collapsingPreview,
     direction,
     dragging,
+    away,
     effectiveWidth,
-    hidden,
     navId,
     navRef,
     onResizeBlur,
@@ -940,8 +964,8 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
     collapsingPreview,
     direction,
     dragging,
+    away,
     effectiveWidth,
-    hidden,
     navId,
     navRef,
     onResizeBlur,
@@ -1154,9 +1178,9 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
       data-slot="global-nav"
       data-suppress-hover={suppressHover ? 'true' : undefined}
       id={navId}
-      inert={hidden}
+      inert={away}
       ref={navRef}
-      style={{ ...navProgressStyle(effectiveWidth, direction), ...navPlace(effectiveWidth, hidden) }}
+      style={{ ...navProgressStyle(effectiveWidth, direction), ...navPlace(effectiveWidth, away) }}
     >
       <div className="portal-nav-header" data-slot="global-nav-header">
         <GlobalNavWingBadge />

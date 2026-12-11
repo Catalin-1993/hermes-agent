@@ -1139,7 +1139,7 @@ function CanonicalRoomView({
               />
             }
             canSend={canSend}
-            className="mx-auto w-full max-w-[var(--portal-conversation-column,48rem)]"
+            className="mx-auto w-full max-w-[var(--portal-conversation-text,48rem)]"
             onDragOver={event => {
               if (event.dataTransfer.types.includes('Files')) {
                 event.preventDefault()

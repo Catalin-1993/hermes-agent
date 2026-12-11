@@ -25,7 +25,10 @@
 }
 
 /* While a row travels, the ones it passes do not answer the pointer. */
-:root[data-shell='portal'] .brain-rail[data-arranging] .brain-rail-item:not([data-dragging]) .portal-nav-row:not([aria-current='page']) {
+:root[data-shell='portal']
+  .brain-rail[data-arranging]
+  .brain-rail-item:not([data-dragging])
+  .portal-nav-row:not([aria-current='page']) {
   background-color: transparent;
 }
 
@@ -63,13 +66,18 @@
 }
 
 /* What has no icon to fold to fades with the names while the menu is made narrow, instead of being cut by its edge. */
-:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] :is(.brain-nav-sections, [data-slot='profile-switcher-name']) {
+:root[data-shell='portal'][data-pro-mode]
+  [data-slot='global-nav']
+  :is(.brain-nav-sections, [data-slot='profile-switcher-name']) {
   opacity: var(--nav-label-opacity);
 }
 
 /* ── The window's controls ── Hide or show the menu, back and forward: beside the macOS window buttons, level with
    them, wherever the menu's edge is. Pages that reach under them keep `--brain-nav-reserve` free. */
 :root[data-shell='portal'][data-pro-mode] {
+  /* The one line of the window's top: the tabs' middle. The macOS lights take it too (electron/window-chrome.ts
+     `PRO_WINDOW_LINE`; mac-traffic-lights.tsx in fullscreen). */
+  --brain-window-line: calc(var(--portal-chat-bar-height) / 2);
   --brain-window-nav-start: max(0.75rem, calc(var(--window-native-start, 0px) + 0.375rem));
   --brain-window-nav-size: 1.625rem;
   --brain-window-nav-end: calc(var(--brain-window-nav-start) + 3 * var(--brain-window-nav-size) + 0.75rem);
@@ -79,7 +87,7 @@
 .brain-window-nav {
   position: fixed;
   z-index: var(--portal-layer-nav-resize);
-  inset-block-start: calc(var(--brain-window-nav-center, 1.875rem) - var(--brain-window-nav-size) / 2);
+  inset-block-start: calc(var(--brain-window-line) - var(--brain-window-nav-size) / 2);
   inset-inline-start: var(--brain-window-nav-start);
   display: flex;
   gap: 0.125rem;
@@ -117,9 +125,27 @@
     --global-nav-width: 0px;
   }
 
-  :root[data-shell='portal'][data-pro-mode] [data-tree-group][data-window-top][data-window-start] > [data-panel-header] {
+  :root[data-shell='portal'][data-pro-mode]
+    [data-tree-group][data-window-top][data-window-start]
+    > [data-panel-header] {
     padding-inline-start: var(--brain-nav-reserve);
   }
+}
+
+/* Put away, the menu comes out over the page while the pointer is on its button, the window's edge or the menu
+   (store/brain-nav-peek.ts): it floats, so nothing beside it moves, in the gradient it wears on the window. */
+:root[data-shell='portal'][data-pro-mode][data-brain-nav-peek] [data-slot='global-nav'] {
+  position: fixed;
+  z-index: var(--portal-layer-nav-resize);
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--theme-rail-top, var(--shell-rail-top)),
+    var(--theme-rail-bottom, var(--shell-rail-bottom))
+  );
+  background-color: var(--ui-bg-sidebar);
+  box-shadow: var(--portal-shadow-floating);
 }
 
 /* A scrolled page's bar pins its tabs to the window's top: in a window too narrow for the column's own margin to clear
@@ -150,6 +176,10 @@
     scale: 1.02;
     box-shadow: var(--portal-shadow-floating);
     transition-delay: 180ms;
+  }
+
+  :root[data-shell='portal'][data-brain-nav-peek] [data-slot='global-nav'] {
+    transition: margin-inline-start var(--portal-motion-slow) var(--portal-ease);
   }
 
   /* Only the trip itself moves: a drag of the menu's edge stays under the pointer. */

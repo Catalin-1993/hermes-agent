@@ -45,7 +45,8 @@ export function nativeChromeGeometry({
   titlebarHeight,
   zoomFactor = 1
 }: NativeChromeInput): NativeChromeGeometry {
-  if (fullscreen) {
+  // macOS keeps its room in fullscreen: the app draws the lights there itself (mac-traffic-lights.tsx).
+  if (fullscreen && platform !== 'mac') {
     return { end: 0, start: 0, top: 0 }
   }
 

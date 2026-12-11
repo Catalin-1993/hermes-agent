@@ -23,6 +23,7 @@ export interface BandWindow {
   isDestroyed(): boolean
   once(event: 'closed', listener: () => void): unknown
   setWindowButtonPosition?(position: ButtonPosition): void
+  webContents?: { getZoomFactor?(): number }
 }
 
 interface WindowChromeBandsOptions<W> {
@@ -48,17 +49,21 @@ export function createWindowChromeBands<W extends BandWindow>({
 
   const titlebarHeightFor = (kind: WindowChromeKind) => windowTitlebarHeight({ kind, portal: portalShell })
   const kindOf = (win?: null | object): WindowChromeKind => (win && classicChromeWindows.has(win) ? 'browser' : 'chat')
-  const buttonPositionFor = (kind: WindowChromeKind) => windowButtonPosition(titlebarHeightFor(kind), proMode)
+
+  const buttonPositionFor = (kind: WindowChromeKind, zoom?: number) =>
+    windowButtonPosition(titlebarHeightFor(kind), proMode, zoom)
 
   function placeButtons(win: W) {
     if (isMac && !win.isDestroyed()) {
-      win.setWindowButtonPosition?.(buttonPositionFor(kindOf(win)))
+      win.setWindowButtonPosition?.(buttonPositionFor(kindOf(win), win.webContents?.getZoomFactor?.()))
     }
   }
 
   return {
     buttonPositionFor,
     kindOf,
+    /** Seat a window's traffic lights again: its page was zoomed. */
+    placeButtons,
     titlebarHeightFor,
     /** Register a window drawn with a titlebar band and seat its traffic lights. */
     track(win: W, kind: WindowChromeKind) {

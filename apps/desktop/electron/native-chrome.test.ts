@@ -9,8 +9,8 @@ import {
 } from './native-chrome'
 
 describe('nativeChromeGeometry (HADESK-303)', () => {
-  it('clears all reservations in fullscreen on every platform', () => {
-    for (const platform of ['mac', 'windows', 'linux', 'wslg'] as const) {
+  it('clears the caption buttons’ room in fullscreen, and keeps the macOS lights’ (the app draws them there)', () => {
+    for (const platform of ['windows', 'linux', 'wslg'] as const) {
       expect(
         nativeChromeGeometry({
           buttonPosition: { x: 11, y: 23 },
@@ -21,6 +21,9 @@ describe('nativeChromeGeometry (HADESK-303)', () => {
         })
       ).toEqual({ end: 0, start: 0, top: 0 })
     }
+
+    const mac = { buttonPosition: { x: 11, y: 14 }, platform: 'mac', titlebarHeight: 60 } as const
+    expect(nativeChromeGeometry({ ...mac, fullscreen: true })).toEqual(nativeChromeGeometry(mac))
   })
 
   it('scales macOS traffic-light clearance inversely with zoomFactor so zoomed-out rails never collide', () => {
