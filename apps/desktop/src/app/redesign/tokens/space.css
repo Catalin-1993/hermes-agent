@@ -73,6 +73,8 @@
      --portal-sidebar-width), else its default — so switching destinations never moves the panel edge,
      its divider or the stage's content edge. */
   --portal-panel-width: var(--portal-sidebar-width, var(--sessions-pane-width));
+  /* Brain's approval-mode menu (app/pro/pro-surfaces.css): its rows at the chat bar's width, descriptions wrapping. */
+  --portal-menu-width-access: 16rem;
   /* The menu of a page shown as a card over the app (Brain's Settings, app/pro/pro-surfaces.css). */
   --portal-panel-width-card: 17rem;
   /* Narrow split route tiles (portal-layout.css <= 48rem): keep list panels readable without crushing detail panes. */

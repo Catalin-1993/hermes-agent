@@ -1,4 +1,5 @@
 import type { CSSProperties, PointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 
 import { MACOS_TRAFFIC_LIGHTS_HEIGHT } from './titlebar'
 
@@ -19,6 +20,10 @@ const stopTitlebarDrag = (event: PointerEvent<HTMLButtonElement>) => event.stopP
  * the native ones. Native sizes are window points, which the page's zoom does
  * not touch, so they are divided by it; Pro Mode's shared line wins over the
  * reported position, which is rounded to a whole point.
+ *
+ * Drawn last in the document: Electron reads `-webkit-app-region` in document order, so the rail's and the tab
+ * strip's drag regions, which come after the shell, would otherwise lie over the lights and turn a press on them
+ * into a window drag.
  */
 export function MacTrafficLights({ position }: { position: { x: number; y: number } }) {
   const controls = window.hermesDesktop?.windowControls
@@ -31,9 +36,9 @@ export function MacTrafficLights({ position }: { position: { x: number; y: numbe
   const size = MACOS_TRAFFIC_LIGHTS_HEIGHT / zoom
   const middle = position.y / zoom + size / 2
 
-  return (
+  return createPortal(
     <div
-      className="group/lights fixed z-80 grid"
+      className="group/lights fixed z-80 grid [-webkit-app-region:no-drag]"
       data-slot="mac-traffic-lights"
       style={
         {
@@ -72,6 +77,7 @@ export function MacTrafficLights({ position }: { position: { x: number; y: numbe
       >
         <span className="opacity-0 group-hover/lights:opacity-100">⤡</span>
       </button>
-    </div>
+    </div>,
+    document.body
   )
 }

@@ -205,3 +205,29 @@
     padding-block-start: calc(var(--titlebar-height) + 0.25rem);
   }
 }
+
+/* ── The chat bar's menus (Pro Mode) ── read at the left menu's scale, not larger than it. */
+
+/* Model: the whole panel (usage, thinking, the list) a step smaller, type and room alike. */
+:root[data-shell='portal'][data-pro-mode] .brain-model-menu {
+  zoom: 0.86;
+}
+
+/* Approval mode: the same rows in a narrower panel, as tall as before: the rows sit a little closer. */
+:root[data-shell='portal'][data-pro-mode] .brain-access-menu {
+  inline-size: var(--portal-menu-width-access);
+}
+
+:root[data-shell='portal'][data-pro-mode] .brain-access-menu [data-slot='dropdown-menu-radio-item'] {
+  padding-block: 0.125rem;
+  line-height: 1.25;
+}
+
+/* Add context: the rows under the tiles in the menu's secondary size, the tiles' names smaller still. */
+:root[data-shell='portal'][data-pro-mode] .brain-attach-menu :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger']) {
+  font-size: var(--portal-type-compact-size);
+}
+
+:root[data-shell='portal'][data-pro-mode] .brain-attach-menu [data-slot='attach-tiles'] [data-slot='dropdown-menu-item'] {
+  font-size: var(--portal-type-micro-size);
+}

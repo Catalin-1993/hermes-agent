@@ -181,7 +181,7 @@ export function ApprovalModeMenu({ disabled = false }: { disabled?: boolean }) {
           </Button>
         </DropdownMenuTrigger>
       </Tip>
-      <DropdownMenuContent align="end" className="w-72 p-1" side="top" sideOffset={8}>
+      <DropdownMenuContent align="end" className="brain-access-menu w-72 p-1" side="top" sideOffset={8}>
         <DropdownMenuLabel>{copy.title}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup

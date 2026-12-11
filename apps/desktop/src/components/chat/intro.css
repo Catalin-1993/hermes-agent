@@ -25,15 +25,16 @@
   /* Light pages: near-black, no tint. */
   --intro-brain-ink: linear-gradient(150deg, #050506 0%, #1c1c1f 100%);
   --intro-brain-opacity: 1;
-  /* The figure is drawn a little under its box, about the brain's own middle, so the greeting leads. */
-  --intro-brain-scale: 0.86;
+  /* The figure is drawn under its box, about the brain's own middle, so the greeting leads (a fifth smaller under
+     Brain's owner's eye than the 0.86 it shipped at). */
+  --intro-brain-scale: 0.69;
 }
 
 .dark {
   /* Dark pages: the figure is a lit object — a silver web over a darker body, fading toward its foot. */
   --intro-brain-ink: linear-gradient(170deg, #f5f5f4 0%, #d6d6d4 45%, #9d9d9b 100%);
   --intro-brain-opacity: 1;
-  --intro-brain-scale: 0.97;
+  --intro-brain-scale: 0.78;
 }
 
 /* Larger by scale, not by size: the page's layout stays exactly the light theme's, so nothing scrolls. */

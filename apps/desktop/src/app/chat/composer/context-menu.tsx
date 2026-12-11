@@ -79,7 +79,7 @@ export function ContextMenu({
             </Button>
           </DropdownMenuTrigger>
         </Tip>
-        <DropdownMenuContent align="start" className="w-64 p-1" side="top" sideOffset={8}>
+        <DropdownMenuContent align="start" className="brain-attach-menu w-64 p-1" side="top" sideOffset={8}>
           {pro ? <ProMenuItems {...items} /> : <ClassicMenuItems {...items} />}
         </DropdownMenuContent>
       </DropdownMenu>

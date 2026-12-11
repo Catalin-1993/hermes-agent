@@ -1325,6 +1325,7 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-safe-start` | `env(safe-area-inset-left, 0px)` | ″ |  |
 | `--portal-safe-end` | `env(safe-area-inset-right, 0px)` | ″ |  |
 | `--portal-panel-width` | `var(--portal-sidebar-width, var(--sessions-pane-width))` | ″ | ONE sidebar column for every rail destination: page panels (Agents, Routines, Settings) take the chat sidebar's width — the user's sash width once they size it (published by the pane tree as --portal-sidebar-width), else its default — so switching destinations never moves the panel edge, its divider or the stage's content edge. |
+| `--portal-menu-width-access` | `16rem` | ″ | Brain's approval-mode menu (app/pro/pro-surfaces.css): its rows at the chat bar's width, descriptions wrapping. |
 | `--portal-panel-width-card` | `17rem` | ″ | The menu of a page shown as a card over the app (Brain's Settings, app/pro/pro-surfaces.css). |
 | `--portal-panel-width-compact` | `clamp(11rem, 34cqi, 13rem)` | ″ | Narrow split route tiles (portal-layout.css <= 48rem): keep list panels readable without crushing detail panes. |
 | `--portal-frame-inset` | `1.25rem` | ″ | The page-frame contract: a page's content column sits centred in its stage (the frame past the page's sidebar panel, where it has one), as the chat column does, and never closer to the stage's edges than this inset. Figma left-anchors the column; the owner centres it. `(max-width: 639.98px)`: `1rem`. |
