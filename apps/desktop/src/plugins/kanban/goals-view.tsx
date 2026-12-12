@@ -34,7 +34,6 @@ import {
   useKanbanScope
 } from './api'
 import { useRoster } from './org-view'
-import { primaryGoal } from './project-model'
 import { useGoals } from './team-queries'
 import { type BoardGoal, columnMeta, type GoalDraft, type KanbanBoard } from './types'
 import { Avatar, columnLabel, errText, FIELD_LABEL, type KanbanText, useKanban } from './ui'
@@ -563,44 +562,4 @@ const GOALS = {
   hideDone: 'Hide achieved',
   addTitle: 'Add a goal',
   addHint: 'Say what you want to reach; the team plans the steps.'
-}
-
-/** The Overview's goals strip: each active goal's progress at a glance (nothing when there are none). */
-export function GoalsStrip({ narrow = false, onShow }: { narrow?: boolean; onShow: () => void }) {
-  const k = useKanban()
-  const { data } = useGoals()
-  // The project header already shows the primary goal; this strip is the others.
-  const lead = primaryGoal(data?.goals)?.id
-  const active = (data?.goals ?? []).filter(goal => goal.status === 'active' && goal.id !== lead).slice(0, 4)
-
-  if (!active.length) {
-    return null
-  }
-
-  return (
-    <section
-      className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2', !narrow && 'xl:grid-cols-4')}
-      data-kanban-goals-strip=""
-    >
-      {active.map(goal => (
-        <button
-          className="flex cursor-pointer items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3 text-left hover:border-(--ui-stroke-secondary)"
-          key={goal.id}
-          onClick={onShow}
-          type="button"
-        >
-          <ProgressRing goal={goal} size={48} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[0.625rem] font-semibold uppercase tracking-wide text-(--ui-text-quaternary)">
-              {k.goals.strip}
-            </span>
-            <span className="block truncate text-[0.8125rem] font-medium text-foreground">{goal.title}</span>
-            <span className="block text-[0.6875rem] text-(--ui-text-tertiary)">
-              <DueChip goal={goal} k={k} />
-            </span>
-          </span>
-        </button>
-      ))}
-    </section>
-  )
 }

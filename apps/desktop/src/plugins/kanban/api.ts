@@ -491,6 +491,9 @@ export const $projectsHome = atom(true)
 /** The New agent wizard is showing on the Agents page, in place of the team chart. */
 export const $agentWizard = atom(false)
 
+/** A journal entry (its path) the Journal should open on next, set from Home; cleared once the Journal reads it. */
+export const $journalFocus = atom<null | string>(null)
+
 /** Inbox items the owner put off, by item id → until (epoch ms). Persisted. */
 export const $inboxSnoozed = atom<Record<string, number>>({})
 
@@ -499,8 +502,14 @@ export const $inboxSnoozed = atom<Record<string, number>>({})
 export const $orgPlaced = atom<Record<string, Record<string, { x: number; y: number }>>>({})
 
 export const activityKey = (scope: string, slug: string) => ['kanban', 'activity', scope, slug] as const
+export const activitySpanKey = (scope: string, slug: string, days: number) =>
+  [...activityKey(scope, slug), 'span', days] as const
 
 export const fetchActivity = () => call<KanbanActivity>(withBoard('/activity', { days: '14', limit: '30' }))
+
+/** A longer run history for Home's rhythm chart (the default 14 days is `fetchActivity`'s); same feed limit. */
+export const fetchActivitySpan = (days: number) =>
+  call<KanbanActivity>(withBoard('/activity', { days: String(days), limit: '30' }))
 
 export const fetchProfiles = () => call<{ profiles: KanbanProfile[] }>('/profiles')
 

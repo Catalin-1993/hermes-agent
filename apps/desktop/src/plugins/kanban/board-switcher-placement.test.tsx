@@ -1,8 +1,8 @@
 /**
- * Where the top bar mounts (#123597). The pages (Overview … Journal), the settings and New task form one bar: the
+ * Where the top bar mounts (#123597). The project pill, the four pages, the settings and New task form one bar: the
  * full page projects it into the workspace page header (the titlebar row, beside back / forward and the
  * notifications); a route tile has no painted page header, so the same bar sits in the board's own header row.
- * (The board switcher is not in it: it opens from the project's name on the Overview.) These run the REAL
+ * The project menu opens from the pill, on every page. These run the REAL
  * registry, `Contribute`, `Slot` and `RouteTilePane` with only the REST layer mocked.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -182,18 +182,21 @@ describe('kanban board switcher placement (#123597)', () => {
     expect(barEntries()).toHaveLength(1)
   })
 
-  it('opens the project menu from the project name on the Overview, not from the top bar', async () => {
-    $boardView.set('overview')
+  it('opens the project menu from the pill in the top bar, on any page, with the way back to all projects', async () => {
+    $boardView.set('chat')
     render(withQuery(tile()))
 
+    const header = boardHeader(screen.getByTestId('tile'))
+    const pill = await within(header).findByRole('button', { name: /Switch, create, rename, export or import projects/ })
+
+    expect(pill.textContent).toContain('Shipping')
     // Radix opens its menu from the keyboard as well as the pointer.
-    fireEvent.keyDown(
-      await screen.findByRole('button', { name: /Switch, create, rename, export or import projects/ }),
-      { key: 'Enter' }
-    )
+    fireEvent.keyDown(pill, { key: 'Enter' })
 
     expect(await screen.findByText('New board…')).toBeTruthy()
     expect(screen.getByText('Import…')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Board: Shipping' })).toBeNull()
+
+    fireEvent.click(screen.getByText('All projects'))
+    await waitFor(() => expect($projectsHome.get()).toBe(true))
   })
 })

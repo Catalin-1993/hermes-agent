@@ -6,10 +6,11 @@
  */
 
 import { Button, cn, Codicon, Input, Loader, useQuery, useValue } from '@hermes/plugin-sdk'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   $boardSlug,
+  $journalFocus,
   fetchJournal,
   fetchJournalEntry,
   journalEntryKey,
@@ -98,7 +99,12 @@ export function BoardJournal({ board: _board }: { board: KanbanBoard; onOpen: (i
   const slug = useValue($boardSlug)
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
-  const [chosen, setChosen] = useState<null | string>(null)
+  // Arriving from Home with an entry picked: open on it, once.
+  const [chosen, setChosen] = useState<null | string>(() => $journalFocus.get())
+
+  useEffect(() => {
+    $journalFocus.set(null)
+  }, [])
 
   const { data, error } = useQuery({
     queryFn: fetchJournal,

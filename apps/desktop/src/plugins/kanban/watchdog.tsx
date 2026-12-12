@@ -7,7 +7,6 @@
 
 import { Button, Codicon, host, useQueryClient, useValue } from '@hermes/plugin-sdk'
 
-import { ActionRow, Panel, RowList } from './action-row'
 import {
   $agentFile,
   $boardSlug,
@@ -17,10 +16,8 @@ import {
   useKanbanScope,
   watchdogKey
 } from './api'
-import { useWatchdog } from './team-queries'
 import type { WatchFinding, WatchKind } from './types'
-import { errText, type KanbanText, usd, useKanban } from './ui'
-import { explainWatch } from './watch-explain'
+import { errText, type KanbanText, usd } from './ui'
 
 export const WATCH_META: Record<WatchKind, { icon: string; tone: string }> = {
   budget_pace: { icon: 'credit-card', tone: '#fb923c' },
@@ -94,67 +91,4 @@ export function WatchAction({ finding, k }: { finding: WatchFinding; k: KanbanTe
   }
 
   return null
-}
-
-function Row({ finding, k, onOpen }: { finding: WatchFinding; k: KanbanText; onOpen: (id: string) => void }) {
-  const meta = WATCH_META[finding.kind]
-  const explained = explainWatch(finding)
-
-  return (
-    <ActionRow
-      actions={
-        <>
-          <WatchAction finding={finding} k={k} />
-          {finding.task_id && (
-            <Button onClick={() => onOpen(finding.task_id)} size="sm" variant="ghost">
-              {k.watch.open}
-            </Button>
-          )}
-        </>
-      }
-      agent={finding.task_title ? finding.profile : null}
-      chip={explained.chip}
-      diagnosis={explained.diagnosis}
-      icon={meta.icon}
-      id={finding.id}
-      kind={k.watch.kinds[finding.kind]}
-      next={explained.next}
-      since={finding.since}
-      title={finding.task_title || finding.profile}
-      tone={meta.tone}
-    />
-  )
-}
-
-/** The Overview's watchdog panel: a green "all clear", or every finding with its action. */
-export function WatchdogPanel({ onOpen }: { onOpen: (id: string) => void }) {
-  const k = useKanban()
-  const { data } = useWatchdog()
-
-  if (!data) {
-    return null
-  }
-
-  const findings = data.findings
-  const tone = findings.length ? '#f87171' : 'var(--ui-green)'
-
-  return (
-    <div data-kanban-watchdog="">
-      <Panel
-        count={findings.length}
-        icon={findings.length ? 'pulse' : 'pass-filled'}
-        note={findings.length ? k.watch.count(findings.length) : k.watch.allClear}
-        title={k.watch.title}
-        tone={tone}
-      >
-        {findings.length > 0 && (
-          <RowList>
-            {findings.slice(0, 8).map(finding => (
-              <Row finding={finding} k={k} key={finding.id} onOpen={onOpen} />
-            ))}
-          </RowList>
-        )}
-      </Panel>
-    </div>
-  )
 }

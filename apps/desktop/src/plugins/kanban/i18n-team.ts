@@ -265,7 +265,7 @@ export type TeamMessages = {
 
 export const TEAM_EN: TeamMessages = {
   inbox: {
-    title: 'Inbox',
+    title: 'For you',
     subtitle: (n: number) =>
       n === 0
         ? 'Nothing needs you right now.'
@@ -402,7 +402,7 @@ export const TEAM_EN: TeamMessages = {
   rules: {
     intro: 'Rules decide which finished work is checked before it counts as done: by you, or by an agent you trust.',
     holding: n => (n === 1 ? '1 finished card waits for your approval' : `${n} finished cards wait for your approval`),
-    openInbox: 'Open Inbox',
+    openInbox: 'Open For you',
     quickStart: 'Quick start',
     presets: {
       trades: 'Buy or sell decisions need my approval',
@@ -560,7 +560,7 @@ export const TEAM_EN: TeamMessages = {
 
 export const TEAM_JA: TeamMessages = {
   inbox: {
-    title: '受信箱',
+    title: 'あなた宛て',
     subtitle: (n: number) => (n === 0 ? '対応待ちはありません。' : `${n} 件の判断があなたを待っています`),
     all: 'すべて',
     kinds: {
@@ -688,7 +688,7 @@ export const TEAM_JA: TeamMessages = {
   rules: {
     intro: '完了した作業を「完了」にする前に誰が確認するかを決めます。あなた自身か、信頼するエージェントです。',
     holding: n => `${n} 件の完了カードがあなたの承認待ちです`,
-    openInbox: '受信箱を開く',
+    openInbox: 'あなた宛てを開く',
     quickStart: 'クイックスタート',
     presets: {
       trades: '売買の判断は私の承認が必要',
@@ -846,7 +846,7 @@ export const TEAM_JA: TeamMessages = {
 
 export const TEAM_ZH: TeamMessages = {
   inbox: {
-    title: '收件箱',
+    title: '待你处理',
     subtitle: (n: number) => (n === 0 ? '没有等待你的事项。' : `${n} 项决定在等你`),
     all: '全部',
     kinds: { question: '问题', budget: '预算', review: '审核', blocked: '阻塞', watch: '看门狗', problem: '故障' },
@@ -966,7 +966,7 @@ export const TEAM_ZH: TeamMessages = {
   rules: {
     intro: '规则决定哪些已完成的工作在计为完成之前需要检查：由你检查，或由你信任的智能体检查。',
     holding: n => `${n} 张已完成的卡片等待你的批准`,
-    openInbox: '打开收件箱',
+    openInbox: '打开待你处理',
     quickStart: '快速开始',
     presets: {
       trades: '买卖决定需要我批准',
@@ -1120,7 +1120,7 @@ export const TEAM_ZH: TeamMessages = {
 
 export const TEAM_ZH_HANT: TeamMessages = {
   inbox: {
-    title: '收件匣',
+    title: '待你處理',
     subtitle: (n: number) => (n === 0 ? '沒有等待你的事項。' : `${n} 項決定在等你`),
     all: '全部',
     kinds: { question: '問題', budget: '預算', review: '審核', blocked: '封鎖', watch: '看門狗', problem: '故障' },
@@ -1240,7 +1240,7 @@ export const TEAM_ZH_HANT: TeamMessages = {
   rules: {
     intro: '規則決定哪些已完成的工作在計為完成之前需要檢查：由你檢查，或由你信任的代理檢查。',
     holding: n => `${n} 張已完成的卡片等待你的核准`,
-    openInbox: '開啟收件匣',
+    openInbox: '開啟待你處理',
     quickStart: '快速開始',
     presets: {
       trades: '買賣決定需要我核准',

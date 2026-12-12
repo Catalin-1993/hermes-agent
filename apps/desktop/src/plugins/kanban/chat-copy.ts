@@ -24,7 +24,7 @@ export const CHAT = {
   lead: 'the team lead',
   openTask: 'Open task',
   waiting: 'This task is waiting for you',
-  openInbox: 'Answer in Inbox',
+  openInbox: 'Answer in For you',
   emptyTitle: 'No conversations yet',
   emptyBody: 'Ask the team a question below. The agent it fits best answers here.',
   noMessages: 'No messages yet. Write the first one below.',
@@ -70,7 +70,7 @@ export const CHAT = {
     cancel: 'Cancel',
     answer: 'Answer in thread',
     unblock: 'Unblock',
-    more: 'Details in Inbox'
+    more: 'Details in For you'
   },
   phase: {
     queued: (agent: string) => `${agent} will pick this up in a moment…`,

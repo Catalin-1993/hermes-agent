@@ -51,6 +51,7 @@ import {
   useKanbanScope
 } from './api'
 import { PinnedBoardTabs } from './pinned-board-tabs'
+import { PROJECT } from './project-copy'
 import { runExportBoardFlow, runImportBoardFlow } from './transfer'
 import type { BoardMeta } from './types'
 import { errText, FIELD_LABEL, useKanban } from './ui'
@@ -286,10 +287,10 @@ function BoardSettingsDialog({ board, onClose }: { board: BoardMeta | null; onCl
   )
 }
 
-/** The board menu (switch, rename, settings, new, export, import, delete). Left bare it shows its own "Board ·
- *  name" button; given a `children` element, that element is the trigger instead (the project's name on the
- *  Overview). */
-export function BoardSwitcher({ children }: { children?: ReactNode }) {
+/** The board menu (all projects, switch, rename, settings, new, export, import, delete). Left bare it shows its own
+ *  "Board · name" button; given a `children` element, that element is the trigger instead (the project pill in the
+ *  top bar). `onAllProjects` adds the way back to the Projects start page at the top of the menu. */
+export function BoardSwitcher({ children, onAllProjects }: { children?: ReactNode; onAllProjects?: () => void }) {
   const k = useKanban()
   // Delete reuses the app-wide label, the way sessions and profiles do.
   const { t } = useI18n()
@@ -373,6 +374,15 @@ export function BoardSwitcher({ children }: { children?: ReactNode }) {
           </Tip>
         )}
         <DropdownMenuContent align={children ? 'start' : 'center'}>
+          {onAllProjects && (
+            <>
+              <DropdownMenuItem onSelect={onAllProjects}>
+                <Codicon name="folder-library" size="0.8rem" />
+                {PROJECT.allProjects}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
           {boards.boards.map(meta => (
             <DropdownMenuItem
               key={meta.slug}

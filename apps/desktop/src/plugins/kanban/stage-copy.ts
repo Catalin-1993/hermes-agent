@@ -10,7 +10,7 @@ export const STAGE_COPY: Record<StageId, { help: string; label: string }> = {
   progress: { label: 'In progress', help: 'An agent is working on it now. The dispatcher moves cards here.' },
   needs: {
     label: 'Needs you',
-    help: 'Stuck, a question for you, or waiting for your approval. Settle them in the Inbox.'
+    help: 'Stuck, a question for you, or waiting for your approval. Settle them here or in For you.'
   },
   done: { label: 'Done', help: 'Finished. Cards that depended on it can start.' }
 }
@@ -20,4 +20,13 @@ export const STAGE_TONE: Record<StageId, string> = {
   progress: columnMeta('running').tone,
   needs: columnMeta('blocked').tone,
   done: columnMeta('done').tone
+}
+
+/** The words inside the stages: their sub-groups' actions and the cards' inline decisions. */
+export const BOARD_COPY = {
+  answer: 'Answer',
+  details: 'Details',
+  blockedBy: (kind: string) => `Blocked: ${kind.replace(/_/g, ' ')}`,
+  showArchived: 'Show archived',
+  hideArchived: 'Hide archived'
 }

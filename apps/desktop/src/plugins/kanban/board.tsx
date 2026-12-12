@@ -84,11 +84,13 @@ import {
   taskKey,
   useKanbanScope
 } from './api'
+import { NeedsPreview, RunProgress } from './board-previews'
 import { TaskDrawer } from './drawer'
 import { EMPTY_OVERRIDE, ModelOverrideField, overrideCreateFields, type TaskModelOverride } from './model-override'
 import { OrchestrationPanel } from './orchestration'
+import { ProjectPill } from './project-pill'
 import { ProjectsHome } from './projects-home'
-import { STAGE_COPY, STAGE_TONE } from './stage-copy'
+import { BOARD_COPY, STAGE_COPY, STAGE_TONE } from './stage-copy'
 import { type Stage, stageColumns } from './stage-model'
 import { TeamViewBody, TopNav, useTeamView } from './team-views'
 import { columnMeta, type KanbanBoard, type KanbanTask, type TaskEstimate } from './types'
@@ -103,6 +105,7 @@ import {
   errText,
   FIELD_LABEL,
   isLockedTarget,
+  type KanbanText,
   lockedReason,
   PriorityGlyph,
   RunClock,
@@ -155,10 +158,35 @@ function Meta({ children, icon }: { children: ReactNode; icon: string }) {
   )
 }
 
+/** The card's right-hand facts: priority, checklist, comments, links, warnings, age and id. */
+function CardCounts({ showCreated, task }: { showCreated: boolean; task: KanbanTask }) {
+  const links = task.link_counts ? task.link_counts.parents + task.link_counts.children : 0
+
+  return (
+  <div className="ml-auto flex min-w-0 shrink items-center gap-2">
+      {typeof task.priority === 'number' && task.priority > 0 && <PriorityGlyph priority={task.priority} />}
+      {task.progress && task.progress.total > 0 && task.status !== 'running' && (
+        <Meta icon="checklist">
+          {task.progress.done}/{task.progress.total}
+        </Meta>
+      )}
+      {Boolean(task.comment_count) && <Meta icon="comment">{task.comment_count}</Meta>}
+      {links > 0 && <Meta icon="references">{links}</Meta>}
+      {task.warnings && task.warnings.count > 0 && (
+        <span className="inline-flex items-center gap-0.5 text-destructive">
+          <Codicon name="warning" size="0.7rem" />
+          {task.warnings.count}
+        </span>
+      )}
+      {showCreated && <span className="text-(--ui-text-quaternary)">{ago(task.created_at)}</span>}
+      <span className="min-w-0 truncate font-mono text-(--ui-text-quaternary)">{shortId(task.id)}</span>
+    </div>
+  )
+}
+
 function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
   const k = useKanban()
   const created = ago(task.created_at)
-  const links = task.link_counts ? task.link_counts.parents + task.link_counts.children : 0
   const fallback = useDefaultAssignee()
   const orchestrator = useOrchestration()?.resolved_orchestrator_profile ?? ''
   // Ready + no assignee: with a configured default assignee the dispatcher
@@ -229,29 +257,13 @@ function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
           </span>
         </Tip>
       )}
-      <div className="ml-auto flex min-w-0 shrink items-center gap-2">
-        {typeof task.priority === 'number' && task.priority > 0 && <PriorityGlyph priority={task.priority} />}
-        {task.progress && task.progress.total > 0 && (
-          <Meta icon="checklist">
-            {task.progress.done}/{task.progress.total}
-          </Meta>
-        )}
-        {Boolean(task.comment_count) && <Meta icon="comment">{task.comment_count}</Meta>}
-        {links > 0 && <Meta icon="references">{links}</Meta>}
-        {task.warnings && task.warnings.count > 0 && (
-          <span className="inline-flex items-center gap-0.5 text-destructive">
-            <Codicon name="warning" size="0.7rem" />
-            {task.warnings.count}
-          </span>
-        )}
-        {created && !task.assignee && !unassignedReady ? (
-          <span className="text-(--ui-text-quaternary)">{created}</span>
-        ) : null}
-        <span className="min-w-0 truncate font-mono text-(--ui-text-quaternary)">{shortId(task.id)}</span>
-      </div>
+      <CardCounts showCreated={Boolean(created) && !task.assignee && !unassignedReady} task={task} />
     </div>
   )
 }
+
+/** Statuses whose cards carry their decision on them (the "Needs you" stage). */
+const NEEDS = new Set(['blocked', 'review'])
 
 function Card({
   columns,
@@ -260,7 +272,6 @@ function Card({
   onOpen,
   onToggleSelect,
   selected,
-  showStatus,
   task,
   tenants
 }: {
@@ -270,8 +281,6 @@ function Card({
   onOpen: (id: string) => void
   onToggleSelect: (id: string) => void
   selected: boolean
-  /** In a stage that holds several statuses, the card says which one it is in. */
-  showStatus?: boolean
   task: KanbanTask
   tenants: readonly string[]
 }) {
@@ -315,22 +324,18 @@ function Card({
           {(arc === 'running' || arc === 'stale') && !dragging && !selected && (
             <span aria-hidden className={cn('kanban-arc', arc === 'stale' && 'kanban-arc--stale')} />
           )}
-          {showStatus && (
-            <span
-              className="inline-flex w-fit items-center gap-1 rounded-full px-1.5 py-px text-[0.625rem] font-semibold"
-              style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 14%, transparent)`, color: meta.tone }}
-            >
-              <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.tone }} />
-              {columnLabel(k, task.status)}
-            </span>
-          )}
           <KanbanCardBadges card={task} tenants={tenants} />
           <span className="line-clamp-2 text-[0.8125rem] font-medium leading-snug text-foreground">
             {task.title || task.id}
           </span>
-          {summary && (
-            <span className="line-clamp-2 text-[0.6875rem] leading-snug text-(--ui-text-tertiary)">{summary}</span>
+          {NEEDS.has(task.status) ? (
+            <NeedsPreview task={task} />
+          ) : (
+            summary && (
+              <span className="line-clamp-2 text-[0.6875rem] leading-snug text-(--ui-text-tertiary)">{summary}</span>
+            )
           )}
+          {task.status === 'running' && <RunProgress task={task} />}
           <CardFooter arc={arc} task={task} />
         </div>
       </ContextMenuTrigger>
@@ -364,12 +369,54 @@ function Card({
 
 // ── column ───────────────────────────────────────────────────────────────────
 
+/** What a lane is: one status, or a Board stage holding several. */
+function laneFacts(k: KanbanText, name: string, stage?: Stage) {
+  if (stage) {
+    return {
+      addTo: stage.add,
+      dropTo: stage.drop ?? name,
+      help: STAGE_COPY[stage.id].help,
+      isRunning: stage.statuses.every(status => status === 'running'),
+      label: STAGE_COPY[stage.id].label,
+      locked: stage.drop === null,
+      meta: { tone: STAGE_TONE[stage.id] }
+    }
+  }
+
+  const locked = isLockedTarget(name)
+
+  return {
+    addTo: locked ? null : name,
+    dropTo: name,
+    help: columnHelp(k, name),
+    isRunning: name === 'running',
+    label: columnLabel(k, name),
+    locked,
+    meta: columnMeta(name)
+  }
+}
+
+/** A stage holding several statuses lists each under its own small heading, in the stage's order. */
+function stageGroups(column: { name: string; tasks: KanbanTask[] }, stage?: Stage): [string, KanbanTask[]][] {
+  if (!stage) {
+    return [[column.name, column.tasks]]
+  }
+
+  return stage.statuses.flatMap(status => {
+    const tasks = column.tasks.filter(task => task.status === status)
+
+    return tasks.length ? [[status, tasks] as [string, KanbanTask[]]] : []
+  })
+}
+
 function Column({
+  archived,
   collapsed,
   column,
   columns,
   stage,
   onAdd,
+  onArchived,
   onDelete,
   onDropTask,
   onMove,
@@ -379,12 +426,15 @@ function Column({
   selected,
   tenants
 }: {
+  /** Archived cards shown (they join Done); the Done stage offers the switch. */
+  archived: boolean
   collapsed: boolean
   column: { name: string; tasks: KanbanTask[] }
   columns: string[]
   /** The Board's stage this lane is (several statuses in one); absent = one status. */
   stage?: Stage
   onAdd: (status: string) => void
+  onArchived: (archived: boolean) => void
   onDelete: (id: string) => void
   onDropTask: (id: string, status: string) => void
   onMove: (id: string, status: string) => void
@@ -396,13 +446,7 @@ function Column({
 }) {
   const k = useKanban()
   const [over, setOver] = useState(false)
-  const meta = stage ? { tone: STAGE_TONE[stage.id] } : columnMeta(column.name)
-  const label = stage ? STAGE_COPY[stage.id].label : columnLabel(k, column.name)
-  const help = stage ? STAGE_COPY[stage.id].help : columnHelp(k, column.name)
-  const locked = stage ? stage.drop === null : isLockedTarget(column.name)
-  const dropTo = stage?.drop ?? column.name
-  const addTo = stage ? stage.add : locked ? null : column.name
-  const isRunning = (stage?.statuses ?? [column.name]).every(name => name === 'running')
+  const { addTo, dropTo, help, isRunning, label, locked, meta } = laneFacts(k, column.name, stage)
   const byProfile = useValue($lanesByProfile)
 
   // The dashboard's "lanes by profile": sub-group Running by assignee so a
@@ -421,6 +465,8 @@ function Column({
 
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))
   }, [byProfile, column, isRunning])
+
+  const groups = stageGroups(column, stage)
 
   const dragHandlers = {
     onDragLeave: () => setOver(false),
@@ -491,7 +537,7 @@ function Column({
       className={cn(
         'group/col flex h-full shrink-0 flex-col rounded-lg p-2 transition-colors',
         // Four stages share the width; a lane per status keeps its fixed width.
-        stage ? 'w-64 min-w-64 flex-1' : 'w-64',
+        stage ? (stage.id === 'needs' ? 'w-72 min-w-72 flex-[1.35]' : 'w-64 min-w-64 flex-1') : 'w-64',
         wash,
         tinted
       )}
@@ -535,26 +581,35 @@ function Column({
                     onOpen={onOpen}
                     onToggleSelect={onToggleSelect}
                     selected={selected.has(task.id)}
-                    showStatus={(stage?.statuses.length ?? 1) > 1}
                     task={task}
                     tenants={tenants}
                   />
                 ))}
               </div>
             ))
-          : column.tasks.map(task => (
-              <Card
-                columns={columns}
-                key={task.id}
-                onDelete={onDelete}
-                onMove={onMove}
-                onOpen={onOpen}
-                onToggleSelect={onToggleSelect}
-                selected={selected.has(task.id)}
-                showStatus={(stage?.statuses.length ?? 1) > 1}
-                task={task}
-                tenants={tenants}
-              />
+          : groups.map(([status, tasks]) => (
+              <div className="flex flex-col gap-2" data-stage-group={status} key={status}>
+                {(stage?.statuses.length ?? 1) > 1 ? (
+                  <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.625rem] font-semibold tracking-wide text-(--ui-text-tertiary) uppercase">
+                    <span className="size-1.5 rounded-full" style={{ backgroundColor: columnMeta(status).tone }} />
+                    {columnLabel(k, status)}
+                    <span className="font-normal text-(--ui-text-quaternary) tabular-nums">{tasks.length}</span>
+                  </div>
+                ) : null}
+                {tasks.map(task => (
+                  <Card
+                    columns={columns}
+                    key={task.id}
+                    onDelete={onDelete}
+                    onMove={onMove}
+                    onOpen={onOpen}
+                    onToggleSelect={onToggleSelect}
+                    selected={selected.has(task.id)}
+                    task={task}
+                    tenants={tenants}
+                  />
+                ))}
+              </div>
             ))}
         {/* Jira-style lane add — dashed, faded in on lane hover. Opacity (not
             display) so it always holds its slot and never thrashes layout.
@@ -575,6 +630,12 @@ function Column({
           </div>
         )}
       </div>
+      {stage?.id === 'done' && (
+        <Button className="mt-1.5 self-start" onClick={() => onArchived(!archived)} size="xs" variant="ghost">
+          <Codicon name="archive" size="0.75rem" />
+          {archived ? BOARD_COPY.hideArchived : BOARD_COPY.showArchived}
+        </Button>
+      )}
     </div>
   )
 }
@@ -1141,16 +1202,14 @@ function SelectionBar({
 
 // ── page ─────────────────────────────────────────────────────────────────────
 
-const PROJECTS_HOME = 'All projects'
-
 /** Projects pages mounted now (the full page and any split tiles). */
 let mountedPages = 0
 
 /** The page's top bar, in ONE row with the app's own back / forward, notifications and side-panel buttons: the
- *  pages (Overview … Journal) on the left, the orchestration settings and New task on the right. The full page
- *  projects it into the workspace page header (the titlebar row); a split tile has none, so it stands in the board's
- *  own header row. Under it, only on the Board, stand the filters and the search. The project switcher is not here:
- *  it opens from the project's name on the Overview. */
+ *  open project's pill (its menu switches, creates and leads to all projects) and the four pages on the left, the
+ *  orchestration settings and New task on the right. The full page projects it into the workspace page header (the
+ *  titlebar row); a split tile has none, so it stands in the board's own header row. Under it, only on the Board,
+ *  stand the filters and the search. */
 function PageHeader({
   archived,
   assignee,
@@ -1186,17 +1245,8 @@ function PageHeader({
     <header className="flex shrink-0 flex-wrap items-center gap-2.5 bg-(--ui-surface-background) px-4 pt-1.5 pb-1 empty:hidden">
       <WorkspacePageHeaderControl bare id="kanban:topbar">
         <div className="@container flex min-w-0 flex-1 items-center gap-2 [-webkit-app-region:no-drag]">
-          <Tip label={PROJECTS_HOME}>
-            <Button
-              aria-label={PROJECTS_HOME}
-              className="kanban-tab size-7 text-(--ui-text-secondary)"
-              onClick={() => $projectsHome.set(true)}
-              size="icon-xs"
-              variant="ghost"
-            >
-              <Codicon name="folder-library" size="0.95rem" />
-            </Button>
-          </Tip>
+          <ProjectPill />
+          <span aria-hidden className="h-4 w-px shrink-0 bg-(--ui-stroke-tertiary)" />
           <TopNav board={board ?? null} />
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <Tip label={k.orchestrationSettings}>
@@ -1566,11 +1616,13 @@ function ProjectPage() {
 
             return (
               <Column
+                archived={archived}
                 collapsed={laneOverrides[col.name] ?? auto}
                 column={col}
                 columns={columnNames}
                 key={col.name}
                 onAdd={setAddStatus}
+                onArchived={setArchived}
                 onDelete={id => deleteMut.mutate(id)}
                 onDropTask={onMove}
                 onMove={onMove}

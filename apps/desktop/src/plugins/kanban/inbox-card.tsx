@@ -1,10 +1,10 @@
 /**
- * The Inbox's two halves: on the left a short to-do list (what kind of thing, the title, the question in a line;
- * the first says "Start here"), on the right the chosen one in full — a "What to do" line, the details and the
- * buttons to settle it.
+ * For you's parts: on the left a short to-do list (what kind of thing, the title, the question in a line; the first
+ * says "Start here"), in the middle the chosen one in full, and beside the conversation the box that settles it —
+ * a "What to do" line and the buttons.
  */
 
-import { atom, cn, Codicon } from '@hermes/plugin-sdk'
+import { atom, Button, cn, Codicon } from '@hermes/plugin-sdk'
 import type { ReactNode } from 'react'
 
 import { INBOX } from './inbox-copy'
@@ -97,7 +97,8 @@ export function ListRow({
   )
 }
 
-/** The chosen thing in full, on the right: a heading, "What to do", the details and the buttons. */
+/** The chosen thing in full, in the middle: what kind it is and who asks, its title, then its details. Flat on the
+ *  page; the decision itself stands beside it, under the conversation with the agent. */
 export function DetailPanel({
   children,
   item,
@@ -114,16 +115,8 @@ export function DetailPanel({
   const meta = KIND_META[item.kind]
 
   return (
-    <article
-      className="flex flex-col overflow-hidden rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)"
-      data-inbox-detail={item.id}
-    >
-      <header
-        className="flex flex-col gap-2 border-b border-(--ui-stroke-tertiary) px-6 pt-5 pb-4"
-        style={{
-          backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${meta.tone} 8%, transparent), transparent)`
-        }}
-      >
+    <article className="flex flex-col gap-6" data-inbox-detail={item.id}>
+      <header className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center gap-2 text-[0.75rem]">
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
@@ -139,16 +132,12 @@ export function DetailPanel({
             </span>
           )}
           {item.since > 0 && <span className="text-(--ui-text-quaternary)">· {ago(item.since)}</span>}
-          <button
-            className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-(--ui-text-tertiary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground"
-            onClick={later}
-            type="button"
-          >
-            <Codicon name="watch" size="0.8rem" />
+          <Button className="ml-auto" onClick={later} size="xs" variant="ghost">
+            <Codicon name="watch" size="0.75rem" />
             {k.inbox.later}
-          </button>
+          </Button>
         </div>
-        <h2 className="text-[1.25rem] leading-snug font-semibold tracking-tight text-foreground">{title}</h2>
+        <h2 className="text-[1.5rem] leading-tight font-semibold tracking-[-0.02em] text-foreground">{title}</h2>
         {item.heldBy && (
           <span className="flex items-center gap-1.5 text-[0.75rem] text-(--ui-text-tertiary)">
             <Codicon name="law" size="0.8rem" />
@@ -156,19 +145,25 @@ export function DetailPanel({
           </span>
         )}
       </header>
-      <div className="flex flex-col gap-5 px-6 py-5">
-        <p
-          className="flex items-start gap-2.5 rounded-lg border-l-[3px] px-3.5 py-2.5 text-[0.875rem] leading-snug text-foreground"
-          style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 8%, transparent)`, borderLeftColor: meta.tone }}
-        >
-          <Codicon className="mt-0.5 shrink-0" name="arrow-right" size="1rem" style={{ color: meta.tone }} />
-          <span>
-            <span className="font-semibold">{INBOX.whatToDo}: </span>
-            {INBOX.hint[item.kind]}
-          </span>
-        </p>
-        {children}
-      </div>
+      {children}
     </article>
+  )
+}
+
+/** Under the conversation: what to do, then the buttons that settle it. */
+export function DecisionBox({ children, item }: { children: ReactNode; item: InboxItem }) {
+  const meta = KIND_META[item.kind]
+
+  return (
+    <div className="flex flex-col gap-2.5" data-foryou-decision={item.kind}>
+      <p className="flex items-start gap-2 text-[0.8125rem] leading-snug text-(--ui-text-secondary)">
+        <Codicon className="mt-0.5 shrink-0" name="arrow-right" size="0.8rem" style={{ color: meta.tone }} />
+        <span>
+          <span className="font-semibold text-foreground">{INBOX.whatToDo}: </span>
+          {INBOX.hint[item.kind]}
+        </span>
+      </p>
+      {children}
+    </div>
   )
 }

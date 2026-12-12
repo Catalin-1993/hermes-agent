@@ -6,13 +6,14 @@
  */
 
 import { Button, cn, Codicon, Input, Textarea, useQuery, useValue } from '@hermes/plugin-sdk'
-import { type ComponentType, type ReactNode, useEffect, useState } from 'react'
+import { type ComponentType, useEffect, useState } from 'react'
 
 import { $boardSlug, $inboxSnoozed, controlsKey, fetchControls, setControl, useKanbanScope } from './api'
-import { DECISION_KINDS, DecisionDetails } from './decision-card'
+import { DECISION_KINDS, DecisionDetails, Glance, type GlanceCell } from './decision-card'
 import { parseDecision } from './decision-model'
-import { $inboxFocus, DetailPanel, KIND_META, ListRow } from './inbox-card'
-import { INBOX } from './inbox-copy'
+import { AgentChat } from './foryou-chat'
+import { $inboxFocus, DecisionBox, DetailPanel, KIND_META, ListRow } from './inbox-card'
+import { FOR_YOU, INBOX } from './inbox-copy'
 import {
   buildInbox,
   countByKind,
@@ -24,8 +25,9 @@ import {
 } from './inbox-model'
 import { useDecide, useSettle } from './inbox-writes'
 import { useRules, useWatchdog } from './team-queries'
-import type { AgentControl, KanbanBoard, KanbanControls } from './types'
+import type { AgentControl, KanbanBoard } from './types'
 import { type KanbanText, usd, useKanban } from './ui'
+import { explainWatch } from './watch-explain'
 import { WatchAction, watchDetail } from './watchdog'
 
 /** The controls (pause, budgets, spend), shared by the Inbox, the Agents view and the pause banner. */
@@ -68,7 +70,7 @@ function QuestionActions(props: ActionProps) {
     <div className="flex flex-col gap-2.5">
       <Textarea
         aria-label={k.inbox.answerLabel}
-        className="min-h-24 text-[0.9375rem]"
+        className="min-h-20 text-[0.875rem]"
         onChange={event => setAnswer(event.target.value)}
         placeholder={k.inbox.answerPlaceholder}
         value={answer}
@@ -78,7 +80,7 @@ function QuestionActions(props: ActionProps) {
           <Codicon name="send" size="0.8rem" />
           {k.inbox.answer}
         </Button>
-        <span className="text-[0.8125rem] text-(--ui-text-tertiary)">{INBOX.choice.answer}</span>
+        <span className="text-[0.75rem] text-(--ui-text-tertiary)">{INBOX.choice.answer}</span>
       </div>
       <OpenButton {...props} />
     </div>
@@ -112,18 +114,6 @@ function ReviewActions(props: ActionProps) {
     setBusy(false)
   }
 
-  const agentSays = parseDecision(item.task!.latest_summary || item.task!.body)
-
-  const tile = (button: ReactNode, hint: string, extra: string) => (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) p-3">
-      {button}
-      <p className="text-[0.8125rem] leading-snug text-(--ui-text-tertiary)">{hint}</p>
-      {extra && (
-        <p className="text-[0.8125rem] leading-snug text-(--ui-text-secondary)">{INBOX.choice.agentSays(extra)}</p>
-      )}
-    </div>
-  )
-
   if (changes !== null) {
     return (
       <div className="flex flex-col gap-2.5">
@@ -150,29 +140,21 @@ function ReviewActions(props: ActionProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       <ReasonField onChange={setReason} value={reason} />
-      <div className="grid gap-2.5 sm:grid-cols-2">
-        {tile(
-          <Button
-            className="w-full bg-(--ui-green) text-white hover:bg-(--ui-green)/90"
-            disabled={busy}
-            onClick={() => void run(() => decide.approve(id, reason))}
-          >
-            <Codicon name="check" size="0.85rem" />
-            {k.inbox.approve}
-          </Button>,
-          INBOX.choice.approve,
-          agentSays.approve
-        )}
-        {tile(
-          <Button className="w-full" disabled={busy} onClick={() => setChanges('')} variant="outline">
-            <Codicon name="reply" size="0.85rem" />
-            {k.inbox.requestChanges}
-          </Button>,
-          INBOX.choice.changes,
-          agentSays.decline
-        )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          className="w-full bg-(--ui-green) text-white hover:bg-(--ui-green)/90"
+          disabled={busy}
+          onClick={() => void run(() => decide.approve(id, reason))}
+        >
+          <Codicon name="check" size="0.85rem" />
+          {k.inbox.approve}
+        </Button>
+        <Button className="w-full" disabled={busy} onClick={() => setChanges('')} variant="outline">
+          <Codicon name="reply" size="0.85rem" />
+          {k.inbox.requestChanges}
+        </Button>
       </div>
       <OpenButton {...props} />
     </div>
@@ -272,7 +254,7 @@ export function itemBody(item: InboxItem, k: KanbanText, agent?: AgentControl): 
 }
 
 /** The title and the one-line question a list row and the detail show for a thing in the Inbox. */
-function cardText(item: InboxItem, k: KanbanText, agent?: AgentControl): { ask: string; title: string } {
+export function cardText(item: InboxItem, k: KanbanText, agent?: AgentControl): { ask: string; title: string } {
   const decision = !!item.task && DECISION_KINDS.has(item.kind)
   const said = decision ? parseDecision(item.task!.latest_summary || item.task!.body) : null
   const ask = said?.ask || (item.kind === 'question' ? said?.report : '') || itemBody(item, k, agent)
@@ -283,19 +265,30 @@ function cardText(item: InboxItem, k: KanbanText, agent?: AgentControl): { ask: 
   return { ask: ask ?? '', title }
 }
 
-function InboxDetail({
-  controls,
-  item,
-  k,
-  onOpen
-}: {
-  controls?: KanbanControls
-  item: InboxItem
-  k: KanbanText
-  onOpen: (id: string) => void
-}) {
-  const Actions = ACTIONS[item.kind]
-  const agent = controls?.agents.find(entry => entry.profile === item.agent)
+/** The strip over an item that is not a task's decision: a warning, a spending limit, a problem. */
+function glanceOf(item: InboxItem, k: KanbanText, agent?: AgentControl): GlanceCell[] {
+  const g = FOR_YOU.glance
+
+  if (item.finding) {
+    const explained = explainWatch(item.finding)
+
+    return [
+      { label: g.finding, text: `${explained.chip}. ${explained.diagnosis}` },
+      { label: g.next, text: explained.next }
+    ]
+  }
+
+  if (item.kind === 'budget') {
+    return [
+      { label: g.spend, text: usd(agent?.month_spend_usd ?? 0) },
+      { label: g.limit, text: usd(agent?.monthly_budget_usd ?? 0) }
+    ]
+  }
+
+  return [{ label: g.warnings, text: itemBody(item, k, agent) }]
+}
+
+function InboxDetail({ agent, item, k }: { agent?: AgentControl; item: InboxItem; k: KanbanText }) {
   const { title } = cardText(item, k, agent)
 
   return (
@@ -309,16 +302,8 @@ function InboxDetail({
       {item.task && DECISION_KINDS.has(item.kind) ? (
         <DecisionDetails item={item} />
       ) : (
-        <p className="text-[0.9375rem] leading-relaxed whitespace-pre-line text-(--ui-text-secondary)">
-          {itemBody(item, k, agent)}
-        </p>
+        <Glance cells={glanceOf(item, k, agent)} />
       )}
-      <div className="flex flex-col gap-2.5 border-t border-(--ui-stroke-tertiary) pt-4">
-        <h4 className="text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
-          {INBOX.decision}
-        </h4>
-        <Actions agent={agent} item={item} k={k} onOpen={onOpen} />
-      </div>
     </DetailPanel>
   )
 }
@@ -397,46 +382,62 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
     )
   }
 
-  return (
-    <div
-      className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto px-4 pt-3 pb-4 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)] lg:content-stretch lg:overflow-hidden"
-      data-kanban-inbox=""
-    >
-      {/* Stacked (narrow screens) the two halves keep their full height and the page scrolls; side by side each
-          scrolls on its own. A min-height of 0 while stacked let a row shrink under its text, which then ran over
-          the other half. */}
-      <aside className="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
-        <header className="flex flex-col gap-0.5 px-1">
-          <h2 className="text-xl font-semibold text-foreground">{k.inbox.title}</h2>
-          <p className="text-[0.875rem] text-(--ui-text-secondary)">{k.inbox.subtitle(items.length)}</p>
-        </header>
-        <div className="flex flex-wrap gap-1">
-          {chip('all', k.inbox.all, items.length)}
-          {INBOX_KINDS.filter(kind => counts[kind] > 0).map(kind => chip(kind, k.inbox.kinds[kind], counts[kind]))}
-        </div>
-        <ol className="flex flex-col gap-0.5">
-          {shown.map((item, index) => {
-            const agent = controls?.agents.find(entry => entry.profile === item.agent)
-            const { ask, title } = cardText(item, k, agent)
+  const agentOf = (item: InboxItem) => controls?.agents.find(entry => entry.profile === item.agent)
+  const Actions = current ? ACTIONS[current.kind] : null
 
-            return (
-              <ListRow
-                active={item.id === current?.id}
-                ask={ask}
-                first={index === 0}
-                item={item}
-                k={k}
-                key={item.id}
-                onSelect={() => setChosen(item.id)}
-                title={title}
-              />
-            )
-          })}
-        </ol>
-      </aside>
-      <main className="lg:min-h-0 lg:overflow-y-auto">
-        {current && <InboxDetail controls={controls} item={current} k={k} onOpen={onOpen} />}
-      </main>
+  // The columns follow the room the page has, not the window: the app's sidebars can take half of a wide screen.
+  return (
+    <div className="@container flex min-h-0 flex-1 flex-col">
+      <div
+        className="grid min-h-0 flex-1 grid-cols-1 content-start gap-5 overflow-y-auto px-5 pt-3 pb-5 @3xl:grid-cols-[15rem_minmax(0,1fr)] @5xl:grid-cols-[15rem_minmax(0,1fr)_minmax(21rem,0.7fr)] @5xl:content-stretch @5xl:overflow-hidden"
+        data-kanban-inbox=""
+      >
+        {/* Three across, each part scrolls on its own; narrower, the conversation goes under the item and the page
+          scrolls. A min-height of 0 while stacked let a row shrink under its text, which then ran over the next part. */}
+        <aside className="flex flex-col gap-3 @5xl:min-h-0 @5xl:overflow-y-auto">
+          <header className="flex flex-col gap-0.5 px-1">
+            <h2 className="text-xl font-semibold tracking-[-0.01em] text-foreground">{k.inbox.title}</h2>
+            <p className="text-[0.8125rem] text-(--ui-text-secondary)">{FOR_YOU.queue(items.length)}</p>
+          </header>
+          <div className="flex flex-wrap gap-1">
+            {chip('all', k.inbox.all, items.length)}
+            {INBOX_KINDS.filter(kind => counts[kind] > 0).map(kind => chip(kind, k.inbox.kinds[kind], counts[kind]))}
+          </div>
+          <ol className="flex flex-col gap-0.5">
+            {shown.map((item, index) => {
+              const { ask, title } = cardText(item, k, agentOf(item))
+
+              return (
+                <ListRow
+                  active={item.id === current?.id}
+                  ask={ask}
+                  first={index === 0}
+                  item={item}
+                  k={k}
+                  key={item.id}
+                  onSelect={() => setChosen(item.id)}
+                  title={title}
+                />
+              )
+            })}
+          </ol>
+        </aside>
+        <main className="min-w-0 pt-1 @5xl:min-h-0 @5xl:overflow-y-auto @5xl:pr-1">
+          {current && <InboxDetail agent={agentOf(current)} item={current} k={k} />}
+        </main>
+        {current && Actions && (
+          <div className="@3xl:col-span-2 @5xl:col-span-1 @5xl:min-h-0">
+            <AgentChat
+              decision={
+                <DecisionBox item={current}>
+                  <Actions agent={agentOf(current)} item={current} k={k} onOpen={onOpen} />
+                </DecisionBox>
+              }
+              item={current}
+            />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
