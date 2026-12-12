@@ -9,7 +9,7 @@ export const PROJECT = {
     empty: 'No tasks yet',
     idle: 'Waiting',
     needs: 'Needs you',
-    running: 'In progress'
+    running: 'Working'
   },
   tasksDone: (done: number, total: number) => `${done} of ${total} tasks done`,
   noObjective: 'No objective yet',

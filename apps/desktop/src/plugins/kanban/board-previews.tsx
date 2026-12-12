@@ -1,7 +1,7 @@
 /**
  * What a card on the Board shows beyond its title. On top, its state as a chip (what it waits for, or how long the
  * agent has been at it). In "Needs you": the agent's words under a small heading and the decision right there —
- * approve, answer or unblock with the same writes For you uses, or open it there in full. In "In progress": how far
+ * approve, answer or unblock with the same writes For you uses, or open it there in full. In "Working": how far
  * along the checklist the agent is.
  */
 

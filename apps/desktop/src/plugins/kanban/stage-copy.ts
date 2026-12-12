@@ -4,10 +4,10 @@ import { columnMeta } from './types'
 
 export const STAGE_COPY: Record<StageId, { help: string; label: string }> = {
   todo: {
-    label: 'To do',
-    help: 'Ideas, waiting and queued work. Drop a card here and an agent picks it up when it is free.'
+    label: 'Up next',
+    help: 'Being prepared, or ready and queued. Drop a card here and an agent picks it up when it is free.'
   },
-  progress: { label: 'In progress', help: 'An agent is working on it now. The dispatcher moves cards here.' },
+  progress: { label: 'Working', help: 'An agent is working on it now. The dispatcher moves cards here.' },
   needs: {
     label: 'Needs you',
     help: 'Stuck, a question for you, or waiting for your approval. Settle them here or in For you.'
