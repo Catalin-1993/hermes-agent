@@ -96,7 +96,7 @@ export function ObjectivePanel() {
       {goal ? (
         <>
           <div className="flex items-center gap-5">
-            <ProgressRing goal={goal} size={88} tone="var(--kanban-gold)" />
+            <ProgressRing goal={goal} size={68} tone="var(--kanban-gold)" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <h4 className="text-[1.0625rem] leading-snug font-semibold text-foreground">{goal.title}</h4>
               {goal.why && <p className="line-clamp-2 text-[0.8125rem] text-(--ui-text-secondary)">{goal.why}</p>}
@@ -109,7 +109,7 @@ export function ObjectivePanel() {
           {road.length > 1 && <Road steps={road} />}
         </>
       ) : (
-        <div className="flex flex-1 flex-col items-start justify-center gap-2 py-2">
+        <div className="flex flex-1 flex-col items-start justify-center gap-1.5 py-1">
           <p className="text-[0.9375rem] font-medium text-foreground">{PROJECT.noObjective}</p>
           <p className="max-w-sm text-[0.8125rem] text-(--ui-text-tertiary)">{PROJECT.noObjectiveHint}</p>
           <Button className="mt-1" onClick={showGoals} size="sm" variant="outline">
@@ -147,13 +147,13 @@ export function WaitingPanel({ agents, items }: { agents: AgentControl[]; items:
             )
 
             return (
-              <li className="flex items-center gap-3 py-2.5" data-home-waiting={item.id} key={item.id}>
+              <li className="flex items-center gap-3 py-2" data-home-waiting={item.id} key={item.id}>
                 {/* Who asks, with what kind of thing it is as a small mark on the avatar. */}
                 <span className="relative shrink-0">
                   {item.agent ? (
-                    <Avatar name={item.agent} size="2rem" />
+                    <Avatar name={item.agent} size="1.75rem" />
                   ) : (
-                    <span className="grid size-8 place-items-center rounded-full bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
+                    <span className="grid size-7 place-items-center rounded-full bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
                       <Codicon name={meta.icon} size="0.9rem" />
                     </span>
                   )}
@@ -179,7 +179,7 @@ export function WaitingPanel({ agents, items }: { agents: AgentControl[]; items:
             )
           })}
           {items.length > SHOWN && (
-            <li className="pt-2.5">
+            <li className="pt-2">
               <MoreLink label={HOME.waiting.more(items.length - SHOWN)} onClick={() => openInInbox(null)} />
             </li>
           )}
@@ -247,7 +247,7 @@ export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: Ka
               return (
                 <li key={row.name}>
                   <button
-                    className="grid w-full cursor-pointer grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4rem] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
+                    className="grid w-full cursor-pointer grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4rem] items-center gap-3 rounded-lg px-2 py-1 text-left transition-colors hover:bg-(--chrome-action-hover)"
                     onClick={() => $agentFile.set(row.name)}
                     type="button"
                   >

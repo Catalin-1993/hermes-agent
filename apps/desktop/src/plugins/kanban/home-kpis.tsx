@@ -42,23 +42,23 @@ function Cell({
 }) {
   const body = (
     <>
-      <span className="flex items-center gap-1.5 text-[0.75rem] font-medium text-(--ui-text-tertiary)">
+      <span className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
         <Dot tone={tone} />
         {label}
         {onClick && <Codicon className="ml-auto opacity-60" name="arrow-right" size="0.75rem" />}
       </span>
-      <span className="flex min-h-8 items-end justify-between gap-2">
-        <span className="text-[1.75rem] leading-none font-semibold tracking-[-0.02em] text-foreground tabular-nums">
+      <span className="flex min-h-6 items-end justify-between gap-2">
+        <span className="text-[1.375rem] leading-none font-semibold tracking-[-0.02em] text-foreground tabular-nums">
           {value}
         </span>
         {adornment}
       </span>
-      <span className="mt-auto flex flex-col gap-2 text-[0.6875rem] text-(--ui-text-quaternary)">{children}</span>
+      <span className="mt-auto flex flex-col gap-1.5 text-[0.6875rem] text-(--ui-text-quaternary)">{children}</span>
     </>
   )
 
   const cell = cn(
-    'flex min-h-[7.5rem] min-w-0 flex-col gap-2.5 rounded-xl border p-4 text-left',
+    'flex min-w-0 flex-col gap-2 rounded-xl border px-3.5 py-3 text-left',
     highlight
       ? 'border-(--kanban-gold)/45 bg-(--kanban-gold)/[0.07]'
       : 'border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)'

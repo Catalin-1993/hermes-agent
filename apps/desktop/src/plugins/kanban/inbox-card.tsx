@@ -1,7 +1,7 @@
 /**
  * For you's parts: on the left a short to-do list (what kind of thing, the title, the question in a line; the first
- * says "Start here"), in the middle the chosen one in full, and beside the conversation the box that settles it —
- * a "What to do" line and the buttons.
+ * says "Start here"), in the middle the chosen one in full with the box that settles it under it — a "What to do"
+ * line and the buttons — and the conversation with the agent beside it.
  */
 
 import { atom, Button, cn, Codicon } from '@hermes/plugin-sdk'
@@ -90,10 +90,11 @@ export function ListRow({
   )
 }
 
-/** The chosen thing in full, in the middle: what kind it is and who asks, its title, then its details. Flat on the
- *  page; the decision itself stands beside it, under the conversation with the agent. */
+/** The chosen thing in full, in the middle: what kind it is and who asks, its title, its details, then the
+ *  decision that settles it and the item's place in the queue. */
 export function DetailPanel({
   children,
+  decision,
   item,
   k,
   later,
@@ -101,6 +102,8 @@ export function DetailPanel({
   title
 }: {
   children: ReactNode
+  /** The box that settles it, under the details. */
+  decision?: ReactNode
   item: InboxItem
   k: KanbanText
   later: () => void
@@ -148,6 +151,7 @@ export function DetailPanel({
         )}
       </header>
       {children}
+      {decision}
       {position.total > 1 && (
         <footer className="mt-auto flex items-center gap-3 pt-2" data-inbox-steps="">
           <span className="flex flex-1 gap-1">
@@ -174,12 +178,15 @@ export function DetailPanel({
   )
 }
 
-/** Under the conversation: what to do, then the buttons that settle it. */
+/** Under the details: what to do, then the buttons that settle it, set apart in the page's accent. */
 export function DecisionBox({ children, item }: { children: ReactNode; item: InboxItem }) {
   const meta = KIND_META[item.kind]
 
   return (
-    <div className="flex flex-col gap-3" data-foryou-decision={item.kind}>
+    <section
+      className="flex flex-col gap-3 rounded-xl border border-(--kanban-gold)/30 bg-(--kanban-gold)/[0.04] px-5 py-4"
+      data-foryou-decision={item.kind}
+    >
       <div className="flex flex-col gap-1">
         <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase">
           <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.tone }} />
@@ -188,6 +195,6 @@ export function DecisionBox({ children, item }: { children: ReactNode; item: Inb
         <p className="text-[0.8125rem] leading-snug text-(--ui-text-secondary)">{INBOX.hint[item.kind]}</p>
       </div>
       {children}
-    </div>
+    </section>
   )
 }

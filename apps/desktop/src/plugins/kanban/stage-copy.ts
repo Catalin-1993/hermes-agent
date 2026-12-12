@@ -25,8 +25,9 @@ export const STAGE_TONE: Record<StageId, string> = {
 /** The words inside the stages: their sub-groups' actions and the cards' inline decisions. */
 export const BOARD_COPY = {
   answer: 'Answer',
+  /** The small heading over the agent's words on a waiting card. */
+  askLabel: { blocked: 'Why it stopped', question: 'The agent asks', review: 'Ready for your review' },
   details: 'Details',
-  startDeciding: 'Start deciding',
   blockedBy: (kind: string) => `Blocked: ${kind.replace(/_/g, ' ')}`,
   showArchived: 'Show archived',
   hideArchived: 'Hide archived'

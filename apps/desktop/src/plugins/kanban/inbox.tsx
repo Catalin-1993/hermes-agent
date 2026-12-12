@@ -146,16 +146,16 @@ function ReviewActions(props: ActionProps) {
   return (
     <div className="flex flex-col gap-2.5">
       <ReasonField onChange={setReason} value={reason} />
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
-          className="kanban-gold-button w-full"
+          className="kanban-gold-button"
           disabled={busy}
           onClick={() => void run(() => decide.approve(id, reason))}
         >
           <Codicon name="check" size="0.85rem" />
           {k.inbox.approve}
         </Button>
-        <Button className="w-full" disabled={busy} onClick={() => setChanges('')} variant="outline">
+        <Button disabled={busy} onClick={() => setChanges('')} variant="outline">
           <Codicon name="reply" size="0.85rem" />
           {k.inbox.requestChanges}
         </Button>
@@ -296,17 +296,25 @@ function InboxDetail({
   agent,
   item,
   k,
+  onOpen,
   position
 }: {
   agent?: AgentControl
   item: InboxItem
   k: KanbanText
+  onOpen: (id: string) => void
   position: { index: number; total: number }
 }) {
   const { title } = cardText(item, k, agent)
+  const Actions = ACTIONS[item.kind]
 
   return (
     <DetailPanel
+      decision={
+        <DecisionBox item={item}>
+          <Actions agent={agent} item={item} k={k} onOpen={onOpen} />
+        </DecisionBox>
+      }
       item={item}
       k={k}
       key={item.id}
@@ -398,7 +406,6 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
   }
 
   const agentOf = (item: InboxItem) => controls?.agents.find(entry => entry.profile === item.agent)
-  const Actions = current ? ACTIONS[current.kind] : null
 
   // The columns follow the room the page has, not the window: the app's sidebars can take half of a wide screen.
   return (
@@ -443,20 +450,14 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
               agent={agentOf(current)}
               item={current}
               k={k}
+              onOpen={onOpen}
               position={{ index: shown.indexOf(current), total: shown.length }}
             />
           )}
         </main>
-        {current && Actions && (
+        {current && (
           <div className="@3xl:col-span-2 @5xl:col-span-1 @5xl:min-h-0">
-            <AgentChat
-              decision={
-                <DecisionBox item={current}>
-                  <Actions agent={agentOf(current)} item={current} k={k} onOpen={onOpen} />
-                </DecisionBox>
-              }
-              item={current}
-            />
+            <AgentChat item={current} />
           </div>
         )}
       </div>

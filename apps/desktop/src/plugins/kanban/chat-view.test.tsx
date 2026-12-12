@@ -1,3 +1,4 @@
+import type * as PluginSdk from '@hermes/plugin-sdk'
 /** The Chat is the project's room: each task stands in the channel as its first message with its replies, a
  *  conversation waiting on you carries its card (the Inbox's own actions), a click opens the thread on the right,
  *  and a question to the team goes to the agent it fits. Real component, only the REST layer mocked. */
@@ -5,19 +6,37 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// eslint-disable-next-line no-restricted-imports
 import { registerPluginLocales } from '@/i18n/plugin-i18n'
 
 import type * as KanbanApi from './api'
-import { addComment, createTask, patchTask, recordDecision, transcribe } from './api'
+import { addComment, createTask, patchTask, recordDecision } from './api'
 import { BoardChat } from './chat-view'
 import { KANBAN_LOCALES } from './i18n'
 import type { KanbanBoard } from './types'
 
+// The app's chat bar needs the whole app around it; a stand-in with its words and its Send.
+vi.mock('@hermes/plugin-sdk', async importOriginal => {
+  const { useState } = await import('react')
+
+  function EmbeddedChatBar({ onSubmit }: { onSubmit: (text: string, chips: []) => unknown }) {
+    const [text, setText] = useState('')
+
+    return (
+      <div>
+        <textarea aria-label="Message" onChange={event => setText(event.target.value)} value={text} />
+        <button onClick={() => void onSubmit(text, [])} type="button">
+          Send
+        </button>
+      </div>
+    )
+  }
+
+  return { ...(await importOriginal<typeof PluginSdk>()), EmbeddedChatBar }
+})
+
 vi.mock('./api', async importOriginal => ({
   ...(await importOriginal<typeof KanbanApi>()),
   addComment: vi.fn(async () => ({})),
-  transcribe: vi.fn(async () => ({ transcript: 'ce culori folosim' })),
   createTask: vi.fn(async () => ({ task: { id: 'q1', status: 'ready', title: 'Question' } })),
   fetchGoals: vi.fn(async () => ({
     goals: [{ id: 1, status: 'active', title: 'Portofoliul înapoi la plan', why: 'ETH e prea mare.' }]
@@ -133,7 +152,7 @@ describe('chat room', () => {
     ).toBeTruthy()
   })
 
-  it('draws the chat bar as one thin row, with who answers chosen above it', async () => {
+  it("uses the app's own chat bar, with who answers chosen above it", async () => {
     show()
 
     const bar = (await screen.findAllByRole('textbox')).at(-1)!.closest('[data-chat-bar]') as HTMLElement
@@ -143,46 +162,6 @@ describe('chat room', () => {
     expect(within(bar).getByRole('button', { name: 'Send' })).toBeTruthy()
     expect(within(bar).queryByRole('combobox')).toBeNull()
     expect(choice.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // No microphone to ask for here, so no mic is drawn.
-    expect(screen.queryByRole('button', { name: 'Dictate' })).toBeNull()
-  })
-
-  it('dictates into the bar: the mic records, ✓ puts the words in', async () => {
-    class Recorder {
-      mimeType = 'audio/webm'
-      ondataavailable: ((event: { data: Blob }) => void) | null = null
-      onstop: (() => void) | null = null
-      state = 'inactive'
-      start() {
-        this.state = 'recording'
-      }
-      stop() {
-        this.state = 'inactive'
-        this.ondataavailable?.({ data: new Blob(['sound']) })
-        this.onstop?.()
-      }
-    }
-
-    vi.stubGlobal('MediaRecorder', Recorder)
-    Object.defineProperty(navigator, 'mediaDevices', {
-      configurable: true,
-      value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: () => undefined }] })) }
-    })
-
-    try {
-      show()
-      fireEvent.click(await screen.findByRole('button', { name: 'Dictate' }))
-      fireEvent.click(await screen.findByRole('button', { name: 'Put the words in the bar' }))
-
-      await waitFor(() => expect(transcribe).toHaveBeenCalled())
-      await waitFor(() =>
-        expect((screen.getAllByRole('textbox').at(-1) as HTMLTextAreaElement).value).toBe('ce culori folosim')
-      )
-      expect(createTask).not.toHaveBeenCalled()
-    } finally {
-      vi.unstubAllGlobals()
-      Reflect.deleteProperty(navigator, 'mediaDevices')
-    }
   })
 
   it('approves a review right in the channel, as the Inbox does', async () => {
@@ -201,13 +180,14 @@ describe('chat room', () => {
     expect(await screen.findByText('Product designer')).toBeTruthy()
     const composer = screen.getAllByRole('textbox').at(-1)!
     fireEvent.change(composer, { target: { value: 'Ce culori folosim în designul paginii?' } })
-    expect(screen.getByText(/designer answers/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(createTask).toHaveBeenCalledWith(expect.objectContaining({ assignee: 'designer' })))
     await waitFor(() => expect(addComment).toHaveBeenCalledWith('q1', 'Ce culori folosim în designul paginii?'))
     expect(await screen.findByText('Ce culori folosim în designul paginii?', { selector: 'p' })).toBeTruthy()
     expect(screen.getByText('designer is working…')).toBeTruthy()
+    // After the send, who took it and why.
+    expect(screen.getByText(/designer answers/)).toBeTruthy()
   })
 
   it('unmounts cleanly with a thread open', async () => {

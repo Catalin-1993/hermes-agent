@@ -1,7 +1,6 @@
 /** Home's words (English, like the rest of the Kanban views). */
 
 import type { InboxKind } from './inbox-model'
-import type { ProjectState } from './project-model'
 
 const KIND_ONE: Record<InboxKind, string> = {
   blocked: 'stuck',
@@ -22,19 +21,6 @@ const KIND_MANY: Record<InboxKind, string> = {
 }
 
 export const HOME = {
-  headline: {
-    done: 'Everything is done.',
-    empty: 'A fresh project.',
-    idle: 'All quiet for now.',
-    needs: 'Your team is waiting on you.',
-    running: 'Work is moving.'
-  } satisfies Record<ProjectState, string>,
-  decisions: (n: number, first: string) =>
-    n === 1 ? `You have one decision to make: “${first}”.` : `You have ${n} decisions to make. Start with “${first}”.`,
-  nothingWaits: 'Nothing needs you right now.',
-  emptyHint: 'Add a task and an agent picks it up.',
-  startDeciding: (n: number) => `Start deciding · ${n}`,
-
   kpi: {
     working: 'Working now',
     waiting: 'Needs you',

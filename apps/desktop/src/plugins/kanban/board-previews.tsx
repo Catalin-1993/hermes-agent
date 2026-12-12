@@ -1,20 +1,23 @@
 /**
- * What a card on the Board shows beyond its title. In "Needs you": the agent's ask in a line or two and the
- * decision right there — approve, answer or unblock with the same writes For you uses, or open it there in full.
- * In "In progress": how far along the checklist the agent is.
+ * What a card on the Board shows beyond its title. On top, its state as a chip (what it waits for, or how long the
+ * agent has been at it). In "Needs you": the agent's words under a small heading and the decision right there —
+ * approve, answer or unblock with the same writes For you uses, or open it there in full. In "In progress": how far
+ * along the checklist the agent is.
  */
 
 import { Button, Codicon } from '@hermes/plugin-sdk'
+import type { ReactNode } from 'react'
 import { type MouseEvent, useState } from 'react'
 
 import { $boardView } from './api'
 import { CHAT } from './chat-copy'
 import { approvalKind } from './chat-room-model'
 import { parseDecision } from './decision-model'
-import { $inboxFocus } from './inbox-card'
+import { $inboxFocus, KIND_META } from './inbox-card'
 import { useDecide } from './inbox-writes'
 import { BOARD_COPY } from './stage-copy'
-import type { KanbanTask } from './types'
+import { columnMeta, type KanbanTask } from './types'
+import { type ArcState, columnLabel, RunClock, useKanban } from './ui'
 
 export const openForYou = (taskId: null | string) => {
   $inboxFocus.set(taskId)
@@ -43,12 +46,18 @@ export function NeedsPreview({ task }: { task: KanbanTask }) {
   }
 
   return (
-    <div className="flex flex-col gap-2" data-board-preview={kind} onClick={stop} onMouseDown={stop}>
-      {ask && (
-        <p className="line-clamp-3 text-[0.75rem] leading-snug text-(--ui-text-secondary)">{ask}</p>
-      )}
-      {kind === 'blocked' && task.block_kind && !ask && (
-        <p className="text-[0.75rem] text-(--ui-text-tertiary)">{BOARD_COPY.blockedBy(task.block_kind)}</p>
+    <div className="flex flex-col gap-2.5" data-board-preview={kind} onClick={stop} onMouseDown={stop}>
+      {ask ? (
+        <div className="flex flex-col gap-1 rounded-lg bg-(--ui-bg-quinary) px-3 py-2.5">
+          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
+            <Codicon name={KIND_META[kind].icon} size="0.7rem" style={{ color: KIND_META[kind].tone }} />
+            {BOARD_COPY.askLabel[kind]}
+          </span>
+          <p className="line-clamp-3 text-[0.75rem] leading-relaxed text-(--ui-text-secondary)">{ask}</p>
+        </div>
+      ) : (
+        kind === 'blocked' &&
+        task.block_kind && <p className="text-[0.75rem] text-(--ui-text-tertiary)">{BOARD_COPY.blockedBy(task.block_kind)}</p>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
         {kind === 'review' && (
@@ -104,5 +113,39 @@ export function RunProgress({ task }: { task: KanbanTask }) {
       </span>
       {progress.done}/{progress.total}
     </div>
+  )
+}
+
+function Chip({ children, icon, tone }: { children: ReactNode; icon: string; tone: string }) {
+  return (
+    <span
+      className="inline-flex h-5 max-w-full min-w-0 items-center gap-1 rounded-md px-1.5 text-[0.6875rem] font-medium"
+      style={{ backgroundColor: `color-mix(in srgb, ${tone} 13%, transparent)`, color: tone }}
+    >
+      <Codicon className="shrink-0" name={icon} size="0.7rem" />
+      <span className="truncate">{children}</span>
+    </span>
+  )
+}
+
+/** The card's state at a glance: what it waits on you for, how long an agent has been on it, or its lane. */
+export function CardStatus({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
+  const k = useKanban()
+  const kind = approvalKind(task)
+
+  if (kind) {
+    return (
+      <Chip icon={KIND_META[kind].icon} tone={KIND_META[kind].tone}>
+        {k.inbox.badge[kind]}
+      </Chip>
+    )
+  }
+
+  const tone = columnMeta(task.status).tone
+
+  return (
+    <Chip icon={arc === 'running' ? 'play-circle' : 'circle-filled'} tone={tone}>
+      {arc === 'running' ? <RunClock task={task} /> : columnLabel(k, task.status)}
+    </Chip>
   )
 }

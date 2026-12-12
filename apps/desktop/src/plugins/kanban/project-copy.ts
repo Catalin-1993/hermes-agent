@@ -1,7 +1,8 @@
 /** The project's words: its menu, state, progress and objective (English, like the rest of the Kanban views). */
 export const PROJECT = {
   switch: 'Switch, create, rename, export or import projects',
-  allProjects: 'All projects',
+  newProject: 'New project…',
+  projects: 'Projects',
   untitled: 'Untitled project',
   state: {
     done: 'Done',

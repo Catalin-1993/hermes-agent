@@ -27,7 +27,7 @@ const PARTS = [
   ['blocked', 'var(--kanban-gold)']
 ] as const
 
-const PLOT = 136
+const PLOT = 104
 
 const dayOf = (iso: string) => new Date(`${iso}T12:00:00`)
 
@@ -170,7 +170,7 @@ export function RhythmPanel({ activity, failed }: { activity?: KanbanActivity; f
           <div className="grid grid-cols-4 gap-3">
             {numbers.map(([value, label, tone]) => (
               <div className="flex min-w-0 flex-col gap-0.5" key={label}>
-                <span className={cn('text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums', tone)}>
+                <span className={cn('text-[1.125rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums', tone)}>
                   {value}
                 </span>
                 <span className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">{label}</span>
@@ -188,7 +188,7 @@ export function RhythmPanel({ activity, failed }: { activity?: KanbanActivity; f
           </div>
         </>
       ) : (
-        <div className="grid h-52 place-items-center">
+        <div className="grid h-44 place-items-center">
           {(span === '30' ? month.error : failed) ? (
             <span className="text-[0.75rem] text-(--ui-text-quaternary)">{k.overview.loadFailed}</span>
           ) : (

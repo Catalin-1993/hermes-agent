@@ -484,10 +484,6 @@ export const setControl = (body: {
 export const stopAgentWork = (profile: string) =>
   call<{ stopped: string[] }>(withBoard('/controls/stop'), { body: { profile }, method: 'POST' })
 
-/** The Projects start page (the list of projects) is showing, rather than one project's views. True on every
- *  arrival at the page (the page puts it back as it leaves); a pick, the sidebar list or New task clears it. */
-export const $projectsHome = atom(true)
-
 /** The New agent wizard is showing on the Agents page, in place of the team chart. */
 export const $agentWizard = atom(false)
 
@@ -512,10 +508,6 @@ export const fetchActivitySpan = (days: number) =>
   call<KanbanActivity>(withBoard('/activity', { days: String(days), limit: '30' }))
 
 export const fetchProfiles = () => call<{ profiles: KanbanProfile[] }>('/profiles')
-
-/** The Chat bar's dictation: a recorded clip (a data URL) in, the words out — the app's own transcription. */
-export const transcribe = (dataUrl: string, mimeType: string) =>
-  call<{ transcript: string }>('/transcribe', { body: { data_url: dataUrl, mime_type: mimeType }, method: 'POST' })
 
 export const rulesKey = (scope: string, slug: string) => ['kanban', 'rules', scope, slug] as const
 

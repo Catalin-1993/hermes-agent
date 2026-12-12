@@ -21,7 +21,7 @@ import { registry } from '@/contrib/registry'
 import { registerPluginLocales } from '@/i18n/plugin-i18n'
 
 import type * as KanbanApi from './api'
-import { $boardSlug, $projectsHome } from './api'
+import { $boardSlug } from './api'
 import { $boardView } from './api'
 import { KanbanBoardPage } from './board'
 import { KANBAN_LOCALES } from './i18n'
@@ -48,8 +48,6 @@ let disposePage: () => void = () => undefined
 let queryClient = new QueryClient()
 
 beforeEach(() => {
-  // Straight into a project, past the Projects start page.
-  $projectsHome.set(false)
   // The lanes face: its header row is the one landmark these placements are read from.
   $boardView.set('board')
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -182,7 +180,7 @@ describe('kanban board switcher placement (#123597)', () => {
     expect(barEntries()).toHaveLength(1)
   })
 
-  it('opens the project menu from the pill in the top bar, on any page, with the way back to all projects', async () => {
+  it('opens the project menu from the pill in the top bar, on any page, with New project first', async () => {
     $boardView.set('chat')
     render(withQuery(tile()))
 
@@ -193,10 +191,9 @@ describe('kanban board switcher placement (#123597)', () => {
     // Radix opens its menu from the keyboard as well as the pointer.
     fireEvent.keyDown(pill, { key: 'Enter' })
 
-    expect(await screen.findByText('New board…')).toBeTruthy()
+    const items = await screen.findAllByRole('menuitem')
+    expect(items[0]!.textContent).toContain('New project…')
     expect(screen.getByText('Import…')).toBeTruthy()
-
-    fireEvent.click(screen.getByText('All projects'))
-    await waitFor(() => expect($projectsHome.get()).toBe(true))
+    expect(screen.queryByText('All projects')).toBeNull()
   })
 })

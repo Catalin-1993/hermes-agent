@@ -1,76 +1,22 @@
 /**
- * Home, the project's first page. It answers, top to bottom: how is it going (one sentence, and the decisions
- * waiting, with the button that starts them); the five numbers that matter; the objective, what waits on you, the
- * team and its rhythm; and, quietly last, the journal and the recent work. Everything deeper (goals, the team,
- * rules, the journal) opens from here. The board comes from the page; the run history from GET /activity.
+ * Home, the project's first page. Top to bottom: the five numbers that matter; the objective, what waits on you,
+ * the team and its rhythm; and, quietly last, the journal and the recent work. The project's name and the way to
+ * For you already stand in the top bar, so the page opens straight on the numbers. Everything deeper (goals, the
+ * team, rules, the journal) opens from here. The board comes from the page; the run history from GET /activity.
  */
 
-import { Button, Codicon, useQuery, useValue } from '@hermes/plugin-sdk'
+import { useQuery, useValue } from '@hermes/plugin-sdk'
 
 import { $boardSlug, $inboxSnoozed, activityKey, fetchActivity, useKanbanScope } from './api'
-import { ObjectivePanel, openInInbox, TeamPanel, WaitingPanel } from './home-blocks'
-import { HOME } from './home-copy'
+import { ObjectivePanel, TeamPanel, WaitingPanel } from './home-blocks'
 import { HistoryRow } from './home-journal'
 import { HomeKpis } from './home-kpis'
 import { RhythmPanel } from './home-rhythm'
-import { cardText, useControls, useInboxExtras } from './inbox'
-import { buildInbox, type InboxItem } from './inbox-model'
-import { PROJECT } from './project-copy'
-import { useProjectMeta } from './project-meta'
-import { type ProjectState, summarize } from './project-model'
-import { columnMeta, type KanbanBoard } from './types'
-import { useKanban } from './ui'
-
-const STATE_TONE: Record<ProjectState, string> = {
-  done: columnMeta('done').tone,
-  empty: 'var(--ui-text-quaternary)',
-  idle: columnMeta('ready').tone,
-  needs: columnMeta('review').tone,
-  running: columnMeta('running').tone
-}
-
-function Hero({ board, first, items }: { board: KanbanBoard; first: string; items: InboxItem[] }) {
-  const meta = useProjectMeta()
-  const { done, state, total } = summarize(board)
-  const description = meta?.description?.trim()
-  const name = meta?.name?.trim() || PROJECT.untitled
-
-  return (
-    <section className="flex flex-wrap items-end gap-x-8 gap-y-4 pt-3 pb-1" data-project-header="">
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="flex items-center gap-2 text-[0.75rem] font-medium text-(--ui-text-tertiary)">
-          <span className="size-1.5 rounded-full" style={{ backgroundColor: STATE_TONE[state] }} />
-          {PROJECT.state[state]}
-          {total > 0 && (
-            <>
-              <span className="text-(--ui-text-quaternary)">·</span>
-              <span className="tabular-nums">{PROJECT.tasksDone(done, total)}</span>
-            </>
-          )}
-        </span>
-        <h1 className="text-[1.875rem] leading-tight font-semibold tracking-[-0.03em] text-foreground">{name}</h1>
-        <p className="max-w-3xl text-[0.875rem] leading-relaxed text-(--ui-text-secondary)">
-          {HOME.headline[state]}{' '}
-          {items.length ? (
-            <span className="font-semibold text-(--kanban-gold)">{HOME.decisions(items.length, first)}</span>
-          ) : (
-            (state === 'empty' ? HOME.emptyHint : HOME.nothingWaits)
-          )}
-        </p>
-        {description && <p className="max-w-3xl text-[0.8125rem] text-(--ui-text-tertiary)">{description}</p>}
-      </div>
-      {items.length > 0 && (
-        <Button className="kanban-gold-button" onClick={() => openInInbox(null)}>
-          {HOME.startDeciding(items.length)}
-          <Codicon name="arrow-right" size="0.85rem" />
-        </Button>
-      )}
-    </section>
-  )
-}
+import { useControls, useInboxExtras } from './inbox'
+import { buildInbox } from './inbox-model'
+import type { KanbanBoard } from './types'
 
 export function BoardOverview({ board, onOpen }: { board: KanbanBoard; onOpen: (id: string) => void }) {
-  const k = useKanban()
   const scope = useKanbanScope()
   const slug = useValue($boardSlug)
   const { data: controls } = useControls()
@@ -85,20 +31,11 @@ export function BoardOverview({ board, onOpen }: { board: KanbanBoard; onOpen: (
     refetchInterval: 30_000
   })
 
-  const first = items[0]
-    ? cardText(
-        items[0],
-        k,
-        agents.find(agent => agent.profile === items[0]!.agent)
-      ).title
-    : ''
-
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-kanban-overview="">
-      <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-4 px-5 pt-2 pb-6">
-        <Hero board={board} first={first} items={items} />
+      <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-3 px-5 pt-3 pb-5">
         <HomeKpis activity={activity} agents={agents} board={board} items={items} />
-        <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        <div className="grid items-stretch gap-3 lg:grid-cols-2">
           <ObjectivePanel />
           <WaitingPanel agents={agents} items={items} />
           <TeamPanel agents={agents} board={board} />

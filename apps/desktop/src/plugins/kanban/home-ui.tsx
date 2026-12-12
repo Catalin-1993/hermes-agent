@@ -9,8 +9,8 @@ export const PANEL = 'flex min-w-0 flex-col rounded-xl border border-(--ui-strok
 /** The small square that names a panel at a glance, ahead of its title. */
 export function PanelIcon({ name }: { name: string }) {
   return (
-    <span className="grid size-6 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
-      <Codicon name={name} size="0.8rem" />
+    <span className="grid size-5 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
+      <Codicon name={name} size="0.75rem" />
     </span>
   )
 }
@@ -33,8 +33,8 @@ export function Panel({
   [data: `data-${string}`]: string
 }) {
   return (
-    <section className={cn(PANEL, 'gap-4 p-4', className)} {...rest}>
-      <header className="flex min-h-7 items-center gap-2.5">
+    <section className={cn(PANEL, 'gap-3 px-4 py-3.5', className)} {...rest}>
+      <header className="flex min-h-6 items-center gap-2.5">
         {icon && <PanelIcon name={icon} />}
         <h3 className="text-[0.8125rem] font-semibold text-foreground">{title}</h3>
         {typeof count === 'number' && count > 0 && (

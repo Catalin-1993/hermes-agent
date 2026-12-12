@@ -32,7 +32,7 @@ import {
   useValue
 } from '@hermes/plugin-sdk'
 
-import { $boardSlug, $projectsHome, bindApi, boardKey, fetchBoard, useKanbanScope } from './api'
+import { $boardSlug, bindApi, boardKey, fetchBoard, useKanbanScope } from './api'
 import { KanbanBoardPage } from './board'
 import { KANBAN_LOCALES } from './i18n'
 import { $newTaskLane, useKanban } from './ui'
@@ -90,13 +90,12 @@ const plugin: HermesPlugin = {
     ctx.onDispose(bindApi(ctx.rest, ctx.storage, ctx.socket, { os: ctx.os, t: ctx.i18n.t }))
 
     // Another page that holds this board in a tab (Studio, for a project's work) asks for one board by
-    // dispatching `hermes:kanban:open-board` with `{ slug }` on window: the board opens, past the Projects list.
+    // dispatching `hermes:kanban:open-board` with `{ slug }` on window: that board opens.
     ctx.addEventListener(window, 'hermes:kanban:open-board', event => {
       const slug = (event as CustomEvent<{ slug?: unknown }>).detail?.slug
 
       if (typeof slug === 'string' && slug) {
         $boardSlug.set(slug)
-        $projectsHome.set(false)
       }
     })
 
@@ -113,7 +112,6 @@ const plugin: HermesPlugin = {
     // `alt` only for the `mod+alt+1…9` profile slots, never with a letter. That
     // makes ⌘⌥<letter> the natural namespace for plugin commands.
     const newTask = () => {
-      $projectsHome.set(false)
       $newTaskLane.set('triage')
       host.navigate('/kanban')
     }

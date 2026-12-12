@@ -68,7 +68,6 @@ import {
   $collapsedLanes,
   $introDismissed,
   $lanesByProfile,
-  $projectsHome,
   boardKey,
   boardKeyPrefix,
   boardsKey,
@@ -84,12 +83,11 @@ import {
   taskKey,
   useKanbanScope
 } from './api'
-import { NeedsPreview, openForYou, RunProgress } from './board-previews'
+import { CardStatus, NeedsPreview, RunProgress } from './board-previews'
 import { TaskDrawer } from './drawer'
 import { EMPTY_OVERRIDE, ModelOverrideField, overrideCreateFields, type TaskModelOverride } from './model-override'
 import { OrchestrationPanel } from './orchestration'
 import { ProjectPill } from './project-pill'
-import { ProjectsHome } from './projects-home'
 import { BOARD_COPY, STAGE_COPY, STAGE_TONE } from './stage-copy'
 import { type Stage, stageColumns } from './stage-model'
 import { TeamViewBody, TopNav, useTeamView } from './team-views'
@@ -108,7 +106,6 @@ import {
   type KanbanText,
   lockedReason,
   PriorityGlyph,
-  RunClock,
   shortId,
   useDefaultAssignee,
   useKanban,
@@ -158,8 +155,8 @@ function Meta({ children, icon }: { children: ReactNode; icon: string }) {
   )
 }
 
-/** The card's right-hand facts: priority, checklist, comments, links, warnings, age and id. */
-function CardCounts({ showCreated, task }: { showCreated: boolean; task: KanbanTask }) {
+/** The card's right-hand facts: priority, checklist, comments, links, warnings and id. */
+function CardCounts({ task }: { task: KanbanTask }) {
   const links = task.link_counts ? task.link_counts.parents + task.link_counts.children : 0
 
   return (
@@ -178,7 +175,6 @@ function CardCounts({ showCreated, task }: { showCreated: boolean; task: KanbanT
           {task.warnings.count}
         </span>
       )}
-      {showCreated && <span className="text-(--ui-text-quaternary)">{ago(task.created_at)}</span>}
       <span className="min-w-0 truncate font-mono text-(--ui-text-quaternary)">{shortId(task.id)}</span>
     </div>
   )
@@ -186,7 +182,6 @@ function CardCounts({ showCreated, task }: { showCreated: boolean; task: KanbanT
 
 function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
   const k = useKanban()
-  const created = ago(task.created_at)
   const fallback = useDefaultAssignee()
   const orchestrator = useOrchestration()?.resolved_orchestrator_profile ?? ''
   // Ready + no assignee: with a configured default assignee the dispatcher
@@ -201,7 +196,7 @@ function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
   const meta = columnMeta(task.status)
 
   return (
-    <div className="flex items-center gap-2 whitespace-nowrap text-[0.625rem] text-(--ui-text-tertiary)">
+    <div className="flex items-center gap-2 border-t border-(--ui-stroke-tertiary) pt-2.5 whitespace-nowrap text-[0.6875rem] text-(--ui-text-tertiary)">
       {arc === 'queued' && attached ? (
         // WHO is coming for the card. The arc only animates once the agent is
         // actually working; while queued, the named chip carries "attached".
@@ -225,15 +220,11 @@ function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
           </span>
         </Tip>
       ) : task.assignee ? (
-        <Avatar name={task.assignee} size="1.125rem" />
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-(--ui-text-secondary)">
+          <Avatar name={task.assignee} size="1.125rem" />
+          <span className="truncate">{task.assignee}</span>
+        </span>
       ) : null}
-      {arc === 'running' && (
-        <Tip label={k.arcRunning}>
-          <span className="shrink-0 cursor-help rounded-md bg-(--ui-green)/12 px-1.5 py-0.5">
-            <RunClock task={task} />
-          </span>
-        </Tip>
-      )}
       {arc === 'stale' && (
         <Tip label={k.arcStale}>
           <span className="shrink-0 cursor-help rounded-md bg-(--kanban-gold)/12 px-1.5 py-0.5 font-medium text-(--kanban-gold)">
@@ -259,7 +250,7 @@ function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
           </span>
         </Tip>
       )}
-      <CardCounts showCreated={Boolean(created) && !task.assignee && !unassignedReady} task={task} />
+      <CardCounts task={task} />
     </div>
   )
 }
@@ -298,7 +289,7 @@ function Card({
       <ContextMenuTrigger asChild>
         <div
           className={cn(
-            'group relative flex cursor-grab flex-col gap-2.5 rounded-[0.625rem] border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3',
+            'group relative flex cursor-grab flex-col gap-2.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.18)]',
             // A quiet lift under the pointer; selected = the theme's focus color (same as a focused input).
             'transition-colors hover:border-(--ui-stroke-secondary) hover:bg-primary/[0.04] active:cursor-grabbing',
             selected && 'border-(--dt-composer-ring) bg-[color-mix(in_srgb,var(--dt-composer-ring)_7%,transparent)]',
@@ -325,15 +316,29 @@ function Card({
           {(arc === 'running' || arc === 'stale') && !dragging && !selected && (
             <span aria-hidden className={cn('kanban-arc', arc === 'stale' && 'kanban-arc--stale')} />
           )}
+          <div className="flex min-w-0 items-center gap-2">
+            {arc === 'running' ? (
+              <Tip label={k.arcRunning}>
+                <span className="min-w-0 cursor-help">
+                  <CardStatus arc={arc} task={task} />
+                </span>
+              </Tip>
+            ) : (
+              <CardStatus arc={arc} task={task} />
+            )}
+            <span className="ml-auto shrink-0 text-[0.6875rem] text-(--ui-text-quaternary) tabular-nums">
+              {ago(task.created_at)}
+            </span>
+          </div>
           <KanbanCardBadges card={task} tenants={tenants} />
-          <span className="line-clamp-2 text-[0.8125rem] font-medium leading-snug text-foreground">
+          <span className="line-clamp-2 text-[0.875rem] leading-snug font-semibold tracking-[-0.005em] text-foreground">
             {task.title || task.id}
           </span>
           {NEEDS.has(task.status) ? (
             <NeedsPreview task={task} />
           ) : (
             summary && (
-              <span className="line-clamp-2 text-[0.6875rem] leading-snug text-(--ui-text-tertiary)">{summary}</span>
+              <span className="line-clamp-2 text-[0.75rem] leading-relaxed text-(--ui-text-tertiary)">{summary}</span>
             )
           )}
           {task.status === 'running' && <RunProgress task={task} />}
@@ -552,18 +557,6 @@ function Column({
         <span className="rounded-md bg-(--ui-bg-quaternary) px-1.5 text-[0.6875rem] font-medium tabular-nums text-(--ui-text-secondary)">
           {column.tasks.length}
         </span>
-        <span className="flex-1" />
-        {/* The waiting stage starts the decisions where they are made in full. */}
-        {stage?.id === 'needs' && column.tasks.length > 0 && (
-          <button
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1 text-[0.75rem] font-medium text-(--kanban-gold) hover:underline"
-            onClick={() => openForYou(null)}
-            type="button"
-          >
-            {BOARD_COPY.startDeciding}
-            <Codicon name="arrow-right" size="0.7rem" />
-          </button>
-        )}
         <button
           aria-label={k.collapse(label)}
           className="ml-auto grid size-5 place-items-center rounded text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-(--chrome-action-hover) hover:text-foreground focus-visible:opacity-100 group-hover/col:opacity-100"
@@ -1212,7 +1205,6 @@ function SelectionBar({
 // ── page ─────────────────────────────────────────────────────────────────────
 
 /** Projects pages mounted now (the full page and any split tiles). */
-let mountedPages = 0
 
 /** The page's top bar, in ONE row with the app's own back / forward, notifications and side-panel buttons: the
  *  open project's pill (its menu switches, creates and leads to all projects) and the four pages on the left, the
@@ -1298,29 +1290,9 @@ function PageHeader({
   )
 }
 
-/** Projects: the start page with every project first; one project's views once one is picked. Arriving here always
- *  starts on the list (leaving puts it back), except for New task, which goes straight into the open project. */
+/** Projects opens straight on the open project; another one, or a new one, is picked from the project pill. */
 export function KanbanBoardPage() {
-  const home = useValue($projectsHome)
-
-  useEffect(() => {
-    mountedPages += 1
-
-    if ($newTaskLane.get() !== null) {
-      $projectsHome.set(false)
-    }
-
-    return () => {
-      mountedPages -= 1
-
-      // Only once Projects is gone everywhere: closing a split tile must not send the full page back to the list.
-      if (mountedPages === 0) {
-        $projectsHome.set(true)
-      }
-    }
-  }, [])
-
-  return home ? <ProjectsHome /> : <ProjectPage />
+  return <ProjectPage />
 }
 
 function ProjectPage() {

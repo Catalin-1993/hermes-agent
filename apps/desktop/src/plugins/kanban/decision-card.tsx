@@ -1,8 +1,7 @@
 /**
- * The body of a decision, written for someone seeing it for the first time: an at-a-glance strip (what the agent
- * asks, why it needs you, and what each way out leads to), its report (long ones fold, with a button to read them
- * whole) and the files it attached (a PDF downloads with one press). The buttons stand beside it, under the
- * conversation with the agent.
+ * The body of a decision, written for someone seeing it for the first time: the question itself, large, with why
+ * it needs you under it; what each way out leads to, side by side; its report (long ones fold, with a button to
+ * read them whole) and the files it attached (a PDF downloads with one press). The decision follows under it.
  */
 
 import { Button, cn, Codicon, MessageTextContent, useQuery, useValue } from '@hermes/plugin-sdk'
@@ -11,6 +10,7 @@ import { type ReactNode, useState } from 'react'
 import { $boardSlug, fetchTask, pluginOs, taskKey, useKanbanScope } from './api'
 import { DECISION } from './decision-copy'
 import { parseDecision } from './decision-model'
+import { KIND_META } from './inbox-card'
 import { FOR_YOU, INBOX } from './inbox-copy'
 import type { InboxItem } from './inbox-model'
 import type { KanbanAttachment } from './types'
@@ -170,6 +170,53 @@ function Report({ text }: { text: string }) {
   )
 }
 
+/** The question at the heart of the decision: what the agent asks, in large type, and why it is yours to settle. */
+function Question({ ask, kind, why }: { ask: string; kind: 'blocked' | 'question' | 'review'; why: string }) {
+  const meta = KIND_META[kind]
+
+  return (
+    <section className="flex flex-col gap-3 rounded-xl bg-(--ui-bg-quinary) px-5 py-4" data-foryou-glance="">
+      <h4 className={cn(LABEL, 'flex items-center gap-1.5')}>
+        <Codicon name={meta.icon} size="0.75rem" style={{ color: meta.tone }} />
+        {FOR_YOU.glance.ask}
+      </h4>
+      <p className="text-[1.0625rem] leading-relaxed whitespace-pre-line text-foreground" data-selectable-text="true">
+        {ask}
+      </p>
+      <div className="flex flex-col gap-1 border-t border-(--ui-stroke-tertiary) pt-3">
+        <h4 className={LABEL}>{FOR_YOU.glance.why}</h4>
+        <p className="text-[0.8125rem] leading-relaxed text-(--ui-text-secondary)">{why}</p>
+      </div>
+    </section>
+  )
+}
+
+/** The two ways out, side by side: the one the buttons take first, then the other. */
+function Outcomes({ cells }: { cells: GlanceCell[] }) {
+  return (
+    <div className="@container">
+      <dl className="grid gap-2 @md:grid-cols-2">
+        {cells.map((cell, index) => (
+          <div className="flex min-w-0 gap-3 rounded-xl border border-(--ui-stroke-tertiary) px-4 py-3" key={cell.label}>
+            <span
+              className={cn(
+                'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full',
+                index === 0 ? 'bg-(--ui-green)/14 text-(--ui-green)' : 'bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)'
+              )}
+            >
+              <Codicon name={index === 0 ? 'check' : 'history'} size="0.75rem" />
+            </span>
+            <span className="flex min-w-0 flex-col gap-1">
+              <dt className={LABEL}>{cell.label}</dt>
+              <dd className="text-[0.8125rem] leading-relaxed text-(--ui-text-secondary)">{cell.text}</dd>
+            </span>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
 /** What each way out of the decision leads to, in the agent's words when it wrote them. */
 function outcomes(kind: 'blocked' | 'question' | 'review', said: { approve: string; decline: string }): GlanceCell[] {
   const g = FOR_YOU.glance
@@ -207,14 +254,9 @@ export function DecisionDetails({ item }: { item: InboxItem }) {
   const fallbackWhy = kind === 'blocked' ? DECISION.noWhy.blocked(task.block_kind) : DECISION.noWhy[kind]
 
   return (
-    <div className="flex flex-col gap-6" data-decision-details="">
-      <Glance
-        cells={[
-          { label: FOR_YOU.glance.ask, text: parsed.ask || DECISION.noAsk[kind], wide: true },
-          { label: FOR_YOU.glance.why, text: why || fallbackWhy, wide: true },
-          ...outcomes(kind, parsed)
-        ]}
-      />
+    <div className="flex flex-col gap-5" data-decision-details="">
+      <Question ask={parsed.ask || DECISION.noAsk[kind]} kind={kind} why={why || fallbackWhy} />
+      <Outcomes cells={outcomes(kind, parsed)} />
       {parsed.report && <Report text={parsed.report} />}
       <DecisionFiles taskId={task.id} />
     </div>

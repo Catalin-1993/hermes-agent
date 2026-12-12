@@ -52,6 +52,7 @@ import {
 } from './api'
 import { PinnedBoardTabs } from './pinned-board-tabs'
 import { PROJECT } from './project-copy'
+import { ProjectMark } from './project-mark'
 import { runExportBoardFlow, runImportBoardFlow } from './transfer'
 import type { BoardMeta } from './types'
 import { errText, FIELD_LABEL, useKanban } from './ui'
@@ -287,10 +288,10 @@ function BoardSettingsDialog({ board, onClose }: { board: BoardMeta | null; onCl
   )
 }
 
-/** The board menu (all projects, switch, rename, settings, new, export, import, delete). Left bare it shows its own
- *  "Board · name" button; given a `children` element, that element is the trigger instead (the project pill in the
- *  top bar). `onAllProjects` adds the way back to the Projects start page at the top of the menu. */
-export function BoardSwitcher({ children, onAllProjects }: { children?: ReactNode; onAllProjects?: () => void }) {
+/** The project menu (new, switch, rename, settings, export, import, delete): the one place a project is created or
+ *  picked. Left bare it shows its own "Board · name" button; given a `children` element, that element is the trigger
+ *  instead (the project pill in the top bar). */
+export function BoardSwitcher({ children }: { children?: ReactNode }) {
   const k = useKanban()
   // Delete reuses the app-wide label, the way sessions and profiles do.
   const { t } = useI18n()
@@ -374,21 +375,21 @@ export function BoardSwitcher({ children, onAllProjects }: { children?: ReactNod
           </Tip>
         )}
         <DropdownMenuContent align={children ? 'start' : 'center'}>
-          {onAllProjects && (
-            <>
-              <DropdownMenuItem onSelect={onAllProjects}>
-                <Codicon name="folder-library" size="0.8rem" />
-                {PROJECT.allProjects}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </>
-          )}
+          <DropdownMenuItem className="font-medium" onSelect={() => setAdding(true)}>
+            <Codicon name="add" size="0.8rem" />
+            {PROJECT.newProject}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <div className="px-2 pt-1 pb-0.5 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
+            {PROJECT.projects}
+          </div>
           {boards.boards.map(meta => (
             <DropdownMenuItem
               key={meta.slug}
               onSelect={() => $boardSlug.set(meta.slug === boards.current ? '' : meta.slug)}
             >
-              {meta.name || meta.slug}
+              <ProjectMark name={meta.name || meta.slug} size="1.125rem" />
+              <span className="min-w-0 truncate">{meta.name || meta.slug}</span>
               {typeof meta.total === 'number' && (
                 <span className="text-[0.625rem] tabular-nums text-(--ui-text-quaternary)">{meta.total}</span>
               )}
@@ -412,10 +413,6 @@ export function BoardSwitcher({ children, onAllProjects }: { children?: ReactNod
               </DropdownMenuItem>
             </>
           )}
-          <DropdownMenuItem onSelect={() => setAdding(true)}>
-            <Codicon name="add" size="0.8rem" />
-            {k.newBoardDots}
-          </DropdownMenuItem>
           <DropdownMenuSeparator />
           {current && (
             <DropdownMenuItem onSelect={() => void runExport(current.slug)}>

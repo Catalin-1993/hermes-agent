@@ -1,5 +1,5 @@
 /**
- * For you's right-hand panel: the conversation with the agent about the open item, then the decision. The
+ * For you's right-hand panel: the conversation with the agent about the open item, the bar at its foot. The
  * conversation is the task's own thread (its comments and work events, and the agent's result once it is done),
  * drawn the way the app's chat draws a conversation, with the app's own chat bar (`EmbeddedChatBar`) to write in.
  * A message is a comment on the task, kept with it; the agent reads it when it works on the task. The bar's model
@@ -16,7 +16,7 @@ import {
   useQueryClient,
   useValue
 } from '@hermes/plugin-sdk'
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { $boardSlug, addComment, fetchTask, patchTask, taskKey, uploadAttachment, useKanbanScope } from './api'
 import { CHAT } from './chat-copy'
@@ -31,34 +31,12 @@ import {
   threadLines,
   waitingPhase
 } from './chat-model'
-import { startsGroup, Waiting } from './chat-parts'
+import { startsGroup, useDockHeight, Waiting } from './chat-parts'
 import { FOR_YOU } from './inbox-copy'
 import type { InboxItem } from './inbox-model'
 import { overridePatch } from './model-override'
 import type { KanbanTask } from './types'
 import { ago, Avatar, errText, useKanban } from './ui'
-
-/** The bar's dock height, so the last message stays clear of it whatever the bar's size. */
-function useDockHeight() {
-  const box = useRef<HTMLDivElement>(null)
-  const [height, setHeight] = useState(0)
-
-  useLayoutEffect(() => {
-    const dock = box.current?.querySelector<HTMLElement>('[data-slot="composer-dock"]')
-
-    if (!dock) {
-      return
-    }
-
-    const observer = new ResizeObserver(() => setHeight(dock.offsetHeight))
-
-    observer.observe(dock)
-
-    return () => observer.disconnect()
-  }, [])
-
-  return { box, height }
-}
 
 const TEXT = 'wrap-anywhere text-[length:var(--conversation-text-font-size)] leading-(--dt-line-height) text-foreground'
 
@@ -240,6 +218,8 @@ function Conversation({ task }: { task: KanbanTask }) {
         ref={scroller}
         style={{ paddingBottom: height + 16 }}
       >
+        {/* The thread sits on the bar, as in the chat: the newest message just above it. */}
+        <div aria-hidden className="flex-1" />
         {shown.length ? (
           shown.map((line, index) => (
             <Message head={startsGroup(line, shown[index - 1])} key={`${line.taskId}:${line.id}`} line={line} />
@@ -268,8 +248,8 @@ function Conversation({ task }: { task: KanbanTask }) {
   )
 }
 
-/** The panel: who the conversation is with, the thread and the bar, then the decision with what it does. */
-export function AgentChat({ decision, item }: { decision: ReactNode; item: InboxItem }) {
+/** The panel: who the conversation is with, then the thread, with the app's chat bar docked at its foot. */
+export function AgentChat({ item }: { item: InboxItem }) {
   const agent = item.task?.assignee || item.agent
 
   return (
@@ -277,8 +257,8 @@ export function AgentChat({ decision, item }: { decision: ReactNode; item: Inbox
       className="flex h-full min-h-[34rem] min-w-0 flex-col overflow-hidden rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)"
       data-foryou-chat=""
     >
-      <header className="flex shrink-0 items-center gap-2.5 border-b border-(--ui-stroke-tertiary) px-4 py-3">
-        {agent && <Avatar name={agent} size="1.75rem" />}
+      <header className="flex shrink-0 items-center gap-2.5 border-b border-(--ui-stroke-tertiary) px-4 py-2.5">
+        {agent && <Avatar name={agent} size="1.5rem" />}
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-[0.8125rem] font-semibold text-foreground">
             {FOR_YOU.chat.title(agent || FOR_YOU.chat.theAgent)}
@@ -289,9 +269,6 @@ export function AgentChat({ decision, item }: { decision: ReactNode; item: Inbox
         </span>
       </header>
       {item.task ? <Conversation key={item.task.id} task={item.task} /> : <div className="flex-1" />}
-      <footer className="flex shrink-0 flex-col gap-2.5 border-t border-(--ui-stroke-tertiary) px-4 py-3.5">
-        {decision}
-      </footer>
     </aside>
   )
 }
