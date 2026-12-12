@@ -23,6 +23,7 @@ const RUNNING = columnMeta('running').tone
 function Cell({
   adornment,
   children,
+  highlight = false,
   label,
   onClick,
   tone,
@@ -31,6 +32,8 @@ function Cell({
 }: {
   adornment?: ReactNode
   children?: ReactNode
+  /** The card that asks for you: framed and washed in the accent. */
+  highlight?: boolean
   label: string
   onClick?: () => void
   tone: string
@@ -54,9 +57,12 @@ function Cell({
     </>
   )
 
-  // Right and bottom hairlines; the strip's clipped edge hides the outer ones, so the grid reflows cleanly.
-  const cell =
-    'flex min-h-[7.75rem] min-w-0 flex-col gap-2.5 p-4 text-left shadow-[1px_0_0_0_var(--ui-stroke-tertiary),0_1px_0_0_var(--ui-stroke-tertiary)]'
+  const cell = cn(
+    'flex min-h-[7.5rem] min-w-0 flex-col gap-2.5 rounded-xl border p-4 text-left',
+    highlight
+      ? 'border-(--kanban-gold)/45 bg-(--kanban-gold)/[0.07]'
+      : 'border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)'
+  )
 
   return onClick ? (
     <button
@@ -111,8 +117,9 @@ function Waiting({ items }: { items: InboxItem[] }) {
       adornment={
         oldest && <span className="pb-0.5 text-[0.6875rem] text-(--ui-text-tertiary)">{HOME.kpi.oldest(oldest)}</span>
       }
+      highlight={items.length > 0}
       label={HOME.kpi.waiting}
-      tone={items.length ? columnMeta('review').tone : 'var(--ui-text-quaternary)'}
+      tone={items.length ? 'var(--kanban-gold)' : 'var(--ui-text-quaternary)'}
       value={items.length}
     >
       <Segments
@@ -246,10 +253,7 @@ export function HomeKpis({
   items: InboxItem[]
 }) {
   return (
-    <div
-      className="grid overflow-hidden rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
-      data-home-kpis=""
-    >
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" data-home-kpis="">
       <Working board={board} />
       <Waiting items={items} />
       <Week activity={activity} />

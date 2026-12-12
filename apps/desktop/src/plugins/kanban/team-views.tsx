@@ -117,7 +117,7 @@ export function TopNav({ board }: { board: KanbanBoard | null }) {
               {/* The names show while the room allows; the open page always keeps its name. */}
               <span className={on ? undefined : 'hidden @[44rem]:inline'}>{label(tab.id)}</span>
               {tab.id === 'inbox' && waiting > 0 && (
-                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-(--ui-yellow)/18 px-1 text-[0.625rem] font-bold text-(--ui-yellow) tabular-nums">
+                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-(--kanban-gold) px-1 text-[0.625rem] font-bold text-(--kanban-on-gold) tabular-nums">
                   {waiting}
                 </span>
               )}

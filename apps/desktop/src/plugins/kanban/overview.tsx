@@ -33,44 +33,36 @@ function Hero({ board, first, items }: { board: KanbanBoard; first: string; item
   const meta = useProjectMeta()
   const { done, state, total } = summarize(board)
   const description = meta?.description?.trim()
-
-  const line = items.length
-    ? HOME.decisions(items.length, first)
-    : state === 'empty'
-      ? HOME.emptyHint
-      : HOME.nothingWaits
+  const name = meta?.name?.trim() || PROJECT.untitled
 
   return (
-    <section className="flex flex-wrap items-end gap-x-8 gap-y-4 pt-2" data-project-header="">
+    <section className="flex flex-wrap items-end gap-x-8 gap-y-4 pt-3 pb-1" data-project-header="">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <span className="flex items-center gap-2 text-[0.75rem] font-medium text-(--ui-text-tertiary)">
-          <span className="size-2 rounded-full" style={{ backgroundColor: STATE_TONE[state] }} />
+          <span className="size-1.5 rounded-full" style={{ backgroundColor: STATE_TONE[state] }} />
           {PROJECT.state[state]}
           {total > 0 && (
             <>
               <span className="text-(--ui-text-quaternary)">·</span>
               <span className="tabular-nums">{PROJECT.tasksDone(done, total)}</span>
-              <span className="h-1 w-20 overflow-hidden rounded-full bg-(--ui-bg-quaternary)">
-                <span
-                  className="block h-full rounded-full bg-(--ui-green)"
-                  style={{ width: `${Math.round((done / total) * 100)}%` }}
-                />
-              </span>
             </>
           )}
         </span>
-        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.025em] text-foreground">
-          {HOME.headline[state]}
-        </h1>
-        <p className="max-w-3xl text-[0.9375rem] leading-relaxed text-(--ui-text-secondary)">
-          {line}
-          {description && <span className="block text-[0.8125rem] text-(--ui-text-tertiary)">{description}</span>}
+        <h1 className="text-[1.875rem] leading-tight font-semibold tracking-[-0.03em] text-foreground">{name}</h1>
+        <p className="max-w-3xl text-[0.875rem] leading-relaxed text-(--ui-text-secondary)">
+          {HOME.headline[state]}{' '}
+          {items.length ? (
+            <span className="font-semibold text-(--kanban-gold)">{HOME.decisions(items.length, first)}</span>
+          ) : (
+            (state === 'empty' ? HOME.emptyHint : HOME.nothingWaits)
+          )}
         </p>
+        {description && <p className="max-w-3xl text-[0.8125rem] text-(--ui-text-tertiary)">{description}</p>}
       </div>
       {items.length > 0 && (
-        <Button onClick={() => openInInbox(null)} size="lg">
+        <Button className="kanban-gold-button" onClick={() => openInInbox(null)}>
           {HOME.startDeciding(items.length)}
-          <Codicon name="arrow-right" size="0.9rem" />
+          <Codicon name="arrow-right" size="0.85rem" />
         </Button>
       )}
     </section>

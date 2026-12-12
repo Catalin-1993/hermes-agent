@@ -91,3 +91,21 @@
     transition: none;
   }
 }
+
+/* The Projects pages' one accent: a warm gold for what asks for you (the button that starts deciding, the card that
+   waits, the links into deeper pages). Derived from the theme's yellow so it follows light and dark. */
+:root {
+  --kanban-gold: color-mix(in srgb, var(--ui-yellow) 70%, #f4d38a);
+  --kanban-on-gold: color-mix(in srgb, var(--ui-yellow) 22%, #0b0904);
+}
+
+/* The primary action on a Projects page: gold, dark text, a quiet lift on hover. */
+.kanban-gold-button {
+  background-color: var(--kanban-gold);
+  color: var(--kanban-on-gold);
+  box-shadow: 0 1px 0 0 color-mix(in srgb, #fff 18%, transparent) inset;
+}
+
+.kanban-gold-button:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--kanban-gold) 88%, #fff);
+}

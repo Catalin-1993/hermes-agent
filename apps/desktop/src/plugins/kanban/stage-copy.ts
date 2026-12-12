@@ -18,7 +18,7 @@ export const STAGE_COPY: Record<StageId, { help: string; label: string }> = {
 export const STAGE_TONE: Record<StageId, string> = {
   todo: columnMeta('ready').tone,
   progress: columnMeta('running').tone,
-  needs: columnMeta('blocked').tone,
+  needs: 'var(--kanban-gold)',
   done: columnMeta('done').tone
 }
 
@@ -26,6 +26,7 @@ export const STAGE_TONE: Record<StageId, string> = {
 export const BOARD_COPY = {
   answer: 'Answer',
   details: 'Details',
+  startDeciding: 'Start deciding',
   blockedBy: (kind: string) => `Blocked: ${kind.replace(/_/g, ' ')}`,
   showArchived: 'Show archived',
   hideArchived: 'Hide archived'

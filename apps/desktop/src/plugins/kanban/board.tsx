@@ -84,7 +84,7 @@ import {
   taskKey,
   useKanbanScope
 } from './api'
-import { NeedsPreview, RunProgress } from './board-previews'
+import { NeedsPreview, openForYou, RunProgress } from './board-previews'
 import { TaskDrawer } from './drawer'
 import { EMPTY_OVERRIDE, ModelOverrideField, overrideCreateFields, type TaskModelOverride } from './model-override'
 import { OrchestrationPanel } from './orchestration'
@@ -229,21 +229,23 @@ function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
       ) : null}
       {arc === 'running' && (
         <Tip label={k.arcRunning}>
-          <span className="shrink-0 cursor-help">
+          <span className="shrink-0 cursor-help rounded-md bg-(--ui-green)/12 px-1.5 py-0.5">
             <RunClock task={task} />
           </span>
         </Tip>
       )}
       {arc === 'stale' && (
         <Tip label={k.arcStale}>
-          <span className="shrink-0 cursor-help font-medium text-amber-500">{k.noHeartbeat}</span>
+          <span className="shrink-0 cursor-help rounded-md bg-(--kanban-gold)/12 px-1.5 py-0.5 font-medium text-(--kanban-gold)">
+            {k.noHeartbeat}
+          </span>
         </Tip>
       )}
       {task.status === 'blocked' && task.block_kind && (
         // #124391: say WHY the card is blocked — the kind arrives on every
         // card payload; without it every blocked card reads identically.
         <Tip label={k.blockKindTip(task.block_kind)}>
-          <span className="inline-flex shrink-0 cursor-help items-center gap-1 text-destructive">
+          <span className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-md bg-(--ui-red)/12 px-1.5 py-0.5 text-(--ui-red)">
             <Codicon name="debug-breakpoint-data-unverified" size="0.7rem" />
             {task.block_kind}
           </span>
@@ -251,7 +253,7 @@ function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
       )}
       {unassignedReady && !fallback && (
         <Tip label={k.wontRunTip}>
-          <span className="inline-flex shrink-0 cursor-help items-center gap-1 text-amber-500">
+          <span className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-md bg-(--kanban-gold)/12 px-1.5 py-0.5 text-(--kanban-gold)">
             <Codicon name="debug-disconnect" size="0.7rem" />
             {k.wontRun}
           </span>
@@ -296,10 +298,9 @@ function Card({
       <ContextMenuTrigger asChild>
         <div
           className={cn(
-            'group relative flex cursor-grab flex-col gap-2 rounded-md border border-(--ui-stroke-tertiary) border-l-2 bg-(--ui-bg-elevated) p-2.5',
-            // Hover matches the provider-picker rows: a quiet primary fill;
-            // selected = the theme's focus color (same as a focused input).
-            'transition-colors hover:bg-primary/[0.06] active:cursor-grabbing',
+            'group relative flex cursor-grab flex-col gap-2.5 rounded-[0.625rem] border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3',
+            // A quiet lift under the pointer; selected = the theme's focus color (same as a focused input).
+            'transition-colors hover:border-(--ui-stroke-secondary) hover:bg-primary/[0.04] active:cursor-grabbing',
             selected && 'border-(--dt-composer-ring) bg-[color-mix(in_srgb,var(--dt-composer-ring)_7%,transparent)]',
             dragging && 'opacity-40'
           )}
@@ -314,7 +315,7 @@ function Card({
             event.dataTransfer.setDragImage(event.currentTarget, event.nativeEvent.offsetX, event.nativeEvent.offsetY)
             setDragging(true)
           }}
-          style={{ '--kanban-tone': meta.tone, borderLeftColor: meta.tone } as CSSProperties}
+          style={{ '--kanban-tone': meta.tone } as CSSProperties}
         >
           {/* Machine-activity arc: animates ONLY while an agent is actually on
               the card (claimed + working; amber when the heartbeat is gone).
@@ -543,17 +544,26 @@ function Column({
       )}
       style={tint}
     >
-      <header className="mb-1.5 flex h-5 items-center gap-1.5 px-1">
-        <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.tone }} />
+      <header className="mb-2 flex h-6 items-center gap-2 px-1">
+        <span className="size-2 rounded-full" style={{ backgroundColor: meta.tone }} />
         <Tip label={help}>
-          <span
-            className="cursor-help text-[0.6875rem] font-semibold uppercase tracking-wide"
-            style={{ color: meta.tone }}
-          >
-            {label}
-          </span>
+          <span className="cursor-help text-[0.8125rem] font-semibold text-foreground">{label}</span>
         </Tip>
-        <span className="text-[0.625rem] tabular-nums text-(--ui-text-quaternary)">{column.tasks.length}</span>
+        <span className="rounded-md bg-(--ui-bg-quaternary) px-1.5 text-[0.6875rem] font-medium tabular-nums text-(--ui-text-secondary)">
+          {column.tasks.length}
+        </span>
+        <span className="flex-1" />
+        {/* The waiting stage starts the decisions where they are made in full. */}
+        {stage?.id === 'needs' && column.tasks.length > 0 && (
+          <button
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1 text-[0.75rem] font-medium text-(--kanban-gold) hover:underline"
+            onClick={() => openForYou(null)}
+            type="button"
+          >
+            {BOARD_COPY.startDeciding}
+            <Codicon name="arrow-right" size="0.7rem" />
+          </button>
+        )}
         <button
           aria-label={k.collapse(label)}
           className="ml-auto grid size-5 place-items-center rounded text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-(--chrome-action-hover) hover:text-foreground focus-visible:opacity-100 group-hover/col:opacity-100"
@@ -590,10 +600,9 @@ function Column({
           : groups.map(([status, tasks]) => (
               <div className="flex flex-col gap-2" data-stage-group={status} key={status}>
                 {(stage?.statuses.length ?? 1) > 1 ? (
-                  <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.625rem] font-semibold tracking-wide text-(--ui-text-tertiary) uppercase">
-                    <span className="size-1.5 rounded-full" style={{ backgroundColor: columnMeta(status).tone }} />
+                  <div className="flex items-center gap-1.5 px-1 pt-1.5 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
                     {columnLabel(k, status)}
-                    <span className="font-normal text-(--ui-text-quaternary) tabular-nums">{tasks.length}</span>
+                    <span className="text-(--ui-text-quaternary) tabular-nums">· {tasks.length}</span>
                   </div>
                 ) : null}
                 {tasks.map(task => (

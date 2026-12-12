@@ -49,21 +49,14 @@ export function ListRow({
       <button
         aria-current={active ? 'true' : undefined}
         className={cn(
-          'relative flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors',
+          'relative flex w-full cursor-pointer items-start gap-3 rounded-[0.625rem] border px-3 py-2.5 text-left transition-colors',
           active
-            ? 'bg-(--ui-bg-elevated) shadow-[inset_0_0_0_1px_var(--ui-stroke-secondary)]'
-            : 'hover:bg-(--chrome-action-hover)'
+            ? 'border-(--kanban-gold)/45 bg-(--kanban-gold)/[0.07]'
+            : 'border-transparent hover:bg-(--chrome-action-hover)'
         )}
         onClick={onSelect}
         type="button"
       >
-        {active && (
-          <span
-            aria-hidden
-            className="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full"
-            style={{ backgroundColor: meta.tone }}
-          />
-        )}
         <span
           className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg"
           style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 14%, transparent)`, color: meta.tone }}
@@ -85,7 +78,7 @@ export function ListRow({
             </span>
             {item.agent && <span className="truncate text-(--ui-text-tertiary)">· {item.agent}</span>}
             {first && (
-              <span className="ml-auto shrink-0 rounded bg-(--ui-control-active-background) px-1.5 text-[0.625rem] font-medium text-foreground">
+              <span className="ml-auto shrink-0 rounded-md bg-(--kanban-gold) px-1.5 text-[0.625rem] font-semibold text-(--kanban-on-gold)">
                 {INBOX.startHere}
               </span>
             )}
@@ -104,19 +97,28 @@ export function DetailPanel({
   item,
   k,
   later,
+  position,
   title
 }: {
   children: ReactNode
   item: InboxItem
   k: KanbanText
   later: () => void
+  /** Where this item stands in the queue, drawn as the slide's step bar. */
+  position: { index: number; total: number }
   title: string
 }) {
   const meta = KIND_META[item.kind]
 
   return (
-    <article className="flex flex-col gap-6" data-inbox-detail={item.id}>
-      <header className="flex flex-col gap-2.5">
+    <article
+      className="flex min-h-full flex-col gap-6 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-6"
+      data-inbox-detail={item.id}
+    >
+      <header className="flex flex-col gap-3">
+        <span className="text-[0.6875rem] font-semibold tracking-[0.08em] text-(--kanban-gold) uppercase tabular-nums">
+          {INBOX.step(position.index + 1, position.total)}
+        </span>
         <div className="flex flex-wrap items-center gap-2 text-[0.75rem]">
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
@@ -137,7 +139,7 @@ export function DetailPanel({
             {k.inbox.later}
           </Button>
         </div>
-        <h2 className="text-[1.5rem] leading-tight font-semibold tracking-[-0.02em] text-foreground">{title}</h2>
+        <h2 className="text-[1.875rem] leading-[1.15] font-semibold tracking-[-0.03em] text-foreground">{title}</h2>
         {item.heldBy && (
           <span className="flex items-center gap-1.5 text-[0.75rem] text-(--ui-text-tertiary)">
             <Codicon name="law" size="0.8rem" />
@@ -146,6 +148,28 @@ export function DetailPanel({
         )}
       </header>
       {children}
+      {position.total > 1 && (
+        <footer className="mt-auto flex items-center gap-3 pt-2" data-inbox-steps="">
+          <span className="flex flex-1 gap-1">
+            {Array.from({ length: position.total }, (_, step) => (
+              <span
+                className={cn(
+                  'h-1 flex-1 rounded-full',
+                  step === position.index
+                    ? 'bg-(--kanban-gold)'
+                    : step < position.index
+                      ? 'bg-(--ui-text-quaternary)'
+                      : 'bg-(--ui-bg-quaternary)'
+                )}
+                key={step}
+              />
+            ))}
+          </span>
+          <span className="text-[0.6875rem] text-(--ui-text-tertiary) tabular-nums">
+            {position.index + 1} / {position.total}
+          </span>
+        </footer>
+      )}
     </article>
   )
 }
@@ -155,14 +179,14 @@ export function DecisionBox({ children, item }: { children: ReactNode; item: Inb
   const meta = KIND_META[item.kind]
 
   return (
-    <div className="flex flex-col gap-2.5" data-foryou-decision={item.kind}>
-      <p className="flex items-start gap-2 text-[0.8125rem] leading-snug text-(--ui-text-secondary)">
-        <Codicon className="mt-0.5 shrink-0" name="arrow-right" size="0.8rem" style={{ color: meta.tone }} />
-        <span>
-          <span className="font-semibold text-foreground">{INBOX.whatToDo}: </span>
-          {INBOX.hint[item.kind]}
+    <div className="flex flex-col gap-3" data-foryou-decision={item.kind}>
+      <div className="flex flex-col gap-1">
+        <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase">
+          <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.tone }} />
+          {INBOX.whatToDo}
         </span>
-      </p>
+        <p className="text-[0.8125rem] leading-snug text-(--ui-text-secondary)">{INBOX.hint[item.kind]}</p>
+      </div>
       {children}
     </div>
   )

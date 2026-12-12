@@ -1,6 +1,7 @@
 /** The Inbox's plain-language guidance: what to do with each kind of card, and what each choice does. English. */
 export const INBOX = {
   startHere: 'Start here',
+  step: (n: number, total: number) => `Decision ${n} of ${total}`,
   budgetTitle: (agent: string) => `${agent} has used up its monthly budget`,
   whatToDo: 'What to do',
   decision: 'Your decision',

@@ -10,7 +10,7 @@ import { $agentFile, $agentWizard, $boardView } from './api'
 import { DueChip, ProgressRing } from './goals-view'
 import { HOME } from './home-copy'
 import { type Milestone, milestones } from './home-model'
-import { MoreLink, Panel } from './home-ui'
+import { MoreLink, Panel, Segments } from './home-ui'
 import { cardText } from './inbox'
 import { $inboxFocus, KIND_META } from './inbox-card'
 import type { InboxItem } from './inbox-model'
@@ -53,12 +53,12 @@ function Road({ steps }: { steps: Milestone[] }) {
             className={cn(
               'relative grid size-3.5 place-items-center rounded-full',
               done && 'bg-(--ui-green) text-(--ui-bg-elevated)',
-              current && 'bg-(--ui-bg-elevated) shadow-[0_0_0_2px_var(--ui-accent)]',
+              current && 'bg-(--ui-bg-elevated) shadow-[0_0_0_2px_var(--kanban-gold)]',
               !done && !current && 'bg-(--ui-bg-elevated) shadow-[inset_0_0_0_1.5px_var(--ui-stroke-secondary)]'
             )}
           >
             {done && <Codicon name="check" size="0.5625rem" />}
-            {current && <span className="size-1.5 rounded-full bg-(--ui-accent)" />}
+            {current && <span className="size-1.5 rounded-full bg-(--kanban-gold)" />}
           </span>
           <span
             className={cn(
@@ -90,12 +90,13 @@ export function ObjectivePanel() {
     <Panel
       action={goals.length > 0 && <MoreLink label={HOME.objective.all} onClick={showGoals} />}
       data-project-objective=""
+      icon="target"
       title={HOME.objective.title}
     >
       {goal ? (
         <>
           <div className="flex items-center gap-5">
-            <ProgressRing goal={goal} size={88} />
+            <ProgressRing goal={goal} size={88} tone="var(--kanban-gold)" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <h4 className="text-[1.0625rem] leading-snug font-semibold text-foreground">{goal.title}</h4>
               {goal.why && <p className="line-clamp-2 text-[0.8125rem] text-(--ui-text-secondary)">{goal.why}</p>}
@@ -131,6 +132,7 @@ export function WaitingPanel({ agents, items }: { agents: AgentControl[]; items:
       action={items.length > 0 && <MoreLink label={HOME.waiting.all} onClick={() => openInInbox(null)} />}
       count={items.length}
       data-your-actions=""
+      icon="bell"
       title={HOME.waiting.title}
     >
       {items.length ? (
@@ -146,11 +148,20 @@ export function WaitingPanel({ agents, items }: { agents: AgentControl[]; items:
 
             return (
               <li className="flex items-center gap-3 py-2.5" data-home-waiting={item.id} key={item.id}>
-                <span
-                  className="grid size-9 shrink-0 place-items-center rounded-lg"
-                  style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 14%, transparent)`, color: meta.tone }}
-                >
-                  <Codicon name={meta.icon} size="1rem" />
+                {/* Who asks, with what kind of thing it is as a small mark on the avatar. */}
+                <span className="relative shrink-0">
+                  {item.agent ? (
+                    <Avatar name={item.agent} size="2rem" />
+                  ) : (
+                    <span className="grid size-8 place-items-center rounded-full bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
+                      <Codicon name={meta.icon} size="0.9rem" />
+                    </span>
+                  )}
+                  <span
+                    aria-hidden
+                    className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--ui-bg-elevated)"
+                    style={{ backgroundColor: meta.tone }}
+                  />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-[0.8125rem] font-medium text-foreground">{title}</span>
@@ -161,7 +172,7 @@ export function WaitingPanel({ agents, items }: { agents: AgentControl[]; items:
                     {ask}
                   </span>
                 </span>
-                <Button onClick={() => openInInbox(item.task?.id ?? null)} size="sm" variant="outline">
+                <Button onClick={() => openInInbox(item.task?.id ?? null)} size="xs" variant="secondary">
                   {HOME.waiting.act[item.kind]}
                 </Button>
               </li>
@@ -216,7 +227,7 @@ export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: Ka
     <Panel
       action={
         <>
-          <Button onClick={addMember} size="xs" variant="outline">
+          <Button onClick={addMember} size="xs" variant="secondary">
             <Codicon name="add" size="0.75rem" />
             {HOME.team.add}
           </Button>
@@ -224,6 +235,7 @@ export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: Ka
         </>
       }
       data-home-team=""
+      icon="organization"
       title={HOME.team.title}
     >
       {rows.length ? (
@@ -235,7 +247,7 @@ export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: Ka
               return (
                 <li key={row.name}>
                   <button
-                    className="grid w-full cursor-pointer grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3.5rem] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
+                    className="grid w-full cursor-pointer grid-cols-[minmax(0,11rem)_minmax(0,1fr)_4rem] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
                     onClick={() => $agentFile.set(row.name)}
                     type="button"
                   >
@@ -253,23 +265,17 @@ export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: Ka
                         </span>
                       </span>
                     </span>
-                    <span className="flex h-5 gap-0.5">
-                      {LOAD.filter(([key]) => row[key] > 0).map(([key, tone]) => (
-                        <span
-                          className="grid min-w-5 place-items-center rounded-[0.3125rem] text-[0.625rem] font-semibold tabular-nums"
-                          key={key}
-                          style={{
-                            backgroundColor: `color-mix(in srgb, ${tone} 20%, transparent)`,
-                            color: tone,
-                            flexGrow: row[key]
-                          }}
-                        >
-                          {row[key]}
-                        </span>
-                      ))}
-                    </span>
-                    <span className="text-right text-[0.75rem] text-(--ui-text-tertiary) tabular-nums">
-                      {spend ? usd(spend) : '—'}
+                    <Segments
+                      parts={LOAD.map(([key, tone]) => ({
+                        key,
+                        tip: `${row[key]} ${HOME.team.legend[key]}`,
+                        tone,
+                        value: row[key]
+                      }))}
+                    />
+                    <span className="flex flex-col items-end text-[0.6875rem] leading-tight text-(--ui-text-tertiary) tabular-nums">
+                      <span className="text-(--ui-text-secondary)">{HOME.team.doneCount(row.done)}</span>
+                      <span>{spend ? usd(spend) : '—'}</span>
                     </span>
                   </button>
                 </li>
@@ -279,7 +285,7 @@ export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: Ka
           <div className="mt-auto flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[0.6875rem] text-(--ui-text-tertiary)">
             {LOAD.map(([key, tone]) => (
               <span className="inline-flex items-center gap-1.5" key={key}>
-                <span className="size-2 rounded-sm" style={{ backgroundColor: tone }} />
+                <span className="size-1.5 rounded-full" style={{ backgroundColor: tone }} />
                 {HOME.team.legend[key]}
               </span>
             ))}

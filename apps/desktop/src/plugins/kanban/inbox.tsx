@@ -76,7 +76,7 @@ function QuestionActions(props: ActionProps) {
         value={answer}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={busy || !answer.trim()} onClick={() => void send()}>
+        <Button className="kanban-gold-button" disabled={busy || !answer.trim()} onClick={() => void send()}>
           <Codicon name="send" size="0.8rem" />
           {k.inbox.answer}
         </Button>
@@ -126,7 +126,11 @@ function ReviewActions(props: ActionProps) {
           value={changes}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button disabled={busy || !changes.trim()} onClick={() => void run(() => decide.sendBack(id, changes))}>
+          <Button
+            className="kanban-gold-button"
+            disabled={busy || !changes.trim()}
+            onClick={() => void run(() => decide.sendBack(id, changes))}
+          >
             <Codicon name="reply" size="0.8rem" />
             {k.inbox.sendBack}
           </Button>
@@ -142,9 +146,9 @@ function ReviewActions(props: ActionProps) {
   return (
     <div className="flex flex-col gap-2.5">
       <ReasonField onChange={setReason} value={reason} />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-col gap-2">
         <Button
-          className="w-full bg-(--ui-green) text-white hover:bg-(--ui-green)/90"
+          className="kanban-gold-button w-full"
           disabled={busy}
           onClick={() => void run(() => decide.approve(id, reason))}
         >
@@ -171,7 +175,7 @@ function BlockedActions(props: ActionProps) {
     <div className="flex flex-col gap-2">
       <ReasonField onChange={setReason} value={reason} />
       <div className="flex items-center gap-2">
-        <Button onClick={() => void unblock()} size="sm" variant="outline">
+        <Button className="kanban-gold-button" onClick={() => void unblock()} size="sm">
           <Codicon name="debug-continue" size="0.75rem" />
           {k.inbox.unblock}
         </Button>
@@ -288,7 +292,17 @@ function glanceOf(item: InboxItem, k: KanbanText, agent?: AgentControl): GlanceC
   return [{ label: g.warnings, text: itemBody(item, k, agent) }]
 }
 
-function InboxDetail({ agent, item, k }: { agent?: AgentControl; item: InboxItem; k: KanbanText }) {
+function InboxDetail({
+  agent,
+  item,
+  k,
+  position
+}: {
+  agent?: AgentControl
+  item: InboxItem
+  k: KanbanText
+  position: { index: number; total: number }
+}) {
   const { title } = cardText(item, k, agent)
 
   return (
@@ -297,6 +311,7 @@ function InboxDetail({ agent, item, k }: { agent?: AgentControl; item: InboxItem
       k={k}
       key={item.id}
       later={() => $inboxSnoozed.set(snooze($inboxSnoozed.get(), item.id))}
+      position={position}
       title={title}
     >
       {item.task && DECISION_KINDS.has(item.kind) ? (
@@ -353,9 +368,9 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
     <button
       aria-pressed={filter === id}
       className={cn(
-        'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[0.75rem] transition-colors',
+        'inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[0.6875rem] transition-colors',
         filter === id
-          ? 'bg-(--ui-control-active-background) font-medium text-foreground'
+          ? 'bg-(--kanban-gold)/15 font-medium text-(--kanban-gold)'
           : 'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground'
       )}
       key={id}
@@ -394,10 +409,10 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
       >
         {/* Three across, each part scrolls on its own; narrower, the conversation goes under the item and the page
           scrolls. A min-height of 0 while stacked let a row shrink under its text, which then ran over the next part. */}
-        <aside className="flex flex-col gap-3 @5xl:min-h-0 @5xl:overflow-y-auto">
+        <aside className="flex flex-col gap-3 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3 @5xl:min-h-0 @5xl:overflow-y-auto">
           <header className="flex flex-col gap-0.5 px-1">
-            <h2 className="text-xl font-semibold tracking-[-0.01em] text-foreground">{k.inbox.title}</h2>
-            <p className="text-[0.8125rem] text-(--ui-text-secondary)">{FOR_YOU.queue(items.length)}</p>
+            <h2 className="text-[0.9375rem] font-semibold text-foreground">{k.inbox.title}</h2>
+            <p className="text-[0.75rem] text-(--ui-text-tertiary)">{FOR_YOU.queue(items.length)}</p>
           </header>
           <div className="flex flex-wrap gap-1">
             {chip('all', k.inbox.all, items.length)}
@@ -422,8 +437,15 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
             })}
           </ol>
         </aside>
-        <main className="min-w-0 pt-1 @5xl:min-h-0 @5xl:overflow-y-auto @5xl:pr-1">
-          {current && <InboxDetail agent={agentOf(current)} item={current} k={k} />}
+        <main className="min-w-0 @5xl:min-h-0 @5xl:overflow-y-auto">
+          {current && (
+            <InboxDetail
+              agent={agentOf(current)}
+              item={current}
+              k={k}
+              position={{ index: shown.indexOf(current), total: shown.length }}
+            />
+          )}
         </main>
         {current && Actions && (
           <div className="@3xl:col-span-2 @5xl:col-span-1 @5xl:min-h-0">

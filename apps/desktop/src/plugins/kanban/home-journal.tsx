@@ -34,6 +34,7 @@ function JournalPanel() {
     <Panel
       action={<MoreLink label={HOME.journal.open} onClick={() => openEntry(null)} />}
       data-home-journal=""
+      icon="book"
       title={HOME.journal.title}
     >
       {entries.length ? (
@@ -72,7 +73,7 @@ function RecentPanel({ activity, onOpen }: { activity?: KanbanActivity; onOpen: 
   const verb = (kind: string) => k.overview.feed[kind as keyof KanbanText['overview']['feed']] ?? kind
 
   return (
-    <Panel data-home-recent="" title={HOME.recent.title}>
+    <Panel data-home-recent="" icon="history" title={HOME.recent.title}>
       {events.length ? (
         <ul className="-my-1.5 flex flex-col">
           {events.slice(0, ROWS).map(event => (

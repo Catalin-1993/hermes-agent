@@ -11,7 +11,7 @@ import { $boardSlug, activitySpanKey, fetchActivitySpan, useKanbanScope } from '
 import { HOME } from './home-copy'
 import { type RhythmDay, rhythmDays, rhythmStats } from './home-model'
 import { Dot, Panel, TipCard, TipRow } from './home-ui'
-import { columnMeta, type KanbanActivity } from './types'
+import type { KanbanActivity } from './types'
 import { Avatar, useKanban } from './ui'
 
 type Span = '7' | '14' | '30'
@@ -22,9 +22,9 @@ const SPANS: { id: Span; label: string }[] = (['7', '14', '30'] as const).map(id
 }))
 
 const PARTS = [
-  ['completed', columnMeta('running').tone],
-  ['failed', columnMeta('blocked').tone],
-  ['blocked', columnMeta('review').tone]
+  ['completed', 'var(--ui-green)'],
+  ['failed', 'var(--ui-red)'],
+  ['blocked', 'var(--kanban-gold)']
 ] as const
 
 const PLOT = 136
@@ -82,7 +82,12 @@ function Bars({ days }: { days: RhythmDay[] }) {
             return (
               <Tip key={day.date} label={<DayTip day={day} />}>
                 <div className="group/day flex h-full min-w-0 flex-1 cursor-help flex-col items-center justify-end gap-1">
-                  {!dense && day.total > 0 && (
+                  {today && day.total > 0 && (
+                    <span className="rounded-md bg-(--ui-bg-quaternary) px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap text-foreground tabular-nums">
+                      {HOME.rhythm.today(day.completed, day.total)}
+                    </span>
+                  )}
+                  {!dense && !today && day.total > 0 && (
                     <span className="text-[0.625rem] font-medium text-(--ui-text-tertiary) tabular-nums">
                       {day.completed}
                       {day.total > day.completed && (
@@ -93,10 +98,8 @@ function Bars({ days }: { days: RhythmDay[] }) {
                   {day.total > 0 ? (
                     <div
                       className={cn(
-                        'flex w-full max-w-9 flex-col-reverse overflow-hidden rounded-[0.3125rem] transition-opacity',
-                        today
-                          ? 'opacity-100 shadow-[0_0_0_1.5px_var(--ui-text-secondary)]'
-                          : 'opacity-80 group-hover/day:opacity-100'
+                        'flex w-full max-w-8 flex-col-reverse overflow-hidden rounded-t-md rounded-b-[0.1875rem] transition-opacity',
+                        today ? 'opacity-100' : 'opacity-55 group-hover/day:opacity-90'
                       )}
                       style={{ height: Math.max(4, (day.total / peak) * PLOT) }}
                     >
@@ -149,24 +152,25 @@ export function RhythmPanel({ activity, failed }: { activity?: KanbanActivity; f
   const stats = days ? rhythmStats(days) : null
 
   const numbers = stats && [
-    [String(stats.completed), HOME.rhythm.done],
-    [stats.rate === null ? '—' : `${stats.rate}%`, HOME.rhythm.rate],
-    [String(stats.failed), HOME.rhythm.failed],
-    [String(stats.blocked), HOME.rhythm.blocked]
+    [String(stats.completed), HOME.rhythm.done, 'text-foreground'],
+    [stats.rate === null ? '—' : `${stats.rate}%`, HOME.rhythm.rate, 'text-(--ui-green)'],
+    [String(stats.failed), HOME.rhythm.failed, stats.failed ? 'text-(--ui-red)' : 'text-foreground'],
+    [String(stats.blocked), HOME.rhythm.blocked, 'text-foreground']
   ]
 
   return (
     <Panel
       action={<SegmentedControl onChange={setSpan} options={SPANS} value={span} />}
       data-home-rhythm=""
+      icon="pulse"
       title={HOME.rhythm.title}
     >
       {days && numbers ? (
         <>
           <div className="grid grid-cols-4 gap-3">
-            {numbers.map(([value, label]) => (
+            {numbers.map(([value, label, tone]) => (
               <div className="flex min-w-0 flex-col gap-0.5" key={label}>
-                <span className="text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] text-foreground tabular-nums">
+                <span className={cn('text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums', tone)}>
                   {value}
                 </span>
                 <span className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">{label}</span>
@@ -177,7 +181,7 @@ export function RhythmPanel({ activity, failed }: { activity?: KanbanActivity; f
           <div className="flex flex-wrap gap-3.5 text-[0.6875rem] text-(--ui-text-tertiary)">
             {PARTS.map(([key, tone]) => (
               <span className="inline-flex items-center gap-1.5" key={key}>
-                <span className="size-2 rounded-sm" style={{ backgroundColor: tone }} />
+                <span className="size-1.5 rounded-full" style={{ backgroundColor: tone }} />
                 {k.overview.outcomes[key]}
               </span>
             ))}

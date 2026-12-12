@@ -42,16 +42,13 @@ export function Glance({ cells }: { cells: GlanceCell[] }) {
   return (
     <div className="@container">
       <dl
-        className={cn(
-          'grid overflow-hidden rounded-xl border border-(--ui-stroke-tertiary)',
-          cells.length > 1 && '@md:grid-cols-2'
-        )}
+        className={cn('grid gap-2', cells.length > 1 && '@md:grid-cols-2')}
         data-foryou-glance=""
       >
         {cells.map(cell => (
           <div
             className={cn(
-              'flex min-w-0 flex-col gap-1.5 p-4 shadow-[1px_0_0_0_var(--ui-stroke-tertiary),0_1px_0_0_var(--ui-stroke-tertiary)]',
+              'flex min-w-0 flex-col gap-1.5 rounded-[0.625rem] bg-(--ui-bg-quinary) px-4 py-3',
               (cell.wide || cells.length === 1) && '@md:col-span-2'
             )}
             key={cell.label}

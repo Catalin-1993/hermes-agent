@@ -6,11 +6,21 @@ import type { ReactNode } from 'react'
 
 export const PANEL = 'flex min-w-0 flex-col rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)'
 
+/** The small square that names a panel at a glance, ahead of its title. */
+export function PanelIcon({ name }: { name: string }) {
+  return (
+    <span className="grid size-6 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
+      <Codicon name={name} size="0.8rem" />
+    </span>
+  )
+}
+
 export function Panel({
   action,
   children,
   className,
   count,
+  icon,
   title,
   ...rest
 }: {
@@ -18,15 +28,17 @@ export function Panel({
   children: ReactNode
   className?: string
   count?: number
+  icon?: string
   title: string
   [data: `data-${string}`]: string
 }) {
   return (
     <section className={cn(PANEL, 'gap-4 p-4', className)} {...rest}>
-      <header className="flex min-h-7 items-center gap-2">
+      <header className="flex min-h-7 items-center gap-2.5">
+        {icon && <PanelIcon name={icon} />}
         <h3 className="text-[0.8125rem] font-semibold text-foreground">{title}</h3>
         {typeof count === 'number' && count > 0 && (
-          <span className="rounded-full bg-(--ui-bg-quaternary) px-1.5 text-[0.6875rem] font-semibold tabular-nums text-(--ui-text-secondary)">
+          <span className="rounded-md bg-(--kanban-gold)/15 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-(--kanban-gold)">
             {count}
           </span>
         )}
@@ -37,10 +49,10 @@ export function Panel({
   )
 }
 
-/** "All goals →" and the like: a quiet way into a deeper page. */
+/** "All goals →" and the like: a way into a deeper page, in the accent so it reads as a link. */
 export function MoreLink({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button onClick={onClick} size="xs" variant="ghost">
+    <Button className="text-(--kanban-gold) hover:text-(--kanban-gold)" onClick={onClick} size="xs" variant="ghost">
       {label}
       <Codicon name="arrow-right" size="0.75rem" />
     </Button>

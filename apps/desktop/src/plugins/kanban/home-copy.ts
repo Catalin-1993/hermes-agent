@@ -85,10 +85,12 @@ export const HOME = {
     all: 'Whole team',
     free: 'Free',
     stuck: 'Stuck',
+    doneCount: (n: number) => `${n} done`,
     legend: { done: 'done', running: 'working', blocked: 'stuck', queued: 'queued' }
   },
 
   rhythm: {
+    today: (done: number, total: number) => (total > done ? `Today · ${done}/${total}` : `Today · ${done}`),
     title: 'Team rhythm',
     span: (days: number) => `${days} d`,
     done: 'tasks done',

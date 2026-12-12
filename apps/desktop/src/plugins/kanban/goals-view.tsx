@@ -84,7 +84,8 @@ export function DueChip({ goal, k }: { goal: BoardGoal; k: KanbanText }) {
   )
 }
 
-export function ProgressRing({ goal, size = 64 }: { goal: BoardGoal; size?: number }) {
+/** `tone` overrides the status colour of an active goal (Home draws it in the page's accent). */
+export function ProgressRing({ goal, size = 64, tone: accent }: { goal: BoardGoal; size?: number; tone?: string }) {
   const radius = 15
   const circumference = 2 * Math.PI * radius
   const tone = STATUS_TONE[goal.status]
@@ -99,7 +100,7 @@ export function ProgressRing({ goal, size = 64 }: { goal: BoardGoal; size?: numb
             cy="18"
             fill="none"
             r={radius}
-            stroke={goal.status === 'active' ? '#34d399' : tone}
+            stroke={goal.status === 'active' ? (accent ?? '#34d399') : tone}
             strokeDasharray={`${(goal.percent / 100) * circumference} ${circumference}`}
             strokeLinecap="round"
             strokeWidth="3.5"

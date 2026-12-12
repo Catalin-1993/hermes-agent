@@ -14,9 +14,9 @@ import { parseDecision } from './decision-model'
 import { $inboxFocus } from './inbox-card'
 import { useDecide } from './inbox-writes'
 import { BOARD_COPY } from './stage-copy'
-import { columnMeta, type KanbanTask } from './types'
+import type { KanbanTask } from './types'
 
-const openForYou = (taskId: string) => {
+export const openForYou = (taskId: null | string) => {
   $inboxFocus.set(taskId)
   $boardView.set('inbox')
 }
@@ -35,7 +35,6 @@ export function NeedsPreview({ task }: { task: KanbanTask }) {
 
   const said = parseDecision(task.latest_summary || task.body)
   const ask = said.ask || said.report || task.latest_summary || ''
-  const tone = columnMeta(task.status).tone
 
   const run = async (write: () => Promise<boolean>) => {
     setBusy(true)
@@ -46,25 +45,25 @@ export function NeedsPreview({ task }: { task: KanbanTask }) {
   return (
     <div className="flex flex-col gap-2" data-board-preview={kind} onClick={stop} onMouseDown={stop}>
       {ask && (
-        <p
-          className="line-clamp-3 rounded-md border-l-2 bg-(--ui-bg-quinary) px-2.5 py-1.5 text-[0.75rem] leading-snug text-(--ui-text-secondary)"
-          style={{ borderLeftColor: tone }}
-        >
-          {ask}
-        </p>
+        <p className="line-clamp-3 text-[0.75rem] leading-snug text-(--ui-text-secondary)">{ask}</p>
       )}
       {kind === 'blocked' && task.block_kind && !ask && (
         <p className="text-[0.75rem] text-(--ui-text-tertiary)">{BOARD_COPY.blockedBy(task.block_kind)}</p>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
         {kind === 'review' && (
-          <Button disabled={busy} onClick={() => void run(() => decide.approve(task.id, ''))} size="xs">
+          <Button
+            className="kanban-gold-button"
+            disabled={busy}
+            onClick={() => void run(() => decide.approve(task.id, ''))}
+            size="xs"
+          >
             <Codicon name="check" size="0.75rem" />
             {CHAT.approval.approve}
           </Button>
         )}
         {kind === 'question' && (
-          <Button onClick={() => openForYou(task.id)} size="xs">
+          <Button className="kanban-gold-button" onClick={() => openForYou(task.id)} size="xs">
             <Codicon name="reply" size="0.75rem" />
             {BOARD_COPY.answer}
           </Button>
@@ -74,7 +73,7 @@ export function NeedsPreview({ task }: { task: KanbanTask }) {
             disabled={busy}
             onClick={() => void run(() => decide.unblock(task.id, ''))}
             size="xs"
-            variant="outline"
+            variant="secondary"
           >
             <Codicon name="debug-continue" size="0.75rem" />
             {CHAT.approval.unblock}
@@ -101,10 +100,7 @@ export function RunProgress({ task }: { task: KanbanTask }) {
   return (
     <div className="flex items-center gap-2 text-[0.625rem] text-(--ui-text-tertiary) tabular-nums">
       <span className="h-1 flex-1 overflow-hidden rounded-full bg-(--ui-bg-quaternary)">
-        <span
-          className="block h-full rounded-full"
-          style={{ backgroundColor: columnMeta('running').tone, width: `${share}%` }}
-        />
+        <span className="block h-full rounded-full bg-(--ui-green)" style={{ width: `${share}%` }} />
       </span>
       {progress.done}/{progress.total}
     </div>
