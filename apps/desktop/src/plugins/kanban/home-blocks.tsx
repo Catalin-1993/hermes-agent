@@ -266,6 +266,7 @@ export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: Ka
                       </span>
                     </span>
                     <Segments
+                      className="h-1"
                       parts={LOAD.map(([key, tone]) => ({
                         key,
                         tip: `${row[key]} ${HOME.team.legend[key]}`,

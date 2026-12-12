@@ -404,7 +404,7 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">
       <div
-        className="grid min-h-0 flex-1 grid-cols-1 content-start gap-5 overflow-y-auto px-5 pt-3 pb-5 @3xl:grid-cols-[15rem_minmax(0,1fr)] @5xl:grid-cols-[15rem_minmax(0,1fr)_minmax(21rem,0.7fr)] @5xl:content-stretch @5xl:overflow-hidden"
+        className="grid min-h-0 flex-1 grid-cols-1 content-start gap-5 overflow-y-auto px-5 pt-3 pb-5 @3xl:grid-cols-[17rem_minmax(0,1fr)] @5xl:grid-cols-[17rem_minmax(0,1fr)_minmax(21rem,0.7fr)] @5xl:content-stretch @5xl:overflow-hidden"
         data-kanban-inbox=""
       >
         {/* Three across, each part scrolls on its own; narrower, the conversation goes under the item and the page

@@ -253,12 +253,15 @@ export function HomeKpis({
   items: InboxItem[]
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" data-home-kpis="">
-      <Working board={board} />
-      <Waiting items={items} />
-      <Week activity={activity} />
-      <Budget agents={agents} />
-      <Rules />
+    // The row follows the page's own width (the app's sidebars can take half of a wide window).
+    <div className="@container">
+      <div className="grid gap-3 @lg:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5" data-home-kpis="">
+        <Working board={board} />
+        <Waiting items={items} />
+        <Week activity={activity} />
+        <Budget agents={agents} />
+        <Rules />
+      </div>
     </div>
   )
 }
