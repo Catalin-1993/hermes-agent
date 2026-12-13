@@ -101,6 +101,15 @@ describe('performWindowControl', () => {
     assert.equal(win.fullscreen, false)
   })
 
+  test('hides and shows the macOS window buttons', () => {
+    const shown: boolean[] = []
+    const win = { setWindowButtonVisibility: (visible: boolean) => shown.push(visible) }
+
+    assert.equal(performWindowControl(win, 'hide-buttons'), true)
+    assert.equal(performWindowControl(win, 'show-buttons'), true)
+    assert.deepEqual(shown, [false, true])
+  })
+
   test('rejects unknown actions and destroyed windows', () => {
     const win = new FakeWindow()
 

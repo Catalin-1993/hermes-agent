@@ -94,6 +94,7 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
     minimize: () => ipcRenderer.send('hermes:window-control', 'minimize'),
     toggleMaximize: () => ipcRenderer.send('hermes:window-control', 'toggle-maximize'),
     exitFullscreen: () => ipcRenderer.send('hermes:window-control', 'exit-fullscreen'),
+    setButtonsVisible: visible => ipcRenderer.send('hermes:window-control', visible ? 'show-buttons' : 'hide-buttons'),
     close: () => ipcRenderer.send('hermes:window-control', 'close')
   },
   wakeIndicator: {

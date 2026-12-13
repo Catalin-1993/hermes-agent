@@ -1250,6 +1250,45 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal']
   opacity: 1;
 }
 
+/* Chat tabs read like the Library's page tabs: flat, the band's own ground, small medium type, the open one in
+   full ink and the rest quiet — no filled tile, no dividers. The lone main chat's band pill follows suit. */
+:root[data-shell='portal']
+  :is([data-zone-pane='workspace'], [data-zone-pane^='session-tile:']):not([data-zone-page])
+  > [data-panel-header]
+  [data-zone-tabstrip]
+  [role='tab'] {
+  align-self: stretch;
+  block-size: auto;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ui-text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+
+  &::before {
+    content: none;
+  }
+
+  &:hover {
+    background-color: transparent;
+    color: var(--ui-text-secondary);
+  }
+
+  &[data-active='true'],
+  &[data-active='true']:hover {
+    background-color: transparent;
+    color: var(--ui-text-primary);
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+:root[data-shell='portal'] .portal-session-tab-title.portal-session-tab-title {
+  padding-inline: 0.5rem;
+  background-color: transparent;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+}
+
 /* Chat tabs in Engineer mode: fixed-width 160px shrinking to ~100px, no chat icon, hover/focus × (Figma E3/N1). */
 :root[data-shell='portal'] [data-tree-group][data-zone-pane='workspace'] > [data-panel-header] [role='tab'] {
   flex: 0 1 11rem;

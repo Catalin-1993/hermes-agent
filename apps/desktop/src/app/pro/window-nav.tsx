@@ -22,7 +22,7 @@ import {
   peekBrainNav,
   pressBrainNavButton
 } from '@/store/brain-nav-peek'
-import { $globalNavHidden } from '@/store/global-nav'
+import { $globalNavCollapsed, $globalNavHidden } from '@/store/global-nav'
 import { $historyArrows } from '@/store/history-arrows'
 import { useProMode } from '@/store/pro-mode'
 
@@ -48,6 +48,7 @@ function WindowNavButtons() {
   const position = useStore($historyPosition)
   const onPage = useStore($workspaceIsPage)
   const claimed = useStore($historyArrows)
+  const folded = useStore($globalNavCollapsed) && !hidden
 
   const tools = [
     {
@@ -78,6 +79,7 @@ function WindowNavButtons() {
 
   // Pointing at the button of the menu put away brings it out; leaving it and the menu puts it back.
   useEffect(() => installBrainNavPeek(), [])
+  useFoldedRailCorner(folded)
 
   return (
     <div aria-label={t.shell.windowControls} className="brain-window-nav" data-slot="brain-window-nav" role="toolbar">
@@ -102,4 +104,21 @@ function WindowNavButtons() {
       ))}
     </div>
   )
+}
+
+/** Folded to its icons, the menu takes the window's corner: the macOS buttons step away, its own button stands
+ *  centred over its icons, and back / forward start where the page begins (brain-rail.css). Open or put away, the
+ *  buttons come back. */
+function useFoldedRailCorner(folded: boolean) {
+  useEffect(() => {
+    const root = document.documentElement
+
+    root.toggleAttribute('data-brain-rail-folded', folded)
+    window.hermesDesktop?.windowControls?.setButtonsVisible?.(!folded)
+
+    return () => {
+      root.removeAttribute('data-brain-rail-folded')
+      window.hermesDesktop?.windowControls?.setButtonsVisible?.(true)
+    }
+  }, [folded])
 }

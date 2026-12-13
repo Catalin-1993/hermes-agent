@@ -136,6 +136,8 @@ declare global {
         minimize: () => void
         toggleMaximize: () => void
         exitFullscreen: () => void
+        // macOS: show or hide the native traffic lights (Brain's folded rail takes their corner).
+        setButtonsVisible?: (visible: boolean) => void
         close: () => void
       }
       wakeIndicator?: {

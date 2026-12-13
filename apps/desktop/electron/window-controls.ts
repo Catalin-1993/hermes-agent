@@ -1,4 +1,10 @@
-export type WindowControlAction = 'close' | 'exit-fullscreen' | 'minimize' | 'toggle-maximize'
+export type WindowControlAction =
+  | 'close'
+  | 'exit-fullscreen'
+  | 'hide-buttons'
+  | 'minimize'
+  | 'show-buttons'
+  | 'toggle-maximize'
 
 interface CustomWindowControlsOptions {
   env?: NodeJS.ProcessEnv
@@ -41,6 +47,7 @@ interface ControllableWindow {
   minimize?: () => void
   once?: (event: 'leave-full-screen', listener: () => void) => unknown
   setFullScreen?: (flag: boolean) => void
+  setWindowButtonVisibility?: (visible: boolean) => void
   unmaximize?: () => void
 }
 
@@ -59,6 +66,13 @@ export function performWindowControl(win: ControllableWindow | null | undefined,
     }
 
     win.minimize()
+
+    return true
+  }
+
+  // macOS only: Brain's folded rail takes the corner the traffic lights stand in (app/pro/window-nav.tsx).
+  if ((action === 'hide-buttons' || action === 'show-buttons') && win.setWindowButtonVisibility) {
+    win.setWindowButtonVisibility(action === 'show-buttons')
 
     return true
   }

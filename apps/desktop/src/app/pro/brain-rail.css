@@ -119,6 +119,30 @@
   outline-offset: -1px;
 }
 
+/* Folded to its icons, the menu owns the window's corner (window-nav.tsx hides the macOS buttons): its button stands
+   centred over the icons below it, and back / forward begin just past the menu's edge, on the page's ground. */
+:root[data-shell='portal'][data-pro-mode][data-brain-rail-folded] {
+  --brain-window-nav-gap: 0.375rem;
+  --brain-nav-reserve: calc(var(--brain-window-nav-gap) + 2 * var(--brain-window-nav-size) + 0.75rem);
+
+  & .brain-window-nav {
+    inset-inline-start: 0;
+    gap: 0;
+  }
+
+  & .brain-window-nav [data-window-nav='menu'] {
+    margin-inline: calc((var(--global-nav-width) - var(--brain-window-nav-size)) / 2);
+  }
+
+  & .brain-window-nav [data-window-nav='back'] {
+    margin-inline-start: var(--brain-window-nav-gap);
+  }
+
+  & [data-slot='mac-traffic-lights'] {
+    display: none;
+  }
+}
+
 @media (min-width: 640px) {
   /* Put away, the menu leaves through the window's edge whole, so nothing in it is squeezed on the way. */
   :root[data-shell='portal'][data-pro-mode][data-brain-nav-hidden] {

@@ -1,6 +1,7 @@
 import { useStore } from '@nanostores/react'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useCallback, useContext, useEffect, useRef, useState } from 'react'
 
+import { WorkspacePageHeaderControl, WorkspacePageHeaderHostContext } from '@/app/contrib/workspace-page-header'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -436,10 +437,7 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
 
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden" data-library-item={item.id}>
-      <header className="flex shrink-0 items-center gap-2 px-4 py-2.5">
-        {/* The Library and every page opened from it are tabs in the top band, in the order they were opened, so the
-            page keeps no second trail of its own. */}
-        <span className="min-w-0 flex-1" />
+      <PageActionsRow>
         <NotebookBadge item={item} />
         <AccessMenu onChange={visibility => void patchNow({ visibility })} size="button" visibility={item.visibility} />
         <Tip label={item.favorite ? copy.actions.unfavorite : copy.actions.favorite}>
@@ -584,7 +582,7 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-      </header>
+      </PageActionsRow>
 
       <div
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [&:fullscreen]:bg-(--ui-surface-background)"
@@ -684,5 +682,24 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
         open={moving}
       />
     </div>
+  )
+}
+
+/** The page's access, favorite and ⋯ menu. Where the window's top row holds the Library's tabs they stand on
+ *  that row, at its end, so the page keeps no header of its own; anywhere else they head the page. */
+function PageActionsRow({ children }: { children: ReactNode }) {
+  const inTitlebar = useContext(WorkspacePageHeaderHostContext)
+
+  return inTitlebar ? (
+    <WorkspacePageHeaderControl bare id="library:page-actions">
+      <div
+        className="ms-auto flex shrink-0 items-center gap-1 self-center pe-3 [-webkit-app-region:no-drag]"
+        data-slot="library-page-actions"
+      >
+        {children}
+      </div>
+    </WorkspacePageHeaderControl>
+  ) : (
+    <header className="flex shrink-0 items-center justify-end gap-2 px-4 py-2.5">{children}</header>
   )
 }

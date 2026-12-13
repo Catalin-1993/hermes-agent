@@ -35,6 +35,24 @@
   display: none;
 }
 
+/* Folded to icons, Search heads the column in the wing's place, one of the icons below it. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] {
+  & .portal-nav-wing-badge {
+    display: none;
+  }
+
+  & .portal-nav-header {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  & .portal-nav-search-btn {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    opacity: 1;
+  }
+}
+
 /* ── No frame ── the community card (margins, round corners, stroke, shadow) around the chat and the pages stands
    down: content runs square to the window's edges, and the colour change beside the rail is the only edge, as in
    Brain's classic shell. The gaps themselves are zeroed in redesign/tokens/space.css. */
@@ -298,4 +316,3 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-

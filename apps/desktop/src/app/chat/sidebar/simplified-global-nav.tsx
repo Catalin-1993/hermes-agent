@@ -461,6 +461,9 @@ function useNavPeekAttribute(peek: boolean, hidden: boolean) {
   useLayoutEffect(() => () => document.documentElement.removeAttribute('data-brain-nav-peek'), [])
 }
 
+/** Search fades in with the names; Brain's rail, folded to icons, keeps it at its head instead (pro-surfaces.css). */
+const navSearchAway = (progress: number, pro: boolean): boolean => progress < 1 && !(pro && progress === 0)
+
 /** Manages global nav sidebar width CSS var sync, `[` keyboard toggle, edge drag-resize/collapse and
  *  the splitter's keyboard/resize contract (HADESK-326). */
 function useGlobalNavResize() {
@@ -994,6 +997,7 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
   const routinesAlert = useRoutinesAlert()
   const pro = useProMode()
   useIaNavigationMetrics(view)
+  const searchAway = navSearchAway(progress, pro)
   // (the session list, the profile switcher), so a nav preference never moves or hides them, just as
   // Settings stays at the foot. The rest are classic's nav rows by the same ids, and plugin pages.
   const anchored = [
@@ -1191,12 +1195,12 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
         <span className="portal-nav-brand">{pro ? t.sidebar.projectName : 'Hermes Agent'}</span>
         <Tip label={t.titlebar.search}>
           <Button
-            aria-hidden={progress < 1 ? true : undefined}
+            aria-hidden={searchAway ? true : undefined}
             aria-label={t.titlebar.search}
             className="portal-nav-search-btn"
             onClick={() => openCommandPalette()}
             size="icon-xs"
-            tabIndex={progress < 1 ? -1 : undefined}
+            tabIndex={searchAway ? -1 : undefined}
             type="button"
             variant="ghost"
           >
