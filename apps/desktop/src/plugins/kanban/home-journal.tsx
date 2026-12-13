@@ -104,7 +104,7 @@ function RecentPanel({ activity, onOpen }: { activity?: KanbanActivity; onOpen: 
 
 export function HistoryRow({ activity, onOpen }: { activity?: KanbanActivity; onOpen: (id: string) => void }) {
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
+    <div className="grid gap-3 @3xl:grid-cols-2">
       <JournalPanel />
       <RecentPanel activity={activity} onOpen={onOpen} />
     </div>

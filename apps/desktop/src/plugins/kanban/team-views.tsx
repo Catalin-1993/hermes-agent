@@ -10,30 +10,37 @@ import type { ComponentType } from 'react'
 
 import { AgentFileDialog } from './agent-file'
 import { $boardView, type BoardView } from './api'
+import { BoardAutomations } from './automations-view'
 import { CHAT } from './chat-copy'
 import { BoardChat } from './chat-view'
+import { BoardContext } from './context-view'
 import { FaceBoundary } from './face-boundary'
 import { BoardGoals } from './goals-view'
 import { BoardInbox, useInboxCount } from './inbox'
 import { JOURNAL } from './journal-copy'
 import { BoardJournal } from './journal-view'
 import { BoardOverview } from './overview'
+import { PANEL } from './panel-copy'
 import { BoardRules } from './rules-view'
+import { BoardSettings } from './settings-view'
 import { BoardTeam } from './team-page'
 import type { KanbanBoard } from './types'
 import { useKanban } from './ui'
 
 type TeamFace = Exclude<BoardView, 'board'>
 
-const FACES: Record<TeamFace, ComponentType<{ board: KanbanBoard; onOpen: (id: string) => void }>> = {
+export const FACES: Record<TeamFace, ComponentType<{ board: KanbanBoard; onOpen: (id: string) => void }>> = {
   agents: BoardTeam,
+  automations: BoardAutomations,
   chat: BoardChat,
+  context: BoardContext,
   goals: BoardGoals,
   inbox: BoardInbox,
   journal: BoardJournal,
   org: BoardTeam,
   overview: BoardOverview,
-  rules: BoardRules
+  rules: BoardRules,
+  settings: BoardSettings
 }
 
 /** The face to show instead of the lanes, or null for the lanes (always null in Classic). */
@@ -76,10 +83,13 @@ const TABS: { icon: string; id: BoardView }[] = [
 
 const DEEPER: Partial<Record<BoardView, string>> = {
   agents: 'organization',
+  automations: 'clock',
+  context: 'files',
   goals: 'target',
   journal: 'book',
   org: 'type-hierarchy-sub',
-  rules: 'law'
+  rules: 'law',
+  settings: 'settings-gear'
 }
 
 export function TopNav({ board }: { board: KanbanBoard | null }) {
@@ -142,4 +152,11 @@ export function TopNav({ board }: { board: KanbanBoard | null }) {
 }
 
 /** Tab names this page adds to the Kanban words (English, like the rest). */
-const NAV_LABEL: Partial<Record<BoardView | 'nav', string>> = { chat: CHAT.tab, journal: JOURNAL.tab, nav: 'Projects' }
+const NAV_LABEL: Partial<Record<BoardView | 'nav', string>> = {
+  automations: PANEL.menu.automations,
+  chat: CHAT.tab,
+  context: PANEL.menu.context,
+  journal: JOURNAL.tab,
+  nav: 'Projects',
+  settings: PANEL.menu.settings
+}

@@ -657,7 +657,7 @@ function Field({ children, label }: { children: ReactNode; label: string }) {
   )
 }
 
-function NewTaskDialog({
+export function NewTaskDialog({
   onClose,
   parents,
   target

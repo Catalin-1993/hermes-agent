@@ -32,6 +32,7 @@ import { bindCompletionNotify, type CompletionEvent, onKanbanEventsFrame } from 
 import type {
   AgentFile,
   AgentRhythm,
+  BoardAttachment,
   BoardExportResult,
   BoardGoal,
   BoardImportResult,
@@ -96,7 +97,19 @@ export const $introDismissed = atom<boolean>(false)
 
 /** The page's face: the overview (the default), the lanes, the owner's inbox, the agents' controls, the
  *  org chart, the board's goals, or its approval rules. Persisted. */
-export type BoardView = 'agents' | 'board' | 'chat' | 'goals' | 'inbox' | 'journal' | 'org' | 'overview' | 'rules'
+export type BoardView =
+  | 'agents'
+  | 'automations'
+  | 'board'
+  | 'chat'
+  | 'context'
+  | 'goals'
+  | 'inbox'
+  | 'journal'
+  | 'org'
+  | 'overview'
+  | 'rules'
+  | 'settings'
 export const $boardView = atom<BoardView>('overview')
 
 /** The agent whose file is open (a profile name), or null. Not persisted: a file is opened, never restored. */
@@ -587,6 +600,12 @@ export const agentFileKey = (scope: string, slug: string, profile: string) =>
 export const fetchAgentFile = (profile: string) => call<AgentFile>(withBoard(`/agents/${encodeURIComponent(profile)}`))
 
 /** First-class Hermes projects, for scoping a board's default workspace. */
+export const attachmentsKey = (scope: string, slug: string) => ['kanban', 'attachments', scope, slug] as const
+
+/** Every file on the board, newest first (the project's context). */
+export const fetchBoardAttachments = () =>
+  call<{ attachments: BoardAttachment[] }>(withBoard('/attachments', { limit: '200' }))
+
 export const fetchProjects = () => call<{ projects: KanbanProject[] }>('/projects')
 
 export const fetchOrchestration = () => call<OrchestrationSettings>('/orchestration')

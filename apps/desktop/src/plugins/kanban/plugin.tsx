@@ -14,6 +14,7 @@ import './kanban.css'
 import {
   cn,
   Codicon,
+  COMPOSER_AREAS,
   type HermesPlugin,
   host,
   type KeybindContribution,
@@ -32,9 +33,14 @@ import {
   useValue
 } from '@hermes/plugin-sdk'
 
-import { $boardSlug, bindApi, boardKey, fetchBoard, useKanbanScope } from './api'
+import { $boardSlug, $boardView, bindApi, boardKey, fetchBoard, useKanbanScope } from './api'
 import { KanbanBoardPage } from './board'
 import { KANBAN_LOCALES } from './i18n'
+import { $leadSessions, bindLeadSessions, leadBoardOf, openLeadFor } from './lead-session'
+import { LeadStrip } from './lead-strip'
+import { PANEL } from './panel-copy'
+import { ProjectLauncher } from './project-launcher'
+import { ProjectPanel } from './project-panel'
 import { $newTaskLane, useKanban } from './ui'
 
 // Live "N running / ready" pill — one glance at fleet activity from anywhere,
@@ -88,6 +94,7 @@ const plugin: HermesPlugin = {
   register(ctx) {
     ctx.i18n.register(KANBAN_LOCALES)
     ctx.onDispose(bindApi(ctx.rest, ctx.storage, ctx.socket, { os: ctx.os, t: ctx.i18n.t }))
+    ctx.onDispose(bindLeadSessions(ctx.storage))
 
     // Another page that holds this board in a tab (Studio, for a project's work) asks for one board by
     // dispatching `hermes:kanban:open-board` with `{ slug }` on window: that board opens.
@@ -113,16 +120,26 @@ const plugin: HermesPlugin = {
     // makes ⌘⌥<letter> the natural namespace for plugin commands.
     const newTask = () => {
       $newTaskLane.set('triage')
-      host.navigate('/kanban')
+      $boardView.set('board')
+      host.navigate('/kanban-board')
     }
 
     ctx.registerMany([
       {
+        // Projects opens the project's Lead chat, with the project panel beside it.
         id: 'page',
         area: ROUTES_AREA,
         data: { path: '/kanban' } satisfies RouteContribution,
+        render: () => <ProjectLauncher />
+      },
+      {
+        // The full project view: the four-column Board and every page in the main window.
+        id: 'board-page',
+        area: ROUTES_AREA,
+        data: { path: '/kanban-board' } satisfies RouteContribution,
         render: () => <KanbanBoardPage />
       },
+      { id: 'lead-strip', area: COMPOSER_AREAS.top, render: () => <LeadStrip /> },
       {
         // Draws nothing: its presence says this plugin owns "projects" (they have their own page), so the sidebar
         // shows no second Projects list of its own — neither this plugin's nor the folder one — only the chats.
@@ -179,6 +196,49 @@ const plugin: HermesPlugin = {
           } satisfies KeybindContribution
         }
       ])
+
+    // The project panel: the side panel's pane, there while the chat in front is a project's Lead. The open board
+    // follows that chat, so the panel, the line over the chat bar and every query read the Lead's project.
+    let disposePane: (() => void) | null = null
+
+    const syncPane = () => {
+      const lead = leadBoardOf(host.state.focusedStoredSessionId.get())
+
+      if (!lead) {
+        disposePane?.()
+        disposePane = null
+
+        return
+      }
+
+      if ($boardSlug.get() !== lead) {
+        $boardSlug.set(lead)
+      }
+
+      disposePane ??= ctx.register({
+        id: 'project',
+        area: 'panes',
+        title: PANEL.title,
+        data: { placement: 'right', tabTitleText: () => PANEL.title, width: '28rem' },
+        render: () => <ProjectPanel />
+      })
+    }
+
+    syncPane()
+    ctx.onDispose(host.state.focusedStoredSessionId.listen(syncPane))
+    ctx.onDispose($leadSessions.listen(syncPane))
+    ctx.onDispose(() => disposePane?.())
+
+    // A project picked (or made) from the panel's project menu opens that project's Lead.
+    ctx.onDispose(
+      $boardSlug.listen(slug => {
+        const lead = leadBoardOf(host.state.focusedStoredSessionId.get())
+
+        if (lead && slug && slug !== lead) {
+          void openLeadFor(slug).catch(err => host.notify({ kind: 'error', message: String(err?.message ?? err) }))
+        }
+      })
+    )
 
     let disposeLabels = registerLabels()
     ctx.i18n.onLocaleChange(() => {

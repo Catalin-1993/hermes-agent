@@ -477,6 +477,18 @@ def create_task(payload: CreateTaskBody, board: Optional[str] = Query(None)):
 # Size cap, filename sanitiser, and collision resolver live in ``kanban_db`` so the
 # dashboard, agent toolset, and CLI share one implementation.
 
+@router.get("/attachments")
+def list_board_attachments(board: Optional[str] = Query(None), limit: int = Query(200, ge=1, le=1000)):
+    """Every file on the board, newest first, with the title of the task it belongs to (the project's context)."""
+    with _board_conn(board) as (board, conn):
+        rows = conn.execute(
+            "SELECT a.*, t.title AS task_title FROM task_attachments a "
+            "LEFT JOIN tasks t ON t.id = a.task_id ORDER BY a.created_at DESC, a.id DESC LIMIT ?",
+            (limit,)).fetchall()
+        return {"attachments": [
+            {**_attachment_dict(kanban_db.Attachment.from_row(r)), "task_title": r["task_title"]} for r in rows]}
+
+
 @router.get("/tasks/{task_id}/attachments")
 def list_task_attachments(task_id: str, board: Optional[str] = Query(None)):
     with _board_conn(board) as (board, conn):

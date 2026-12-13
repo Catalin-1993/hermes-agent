@@ -150,6 +150,18 @@ export interface KanbanEvent {
   created_at: number
 }
 
+/** GET /attachments — a board file with the task it belongs to. */
+export interface BoardAttachment {
+  id: number
+  task_id: string
+  task_title?: null | string
+  filename: string
+  content_type?: null | string
+  size?: null | number
+  uploaded_by?: null | string
+  created_at: number
+}
+
 export interface KanbanAttachment {
   id: number | string
   filename: string
