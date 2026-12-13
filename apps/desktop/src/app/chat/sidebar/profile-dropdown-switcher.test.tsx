@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { $proMode } from '@/store/pro-mode'
 import { $profiles, refreshActiveProfile } from '@/store/profile'
 import { $profileRailVisible } from '@/store/profile-rail-prefs'
 
@@ -23,6 +24,7 @@ vi.mock('@/i18n', () => ({
       freeTier: { signIn: 'Sign in' },
       sidebar: { nav: { capabilities: 'Capabilities' } },
       titlebar: { openSettings: 'Open settings' },
+      settings: { nav: { vault: 'Passwords & Logins' } },
       profiles: {
         allProfiles: 'All profiles',
         changeName: 'Change name…',
@@ -90,6 +92,9 @@ vi.mock('./use-profile-prewarm', () => ({
 }))
 vi.mock('./use-fleet-roster', () => ({ useFleetRoster: () => undefined }))
 vi.mock('./identity-menu', () => ({ IdentityMenu: () => null }))
+vi.mock('@/app/capabilities/connectors/redesign/connections-copy', () => ({
+  useConnectionsCopy: () => ({ page: { title: 'Connections' } })
+}))
 vi.mock('../../profiles/create-profile-dialog', () => ({ CreateProfileDialog: () => null }))
 
 const renameDialog = vi.fn()
@@ -258,4 +263,25 @@ it('offers Sign in at the top of who-you-are-here while the free tier asks for i
   })
   expect(openFreeTierSignIn).toHaveBeenCalled()
   act(() => setFreeTierSignInOpen(false))
+})
+
+// Brain (Pro Mode): the destinations that left the top of the sidebar live here, and the profile actions that the
+// Agents page already has are gone.
+it('lists the Brain destinations in Pro Mode instead of the profile action icons', async () => {
+  act(() => $proMode.set(true))
+
+  try {
+    await openMenu()
+
+    for (const name of ['Profiles', 'Hermes Market', 'Connections', 'Passwords & Logins', 'Manage gateways']) {
+      expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
+    }
+
+    expect(screen.queryByRole('menuitem', { name: 'New profile' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Passwords & Logins' }))
+    expect(navigate).toHaveBeenCalledWith('/settings?tab=vault')
+  } finally {
+    act(() => $proMode.set(false))
+  }
 })

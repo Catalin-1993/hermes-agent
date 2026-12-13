@@ -55,9 +55,9 @@ import { CreateProfileDialog } from '../../profiles/create-profile-dialog'
 import { RenameProfileDialog } from '../../profiles/rename-profile-dialog'
 import { CAPABILITIES_ROUTE, PROFILES_ROUTE, SETTINGS_ROUTE } from '../../routes'
 
+import { AccountMenuRows } from './brain-menu-rows'
 import { FleetGatewayMenuGroup } from './fleet-gateway-menu-group'
 import { buildRestGroups, type FleetAgent, fleetRouteKey } from './fleet-rail'
-import { IdentityMenu } from './identity-menu'
 import { useLocalDeviceSwitch } from './local-device-switch'
 import { ProfileLaunchContextMenu } from './profile-launch-menu'
 import { ProfileRowGlyph, UnservedProfileNote, useUnservedProfiles } from './unserved-profiles'
@@ -320,38 +320,39 @@ export function ProfileSwitcher() {
               <span className="truncate">{t.freeTier.signIn}</span>
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => navigate(PROFILES_ROUTE)}>
-            <Codicon aria-hidden="true" name="sparkle" size="0.875rem" />
-            <span className="truncate">{p.personalization}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => navigate(CAPABILITIES_ROUTE)}>
-            <Codicon aria-hidden="true" name="symbol-misc" size="0.875rem" />
-            <span className="truncate">{t.sidebar.nav.capabilities}</span>
-          </DropdownMenuItem>
-          <IdentityMenu />
-          <DropdownMenuSeparator />
-          {/* Profile and gateway actions: one row of icons along the menu's foot, named on hover. */}
-          <div className="flex items-center gap-0.5" data-slot="profile-switcher-actions">
-            {[
-              { icon: 'add', label: p.newProfile, run: () => setCreateOpen(true) },
-              { icon: 'cloud-download', label: p.importProfile, run: () => void runImportProfileFlow() },
-              { icon: 'organization', label: p.manageProfiles, run: () => navigate(PROFILES_ROUTE) },
-              ...(multipleConnections
-                ? []
-                : [{ icon: 'plug', label: p.connectGateway, run: () => navigate(`${SETTINGS_ROUTE}?tab=gateway`) }])
-            ].map(action => (
-              // The app's own tip (opens in a fifth of a second), not the slow native `title`.
-              <Tip key={action.icon} label={action.label.replace(/…$/, '')} side="top">
-                <DropdownMenuItem
-                  aria-label={action.label}
-                  className="size-8 shrink-0 justify-center p-0"
-                  onSelect={action.run}
-                >
-                  <Codicon aria-hidden="true" name={action.icon} size="0.9375rem" />
-                </DropdownMenuItem>
-              </Tip>
-            ))}
-          </div>
+          <AccountMenuRows>
+            <DropdownMenuItem onSelect={() => navigate(PROFILES_ROUTE)}>
+              <Codicon aria-hidden="true" name="sparkle" size="0.875rem" />
+              <span className="truncate">{p.personalization}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate(CAPABILITIES_ROUTE)}>
+              <Codicon aria-hidden="true" name="symbol-misc" size="0.875rem" />
+              <span className="truncate">{t.sidebar.nav.capabilities}</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {/* Profile and gateway actions: one row of icons along the menu's foot, named on hover. */}
+            <div className="flex items-center gap-0.5" data-slot="profile-switcher-actions">
+              {[
+                { icon: 'add', label: p.newProfile, run: () => setCreateOpen(true) },
+                { icon: 'cloud-download', label: p.importProfile, run: () => void runImportProfileFlow() },
+                { icon: 'organization', label: p.manageProfiles, run: () => navigate(PROFILES_ROUTE) },
+                ...(multipleConnections
+                  ? []
+                  : [{ icon: 'plug', label: p.connectGateway, run: () => navigate(`${SETTINGS_ROUTE}?tab=gateway`) }])
+              ].map(action => (
+                // The app's own tip (opens in a fifth of a second), not the slow native `title`.
+                <Tip key={action.icon} label={action.label.replace(/…$/, '')} side="top">
+                  <DropdownMenuItem
+                    aria-label={action.label}
+                    className="size-8 shrink-0 justify-center p-0"
+                    onSelect={action.run}
+                  >
+                    <Codicon aria-hidden="true" name={action.icon} size="0.9375rem" />
+                  </DropdownMenuItem>
+                </Tip>
+              ))}
+            </div>
+          </AccountMenuRows>
         </DropdownMenuContent>
       </DropdownMenu>
 

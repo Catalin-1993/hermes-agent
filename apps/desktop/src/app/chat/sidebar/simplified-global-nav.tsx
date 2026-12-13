@@ -940,6 +940,8 @@ function useGlobalNavResize() {
   }
 }
 
+const ACCOUNT_MENU_DESTINATIONS = new Set<string>(['profiles', 'connections', 'capabilities'])
+
 /** Brain (Pro Mode): one "Chat" row that starts a plain chat, as Brain's New session row did. */
 function chatRowIdentity(pro: boolean, copy: { chat: string; chats: string }) {
   return pro ? { label: copy.chat, action: 'new-chat' as const } : { label: copy.chats, action: undefined }
@@ -1106,7 +1108,8 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
       ],
       navPrefs
     )
-  ]
+    // Brain (Pro Mode): these open from the agent menu at the foot of the sidebar (brain-menu-rows.tsx).
+  ].filter(item => !(pro && ACCOUNT_MENU_DESTINATIONS.has(item.id)))
 
   let pluginSplit = items.length
 

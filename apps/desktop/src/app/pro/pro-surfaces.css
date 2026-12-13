@@ -30,6 +30,11 @@
   line-height: 1.15;
 }
 
+/* Open, the rail is named by the word alone; the wing stands in only when it is folded to icons. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'][data-collapsed='false'] .portal-nav-wing-badge {
+  display: none;
+}
+
 /* ── No frame ── the community card (margins, round corners, stroke, shadow) around the chat and the pages stands
    down: content runs square to the window's edges, and the colour change beside the rail is the only edge, as in
    Brain's classic shell. The gaps themselves are zeroed in redesign/tokens/space.css. */
