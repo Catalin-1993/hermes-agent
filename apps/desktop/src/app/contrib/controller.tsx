@@ -15,6 +15,7 @@ import { SessionDraftTitle } from '@/app/chat/session-draft-title'
 import { SessionStatusDot } from '@/app/chat/session-status-dot'
 import { PALETTE_AREA, type PaletteContribution, paletteToggle } from '@/app/command-palette/contrib'
 import { closeFilesPane } from '@/app/contrib/close-files-pane'
+import { OverviewTabTitle } from '@/app/pro/activity-sections'
 import { bindChatToolPanels, bindChatToolRouteCollapse } from '@/app/redesign/chat-tool-panel'
 import { developerToolSizing, installDeveloperToolPanelWidth } from '@/app/redesign/developer-tool-panel'
 import { OverviewPane } from '@/app/redesign/overview-pane'
@@ -90,6 +91,7 @@ import {
 } from '@/store/layout'
 import { $overviewOpen, closeOverviewPane, openOverviewPane, OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-status-bar'
+import { $proMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 import { $profileRailVisible } from '@/store/profile-rail-prefs'
 import { runExportProfileFlow, runImportProfileFlow } from '@/store/profile-share'
@@ -305,8 +307,9 @@ const toolPanes = (portal: boolean) => [
         ? developerToolSizing('17.5rem')
         : { width: FILE_BROWSER_DEFAULT_WIDTH, minWidth: FILE_BROWSER_MIN_WIDTH, maxWidth: FILE_BROWSER_MAX_WIDTH }),
       tabLead: portal ? () => <Codicon name="dashboard" size="0.8125rem" /> : undefined,
-      tabTitle: () => 'Overview',
-      tabTitleText: () => 'Overview'
+      // Brain (Pro Mode) folds its own tab into this one, so it is named for what it now holds.
+      tabTitle: () => <OverviewTabTitle />,
+      tabTitleText: () => ($proMode.get() ? 'Activity' : 'Overview')
     },
     render: renderOverviewPane
   },

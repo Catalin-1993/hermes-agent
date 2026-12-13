@@ -4695,6 +4695,14 @@ export const en: Translations = {
       writing: 'Writing the board…'
     },
     changed: 'Changed',
+    environment: {
+      branch: 'Branch',
+      changes: count => (count === 1 ? '1 file changed' : `${count} files changed`),
+      clean: 'No changes',
+      folder: 'Folder',
+      noFolder: 'This chat has no folder.',
+      title: 'Environment'
+    },
     more: 'More',
     tabs: { activity: 'Activity', changes: 'Changes', progress: 'Progress' },
     title: 'Brain'

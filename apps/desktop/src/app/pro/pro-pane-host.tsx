@@ -2,27 +2,20 @@
  * Brain (Pro Mode): puts the Pro panel in the layout while Pro Mode is on, and takes it away again when Pro Mode is
  * turned off. Mounted once with the shell; renders nothing itself.
  *
- * Portal (the community interface): the panel is one more tab of the community's right-hand side panel, beside
- * Overview — joined the same way upstream docks a tool-panel plugin pane (sdk/open-workspace.ts), so it shares that
- * panel's width and its show/hide button instead of standing as a column of its own. It opens and closes with
- * that panel (the community keeps it per chat, closed on a new one), so it is never there alone. Plugin panes that ask
- * for the right side dock there too (plugin-pane-dock.ts).
+ * Portal (the community interface): no tab of its own — its sections are part of the side panel's Activity tab (the
+ * community's Overview, renamed; activity-sections.tsx). Plugin panes that ask for the right side dock beside it
+ * (plugin-pane-dock.ts).
  * Classic: a pane of its own, docked as the first tab of the right column (beside Files).
  */
 
 import { useEffect } from 'react'
 
-import { revealTreePane, setTreePaneHidden } from '@/components/pane-shell/tree/store'
-import { Codicon } from '@/components/ui/codicon'
+import { revealTreePane } from '@/components/pane-shell/tree/store'
 import { registry } from '@/contrib/registry'
 import { LocalizedTabTitle, translateNow } from '@/i18n'
 import { FILE_BROWSER_DEFAULT_WIDTH, FILE_BROWSER_MAX_WIDTH, FILE_BROWSER_MIN_WIDTH } from '@/store/layout'
-import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { useProMode } from '@/store/pro-mode'
 import { usePortalShell } from '@/store/shell-variant'
-import { prepareRegisteredToolPanel, registerToolPanelPane, unregisterToolPanelPane } from '@/store/tool-panel-panes'
-
-import { $builtInToolOpen, developerToolSizing } from '../redesign/developer-tool-panel'
 
 import { dockPluginSidePanes } from './plugin-pane-dock'
 import { ProPanel } from './pro-panel'
@@ -34,15 +27,6 @@ const PRO_MAX_WIDTH = `max(${FILE_BROWSER_MAX_WIDTH}, 50vw)`
 const tabTitle = {
   tabTitle: () => <LocalizedTabTitle select={t => t.pro.title} />,
   tabTitleText: () => translateNow('pro.title')
-}
-
-const PORTAL_PANE = {
-  collapsible: true,
-  dock: { pane: OVERVIEW_PANE_ID, pos: 'center' as const },
-  ...developerToolSizing('17.5rem'),
-  placement: 'right' as const,
-  tabLead: () => <Codicon name="sparkle" size="0.8125rem" />,
-  ...tabTitle
 }
 
 const CLASSIC_PANE = {
@@ -74,36 +58,24 @@ export function ProPaneHost() {
     }
 
     if (portal) {
-      registerToolPanelPane(PRO_PANE_ID)
+      // The Brain tab's sections live in the side panel's Activity tab (activity-sections.tsx); only plugin panes
+      // that ask for the right side still need docking beside it.
+      const stopDocking = dockPluginSidePanes()
+
+      return () => stopDocking()
     }
 
     const dispose = registry.register({
       area: 'panes',
-      data: portal ? PORTAL_PANE : CLASSIC_PANE,
+      data: CLASSIC_PANE,
       id: PRO_PANE_ID,
       render: () => <ProPanel />,
       title: translateNow('pro.title')
     })
 
     revealTreePane(PRO_PANE_ID)
-    let stopFollowing: (() => void) | undefined
-    let stopDocking: (() => void) | undefined
 
-    if (portal) {
-      // Gathers the tab into the side panel when a saved layout left it in a column of its own.
-      prepareRegisteredToolPanel(PRO_PANE_ID)
-      stopFollowing = $builtInToolOpen.subscribe(open => setTreePaneHidden(PRO_PANE_ID, !open))
-      // Plugin panes that ask for the right side (the Eye Of Hermes globe) become tabs of it too.
-      stopDocking = dockPluginSidePanes()
-    }
-
-    return () => {
-      stopDocking?.()
-      stopFollowing?.()
-      setTreePaneHidden(PRO_PANE_ID, false)
-      unregisterToolPanelPane(PRO_PANE_ID)
-      dispose()
-    }
+    return dispose
   }, [pro, portal])
 
   return null

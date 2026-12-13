@@ -122,10 +122,11 @@ export function Segments({ className, parts }: { className?: string; parts: Segm
 }
 
 /** A rich tooltip: a heading, then label · value rows, each with an optional dot or avatar in front. */
+/** A tooltip's card: its text takes the bubble's own ink, which is the page's background colour inverted. */
 export function TipCard({ children, title }: { children: ReactNode; title: string }) {
   return (
     <div className="flex min-w-44 flex-col gap-1 py-0.5 text-[0.75rem]">
-      <div className="pb-0.5 font-semibold text-foreground">{title}</div>
+      <div className="pb-0.5 font-semibold">{title}</div>
       {children}
     </div>
   )
@@ -133,10 +134,10 @@ export function TipCard({ children, title }: { children: ReactNode; title: strin
 
 export function TipRow({ label, lead, value }: { label: string; lead?: ReactNode; value: ReactNode }) {
   return (
-    <div className="flex items-center gap-2 text-(--ui-text-secondary)">
+    <div className="flex items-center gap-2">
       {lead}
-      <span className="min-w-0 truncate">{label}</span>
-      <span className="ml-auto pl-3 font-semibold tabular-nums text-foreground">{value}</span>
+      <span className="min-w-0 truncate opacity-75">{label}</span>
+      <span className="ml-auto pl-3 font-semibold tabular-nums">{value}</span>
     </div>
   )
 }

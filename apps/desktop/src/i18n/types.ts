@@ -4038,6 +4038,14 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     }
     changed: string
     more: string
+    environment: {
+      branch: string
+      changes: (count: number) => string
+      clean: string
+      folder: string
+      noFolder: string
+      title: string
+    }
     tabs: { activity: string; changes: string; progress: string }
     title: string
   }

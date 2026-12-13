@@ -187,7 +187,10 @@
     grid-template-rows: minmax(0, 1fr);
   }
 
-  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-split'] > [data-slot='overlay-main'] {
+  :root[data-shell='portal'][data-pro-mode]
+    [data-overlay-card]
+    [data-slot='overlay-split']
+    > [data-slot='overlay-main'] {
     grid-row: auto;
     grid-column: auto;
   }
@@ -229,10 +232,50 @@
 }
 
 /* Add context: the rows under the tiles in the menu's secondary size, the tiles' names smaller still. */
-:root[data-shell='portal'][data-pro-mode] .brain-attach-menu :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger']) {
+:root[data-shell='portal'][data-pro-mode]
+  .brain-attach-menu
+  :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger']) {
   font-size: var(--portal-type-compact-size);
 }
 
-:root[data-shell='portal'][data-pro-mode] .brain-attach-menu [data-slot='attach-tiles'] [data-slot='dropdown-menu-item'] {
+:root[data-shell='portal'][data-pro-mode]
+  .brain-attach-menu
+  [data-slot='attach-tiles']
+  [data-slot='dropdown-menu-item'] {
   font-size: var(--portal-type-micro-size);
+}
+
+/* Activity (the side panel's first tab, Overview renamed): the agent's screen first, then what needs you, the board
+   and its steps, the outputs, where the agent works, what it is doing, and its routines last. The agent's name and
+   status card stands down: the screen and the steps already say it. */
+:root[data-pro-mode] .portal-overview-agent {
+  display: none;
+}
+
+:root[data-pro-mode] .portal-overview-section[data-section='screen'] {
+  order: 1;
+}
+
+:root[data-pro-mode] .portal-overview-section[data-section='needs'] {
+  order: 2;
+}
+
+:root[data-pro-mode] .portal-overview-section[data-section='brain-progress'] {
+  order: 3;
+}
+
+:root[data-pro-mode] .portal-overview-section[data-section='items'] {
+  order: 4;
+}
+
+:root[data-pro-mode] .portal-overview-section[data-section='environment'] {
+  order: 5;
+}
+
+:root[data-pro-mode] .portal-overview-section[data-section='brain-activity'] {
+  order: 6;
+}
+
+:root[data-pro-mode] .portal-overview-section[data-section='routines'] {
+  order: 7;
 }

@@ -42,7 +42,7 @@ function DayTip({ day }: { day: RhythmDay }) {
       <TipRow label={tip.done} lead={<Dot tone={PARTS[0][1]} />} value={day.completed} />
       {day.failed > 0 && <TipRow label={tip.failed} lead={<Dot tone={PARTS[1][1]} />} value={day.failed} />}
       {day.blocked > 0 && <TipRow label={tip.blocked} lead={<Dot tone={PARTS[2][1]} />} value={day.blocked} />}
-      {day.agents.length > 0 && <span className="my-0.5 h-px bg-(--ui-stroke-tertiary)" />}
+      {day.agents.length > 0 && <span className="my-0.5 h-px bg-current opacity-20" />}
       {day.agents.map(agent => (
         <TipRow
           key={agent.name}

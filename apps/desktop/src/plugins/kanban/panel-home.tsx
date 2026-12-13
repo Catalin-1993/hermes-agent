@@ -183,8 +183,8 @@ const TEAM_ROWS = 5
 type TeamFace = 'members' | 'rhythm'
 
 const FACES: { id: TeamFace; label: string }[] = [
-  { id: 'members', label: p.members },
-  { id: 'rhythm', label: p.rhythm }
+  { id: 'rhythm', label: p.rhythm },
+  { id: 'members', label: p.members }
 ]
 
 function Members({ board }: { board: KanbanBoard }) {
@@ -230,7 +230,7 @@ function Members({ board }: { board: KanbanBoard }) {
 
 /** The team and its rhythm in one card: who is on the project, or how the last days went, one switch apart. */
 function Team({ activity, board, failed }: { activity?: KanbanActivity; board: KanbanBoard; failed: boolean }) {
-  const [face, setFace] = useState<TeamFace>('members')
+  const [face, setFace] = useState<TeamFace>('rhythm')
   const [span, setSpan] = useState<Span>('14')
 
   if (!teamRows(board).length) {

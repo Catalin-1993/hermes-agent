@@ -9,6 +9,7 @@ import { useChatItems } from '@/app/chat/items/use-chat-items'
 import { OverviewAgentScreen } from '@/app/chat/sidebar/portal/portal-agent-screen'
 import { useChatOwner } from '@/app/chat/use-chat-owner'
 import { mutateAndRefreshCronJobs } from '@/app/cron/cron-actions'
+import { ProActivitySections } from '@/app/pro/activity-sections'
 import { CRON_ROUTE } from '@/app/routes'
 import { routinePaused, routineTitle } from '@/app/routines/routine-model'
 import { useAgentLabel } from '@/app/routines/routine-parts'
@@ -31,6 +32,7 @@ import { getCronJobsSnapshotScope } from '@/store/cron'
 import { $fleetRoster } from '@/store/fleet-roster'
 import { notifyError } from '@/store/notifications'
 import { openPreview } from '@/store/preview'
+import { useProMode } from '@/store/pro-mode'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $approvalRequests, $secretRequests, $sudoRequests } from '@/store/prompts'
 import { $activeSessionId, $gatewayState } from '@/store/session'
@@ -313,6 +315,7 @@ function OverviewPaneContent() {
   const profile = owner.profile ?? ambientProfile
   const name = !profile || profile === 'default' ? 'Hermes' : agentLabel(profile)
   const [itemFilter, setItemFilter] = useState<'all' | 'artifacts' | 'files' | 'links'>('all')
+  const pro = useProMode()
 
   const openRoutine = (job: (typeof routines)[number]) => {
     selectRoutine(refOf({ ...job, profile: job.profile ?? profile ?? 'default' }))
@@ -447,7 +450,7 @@ function OverviewPaneContent() {
 
         <section className="portal-overview-section" data-section="items">
           <h3 className="portal-overview-section-label">
-            <span className="portal-overview-section-title">{copy.pane}</span>
+            <span className="portal-overview-section-title">{pro ? 'Outputs' : copy.pane}</span>
             {itemRows.length > 0 && <span className="portal-overview-count">{itemRows.length}</span>}
           </h3>
           {itemKinds.length > 1 && (
@@ -487,6 +490,7 @@ function OverviewPaneContent() {
             )}
           </div>
         </section>
+        <ProActivitySections />
       </div>
     </section>
   )
