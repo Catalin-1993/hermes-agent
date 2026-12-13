@@ -107,6 +107,7 @@ moves is the place it lands:
 | `sidebar.profileGroup.header` | Top of an expanded profile group (Sessions grouped by profile). | Under each expanded agent's heading in the Agents section; `route.connectionId` is that agent's machine. |
 | `titleBar.left` / `.center` / `.right`, `titleBar.tools.*` | The titlebar's clusters; unmounted while an overlay page (Settings, Agents, …) is open. | The band's clusters; kept mounted (hidden) while Agents, Routines or Settings is open, since those are everyday destinations. |
 | `workspace.pageHeader` | The workspace page header. | The same. |
+| `workspace.sessionTitle` | In place of the main chat tab's title, for the chats its `claims` names. | The same. |
 | `statusBar.left` / `.right` | The status bar (Advanced; Simple shows the bar only when it carries something that must stay reachable). | **Currently limited**: no status bar. Items are listed in the rail's **System** popover, under its collapsed System disclosure, in Advanced mode only. |
 | `themes` | Listed and painted. | Listed; the redesign paints its own layout tokens over a theme, and **theme CSS written against classic markup is currently limited** there. |
 | Composer areas, `modelMenu.row`, `palette`, `keybinds`, `chat.empty`, `transcript.*`, `kanban.card.badges`, `appearance.extra`, Settings ▸ Plugins pages, `layouts`, `host.openWorkspace` | Their surface. | The same surface in the redesign's frame. |
@@ -286,6 +287,7 @@ Import the area constants from the SDK; each area has its own `data` payload.
 | Status bar | `STATUSBAR_AREAS.left` / `.right` | `render` (or `data` as `StatusbarItem`) |
 | Title bar | `TITLEBAR_AREAS.left` / `.center` / `.right` | `data` as `TitlebarTool`, or a mount-scoped `<Contribute>` |
 | Page header | `WORKSPACE_PAGE_HEADER_AREA` | `<WorkspacePageHeaderControl>` inside your page (inline in a split tile) |
+| Chat title | `WORKSPACE_SESSION_TITLE_AREA` | `render` + `data: SessionTitleContribution` (`claims(storedSessionId)`) |
 | ⌘K palette | `PALETTE_AREA` | `data: PaletteContribution` |
 | Keybind | `KEYBINDS_AREA` | `data: KeybindContribution` |
 | Theme | `THEMES_AREA` | `data` as a `DesktopTheme` |
@@ -409,6 +411,13 @@ row. In the workspace pane it projects into the page header; when the page is
 opened in a split route tile, which has no page header, it renders inline where
 you placed it. A raw `<Contribute area={WORKSPACE_PAGE_HEADER_AREA}>` only
 shows up in the workspace pane.
+
+A plugin that owns a conversation (the Kanban project Lead) can put its own
+control where that chat's tab title sits: register on
+`WORKSPACE_SESSION_TITLE_AREA` with `data: { claims: storedSessionId => … }`.
+While a claimed chat is in the main tab, the tab shows your `render` instead
+of the title; every other chat keeps its plain title. Register it only while you own
+the front chat, so the band re-reads it when that changes.
 
 ### Palette commands and keybinds
 

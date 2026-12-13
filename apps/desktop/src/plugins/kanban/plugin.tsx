@@ -14,7 +14,6 @@ import './kanban.css'
 import {
   cn,
   Codicon,
-  COMPOSER_AREAS,
   type HermesPlugin,
   host,
   type KeybindContribution,
@@ -23,6 +22,7 @@ import {
   type PaletteContribution,
   type RouteContribution,
   ROUTES_AREA,
+  type SessionTitleContribution,
   SIDEBAR_NAV_AREA,
   SIDEBAR_ROUTE_SECTION_AREA,
   type SidebarNavContribution,
@@ -30,17 +30,18 @@ import {
   STATUSBAR_AREAS,
   Tip,
   useQuery,
-  useValue
+  useValue,
+  WORKSPACE_SESSION_TITLE_AREA
 } from '@hermes/plugin-sdk'
 
 import { $boardSlug, $boardView, bindApi, boardKey, fetchBoard, useKanbanScope } from './api'
 import { KanbanBoardPage } from './board'
 import { KANBAN_LOCALES } from './i18n'
 import { $leadSessions, bindLeadSessions, leadBoardOf, openLeadFor } from './lead-session'
-import { LeadStrip } from './lead-strip'
 import { PANEL } from './panel-copy'
 import { ProjectLauncher } from './project-launcher'
 import { ProjectPanel } from './project-panel'
+import { ProjectPill } from './project-pill'
 import { $newTaskLane, useKanban } from './ui'
 
 // Live "N running / ready" pill — one glance at fleet activity from anywhere,
@@ -139,7 +140,6 @@ const plugin: HermesPlugin = {
         data: { path: '/kanban-board' } satisfies RouteContribution,
         render: () => <KanbanBoardPage />
       },
-      { id: 'lead-strip', area: COMPOSER_AREAS.top, render: () => <LeadStrip /> },
       {
         // Draws nothing: its presence says this plugin owns "projects" (they have their own page), so the sidebar
         // shows no second Projects list of its own — neither this plugin's nor the folder one — only the chats.
@@ -215,13 +215,24 @@ const plugin: HermesPlugin = {
         $boardSlug.set(lead)
       }
 
-      disposePane ??= ctx.register({
-        id: 'project',
-        area: 'panes',
-        title: PANEL.title,
-        data: { placement: 'right', tabTitleText: () => PANEL.title, width: '28rem' },
-        render: () => <ProjectPanel />
-      })
+      disposePane ??= ctx.registerMany([
+        {
+          id: 'project',
+          area: 'panes',
+          title: PANEL.title,
+          data: { minWidth: '17.5rem', placement: 'right', tabTitleText: () => PANEL.title },
+          render: () => <ProjectPanel />
+        },
+        {
+          // The project switcher stands where the Lead chat's title pill sits.
+          id: 'lead-title',
+          area: WORKSPACE_SESSION_TITLE_AREA,
+          data: {
+            claims: storedId => leadBoardOf(storedId) !== null
+          } satisfies SessionTitleContribution,
+          render: () => <ProjectPill />
+        }
+      ])
     }
 
     syncPane()

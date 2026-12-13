@@ -1,4 +1,4 @@
-/** The project panel's words: the panel beside the Lead chat, its pages, and the line over the chat bar (English,
+/** The project panel's words: the panel beside the Lead chat, and its pages (English,
  *  like the rest of the Kanban views). */
 
 export const PANEL = {
@@ -9,6 +9,21 @@ export const PANEL = {
   retry: 'Try again',
   fullView: 'Open the full project view',
   noProject: 'No project yet. Create one to start.',
+  home: {
+    working: 'Working',
+    waiting: 'Needs you',
+    done: 'Done · 7d',
+    spend: 'Spend',
+    week: 'This week',
+    all: 'All'
+  },
+  team: {
+    spend: 'Spent this month',
+    paused: 'paused',
+    empty: 'Nobody works on this project yet. Ask the Lead in the chat to plan the work, or add a member.',
+    hint: 'Open a member to see their load, set a monthly limit or pause them.',
+    org: 'Whole organisation'
+  },
   menu: {
     heading: 'Project',
     context: 'Context and files',
@@ -27,13 +42,6 @@ export const PANEL = {
     rules: (n: number) => `${n} active`,
     tasks: (n: number) => (n === 1 ? '1 task' : `${n} tasks`),
     automations: (n: number) => (n === 0 ? 'none yet' : `${n} running`)
-  },
-  strip: {
-    lead: (name: string) => `${name} · Lead`,
-    waiting: (n: number) => (n === 1 ? '1 decision waits on you' : `${n} decisions wait on you`),
-    calm: 'Nothing waits on you',
-    working: (n: number) => (n === 1 ? '1 agent working' : `${n} agents working`),
-    show: 'Show project'
   },
   context: {
     title: 'Context and files',
@@ -70,6 +78,7 @@ export const PANEL = {
     title: 'Project settings',
     lead: 'The Lead',
     leadLine: (profile: string) => `${profile} runs this project's chat and splits the work into tasks.`,
+    dispatch: 'How work is handed out',
     full: 'Full project view',
     fullLine: 'The board with its four columns, For you and every page, in the main window.'
   },

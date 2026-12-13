@@ -20,6 +20,7 @@ import {
 } from './api'
 import { JOURNAL } from './journal-copy'
 import { EntryReport, JournalSummary, OUTCOME_TONE, outcomeLabel, TYPE_META } from './journal-report'
+import { usePanelMode } from './panel-mode'
 import type { JournalEntry, KanbanBoard } from './types'
 
 type Filter = 'all' | 'conversation' | 'decision' | 'report'
@@ -101,6 +102,8 @@ export function BoardJournal({ board: _board }: { board: KanbanBoard; onOpen: (i
   const [query, setQuery] = useState('')
   // Arriving from Home with an entry picked: open on it, once.
   const [chosen, setChosen] = useState<null | string>(() => $journalFocus.get())
+  // In the project panel the list and the entry take turns: an entry opens in place, with a way back.
+  const panel = usePanelMode()
 
   useEffect(() => {
     $journalFocus.set(null)
@@ -122,14 +125,26 @@ export function BoardJournal({ board: _board }: { board: KanbanBoard; onOpen: (i
   )
 
   const months = [...new Set(shown.map(monthOf))]
-  const current = shown.find(entry => entry.path === chosen) ?? shown[0] ?? null
+  const current = shown.find(entry => entry.path === chosen) ?? (panel ? null : (shown[0] ?? null))
+
+  if (panel && current) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pt-2 pb-4" data-kanban-journal="">
+        <Button className="self-start" onClick={() => setChosen(null)} size="xs" variant="ghost">
+          <Codicon name="arrow-left" size="0.75rem" />
+          {JOURNAL.all}
+        </Button>
+        <EntryPanel entry={current} key={current.path} />
+      </div>
+    )
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4" data-kanban-journal="">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <header className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-foreground">{JOURNAL.title}</h2>
+            {!panel && <h2 className="text-base font-semibold text-foreground">{JOURNAL.title}</h2>}
             <p className="text-[0.75rem] text-(--ui-text-tertiary)">{JOURNAL.subtitle}</p>
           </div>
           {reveal && data?.entries.length ? (
@@ -174,15 +189,20 @@ export function BoardJournal({ board: _board }: { board: KanbanBoard; onOpen: (i
               </div>
               <Input
                 aria-label={JOURNAL.search}
-                className="ml-auto h-8 w-56 text-[0.8125rem]"
+                className={cn('h-8 text-[0.8125rem]', panel ? 'w-full' : 'ml-auto w-56')}
                 onChange={event => setQuery(event.target.value)}
                 placeholder={JOURNAL.search}
                 value={query}
               />
             </div>
-            <JournalSummary entries={data.entries} />
-            <div className="grid gap-4 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
-              <nav className="flex flex-col gap-3 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-12rem)] lg:self-start lg:overflow-y-auto">
+            {!panel && <JournalSummary entries={data.entries} />}
+            <div className={cn('grid gap-4', !panel && 'lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]')}>
+              <nav
+                className={cn(
+                  'flex flex-col gap-3',
+                  !panel && 'lg:sticky lg:top-0 lg:max-h-[calc(100dvh-12rem)] lg:self-start lg:overflow-y-auto'
+                )}
+              >
                 {months.length === 0 && <p className="text-[0.8125rem] text-(--ui-text-tertiary)">{JOURNAL.noMatch}</p>}
                 {months.map(month => (
                   <section className="flex flex-col gap-1" key={month}>
@@ -204,7 +224,12 @@ export function BoardJournal({ board: _board }: { board: KanbanBoard; onOpen: (i
                   </section>
                 ))}
               </nav>
-              <main className="min-w-0 rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-6 py-5">
+              <main
+                className={cn(
+                  'min-w-0 rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-6 py-5',
+                  panel && 'hidden'
+                )}
+              >
                 {current ? (
                   <EntryPanel entry={current} key={current.path} />
                 ) : (

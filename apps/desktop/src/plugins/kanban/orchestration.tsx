@@ -6,6 +6,7 @@
 
 import {
   Button,
+  cn,
   Codicon,
   host,
   Input,
@@ -131,7 +132,8 @@ function ProfileDescriptionRow({ profile }: { profile: KanbanProfile }) {
   )
 }
 
-export function OrchestrationPanel() {
+/** `compact` (the project panel) keeps the three choices and leaves the per-profile descriptions to the full view. */
+export function OrchestrationPanel({ compact = false }: { compact?: boolean }) {
   const k = useKanban()
   const qc = useQueryClient()
   const scope = useKanbanScope()
@@ -149,7 +151,7 @@ export function OrchestrationPanel() {
   }
 
   return (
-    <div className="flex flex-col gap-4 border-t border-(--ui-stroke-tertiary) px-4 py-3">
+    <div className={cn('flex flex-col gap-4', compact ? 'p-0' : 'border-t border-(--ui-stroke-tertiary) px-4 py-3')}>
       <div className="flex flex-wrap items-end gap-4">
         <ProfilePicker
           label={k.orchestratorProfile}
@@ -174,13 +176,15 @@ export function OrchestrationPanel() {
         </label>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <span className={FIELD_LABEL}>{k.profileDescriptions}</span>
-        <p className="text-[0.6875rem] text-(--ui-text-quaternary)">{k.profileDescriptionsHint}</p>
-        {roster.profiles.map(profile => (
-          <ProfileDescriptionRow key={`${profile.name}:${profile.description}`} profile={profile} />
-        ))}
-      </div>
+      {!compact && (
+        <div className="flex flex-col gap-1.5">
+          <span className={FIELD_LABEL}>{k.profileDescriptions}</span>
+          <p className="text-[0.6875rem] text-(--ui-text-quaternary)">{k.profileDescriptionsHint}</p>
+          {roster.profiles.map(profile => (
+            <ProfileDescriptionRow key={`${profile.name}:${profile.description}`} profile={profile} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

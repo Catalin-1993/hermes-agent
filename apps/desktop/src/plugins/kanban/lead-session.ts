@@ -10,6 +10,7 @@ import { atom, host, type PluginStorage, queryClient } from '@hermes/plugin-sdk'
 
 import {
   $boardSlug,
+  $boardView,
   boardsKey,
   fetchBoards,
   fetchOrchestration,
@@ -181,6 +182,8 @@ async function resolveAndOpen(slug?: string): Promise<LeadProject | null> {
   }
 
   $boardSlug.set(meta.slug)
+  // Opening a project starts on its Home, wherever the panel was left.
+  $boardView.set('overview')
 
   const orchestration = await queryClient.fetchQuery({
     queryFn: fetchOrchestration,

@@ -20,13 +20,15 @@ export function BoardSettings(_props: { board: KanbanBoard; onOpen: (id: string)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-kanban-settings="">
-      <div className="mx-auto flex w-full max-w-[48rem] flex-col gap-3 px-4 pt-3 pb-5">
+      <div className="mx-auto flex w-full max-w-[48rem] flex-col gap-3 px-3 pt-3 pb-4">
         <Panel icon="person" title={s.lead}>
           <p className="text-[0.8125rem] text-(--ui-text-secondary)">
             {s.leadLine(data?.resolved_orchestrator_profile || '…')}
           </p>
         </Panel>
-        <OrchestrationPanel />
+        <Panel icon="settings-gear" title={s.dispatch}>
+          <OrchestrationPanel compact />
+        </Panel>
         <Panel icon="project" title={s.full}>
           <p className="text-xs text-(--ui-text-tertiary)">{s.fullLine}</p>
           <Button className="self-start" onClick={() => host.navigate('/kanban-board')} size="sm" variant="outline">

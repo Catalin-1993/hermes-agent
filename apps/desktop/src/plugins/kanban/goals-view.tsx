@@ -34,6 +34,7 @@ import {
   useKanbanScope
 } from './api'
 import { useRoster } from './org-view'
+import { usePanelMode } from './panel-mode'
 import { useGoals } from './team-queries'
 import { type BoardGoal, columnMeta, type GoalDraft, type KanbanBoard } from './types'
 import { Avatar, columnLabel, errText, FIELD_LABEL, type KanbanText, useKanban } from './ui'
@@ -506,6 +507,7 @@ export function BoardGoals({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
   const { data } = useGoals()
   const [adding, setAdding] = useState(false)
   const [showDone, setShowDone] = useState(false)
+  const panel = usePanelMode()
 
   if (!data) {
     return <div className="grid flex-1 place-items-center text-[0.75rem] text-(--ui-text-quaternary)">…</div>
@@ -518,10 +520,14 @@ export function BoardGoals({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-4" data-kanban-goals="">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-3xl flex-col gap-0.5">
-          <h2 className="text-xl font-semibold text-foreground">{GOALS.title}</h2>
-          <p className="text-[0.8125rem] text-(--ui-text-secondary)">{GOALS.subtitle}</p>
-        </div>
+        {panel ? (
+          <p className="min-w-0 flex-1 text-[0.75rem] text-(--ui-text-tertiary)">{GOALS.subtitle}</p>
+        ) : (
+          <div className="flex max-w-3xl flex-col gap-0.5">
+            <h2 className="text-xl font-semibold text-foreground">{GOALS.title}</h2>
+            <p className="text-[0.8125rem] text-(--ui-text-secondary)">{GOALS.subtitle}</p>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           {closed.length > 0 && (
             <Button onClick={() => setShowDone(!showDone)} size="sm" variant="ghost">
@@ -534,12 +540,15 @@ export function BoardGoals({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
           </Button>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className={cn('grid grid-cols-1', panel ? 'gap-3' : 'gap-4 lg:grid-cols-2 2xl:grid-cols-3')}>
         {shown.map(goal => (
           <GoalCardView board={board} goal={goal} k={k} key={goal.id} onOpen={onOpen} />
         ))}
         <button
-          className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-(--ui-stroke-secondary) p-6 text-center text-(--ui-text-tertiary) transition-colors hover:border-(--ui-text-quaternary) hover:text-foreground"
+          className={cn(
+            'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-(--ui-stroke-secondary) text-center text-(--ui-text-tertiary) transition-colors hover:border-(--ui-text-quaternary) hover:text-foreground',
+            panel ? 'min-h-20 p-3' : 'min-h-48 p-6'
+          )}
           onClick={() => setAdding(true)}
           type="button"
         >

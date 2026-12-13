@@ -142,7 +142,12 @@ import { ProPaneHost } from '../pro/pro-pane-host'
 import { installDesignSystemPaletteRow } from '../redesign/design-system/palette'
 import { $terminalCollapsedRail, $terminalTakeover, setTerminalTakeover } from '../right-sidebar/store'
 import { terminalPaletteToggle } from '../right-sidebar/terminal/reveal-focus'
-import { $workspaceIsPage, WORKSPACE_PAGE_HEADER_AREA } from '../routes'
+import {
+  $workspaceIsPage,
+  type SessionTitleContribution,
+  WORKSPACE_PAGE_HEADER_AREA,
+  WORKSPACE_SESSION_TITLE_AREA
+} from '../routes'
 import { Butterbar } from '../shell/butterbar'
 import { TermsButterbar } from '../shell/terms-butterbar'
 
@@ -587,6 +592,11 @@ const syncWorkspaceTitle = () => {
   // the NEW_SESSION_TITLE placeholder — a loaded gateway chat titled
   // "New session" in the tab while its sidebar row read correctly.
   const stored = selected ? ownerLookupSessionRows().find(s => sessionMatchesStoredId(s, selected)) : null
+  const owned = selected
+    ? registry
+        .getArea(WORKSPACE_SESSION_TITLE_AREA)
+        .find(c => (c.data as SessionTitleContribution | undefined)?.claims(selected))?.render
+    : undefined
 
   registry.register({
     id: 'workspace',
@@ -603,7 +613,12 @@ const syncWorkspaceTitle = () => {
       // Per Figma 00 · Global: Portal chat tabs carry no leading icon/dot; classic keeps the status dot.
       tabLead: $portalShell.get() ? undefined : () => <SessionStatusDot session={stored} storedSessionId={selected} />,
       // A draft's name lives in its composer, not in any session row, so the
-      tabTitle: stored ? undefined : () => <SessionDraftTitle scope={selected} />,
+      // composer draws it; a chat a plugin owns may show that plugin's control instead.
+      tabTitle: owned
+        ? () => <span onPointerDown={event => event.stopPropagation()}>{owned()}</span>
+        : stored
+          ? undefined
+          : () => <SessionDraftTitle scope={selected} />,
       // Pages aren't tab-able: the main zone's bar stands down while one shows.
       headerVeto: $workspaceIsPage.get(),
       // Page-owned controls take the vetoed tab row. Deliberately NOT the
@@ -635,6 +650,7 @@ $botChatScopes.listen(syncWorkspaceTitle)
 $workspaceOwnerLabels.listen(syncWorkspaceTitle)
 $workspaceIsPage.listen(syncWorkspaceTitle)
 registry.subscribeArea(WORKSPACE_PAGE_HEADER_AREA, syncWorkspaceTitle)
+registry.subscribeArea(WORKSPACE_SESSION_TITLE_AREA, syncWorkspaceTitle)
 
 // Layout reset collapses every session tile into main as a tab (after the
 // workspace) instead of re-scattering them — pre-placed before adoption.

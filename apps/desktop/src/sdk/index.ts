@@ -1573,12 +1573,14 @@ export {
   type ProfileGroupRoute,
   type RouteContribution,
   ROUTES_AREA,
+  type SessionTitleContribution,
   SIDEBAR_NAV_AREA,
   SIDEBAR_PROFILE_GROUP_HEADER_AREA,
   SIDEBAR_ROUTE_SECTION_AREA,
   type SidebarNavContribution,
   type SidebarRouteSectionContribution,
-  WORKSPACE_PAGE_HEADER_AREA
+  WORKSPACE_PAGE_HEADER_AREA,
+  WORKSPACE_SESSION_TITLE_AREA
 } from '@/app/routes'
 /** Routines (scheduled agent jobs) inside a page that gathers more than routines: wrap the page in
  *  `RoutinesWorkspace` (it reads the routines), then draw `useRoutinesWorkspace().routines` as rows of your

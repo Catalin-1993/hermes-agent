@@ -301,6 +301,16 @@ export const $workspaceIsPage = atom(false)
  *  mounted on every route so plugin components never remount on navigation. */
 export const WORKSPACE_PAGE_HEADER_AREA = 'workspace.pageHeader'
 
+/** A conversation's own title control: a plugin that owns a chat (kanban's project Lead) shows its control in
+ *  place of the main chat tab's title while that chat is in it. The contribution's `data.claims` says which chats;
+ *  every other chat keeps its plain title. */
+export const WORKSPACE_SESSION_TITLE_AREA = 'workspace.sessionTitle'
+
+export interface SessionTitleContribution {
+  /** Whether this control stands for the chat filed under `storedSessionId`. */
+  claims: (storedSessionId: string) => boolean
+}
+
 function revealWorkspacePane(): void {
   noteActiveTreeGroup(null)
   revealTreePane('workspace')

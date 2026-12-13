@@ -1,6 +1,6 @@
 /**
  * All tasks, sized for the side panel: the Board's four stages as groups (Working first, then what needs you, what
- * is up next, what is done), one compact row per card with its status chip and who has it. A row opens the card.
+ * is up next, what is done), one line per card: who has it, its title, its status and its progress or age. A row opens the card.
  * The four-column Board, with dragging and bulk moves, stays in the full project view.
  */
 
@@ -20,33 +20,29 @@ const DONE_SHOWN = 8
 
 function TaskRow({ onOpen, task }: { onOpen: (id: string) => void; task: KanbanTask }) {
   const done = task.status === 'done' || task.status === 'archived'
+  const progress = task.progress && task.progress.total > 0 ? `${task.progress.done}/${task.progress.total}` : null
 
   return (
     <li>
       <button
         className={cn(
-          'flex w-full cursor-pointer flex-col gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-3 py-2.5 text-left hover:border-(--ui-stroke-secondary)',
-          done && 'opacity-70'
+          'flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)',
+          done && 'opacity-65'
         )}
         onClick={() => onOpen(task.id)}
+        title={task.title}
         type="button"
       >
-        <span className="flex items-center gap-2">
-          <CardStatus arc={arcState(task, '')} task={task} />
-          <span className="ml-auto text-[0.6875rem] text-(--ui-text-tertiary)">{ago(task.created_at)}</span>
-        </span>
-        <span className="line-clamp-2 text-[0.8125rem] leading-snug font-medium text-foreground">{task.title}</span>
-        {task.assignee && (
-          <span className="flex items-center gap-1.5 text-[0.6875rem] text-(--ui-text-tertiary)">
-            <Avatar name={task.assignee} size="1rem" />
-            {task.assignee}
-            {task.progress && task.progress.total > 0 && (
-              <span className="ml-auto tabular-nums">
-                {task.progress.done} / {task.progress.total}
-              </span>
-            )}
-          </span>
+        {task.assignee ? (
+          <Avatar name={task.assignee} size="1.125rem" />
+        ) : (
+          <span className="size-[1.125rem] shrink-0 rounded-full border border-dashed border-(--ui-stroke-secondary)" />
         )}
+        <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-foreground">{task.title}</span>
+        {!done && <CardStatus arc={arcState(task, '')} task={task} />}
+        <span className="shrink-0 text-[0.625rem] text-(--ui-text-quaternary) tabular-nums">
+          {progress ?? ago(task.created_at)}
+        </span>
       </button>
     </li>
   )
@@ -60,7 +56,7 @@ export function PanelTasks({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-kanban-panel-tasks="">
-      <div className="flex flex-col gap-4 px-4 pt-3 pb-5">
+      <div className="flex flex-col gap-3 px-3 pt-3 pb-4">
         <div className="flex items-center">
           <span className="text-[0.8125rem] text-(--ui-text-secondary)">{PANEL.menuValue.tasks(total)}</span>
           <Button className="kanban-gold-button ml-auto" onClick={() => setAdding('triage')} size="xs">
@@ -74,13 +70,13 @@ export function PanelTasks({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
           const shown = id === 'done' ? tasks.slice(0, DONE_SHOWN) : tasks
 
           return tasks.length === 0 ? null : (
-            <section className="flex flex-col gap-2" key={id}>
-              <h3 className="flex items-center gap-2 text-[0.6875rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase">
+            <section className="flex flex-col gap-1.5" key={id}>
+              <h3 className="flex h-5 items-center gap-2 px-0.5 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
                 <span className="size-1.5 rounded-full" style={{ background: STAGE_TONE[id] }} />
                 {STAGE_COPY[id].label}
                 <span className="text-(--ui-text-secondary)">{tasks.length}</span>
               </h3>
-              <ul className="flex flex-col gap-1.5">
+              <ul className="flex flex-col rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-1">
                 {shown.map(task => (
                   <TaskRow key={task.id} onOpen={onOpen} task={task} />
                 ))}
