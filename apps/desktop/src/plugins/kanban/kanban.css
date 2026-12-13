@@ -81,10 +81,20 @@
   transition-duration: 0.1s;
 }
 
+/* While its menu is open the trigger holds still: the menu is placed against it as it opens, and a trigger still
+   springing back from the press dragged the menu sideways in the first frames. It keeps the hover size. */
+.kanban-tab[data-state='open'],
+.kanban-tab[data-state='open']:hover,
+.kanban-tab[data-state='open']:active {
+  transform: scale(1.12);
+  transition: background-color 0.15s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kanban-tab,
   .kanban-tab:hover,
   .kanban-tab:active,
+  .kanban-tab[data-state='open'],
   .kanban-nav .kanban-tab:hover + .kanban-tab,
   .kanban-nav .kanban-tab:has(+ .kanban-tab:hover) {
     transform: none;

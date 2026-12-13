@@ -261,14 +261,15 @@ export function HomeKpis({
       <div
         className={cn(
           'grid gap-3',
-          // Two to a row beside the chat, the rules tile closing the grid across both.
-          panel ? 'grid-cols-2 gap-2 [&>*:last-child]:col-span-2' : '@lg:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5'
+          // Two to a row beside the chat.
+          panel ? 'grid-cols-2 gap-2' : '@lg:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5'
         )}
         data-home-kpis=""
       >
         <Working board={board} />
         <Waiting items={items} />
-        <Week activity={activity} />
+        {/* Beside the chat the week reads in the team's rhythm, one block down. */}
+        {!panel && <Week activity={activity} />}
         <Budget agents={agents} />
         <Rules />
       </div>

@@ -1,17 +1,18 @@
 /**
  * Home as it stands in the project panel beside the Lead chat. The headline answers (who works, what waits on you,
- * what got done, what it costs, the rules, the objective, the week) keep the full page's tiles; the lists under them
- * (what waits, the team, the latest work) are a line per row. Every block folds to its title bar and stays so.
+ * what it costs, the rules) keep the full page's tiles; then the objective, what waits on you, the team with its
+ * rhythm one switch away, and the latest work. Every block's title stands above its card and folds it away.
  */
 
-import { Button, cn, Codicon, useQuery, useValue } from '@hermes/plugin-sdk'
-import type { ReactNode } from 'react'
+import { Button, cn, Codicon, SegmentedControl, Tip, useQuery, useValue } from '@hermes/plugin-sdk'
+import { type ReactNode, useState } from 'react'
 
 import { $agentFile, $boardSlug, $boardView, activityKey, type BoardView, fetchActivity, useKanbanScope } from './api'
-import { ObjectivePanel, openInInbox } from './home-blocks'
+import { GoalEditor } from './goals-view'
+import { ObjectiveBody, openInInbox } from './home-blocks'
 import { HOME } from './home-copy'
 import { HomeKpis } from './home-kpis'
-import { RhythmPanel } from './home-rhythm'
+import { RhythmBody, type Span, SPANS } from './home-rhythm'
 import { FoldButton } from './home-ui'
 import { cardText } from './inbox'
 import { KIND_META } from './inbox-card'
@@ -27,28 +28,34 @@ const p = PANEL.home
 const go = (view: BoardView) => () => $boardView.set(view)
 
 const ROW =
-  'flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-(--chrome-action-hover)'
+  'flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)'
 
-/** A labelled group: a quiet heading (with a way into its page) over a hairline card. */
+const MORE = cn(ROW, 'justify-center text-[0.75rem] text-(--ui-text-tertiary) hover:text-foreground')
+
+/** A labelled group: its title (with the fold, and a way into its page) above the card it names. */
 function Block({
   action,
   bare = false,
   children,
   count,
-  title
+  padded = false,
+  title,
+  tools
 }: {
   action?: { label: string; onClick: () => void }
   bare?: boolean
   children: ReactNode
   count?: number
+  padded?: boolean
   title: string
+  tools?: ReactNode
 }) {
   const fold = useFold()
   const folded = fold?.folded ?? false
 
   return (
     <section className="flex flex-col gap-1.5">
-      <header className="flex h-5 items-center gap-1.5 px-0.5">
+      <header className="flex h-6 items-center gap-1.5 px-0.5">
         {fold && <FoldButton fold={fold} title={title} />}
         <h3 className="text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
           {title}
@@ -58,23 +65,66 @@ function Block({
             {count}
           </span>
         )}
-        {action && !folded && (
-          <button
-            className="ml-auto cursor-pointer text-[0.6875rem] text-(--ui-text-tertiary) hover:text-foreground"
-            onClick={action.onClick}
-            type="button"
-          >
-            {action.label}
-          </button>
+        {!folded && (
+          <span className="ml-auto flex items-center gap-1">
+            {tools}
+            {action && (
+              <button
+                className="cursor-pointer rounded px-1 text-[0.6875rem] text-(--ui-text-tertiary) hover:text-foreground"
+                onClick={action.onClick}
+                type="button"
+              >
+                {action.label}
+              </button>
+            )}
+          </span>
         )}
       </header>
       {!folded &&
         (bare ? (
           children
         ) : (
-          <div className="rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-1">{children}</div>
+          <div
+            className={cn(
+              'flex flex-col rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)',
+              padded ? 'gap-3 px-3.5 py-3' : 'p-1'
+            )}
+          >
+            {children}
+          </div>
         ))}
     </section>
+  )
+}
+
+/** The objective under its own title, with a quiet way to add another goal right here. */
+function Objective() {
+  const [adding, setAdding] = useState(false)
+  const k = useKanban()
+
+  return (
+    <>
+      <Block
+        action={{ label: HOME.objective.all, onClick: go('goals') }}
+        padded
+        title={HOME.objective.title}
+        tools={
+          <Tip label={p.addGoal}>
+            <button
+              aria-label={p.addGoal}
+              className="grid size-5 cursor-pointer place-items-center rounded text-(--ui-text-tertiary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground"
+              onClick={() => setAdding(true)}
+              type="button"
+            >
+              <Codicon name="add" size="0.75rem" />
+            </button>
+          </Tip>
+        }
+      >
+        <ObjectiveBody />
+      </Block>
+      {adding && <GoalEditor k={k} onClose={() => setAdding(false)} />}
+    </>
   )
 }
 
@@ -118,11 +168,7 @@ function Waiting({ agents, items }: { agents: AgentControl[]; items: InboxItem[]
         })}
         {items.length > WAITING_ROWS && (
           <li>
-            <button
-              className={cn(ROW, 'text-[0.75rem] text-(--ui-text-tertiary)')}
-              onClick={() => openInInbox(null)}
-              type="button"
-            >
+            <button className={MORE} onClick={() => openInInbox(null)} type="button">
               {HOME.waiting.more(items.length - WAITING_ROWS)}
             </button>
           </li>
@@ -132,57 +178,89 @@ function Waiting({ agents, items }: { agents: AgentControl[]; items: InboxItem[]
   )
 }
 
-const TEAM_ROWS = 4
+const TEAM_ROWS = 5
 
-function Team({ board }: { board: KanbanBoard }) {
+type TeamFace = 'members' | 'rhythm'
+
+const FACES: { id: TeamFace; label: string }[] = [
+  { id: 'members', label: p.members },
+  { id: 'rhythm', label: p.rhythm }
+]
+
+function Members({ board }: { board: KanbanBoard }) {
   const rows = teamRows(board)
   const running = board.columns.find(column => column.name === 'running')?.tasks ?? []
-
-  if (!rows.length) {
-    return null
-  }
 
   const doing = (name: string, blocked: number) =>
     running.find(task => task.assignee === name)?.title || (blocked ? HOME.team.stuck : HOME.team.free)
 
   return (
-    <Block action={{ label: p.all, onClick: go('agents') }} title={HOME.team.title}>
-      <ul className="flex flex-col">
-        {rows.slice(0, TEAM_ROWS).map(row => (
-          <li key={row.name}>
-            <button className={ROW} onClick={() => $agentFile.set(row.name)} type="button">
-              <Avatar name={row.name} size="1.25rem" />
-              <span className="w-[38%] shrink-0 truncate text-[0.8125rem] font-medium text-foreground">{row.name}</span>
+    <ul className="flex flex-col">
+      {rows.slice(0, TEAM_ROWS).map(row => (
+        <li key={row.name}>
+          <button className={ROW} onClick={() => $agentFile.set(row.name)} type="button">
+            <Avatar name={row.name} size="1.5rem" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[0.8125rem] font-medium text-foreground">{row.name}</span>
               <span
                 className={cn(
-                  'min-w-0 flex-1 truncate text-[0.75rem]',
-                  !row.running && row.blocked ? 'text-(--ui-red)' : 'text-(--ui-text-tertiary)'
+                  'truncate text-[0.6875rem]',
+                  row.running ? 'text-(--ui-blue)' : row.blocked ? 'text-(--ui-red)' : 'text-(--ui-text-tertiary)'
                 )}
               >
                 {doing(row.name, row.blocked)}
               </span>
-              <span className="shrink-0 text-[0.6875rem] text-(--ui-text-quaternary) tabular-nums">{row.done}</span>
-            </button>
-          </li>
-        ))}
-        {rows.length > TEAM_ROWS && (
-          <li>
-            <button
-              className={cn(ROW, 'text-[0.75rem] text-(--ui-text-tertiary)')}
-              onClick={go('agents')}
-              type="button"
-            >
-              {HOME.waiting.more(rows.length - TEAM_ROWS)}
-            </button>
-          </li>
-        )}
-      </ul>
+            </span>
+            <span className="shrink-0 text-[0.6875rem] text-(--ui-text-tertiary) tabular-nums">
+              {HOME.team.doneCount(row.done)}
+            </span>
+          </button>
+        </li>
+      ))}
+      {rows.length > TEAM_ROWS && (
+        <li>
+          <button className={MORE} onClick={go('agents')} type="button">
+            {HOME.waiting.more(rows.length - TEAM_ROWS)}
+          </button>
+        </li>
+      )}
+    </ul>
+  )
+}
+
+/** The team and its rhythm in one card: who is on the project, or how the last days went, one switch apart. */
+function Team({ activity, board, failed }: { activity?: KanbanActivity; board: KanbanBoard; failed: boolean }) {
+  const [face, setFace] = useState<TeamFace>('members')
+  const [span, setSpan] = useState<Span>('14')
+
+  if (!teamRows(board).length) {
+    return null
+  }
+
+  return (
+    <Block
+      action={face === 'members' ? { label: p.all, onClick: go('agents') } : undefined}
+      padded={face === 'rhythm'}
+      title={HOME.team.title}
+      tools={<SegmentedControl onChange={setFace} options={FACES} value={face} />}
+    >
+      {face === 'members' ? (
+        <Members board={board} />
+      ) : (
+        <>
+          <div className="flex justify-end">
+            <SegmentedControl onChange={setSpan} options={SPANS} value={span} />
+          </div>
+          <RhythmBody activity={activity} failed={failed} span={span} />
+        </>
+      )}
     </Block>
   )
 }
 
-const RECENT_ROWS = 4
+const RECENT_ROWS = 5
 
+/** The latest work, a row per event: who, what they did and to which card, and when. */
 function Recent({ activity, onOpen }: { activity?: KanbanActivity; onOpen: (id: string) => void }) {
   const k = useKanban()
   const events = activity?.events ?? []
@@ -197,16 +275,24 @@ function Recent({ activity, onOpen }: { activity?: KanbanActivity; onOpen: (id: 
       <ul className="flex flex-col">
         {events.slice(0, RECENT_ROWS).map(event => (
           <li key={event.id}>
-            <button className={ROW} onClick={() => onOpen(event.task_id)} type="button">
+            <button className={cn(ROW, 'items-start')} onClick={() => onOpen(event.task_id)} type="button">
               {event.actor ? (
-                <Avatar name={event.actor} size="1rem" />
+                <Avatar name={event.actor} size="1.5rem" />
               ) : (
-                <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="pulse" size="0.8rem" />
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)">
+                  <Codicon name="pulse" size="0.75rem" />
+                </span>
               )}
-              <span className="min-w-0 flex-1 truncate text-[0.75rem] text-(--ui-text-tertiary)">
-                {verb(event.kind)} <span className="text-(--ui-text-secondary)">{event.task_title}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="flex min-w-0 items-baseline gap-1.5 text-[0.6875rem] text-(--ui-text-tertiary)">
+                  {event.actor && (
+                    <span className="truncate font-medium text-(--ui-text-secondary)">{event.actor}</span>
+                  )}
+                  <span className="shrink-0">{verb(event.kind)}</span>
+                  <span className="ml-auto shrink-0 text-(--ui-text-quaternary)">{ago(event.created_at)}</span>
+                </span>
+                <span className="truncate text-[0.8125rem] text-foreground">{event.task_title}</span>
               </span>
-              <span className="shrink-0 text-[0.625rem] text-(--ui-text-quaternary)">{ago(event.created_at)}</span>
             </button>
           </li>
         ))}
@@ -246,16 +332,13 @@ export function PanelHome({
           </Block>
         </FoldId.Provider>
         <FoldId.Provider value="objective">
-          <ObjectivePanel />
+          <Objective />
         </FoldId.Provider>
         <FoldId.Provider value="waiting">
           <Waiting agents={agents} items={items} />
         </FoldId.Provider>
         <FoldId.Provider value="team">
-          <Team board={board} />
-        </FoldId.Provider>
-        <FoldId.Provider value="rhythm">
-          <RhythmPanel activity={activity} failed={Boolean(error)} />
+          <Team activity={activity} board={board} failed={Boolean(error)} />
         </FoldId.Provider>
         <FoldId.Provider value="recent">
           <Recent activity={activity} onOpen={onOpen} />

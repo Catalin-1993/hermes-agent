@@ -68,6 +68,8 @@ interface PaneTabProps extends React.ComponentProps<'div'> {
   /** Part of a multi-tab selection (⌥/Ctrl-click, Shift-click) — an accent
    *  wash marks every tab that a drag would carry, Chrome-style. */
   selected?: boolean
+  /** Title only, with no tab look: the label is a control of its own (horizontal strips). */
+  plain?: boolean
   /** Vertical rail form (collapsed sidebar zones). */
   vertical?: boolean
   /** Content-facing edge of a vertical rail — the strip line the active tab cuts. */
@@ -92,6 +94,7 @@ export const PaneTab = React.forwardRef<HTMLDivElement, PaneTabProps>(function P
     onPointerUp,
     onClickCapture,
     onKeyDown,
+    plain = false,
     selected = false,
     vertical = false,
     side = 'left',
@@ -113,18 +116,21 @@ export const PaneTab = React.forwardRef<HTMLDivElement, PaneTabProps>(function P
         vertical ? TAB_VERTICAL : TAB_HORIZONTAL,
         !vertical && onClose && TAB_CLOSEABLE,
         edge,
-        active
-          ? cn(TAB_ACTIVE, !vertical && TAB_ACTIVE_PILL)
-          : cn(
-              TAB_IDLE,
-              vertical ? TAB_IDLE_HOVER_WASH : TAB_IDLE_HOVER_PILL,
-              edge && `${edge}-(--ui-stroke-tertiary)`
-            ),
+        plain
+          ? 'h-full text-foreground [--tab-bg:transparent]'
+          : active
+            ? cn(TAB_ACTIVE, !vertical && TAB_ACTIVE_PILL)
+            : cn(
+                TAB_IDLE,
+                vertical ? TAB_IDLE_HOVER_WASH : TAB_IDLE_HOVER_PILL,
+                edge && `${edge}-(--ui-stroke-tertiary)`
+              ),
         selected && TAB_SELECTED,
         className
       )}
       data-active={active}
       data-closeable={(onClose && !vertical) || undefined}
+      data-plain={plain || undefined}
       data-selected={selected || undefined}
       data-vertical={vertical || undefined}
       onClickCapture={event => {

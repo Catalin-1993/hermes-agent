@@ -14,9 +14,9 @@ import { Dot, Panel, TipCard, TipRow } from './home-ui'
 import type { KanbanActivity } from './types'
 import { Avatar, useKanban } from './ui'
 
-type Span = '7' | '14' | '30'
+export type Span = '7' | '14' | '30'
 
-const SPANS: { id: Span; label: string }[] = (['7', '14', '30'] as const).map(id => ({
+export const SPANS: { id: Span; label: string }[] = (['7', '14', '30'] as const).map(id => ({
   id,
   label: HOME.rhythm.span(Number(id))
 }))
@@ -133,11 +133,11 @@ function Bars({ days }: { days: RhythmDay[] }) {
   )
 }
 
-export function RhythmPanel({ activity, failed }: { activity?: KanbanActivity; failed: boolean }) {
+/** The rhythm itself (numbers, bars, legend) for the span chosen by whoever holds the span control. */
+export function RhythmBody({ activity, failed, span }: { activity?: KanbanActivity; failed: boolean; span: Span }) {
   const k = useKanban()
   const scope = useKanbanScope()
   const slug = useValue($boardSlug)
-  const [span, setSpan] = useState<Span>('14')
 
   // 7 and 14 days come from the page's own 14-day history; 30 asks for its own.
   const month = useQuery({
@@ -159,18 +159,15 @@ export function RhythmPanel({ activity, failed }: { activity?: KanbanActivity; f
   ]
 
   return (
-    <Panel
-      action={<SegmentedControl onChange={setSpan} options={SPANS} value={span} />}
-      data-home-rhythm=""
-      icon="pulse"
-      title={HOME.rhythm.title}
-    >
+    <>
       {days && numbers ? (
         <>
           <div className="grid grid-cols-4 gap-3">
             {numbers.map(([value, label, tone]) => (
               <div className="flex min-w-0 flex-col gap-0.5" key={label}>
-                <span className={cn('text-[1.125rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums', tone)}>
+                <span
+                  className={cn('text-[1.125rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums', tone)}
+                >
                   {value}
                 </span>
                 <span className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">{label}</span>
@@ -196,6 +193,21 @@ export function RhythmPanel({ activity, failed }: { activity?: KanbanActivity; f
           )}
         </div>
       )}
+    </>
+  )
+}
+
+export function RhythmPanel({ activity, failed }: { activity?: KanbanActivity; failed: boolean }) {
+  const [span, setSpan] = useState<Span>('14')
+
+  return (
+    <Panel
+      action={<SegmentedControl onChange={setSpan} options={SPANS} value={span} />}
+      data-home-rhythm=""
+      icon="pulse"
+      title={HOME.rhythm.title}
+    >
+      <RhythmBody activity={activity} failed={failed} span={span} />
     </Panel>
   )
 }

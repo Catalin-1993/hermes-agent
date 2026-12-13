@@ -619,6 +619,8 @@ const syncWorkspaceTitle = () => {
         : stored
           ? undefined
           : () => <SessionDraftTitle scope={selected} />,
+      // That control stands on its own in the strip, not dressed as a tab.
+      tabPlain: Boolean(owned),
       // Pages aren't tab-able: the main zone's bar stands down while one shows.
       headerVeto: $workspaceIsPage.get(),
       // Page-owned controls take the vetoed tab row. Deliberately NOT the

@@ -138,7 +138,7 @@ function useGoalsWrite() {
   }
 }
 
-function GoalEditor({ goal, k, onClose }: { goal?: BoardGoal; k: KanbanText; onClose: () => void }) {
+export function GoalEditor({ goal, k, onClose }: { goal?: BoardGoal; k: KanbanText; onClose: () => void }) {
   const write = useGoalsWrite()
   const { data: roster } = useRoster()
 

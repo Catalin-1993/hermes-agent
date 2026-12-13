@@ -79,45 +79,52 @@ function Road({ steps }: { steps: Milestone[] }) {
   )
 }
 
-export function ObjectivePanel() {
+/** The objective itself: its ring, title, why and road, or the way to set one. */
+export function ObjectiveBody() {
   const k = useKanban()
   const { data } = useGoals()
   const goals = data?.goals ?? []
   const goal = primaryGoal(goals)
   const road = milestones(goals, goal?.id ?? null)
 
+  return goal ? (
+    <>
+      <div className="flex items-center gap-5">
+        <ProgressRing goal={goal} size={68} tone="var(--kanban-gold)" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h4 className="text-[1.0625rem] leading-snug font-semibold text-foreground">{goal.title}</h4>
+          {goal.why && <p className="line-clamp-2 text-[0.8125rem] text-(--ui-text-secondary)">{goal.why}</p>}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.75rem] text-(--ui-text-tertiary)">
+            <DueChip goal={goal} k={k} />
+            <span>{PROJECT.tasksOfGoal(goal.done, goal.total)}</span>
+          </div>
+        </div>
+      </div>
+      {road.length > 1 && <Road steps={road} />}
+    </>
+  ) : (
+    <div className="flex flex-1 flex-col items-start justify-center gap-1.5 py-1">
+      <p className="text-[0.9375rem] font-medium text-foreground">{PROJECT.noObjective}</p>
+      <p className="max-w-sm text-[0.8125rem] text-(--ui-text-tertiary)">{PROJECT.noObjectiveHint}</p>
+      <Button className="mt-1" onClick={showGoals} size="sm" variant="outline">
+        <Codicon name="target" size="0.85rem" />
+        {PROJECT.setObjective}
+      </Button>
+    </div>
+  )
+}
+
+export function ObjectivePanel() {
+  const { data } = useGoals()
+
   return (
     <Panel
-      action={goals.length > 0 && <MoreLink label={HOME.objective.all} onClick={showGoals} />}
+      action={(data?.goals.length ?? 0) > 0 && <MoreLink label={HOME.objective.all} onClick={showGoals} />}
       data-project-objective=""
       icon="target"
       title={HOME.objective.title}
     >
-      {goal ? (
-        <>
-          <div className="flex items-center gap-5">
-            <ProgressRing goal={goal} size={68} tone="var(--kanban-gold)" />
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <h4 className="text-[1.0625rem] leading-snug font-semibold text-foreground">{goal.title}</h4>
-              {goal.why && <p className="line-clamp-2 text-[0.8125rem] text-(--ui-text-secondary)">{goal.why}</p>}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.75rem] text-(--ui-text-tertiary)">
-                <DueChip goal={goal} k={k} />
-                <span>{PROJECT.tasksOfGoal(goal.done, goal.total)}</span>
-              </div>
-            </div>
-          </div>
-          {road.length > 1 && <Road steps={road} />}
-        </>
-      ) : (
-        <div className="flex flex-1 flex-col items-start justify-center gap-1.5 py-1">
-          <p className="text-[0.9375rem] font-medium text-foreground">{PROJECT.noObjective}</p>
-          <p className="max-w-sm text-[0.8125rem] text-(--ui-text-tertiary)">{PROJECT.noObjectiveHint}</p>
-          <Button className="mt-1" onClick={showGoals} size="sm" variant="outline">
-            <Codicon name="target" size="0.85rem" />
-            {PROJECT.setObjective}
-          </Button>
-        </div>
-      )}
+      <ObjectiveBody />
     </Panel>
   )
 }

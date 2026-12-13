@@ -4,7 +4,7 @@
  * The four-column Board, with dragging and bulk moves, stays in the full project view.
  */
 
-import { Button, cn, Codicon } from '@hermes/plugin-sdk'
+import { Button, cn, Codicon, Tip } from '@hermes/plugin-sdk'
 import { useState } from 'react'
 
 import { NewTaskDialog } from './board'
@@ -30,7 +30,6 @@ function TaskRow({ onOpen, task }: { onOpen: (id: string) => void; task: KanbanT
           done && 'opacity-65'
         )}
         onClick={() => onOpen(task.id)}
-        title={task.title}
         type="button"
       >
         {task.assignee ? (
@@ -38,7 +37,9 @@ function TaskRow({ onOpen, task }: { onOpen: (id: string) => void; task: KanbanT
         ) : (
           <span className="size-[1.125rem] shrink-0 rounded-full border border-dashed border-(--ui-stroke-secondary)" />
         )}
-        <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-foreground">{task.title}</span>
+        <Tip label={task.title}>
+          <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-foreground">{task.title}</span>
+        </Tip>
         {!done && <CardStatus arc={arcState(task, '')} task={task} />}
         <span className="shrink-0 text-[0.625rem] text-(--ui-text-quaternary) tabular-nums">
           {progress ?? ago(task.created_at)}

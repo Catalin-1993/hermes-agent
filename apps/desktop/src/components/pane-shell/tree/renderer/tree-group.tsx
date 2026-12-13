@@ -991,7 +991,9 @@ export function TreeGroup({
                   }
 
                   const isPinnedFirst = paneId === pinFirstPaneId
-                  const closeable = tabCloseableFlag(isPinnedFirst, closeableTab(paneId))
+                  const plain = Boolean(paneChrome(paneFor(paneId)).tabPlain)
+                  // A plain tab is a control of its own; it keeps no ✕ to stray onto.
+                  const closeable = !plain && tabCloseableFlag(isPinnedFirst, closeableTab(paneId))
                   const title = tabText(paneId)
                   const isSelected = tabSelection?.groupId === node.id && tabSelection.ids.has(paneId)
 
@@ -1078,6 +1080,7 @@ export function TreeGroup({
                           title
                         })
                       }}
+                      plain={plain}
                       role="tab"
                       selected={isSelected}
                       style={tabCursorStyle(isPinnedFirst)}

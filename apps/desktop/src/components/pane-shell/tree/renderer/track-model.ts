@@ -59,6 +59,9 @@ interface PaneChrome extends PaneSizing {
   /** Runs without tab chrome while it is the only pane in its zone: the pane carries its own
    *  close and the way back to the full chrome (a companion chat beside a page). */
   bare?: boolean
+  /** The tab shows its title alone: no active pill, no hover band, no ✕ (a control that
+   *  stands in the strip, like a plugin's switcher for the chat it owns). */
+  tabPlain?: boolean
   /** Leaves the grid on narrow viewports; revealed as an edge overlay. */
   collapsible?: boolean
   /** A sash drag that would size this pane's zone under this length folds the pane away instead

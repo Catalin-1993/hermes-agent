@@ -11,6 +11,9 @@ export const PANEL = {
   noProject: 'No project yet. Create one to start.',
   home: {
     glance: 'At a glance',
+    members: 'Members',
+    rhythm: 'Rhythm',
+    addGoal: 'New goal',
     waiting: 'Needs you',
     all: 'All'
   },
