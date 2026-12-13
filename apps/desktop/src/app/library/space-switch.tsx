@@ -25,54 +25,35 @@ import {
 
 const SPACE_ICON: Record<LibrarySpace, string> = { agent: 'sparkle', user: 'library' }
 
-/** Which library the window shows: the owner's own, or the notebook Brain writes itself. `title` is the
- *  Library's heading made switchable; `icon` is the small button beside an open page's breadcrumb. */
-export function SpaceSwitch({ variant }: { variant: 'icon' | 'title' }) {
+/** Which library the window shows: the owner's own, or the notebook Brain writes itself — the Library's
+ *  heading, made switchable. */
+export function SpaceSwitch() {
   const copy = useI18n().t.library.space
   const space = useStore($librarySpace)
   const names: Record<LibrarySpace, string> = { agent: copy.brain, user: copy.mine }
 
-  const menu = (
-    <DropdownMenuContent align="start" className="min-w-44">
-      {(['user', 'agent'] as const).map(id => (
-        <DropdownMenuItem key={id} onSelect={() => setLibrarySpace(id)}>
-          <Codicon name={SPACE_ICON[id]} size="0.875rem" />
-          <span className="flex-1">{names[id]}</span>
-          {space === id && <Codicon className="text-(--ui-accent)" name="check" size="0.8125rem" />}
-        </DropdownMenuItem>
-      ))}
-    </DropdownMenuContent>
-  )
-
-  if (variant === 'title') {
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            aria-label={copy.switch}
-            className="-ml-1.5 flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-0.5 text-inherit transition-colors hover:bg-(--ui-row-hover-background)"
-            data-library-space={space}
-            type="button"
-          >
-            {names[space]}
-            <Codicon className="mt-1 text-(--ui-text-tertiary)" name="chevron-down" size="0.875rem" />
-          </button>
-        </DropdownMenuTrigger>
-        {menu}
-      </DropdownMenu>
-    )
-  }
-
   return (
     <DropdownMenu>
-      <Tip label={copy.switch}>
-        <DropdownMenuTrigger asChild>
-          <Button aria-label={copy.switch} data-library-space={space} size="icon-sm" variant="ghost">
-            <Codicon name={SPACE_ICON[space]} size="0.9375rem" />
-          </Button>
-        </DropdownMenuTrigger>
-      </Tip>
-      {menu}
+      <DropdownMenuTrigger asChild>
+        <button
+          aria-label={copy.switch}
+          className="-ml-1.5 flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-0.5 text-inherit transition-colors hover:bg-(--ui-row-hover-background)"
+          data-library-space={space}
+          type="button"
+        >
+          {names[space]}
+          <Codicon className="mt-1 text-(--ui-text-tertiary)" name="chevron-down" size="0.875rem" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-44">
+        {(['user', 'agent'] as const).map(id => (
+          <DropdownMenuItem key={id} onSelect={() => setLibrarySpace(id)}>
+            <Codicon name={SPACE_ICON[id]} size="0.875rem" />
+            <span className="flex-1">{names[id]}</span>
+            {space === id && <Codicon className="text-(--ui-accent)" name="check" size="0.8125rem" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
     </DropdownMenu>
   )
 }

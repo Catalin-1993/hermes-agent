@@ -142,7 +142,7 @@ export function PortalComposer(props: PortalComposerProps) {
           <span className="truncate">{queued.displayText || queued.text}</span>
         </div>
       )}
-      {view.showAttachments && <AttachmentList attachments={attachments} onRemove={onRemoveAttachment} portal />}
+      {view.showAttachments && <AttachmentList attachments={attachments} onRemove={onRemoveAttachment} />}
       {/* The dictation strip IS the card's row: `+` and the tool lane stand down (Yuna's
           prototype hides `.add` and `.tools` in both dictating modes). */}
       {!dictating && (

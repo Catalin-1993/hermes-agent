@@ -202,7 +202,7 @@ export function LibraryHeader({ actions, crumbs, heading, tabs, tools }: Library
         <div className="portal-page-header-block">
           {crumbs}
           <div className="portal-page-header-title">
-            <h1>{heading ?? <SpaceSwitch variant="title" />}</h1>
+            <h1>{heading ?? <SpaceSwitch />}</h1>
             {actions && <div className="portal-page-header-actions">{actions}</div>}
           </div>
         </div>
@@ -225,7 +225,7 @@ export function LibraryHeader({ actions, crumbs, heading, tabs, tools }: Library
             underBand ? 'text-[1.25rem] leading-7' : 'text-[1.625rem]'
           )}
         >
-          {heading ?? <SpaceSwitch variant="title" />}
+          {heading ?? <SpaceSwitch />}
         </h1>
         {actions}
       </div>

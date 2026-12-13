@@ -739,7 +739,7 @@ function ClassicTitlebarControls({ leftTools = [], tools = [] }: TitlebarControl
           <Slot area="titleBar.left" />
         </div>
         <div
-          className={cn(titlebarToolClusterClass, 'right-(--titlebar-tools-right) top-(--titlebar-controls-top)')}
+          className={cn(titlebarToolClusterClass, 'right-[calc(var(--titlebar-tools-right)+var(--companion-handles-inset,0px))] top-(--titlebar-controls-top)')}
           data-titlebar-cluster="right"
           style={clusterStyle}
         >
@@ -828,7 +828,7 @@ function ClassicTitlebarControls({ leftTools = [], tools = [] }: TitlebarControl
           aria-label={t.shell.appControls}
           className={cn(
             titlebarToolClusterClass,
-            'top-[calc(var(--titlebar-controls-top)+var(--right-rail-top-inset,0px))] right-[calc(var(--titlebar-tools-right)+var(--shell-preview-toolbar-gap,0))]'
+            'top-[calc(var(--titlebar-controls-top)+var(--right-rail-top-inset,0px))] right-[calc(var(--titlebar-tools-right)+var(--shell-preview-toolbar-gap,0)+var(--companion-handles-inset,0px))]'
           )}
         >
           {visiblePaneTools.map(tool => (
@@ -839,7 +839,7 @@ function ClassicTitlebarControls({ leftTools = [], tools = [] }: TitlebarControl
 
       <div
         aria-label={t.shell.appControls}
-        className={cn(titlebarToolClusterClass, 'right-(--titlebar-tools-right) top-(--titlebar-controls-top)')}
+        className={cn(titlebarToolClusterClass, 'right-[calc(var(--titlebar-tools-right)+var(--companion-handles-inset,0px))] top-(--titlebar-controls-top)')}
         data-titlebar-cluster="right"
         style={clusterStyle}
       >

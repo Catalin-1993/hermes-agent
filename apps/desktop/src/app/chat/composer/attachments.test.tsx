@@ -246,7 +246,7 @@ describe('AttachmentList', () => {
     expect($previewTabs.get().map(tab => tab.target.path)).toEqual(['/tmp/notes.md'])
   })
 
-  it('the redesign chip shows filename + extension and only surfaces size/type on an upload error', async () => {
+  it('the chip shows filename + extension and only surfaces size/type on an upload error', async () => {
     const file: ComposerAttachment = {
       detail: '248 KB · application/pdf',
       id: 'report',
@@ -254,12 +254,12 @@ describe('AttachmentList', () => {
       label: 'quarterly/Q3 report.pdf'
     }
 
-    await renderWithI18n(<AttachmentList attachments={[file]} portal />)
+    await renderWithI18n(<AttachmentList attachments={[file]} />)
     expect(screen.getByText('Q3 report.pdf')).toBeTruthy()
     expect(screen.queryByText(/248 KB · application\/pdf/)).toBeNull()
 
     cleanup()
-    await renderWithI18n(<AttachmentList attachments={[{ ...file, uploadState: 'error' }]} portal />)
+    await renderWithI18n(<AttachmentList attachments={[{ ...file, uploadState: 'error' }]} />)
     // Brain leads the detail with the file's kind ("PDF · …").
     expect(screen.getByText(/248 KB · application\/pdf/)).toBeTruthy()
   })
