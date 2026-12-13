@@ -2,7 +2,6 @@ import type { DefaultReactSuggestionItem, SuggestionMenuProps } from '@blocknote
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useI18n } from '@/i18n'
-import { cn } from '@/lib/utils'
 
 /* The "+" / "/" block menu, drawn by the Library itself instead of BlockNote's: a quiet list (icon and name;
    the shortcut waits in the card) whose highlight glides from row to row, and beside it a card that shows what the block under the
@@ -13,7 +12,7 @@ export type BlockMenuItem = DefaultReactSuggestionItem & { key?: string }
 
 // The card waits this long before it first shows, so a pass of the pointer over the list does not flash it.
 const PREVIEW_DELAY_MS = 260
-const PREVIEW_WIDTH = 296
+const PREVIEW_WIDTH = 272
 const PREVIEW_GAP = 8
 
 export function BlockMenu({ items, loadingState, onItemClick, selectedIndex }: SuggestionMenuProps<BlockMenuItem>) {
@@ -118,15 +117,9 @@ export function BlockMenu({ items, loadingState, onItemClick, selectedIndex }: S
           {/* Keyed by the block, so each one fades in fresh instead of morphing from the last. */}
           <div className="library-block-menu__preview-body" key={item.key ?? item.title}>
             <div className="library-block-menu__sketch">
-              <BlockSketch kind={item.key ?? ''} />
-            </div>
-            <div className="library-block-menu__preview-title">
-              <span className="library-block-menu__icon">{item.icon}</span>
-              {item.title}
-              {item.badge && <kbd className="library-block-menu__badge">{item.badge}</kbd>}
+              <BlockSample kind={item.key ?? ''} />
             </div>
             {item.subtext && <p className="library-block-menu__preview-text">{item.subtext}</p>}
-            <BlockDetails kind={item.key ?? ''} />
           </div>
         </aside>
       )}
@@ -134,219 +127,218 @@ export function BlockMenu({ items, loadingState, onItemClick, selectedIndex }: S
   )
 }
 
-/* ---- The small drawing of each block: grey bars for text, the block's own shape around them. ---- */
+/* ---- The preview of each block: a small sheet of paper with real content on it, as Notion shows its blocks. ---- */
 
-const Line = ({ w, strong = false }: { strong?: boolean; w: string }) => (
-  <span className={cn('sk-line', strong && 'sk-line--strong')} style={{ width: w }} />
-)
+type Samples = ReturnType<typeof useI18n>['t']['library']['editor']['blockSamples']
 
-const Lines = ({ widths }: { widths: string[] }) => (
-  <>
-    {widths.map((w, i) => (
-      <Line key={i} w={w} />
-    ))}
-  </>
-)
-
-const Row = ({ children, mark }: { children: ReactNode; mark: ReactNode }) => (
-  <span className="sk-row">
-    <span className="sk-mark">{mark}</span>
-    {children}
+const Check = ({ done = false }: { done?: boolean }) => (
+  <span className="bp-check" data-done={done || undefined}>
+    {done && (
+      <svg viewBox="0 0 12 12">
+        <path d="M2.5 6.2 5 8.6l4.5-5" />
+      </svg>
+    )}
   </span>
 )
 
-const heading = (size: number) => (
+const headingSample = (level: 1 | 2 | 3) => (s: Samples) => (
   <>
-    <span className="sk-heading" style={{ height: `${size}px`, width: `${46 + size * 1.6}%` }} />
-    <Lines widths={['92%', '78%']} />
+    <div className={`bp-h${level}`}>{level === 1 ? s.heading : level === 2 ? s.heading2 : s.heading3}</div>
+    <p className="bp-text">{s.headingBody}</p>
   </>
 )
 
-const SKETCHES: Record<string, () => ReactNode> = {
-  audio: () => (
-    <span className="sk-media">
-      <span className="sk-play" />
-      <span className="sk-wave">
-        {[5, 9, 14, 8, 12, 6, 10, 15, 7, 11, 5, 9].map((h, i) => (
-          <span key={i} style={{ height: `${h}px` }} />
-        ))}
-      </span>
-    </span>
+const SAMPLES: Record<string, (s: Samples) => ReactNode> = {
+  audio: s => (
+    <div className="bp-audio">
+      <span className="bp-play" />
+      <div className="bp-audio-body">
+        <span className="bp-strong">{s.audioTitle}</span>
+        <span className="bp-progress">
+          <i style={{ width: '32%' }} />
+        </span>
+      </div>
+      <span className="bp-faint">{s.audioTime}</span>
+    </div>
   ),
-  bullet_list: () => (
-    <>
-      {['70%', '84%', '58%'].map(w => (
-        <Row key={w} mark={<span className="sk-dot" />}>
-          <Line w={w} />
-        </Row>
+  bullet_list: s => (
+    <ul className="bp-list">
+      {s.bullets.map(text => (
+        <li key={text}>
+          <span className="bp-bullet" />
+          {text}
+        </li>
       ))}
-    </>
+    </ul>
   ),
-  check_list: () => (
-    <>
-      <Row mark={<span className="sk-check sk-check--done" />}>
-        <Line w="62%" />
-      </Row>
-      <Row mark={<span className="sk-check" />}>
-        <Line w="78%" />
-      </Row>
-      <Row mark={<span className="sk-check" />}>
-        <Line w="54%" />
-      </Row>
-    </>
+  check_list: s => (
+    <ul className="bp-list">
+      {s.todos.map((text, index) => (
+        <li data-done={index === 0 || undefined} key={text}>
+          <Check done={index === 0} />
+          <span>{text}</span>
+        </li>
+      ))}
+    </ul>
   ),
   code_block: () => (
-    <span className="sk-code">
-      <span>
-        <i style={{ width: '22%' }} />
-        <i className="sk-accent" style={{ width: '30%' }} />
-      </span>
-      <span style={{ paddingLeft: '12%' }}>
-        <i style={{ width: '40%' }} />
-        <i className="sk-accent" style={{ width: '18%' }} />
-      </span>
-      <span>
-        <i style={{ width: '14%' }} />
-      </span>
-    </span>
+    <pre className="bp-code">
+      <span className="bp-code-key">function</span> <span className="bp-code-fn">greet</span>(name) {'{'}
+      {'\n  '}
+      <span className="bp-code-key">return</span> <span className="bp-code-str">{'`Hello, ${name}!`'}</span>
+      {'\n}'}
+    </pre>
   ),
-  divider: () => (
+  divider: s => (
     <>
-      <Lines widths={['88%', '64%']} />
-      <span className="sk-rule" />
-      <Lines widths={['80%', '52%']} />
+      <p className="bp-text">{s.dividerAbove}</p>
+      <hr className="bp-rule" />
+      <p className="bp-text">{s.dividerBelow}</p>
     </>
   ),
   emoji: () => (
-    <span className="sk-center">
-      <span className="sk-emoji">😊</span>
-    </span>
-  ),
-  file: () => (
-    <span className="sk-file">
-      <span className="sk-file-glyph" />
-      <Line w="48%" />
-    </span>
-  ),
-  heading: () => heading(14),
-  heading_2: () => heading(11),
-  heading_3: () => heading(8),
-  image: () => (
-    <span className="sk-image">
-      <span className="sk-sun" />
-      <span className="sk-hill" />
-      <span className="sk-hill sk-hill--back" />
-    </span>
-  ),
-  interactive: () => (
-    <span className="sk-app">
-      <span className="sk-app-bar">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="sk-app-body">
-        <Line w="56%" />
-        <span className="sk-button" />
-      </span>
-    </span>
-  ),
-  numbered_list: () => (
-    <>
-      {['72%', '58%', '80%'].map((w, i) => (
-        <Row key={w} mark={<span className="sk-number">{i + 1}.</span>}>
-          <Line w={w} />
-        </Row>
+    <div className="bp-emoji">
+      {['😀', '🎉', '🚀', '💡', '✅', '🔥', '❤️', '👀'].map(glyph => (
+        <span key={glyph}>{glyph}</span>
       ))}
-    </>
+    </div>
   ),
-  page: () => (
-    <span className="sk-page">
-      <span className="sk-page-sheet">
-        <Line strong w="56%" />
-        <Lines widths={['86%', '72%', '80%']} />
-      </span>
-    </span>
+  file: s => (
+    <div className="bp-file">
+      <span className="bp-file-icon">PDF</span>
+      <div className="bp-file-body">
+        <span className="bp-strong">{s.fileName}</span>
+        <span className="bp-faint">{s.fileMeta}</span>
+      </div>
+    </div>
   ),
-  page_break: () => (
-    <>
-      <Lines widths={['84%', '62%']} />
-      <span className="sk-rule sk-rule--dashed" />
-      <Lines widths={['76%']} />
-    </>
+  heading: headingSample(1),
+  heading_2: headingSample(2),
+  heading_3: headingSample(3),
+  image: s => (
+    <figure className="bp-figure">
+      <div className="bp-image">
+        <span className="bp-sun" />
+        <span className="bp-hill bp-hill--back" />
+        <span className="bp-hill" />
+      </div>
+      <figcaption className="bp-faint">{s.imageCaption}</figcaption>
+    </figure>
   ),
-  paragraph: () => <Lines widths={['94%', '88%', '96%', '60%']} />,
-  quote: () => (
-    <span className="sk-quote">
-      <Lines widths={['90%', '84%', '50%']} />
-    </span>
-  ),
-  table: () => (
-    <span className="sk-table">
-      {Array.from({ length: 12 }, (_, i) => (
-        <span className={i < 3 ? 'sk-table-head' : undefined} key={i} />
-      ))}
-    </span>
-  ),
-  toggle_list: () => (
-    <>
-      <Row mark={<span className="sk-caret sk-caret--open" />}>
-        <Line strong w="54%" />
-      </Row>
-      <span className="sk-indent">
-        <Lines widths={['80%', '62%']} />
-      </span>
-      <Row mark={<span className="sk-caret" />}>
-        <Line strong w="44%" />
-      </Row>
-    </>
-  ),
-  video: () => (
-    <span className="sk-media sk-media--video">
-      <span className="sk-play sk-play--big" />
-    </span>
-  )
-}
-
-function BlockSketch({ kind }: { kind: string }) {
-  // Deeper headings and toggled headings draw like the nearest plain heading.
-  const draw =
-    SKETCHES[kind] ??
-    (kind.startsWith('toggle_heading')
-      ? SKETCHES.toggle_list
-      : kind.startsWith('heading')
-        ? SKETCHES.heading_3
-        : null) ??
-    SKETCHES.paragraph
-
-  return <div className="sk">{draw()}</div>
-}
-
-/** The longer word on a block under the card's one-liner: what it does, what it suits, and how to type it. Deeper
- *  headings fall back like their sketch does. */
-function BlockDetails({ kind }: { kind: string }) {
-  const copy = useI18n().t.library.editor.blockDetails
-  const detail = copy.kinds[kind] ?? (kind.startsWith('heading') ? copy.kinds.heading_3 : undefined)
-
-  if (!detail) {
-    return null
-  }
-
-  return (
-    <div className="library-block-menu__details">
-      <p className="library-block-menu__about">{detail.about}</p>
-      <div className="library-block-menu__detail-label">{copy.usesLabel}</div>
-      <ul className="library-block-menu__uses">
-        {detail.uses.map(use => (
-          <li key={use}>{use}</li>
-        ))}
-      </ul>
-      {detail.shortcut && (
-        <div className="library-block-menu__shortcut">
-          <span className="library-block-menu__detail-label">{copy.shortcutLabel}</span>
-          <kbd>{detail.shortcut}</kbd>
+  interactive: s => (
+    <div className="bp-app">
+      <span className="bp-strong">{s.appTitle}</span>
+      {s.appFields.map(field => (
+        <div className="bp-app-field" key={field.label}>
+          <span className="bp-faint">{field.label}</span>
+          <span className="bp-input">{field.value}</span>
         </div>
-      )}
+      ))}
+      <div className="bp-app-result">
+        <span>{s.appResult}</span>
+        <span className="bp-strong">{s.appResultValue}</span>
+      </div>
+    </div>
+  ),
+  numbered_list: s => (
+    <ol className="bp-list">
+      {s.numbered.map((text, index) => (
+        <li key={text}>
+          <span className="bp-number">{index + 1}.</span>
+          {text}
+        </li>
+      ))}
+    </ol>
+  ),
+  page: s => (
+    <>
+      <p className="bp-text">{s.pageIntro}</p>
+      {s.pageLinks.map(text => (
+        <div className="bp-page-link" key={text}>
+          <span className="bp-page-icon" />
+          <span>{text}</span>
+        </div>
+      ))}
+    </>
+  ),
+  page_break: s => (
+    <>
+      <p className="bp-text">{s.dividerAbove}</p>
+      <div className="bp-break">
+        <span>{s.pageBreak}</span>
+      </div>
+      <p className="bp-text">{s.dividerBelow}</p>
+    </>
+  ),
+  paragraph: s => <p className="bp-text">{s.paragraph}</p>,
+  quote: s => (
+    <blockquote className="bp-quote">
+      {s.quote}
+      <span className="bp-faint">— {s.quoteBy}</span>
+    </blockquote>
+  ),
+  table: s => (
+    <table className="bp-table">
+      <thead>
+        <tr>
+          {s.tableColumns.map(column => (
+            <th key={column}>{column}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {s.tableRows.map(row => (
+          <tr key={row.label}>
+            <th>{row.label}</th>
+            {row.values.map((value, index) => (
+              <td key={index}>{value}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ),
+  toggle_list: s => (
+    <>
+      <div className="bp-toggle">
+        <span className="bp-caret bp-caret--open" />
+        <span className="bp-strong">{s.toggleOpen}</span>
+      </div>
+      <p className="bp-text bp-indent">{s.toggleAnswer}</p>
+      <div className="bp-toggle">
+        <span className="bp-caret" />
+        <span className="bp-strong">{s.toggleClosed}</span>
+      </div>
+    </>
+  ),
+  video: s => (
+    <div className="bp-video">
+      <span className="bp-play bp-play--big" />
+      <div className="bp-video-bar">
+        <span className="bp-progress bp-progress--light">
+          <i style={{ width: '30%' }} />
+        </span>
+        <span>{s.videoTime}</span>
+      </div>
     </div>
   )
+}
+
+function sampleFor(kind: string): (s: Samples) => ReactNode {
+  // Deeper headings and toggled headings draw like the nearest plain heading.
+  if (SAMPLES[kind]) {
+    return SAMPLES[kind]
+  }
+
+  if (kind.startsWith('toggle_heading')) {
+    return SAMPLES.toggle_list
+  }
+
+  return kind.startsWith('heading') ? SAMPLES.heading_3 : SAMPLES.paragraph
+}
+
+function BlockSample({ kind }: { kind: string }) {
+  const samples = useI18n().t.library.editor.blockSamples
+
+  return <div className="bp">{sampleFor(kind)(samples)}</div>
 }

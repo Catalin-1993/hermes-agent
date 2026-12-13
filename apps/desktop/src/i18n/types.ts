@@ -30,7 +30,7 @@ import type { ExternalOpenFailedCopy } from './types_external_open'
 import type { FirstRunCopy } from './types_first_run'
 import type { GatewayHostTranslations } from './types_gateway_host'
 import type { InboxCopy } from './types_inbox'
-import type { BlockDetailsTranslations } from './types_block_details'
+import type { BlockSampleTranslations } from './types_block_samples'
 import type { LibraryHomeTranslations } from './types_library_home'
 import type { MemoryLayersTranslations } from './types_memory_layers'
 import type { ModelMenuTranslations } from './types_model_menu'
@@ -5081,7 +5081,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     editor: {
       page: string
       pageHint: string
-      blockDetails: BlockDetailsTranslations
+      blockSamples: BlockSampleTranslations
       todo: string
       todoHint: string
       deletedPage: string

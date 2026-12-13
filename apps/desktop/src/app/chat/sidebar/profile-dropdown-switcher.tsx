@@ -31,6 +31,7 @@ import {
 import { $fleetRoster } from '@/store/fleet-roster'
 import { $freeTierSignInOpen } from '@/store/free-tier'
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
+import { $globalNavCollapsed } from '@/store/global-nav'
 import { notifyError } from '@/store/notifications'
 import {
   $activeGatewayProfile,
@@ -215,6 +216,8 @@ export function ProfileSwitcher() {
     await refreshActiveProfile()
   }
 
+  const railFolded = useStore($globalNavCollapsed)
+
   return (
     <div
       aria-busy={pendingRoute !== null}
@@ -224,37 +227,40 @@ export function ProfileSwitcher() {
       role="group"
     >
       <DropdownMenu onOpenChange={setMenuOpen} open={menuOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            aria-label={`${p.title}: ${triggerLabel}`}
-            className="h-[2.125rem] w-full min-w-0 justify-start gap-2.5 overflow-hidden rounded-lg px-1.5 text-foreground data-[state=open]:bg-(--ui-control-active-background)"
-            type="button"
-            variant="ghost"
-          >
-            {pendingRoute !== null ? (
-              <span className="grid size-7 shrink-0 place-items-center">
-                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-              </span>
-            ) : showAll || !active ? (
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-(--ui-control-hover-background) text-(--ui-text-tertiary)">
-                <Codicon aria-hidden="true" name="layers" size="0.875rem" />
-              </span>
-            ) : (
-              <ProfileAvatar
-                aria-hidden="true"
-                color={active.is_default ? null : resolveProfileColor(active.name, colors)}
-                image={photo}
-                label={triggerLabel}
-              />
-            )}
-            <span
-              className="display-italic min-w-0 flex-1 truncate text-left text-[1.25rem] leading-none tracking-tight"
-              data-slot="profile-switcher-name"
+        {/* Folded to icons, the rail hides the name: it says it on hover, as every other icon there does. */}
+        <Tip disabled={!railFolded} label={triggerLabel} placement="left-rail">
+          <DropdownMenuTrigger asChild>
+            <Button
+              aria-label={`${p.title}: ${triggerLabel}`}
+              className="h-[2.125rem] w-full min-w-0 justify-start gap-2.5 overflow-hidden rounded-lg px-1.5 text-foreground data-[state=open]:bg-(--ui-control-active-background)"
+              type="button"
+              variant="ghost"
             >
-              {triggerLabel}
-            </span>
-          </Button>
-        </DropdownMenuTrigger>
+              {pendingRoute !== null ? (
+                <span className="grid size-7 shrink-0 place-items-center">
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                </span>
+              ) : showAll || !active ? (
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-(--ui-control-hover-background) text-(--ui-text-tertiary)">
+                  <Codicon aria-hidden="true" name="layers" size="0.875rem" />
+                </span>
+              ) : (
+                <ProfileAvatar
+                  aria-hidden="true"
+                  color={active.is_default ? null : resolveProfileColor(active.name, colors)}
+                  image={photo}
+                  label={triggerLabel}
+                />
+              )}
+              <span
+                className="display-italic min-w-0 flex-1 truncate text-left text-[1.25rem] leading-none tracking-tight"
+                data-slot="profile-switcher-name"
+              >
+                {triggerLabel}
+              </span>
+            </Button>
+          </DropdownMenuTrigger>
+        </Tip>
         <DropdownMenuContent align="start" className="min-w-56 max-w-72" collisionPadding={8} side="top" sideOffset={6}>
           <DropdownMenuRadioGroup onValueChange={choose} value={value}>
             {ordered.map(profile => (

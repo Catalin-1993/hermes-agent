@@ -51,6 +51,12 @@
     block-size: 2.25rem;
     opacity: 1;
   }
+
+  /* The glass at the same size as the icons under it. */
+  & .portal-nav-search-btn svg {
+    inline-size: var(--nav-glyph-size);
+    block-size: var(--nav-glyph-size);
+  }
 }
 
 /* ── No frame ── the community card (margins, round corners, stroke, shadow) around the chat and the pages stands
