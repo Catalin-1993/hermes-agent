@@ -477,6 +477,20 @@ def create_task(payload: CreateTaskBody, board: Optional[str] = Query(None)):
 # Size cap, filename sanitiser, and collision resolver live in ``kanban_db`` so the
 # dashboard, agent toolset, and CLI share one implementation.
 
+class LeadBriefBody(BaseModel):
+    brief: str = Field(..., min_length=1, max_length=20_000)
+
+
+@router.put("/lead")
+def write_lead_brief(body: LeadBriefBody, board: Optional[str] = Query(None)):
+    """The project Lead's folder: its ``.hermes.md`` is the brief Hermes loads into a new Lead chat's system
+    prompt (the native project-context path), so the chat itself starts empty and its cache stays whole."""
+    folder = kanban_db.board_dir(_resolve_board(board)) / "lead"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / ".hermes.md").write_text(body.brief, encoding="utf-8")
+    return {"cwd": str(folder)}
+
+
 @router.get("/attachments")
 def list_board_attachments(board: Optional[str] = Query(None), limit: int = Query(200, ge=1, le=1000)):
     """Every file on the board, newest first, with the title of the task it belongs to (the project's context)."""

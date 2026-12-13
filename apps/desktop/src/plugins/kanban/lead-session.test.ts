@@ -2,6 +2,7 @@
 import { host } from '@hermes/plugin-sdk'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import * as api from './api'
 import { belongsTo } from './automations-view'
 import { $leadSessions, leadBoardOf, leadBrief, openLead } from './lead-session'
 
@@ -13,19 +14,22 @@ afterEach(() => {
 const curio = { description: 'Activities for kids.', name: 'CURIO', slug: 'curio' }
 
 describe("a project's Lead chat", () => {
-  it('is created once with a hidden brief naming the board, then reopened', async () => {
-    const request = vi.spyOn(host, 'request').mockResolvedValue({ stored_session_id: 'stored-1' })
+  it('is created once, in the Lead folder holding its brief, then reopened', async () => {
+    const brief = vi.spyOn(api, 'writeLeadBrief').mockResolvedValue({ cwd: '/boards/curio/lead' })
+    const request = vi.spyOn(host, 'request').mockResolvedValue({ session_id: 'rt-1', stored_session_id: 'stored-1' })
     const open = vi.spyOn(host, 'openSession').mockResolvedValue(undefined)
 
     await openLead(curio, 'cur-showrunner')
     await openLead(curio, 'cur-showrunner')
 
-    expect(request).toHaveBeenCalledTimes(1)
+    expect(brief).toHaveBeenCalledTimes(1)
+    expect(brief.mock.calls[0][0]).toBe('curio')
+    expect(brief.mock.calls[0][1]).toContain('board="curio"')
     const [method, params] = request.mock.calls[0] as [string, Record<string, any>]
     expect(method).toBe('session.create')
-    expect(params.profile).toBe('cur-showrunner')
-    expect(params.messages.every((m: { display_kind: string }) => m.display_kind === 'hidden')).toBe(true)
-    expect(params.messages[0].content).toContain('board="curio"')
+    expect(params).toMatchObject({ cwd: '/boards/curio/lead', cwd_explicit: true, profile: 'cur-showrunner' })
+    expect(params).not.toHaveProperty('messages')
+    expect(request.mock.calls.filter(([m]) => m === 'session.create')).toHaveLength(1)
     expect(open).toHaveBeenCalledTimes(2)
     expect(open.mock.calls.every(([id]) => id === 'stored-1')).toBe(true)
     expect(leadBoardOf('stored-1')).toBe('curio')
@@ -33,6 +37,7 @@ describe("a project's Lead chat", () => {
   })
 
   it('is made again when the remembered chat no longer opens', async () => {
+    vi.spyOn(api, 'writeLeadBrief').mockResolvedValue({ cwd: '/boards/curio/lead' })
     vi.spyOn(host, 'request').mockResolvedValue({ stored_session_id: 'stored-2' })
     vi.spyOn(host, 'openSession').mockRejectedValueOnce(new Error('gone')).mockResolvedValue(undefined)
     $leadSessions.set({ 'local::curio': 'stored-old' })

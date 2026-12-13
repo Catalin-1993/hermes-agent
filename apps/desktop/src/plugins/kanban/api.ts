@@ -603,6 +603,10 @@ export const fetchAgentFile = (profile: string) => call<AgentFile>(withBoard(`/a
 export const attachmentsKey = (scope: string, slug: string) => ['kanban', 'attachments', scope, slug] as const
 
 /** Every file on the board, newest first (the project's context). */
+/** Write a project's Lead brief to the Lead's folder (its `.hermes.md`); returns that folder, the chat's cwd. */
+export const writeLeadBrief = (slug: string, brief: string) =>
+  call<{ cwd: string }>(`/lead?board=${encodeURIComponent(slug)}`, { body: { brief }, method: 'PUT' })
+
 export const fetchBoardAttachments = () =>
   call<{ attachments: BoardAttachment[] }>(withBoard('/attachments', { limit: '200' }))
 

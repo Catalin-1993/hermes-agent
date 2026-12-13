@@ -346,3 +346,13 @@ def test_board_attachments_list_every_task_file_newest_first(client, kanban_home
     files = res.json()["attachments"]
     assert {(f["filename"], f["task_title"]) for f in files} == {("guide.pdf", "Brief"), ("copy.md", "Landing copy")}
     assert files[0]["id"] > files[1]["id"]
+
+
+def test_lead_brief_is_the_lead_folders_project_context(client, kanban_home):
+    """PUT /lead writes the brief where Hermes loads project context (.hermes.md) and returns that folder."""
+    res = client.put("/api/plugins/kanban/lead", json={"brief": "# Project Lead\n\nWork the board."})
+
+    assert res.status_code == 200, res.text
+    folder = Path(res.json()["cwd"])
+    assert (folder / ".hermes.md").read_text(encoding="utf-8") == "# Project Lead\n\nWork the board."
+    assert folder == kb.board_dir(None) / "lead"

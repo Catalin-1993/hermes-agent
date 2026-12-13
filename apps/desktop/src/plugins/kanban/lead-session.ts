@@ -1,8 +1,8 @@
 /**
  * The project's Lead: one ordinary Hermes chat per project, run by the board's orchestrator profile. It is the
- * same chat and the same composer as any new conversation; the only thing that makes it the project's is a hidden
- * first exchange (seeded at create, so it sits at the very start of the cached prefix and never moves) that tells
- * the agent which board it runs and how to work it. The board → session map lives in the plugin's storage, per
+ * same chat and the same composer as any new conversation; the only thing that makes it the project's is its
+ * working folder, whose `.hermes.md` (the brief, written once when the chat is made) Hermes loads into the system
+ * prompt as project context, so the chat starts empty and its cached prefix never moves. The board → session map lives in the plugin's storage, per
  * connection, so the Projects entry always reopens the same conversation.
  */
 
@@ -14,7 +14,8 @@ import {
   fetchBoards,
   fetchOrchestration,
   kanbanConnectionScope,
-  orchestrationKey
+  orchestrationKey,
+  writeLeadBrief
 } from './api'
 
 const STORAGE_KEY = 'leadSessions'
@@ -95,27 +96,31 @@ export function leadBrief(project: LeadProject): string {
     .join('\n')
 }
 
-const ACK = 'Understood. I am the Lead of this project and will work its board.'
-
 interface CreateResult {
+  session_id?: string
   stored_session_id?: string
 }
 
 async function create(project: LeadProject, profile: string): Promise<string> {
+  const { cwd } = await writeLeadBrief(project.slug, `# Project Lead\n\n${leadBrief(project)}\n`)
+
   const res = await host.request<CreateResult>('session.create', {
-    profile,
-    title: leadTitle(project),
+    cwd,
+    cwd_explicit: true,
     follow_profile_config: true,
-    messages: [
-      { role: 'user', content: leadBrief(project), display_kind: 'hidden' },
-      { role: 'assistant', content: ACK, display_kind: 'hidden' }
-    ]
+    profile,
+    title: leadTitle(project)
   })
 
   const id = String(res?.stored_session_id || '')
 
   if (!id) {
     throw new Error('The project chat could not be created.')
+  }
+
+  // session.create is lazy: the title write makes the row now, so the chat opens instead of 404-ing.
+  if (res.session_id) {
+    await host.request('session.title', { session_id: res.session_id, title: leadTitle(project) })
   }
 
   remember(project.slug, id)
