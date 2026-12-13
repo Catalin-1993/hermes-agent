@@ -27,7 +27,9 @@ import { useI18n } from '@/i18n'
 import { canUseHud, toggleHud } from '@/store/hud'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
+import { TILE_PANE_PREFIX } from '@/store/session-focus'
 import { usePortalShell } from '@/store/shell-variant'
+import { $companionChats } from '@/store/side-chat'
 
 import { $widthClass } from './breakpoints'
 import { isSidePanelZone } from './developer-tool-panel'
@@ -270,8 +272,10 @@ function PortalSimpleFloatingToggle({ paneId }: { paneId: string }) {
 export function PortalConversationHeader({ paneId }: { paneId: string }) {
   const { pathname } = useLocation()
   const page = useStore($workspaceIsPage)
+  // A chat docked beside a page carries its own few controls on its corner (companion-frame.tsx).
+  const companion = useStore($companionChats).includes(paneId.slice(TILE_PANE_PREFIX.length))
 
-  if (isOverlayView(appViewForPath(pathname)) || (paneId === 'workspace' && page)) {
+  if (companion || isOverlayView(appViewForPath(pathname)) || (paneId === 'workspace' && page)) {
     return null
   }
 

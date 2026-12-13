@@ -16,9 +16,21 @@ vi.mock('@/i18n', () => ({
           closeChat: 'Close chat',
           openFull: 'Open as full chat'
         }
+      },
+      titlebar: {
+        hideRightSidebar: 'Hide right sidebar',
+        openSettings: 'Settings',
+        showRightSidebar: 'Show right sidebar'
       }
     }
   })
+}))
+
+const toggleRight = vi.fn()
+
+vi.mock('@/app/shell/titlebar-controls', () => ({
+  ProNotificationsBell: () => null,
+  useSidebarEdges: () => ({ right: { open: false, toggle: toggleRight } })
 }))
 
 vi.stubGlobal(
@@ -101,4 +113,15 @@ it("offers the agent's settings from the ⋯ menu, on the profile the chat runs 
   fireEvent.click(await screen.findByText('Agent settings…'))
 
   expect(screen.getByTestId('where').textContent).toBe('/profiles?profile=ds-ceo')
+})
+
+// Beside a page the chat's header spells out no view buttons of its own: the side panel's toggle waits in ⋯.
+it('folds the side panel toggle into the ⋯ menu', async () => {
+  $sessionTiles.set([{ storedSessionId: 's1' }] as never)
+  handlesRight(rectOf(880, 1200), rectOf(1040, 1192))
+
+  fireEvent.pointerDown(screen.getByLabelText('Chat options'), { button: 0, ctrlKey: false })
+  fireEvent.click(await screen.findByText('Show right sidebar'))
+
+  expect(toggleRight).toHaveBeenCalled()
 })

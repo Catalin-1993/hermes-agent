@@ -3,8 +3,9 @@ import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from '
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 
-import { PROFILES_ROUTE } from '@/app/routes'
+import { PROFILES_ROUTE, SETTINGS_ROUTE } from '@/app/routes'
 import { TITLEBAR_HEIGHT } from '@/app/shell/titlebar'
+import { ProNotificationsBell, useSidebarEdges } from '@/app/shell/titlebar-controls'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -60,8 +61,10 @@ function CompanionHandles({
   onClose: () => void
   storedSessionId: string
 }) {
-  const copy = useI18n().t.library.withHermes
+  const { t } = useI18n()
+  const copy = t.library.withHermes
   const navigate = useNavigate()
+  const { right } = useSidebarEdges()
   const tiles = useStore($sessionTiles)
   const tile = tiles.find(entry => entry.storedSessionId === storedSessionId)
   // The agent is the profile this chat runs in: the Profiles page opens on it.
@@ -76,6 +79,7 @@ function CompanionHandles({
       data-slot="companion-handles"
       style={{ right: edge.right, top: (TITLEBAR_HEIGHT - HANDLE) / 2 }}
     >
+      <ProNotificationsBell />
       <DropdownMenu>
         <Tip label={copy.chatOptions}>
           <DropdownMenuTrigger asChild>
@@ -94,10 +98,19 @@ function CompanionHandles({
             <Codicon name="screen-full" size="0.875rem" />
             {copy.openFull}
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={onAgentSettings}>
-            <Codicon name="settings-gear" size="0.875rem" />
+            <Codicon name="person" size="0.875rem" />
             {copy.agentSettings}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {/* The window's own view controls, which the chat's header would otherwise spell out beside these. */}
+          <DropdownMenuItem onSelect={() => right.toggle()}>
+            <Codicon name="layout-sidebar-right" size="0.875rem" />
+            <span className="flex-1">{right.open ? t.titlebar.hideRightSidebar : t.titlebar.showRightSidebar}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => navigate(SETTINGS_ROUTE)}>
+            <Codicon name="settings-gear" size="0.875rem" />
+            {t.titlebar.openSettings}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
