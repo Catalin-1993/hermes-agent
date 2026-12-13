@@ -680,27 +680,9 @@ export function LibraryBrowser({
         ? { body: ws.folderEmptyBody, icon: 'folder-opened', title: ws.folderEmptyTitle }
         : { body: copy.empty.allBody, icon: 'library', title: copy.empty.allTitle }
 
-  // The Library itself is the first tab in the band above, so the trail names only the folders between it and here.
   const crumbs =
-    browsing && folderId && listing.trail.length > 1 ? (
-      <nav
-        aria-label={copy.title}
-        className="-ml-1.5 mb-1 flex min-w-0 items-center gap-0.5 text-xs text-(--ui-text-tertiary)"
-      >
-        {listing.trail.slice(0, -1).map(crumb => (
-          <span className="flex min-w-0 items-center gap-0.5" key={crumb.id}>
-            <button
-              className="max-w-40 cursor-pointer truncate rounded-md px-1.5 py-0.5 transition-colors hover:bg-(--ui-row-hover-background) hover:text-(--ui-text-primary) data-[drop-target]:bg-[color-mix(in_srgb,var(--ui-accent)_14%,transparent)] data-[drop-target]:text-(--ui-accent)"
-              onClick={() => onOpenFolder(crumb.id)}
-              type="button"
-              {...dropProps(crumb.id)}
-            >
-              {crumb.title || ws.untitledFolder}
-            </button>
-            <Codicon className="shrink-0 opacity-60" name="chevron-right" size="0.625rem" />
-          </span>
-        ))}
-      </nav>
+    browsing && folderId ? (
+      <FolderTrail dropProps={dropProps} onOpenFolder={onOpenFolder} trail={listing.trail} />
     ) : null
 
   const heading =
@@ -1137,5 +1119,43 @@ export function LibraryBrowser({
         open={moving !== null}
       />
     </div>
+  )
+}
+
+interface FolderTrailProps {
+  dropProps: (target: null | string) => object
+  onOpenFolder: (id: null | string) => void
+  trail: readonly { id: string; title?: null | string }[]
+}
+
+/** The folders between the Library and the one open. The Library itself is the first tab in the band above, so
+ *  the trail leaves it out — and a folder at the top level shows none. */
+function FolderTrail({ dropProps, onOpenFolder, trail }: FolderTrailProps) {
+  const { t } = useI18n()
+  const ws = t.library.workspace
+
+  if (trail.length < 2) {
+    return null
+  }
+
+  return (
+    <nav
+      aria-label={t.library.title}
+      className="-ml-1.5 mb-1 flex min-w-0 items-center gap-0.5 text-xs text-(--ui-text-tertiary)"
+    >
+      {trail.slice(0, -1).map(crumb => (
+        <span className="flex min-w-0 items-center gap-0.5" key={crumb.id}>
+          <button
+            className="max-w-40 cursor-pointer truncate rounded-md px-1.5 py-0.5 transition-colors hover:bg-(--ui-row-hover-background) hover:text-(--ui-text-primary) data-[drop-target]:bg-[color-mix(in_srgb,var(--ui-accent)_14%,transparent)] data-[drop-target]:text-(--ui-accent)"
+            onClick={() => onOpenFolder(crumb.id)}
+            type="button"
+            {...dropProps(crumb.id)}
+          >
+            {crumb.title || ws.untitledFolder}
+          </button>
+          <Codicon className="shrink-0 opacity-60" name="chevron-right" size="0.625rem" />
+        </span>
+      ))}
+    </nav>
   )
 }
