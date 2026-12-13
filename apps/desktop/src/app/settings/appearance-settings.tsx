@@ -85,7 +85,7 @@ import { MODE_OPTIONS } from './constants'
 import { setNested } from './helpers'
 import { InterfaceModeFeedbackContext, InterfaceModeSettings } from './interface-mode-settings'
 import { MinimizeToTraySetting } from './minimize-to-tray-setting'
-import { PaneSideSettings } from './pane-side-settings'
+import { CompanionSideRow, PaneSideSettings } from './pane-side-settings'
 import { PetSettings } from './pet-settings'
 import { ListRow, RowFootnoteAction, SectionHeading, SettingsContent, ToggleRow } from './primitives'
 import { ProModeRow } from './pro-mode-switch'
@@ -838,7 +838,7 @@ function WindowDeviceRows() {
       <TabStripRow />
       {!portal && <AppActionsRow />}
       {/* The same state as the ⌘\ shortcut: the sessions column and the file browser trade edges. */}
-      {!portal && <PaneSideSettings />}
+      {portal ? <CompanionSideRow /> : <PaneSideSettings />}
       <div id={settingElementId(ids.minimizeToTray)}>
         <MinimizeToTraySetting />
       </div>

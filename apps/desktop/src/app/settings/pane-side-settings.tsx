@@ -13,13 +13,7 @@ import { SETTING_IDS, settingElementId } from './settings-manifest'
  *  Library page. Both are the same question — which side — so they sit together. */
 export function PaneSideSettings() {
   const a = useI18n().t.settings.appearance
-  const side = useStore($companionSide)
   const panesFlipped = useStore($panesFlipped)
-
-  const options = [
-    { id: 'right', label: a.appActionsRight },
-    { id: 'left', label: a.appActionsLeft }
-  ] as const satisfies readonly { id: CompanionSide; label: string }[]
 
   return (
     <>
@@ -30,21 +24,37 @@ export function PaneSideSettings() {
         label={a.flipPanesTitle}
         onChange={() => togglePanesFlipped()}
       />
-      <ListRow
-        action={
-          <SegmentedControl
-            onChange={id => {
-              triggerHaptic('selection')
-              setCompanionSide(id)
-            }}
-            options={options}
-            value={side}
-          />
-        }
-        description={a.companionSideDesc}
-        id={settingElementId(SETTING_IDS.appearance.companionSide)}
-        title={a.companionSideTitle}
-      />
+      <CompanionSideRow />
     </>
+  )
+}
+
+/** Which side of a page the Brain chat opens on. The Portal shell has no panes to swap, but it docks this chat
+ *  all the same, so it shows this row alone. */
+export function CompanionSideRow() {
+  const a = useI18n().t.settings.appearance
+  const side = useStore($companionSide)
+
+  const options = [
+    { id: 'right', label: a.appActionsRight },
+    { id: 'left', label: a.appActionsLeft }
+  ] as const satisfies readonly { id: CompanionSide; label: string }[]
+
+  return (
+    <ListRow
+      action={
+        <SegmentedControl
+          onChange={id => {
+            triggerHaptic('selection')
+            setCompanionSide(id)
+          }}
+          options={options}
+          value={side}
+        />
+      }
+      description={a.companionSideDesc}
+      id={settingElementId(SETTING_IDS.appearance.companionSide)}
+      title={a.companionSideTitle}
+    />
   )
 }
