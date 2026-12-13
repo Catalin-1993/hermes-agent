@@ -51,7 +51,7 @@ export function FoldTitle({ folded, label, onToggle }: { folded: boolean; label:
   return (
     <button
       aria-expanded={!folded}
-      className="-mx-1 flex min-w-0 cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 transition-colors hover:text-foreground"
+      className="-mx-1 flex min-w-0 cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 tracking-[inherit] uppercase transition-colors hover:text-foreground"
       onClick={onToggle}
       type="button"
     >
@@ -78,7 +78,9 @@ export function FoldBody({
       inert={folded || undefined}
       style={{ gridTemplateRows: folded ? '0fr' : '1fr', opacity: folded ? 0 : 1 }}
     >
-      <div className={cn('min-h-0 overflow-hidden', className)}>{children}</div>
+      <div className="min-h-0 overflow-hidden">
+        <div className={className}>{children}</div>
+      </div>
     </div>
   )
 }
