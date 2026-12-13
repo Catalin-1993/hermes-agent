@@ -18,6 +18,7 @@ import { $currentBranch, $currentCwd } from '@/store/session'
 import { ActivityTab } from './activity-tab'
 import { Card } from './pro-ui'
 import { ProgressTab } from './progress-tab'
+import { ScreenCard } from './screen-card'
 
 function Row({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
@@ -71,6 +72,9 @@ export function ProActivitySections() {
 
   return (
     <>
+      <section className="portal-overview-section" data-section="brain-screen">
+        <ScreenCard />
+      </section>
       <section className="portal-overview-section" data-section="brain-progress">
         <ProgressTab />
       </section>

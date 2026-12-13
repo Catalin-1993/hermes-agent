@@ -252,7 +252,8 @@
   display: none;
 }
 
-:root[data-pro-mode] .portal-overview-section[data-section='screen'] {
+:root[data-pro-mode] .portal-overview-section[data-section='screen'],
+:root[data-pro-mode] .portal-overview-section[data-section='brain-screen'] {
   order: 1;
 }
 
