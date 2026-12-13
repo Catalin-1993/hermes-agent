@@ -51,9 +51,9 @@ function Strip() {
       className="flex min-w-0 items-center gap-1 overflow-hidden px-1 pb-1 text-xs text-(--ui-text-secondary)"
       data-kanban-lead-strip=""
     >
-      <button className={cn(PART, 'font-medium text-foreground')} onClick={show('overview')} type="button">
+      <button className={cn(PART, 'min-w-0 font-medium text-foreground')} onClick={show('overview')} type="button">
         <ProjectMark name={name} size="1rem" />
-        <span className="max-w-[12rem] truncate">{t.lead(name)}</span>
+        <span className="min-w-0 truncate">{t.lead(name)}</span>
       </button>
       {working > 0 && (
         <button className={PART} onClick={show('board')} type="button">
@@ -69,9 +69,14 @@ function Strip() {
         <Codicon name={waiting > 0 ? 'bell-dot' : 'check'} size="0.75rem" />
         {waiting > 0 ? t.waiting(waiting) : t.calm}
       </button>
-      <button className={cn(PART, 'ml-auto text-(--ui-text-tertiary)')} onClick={show('overview')} type="button">
+      <button
+        aria-label={t.show}
+        className={cn(PART, 'ml-auto px-1 text-(--ui-text-tertiary)')}
+        onClick={show('overview')}
+        title={t.show}
+        type="button"
+      >
         <Codicon name="layout-sidebar-right" size="0.8rem" />
-        {t.show}
       </button>
     </div>
   )
