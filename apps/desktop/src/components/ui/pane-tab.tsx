@@ -55,6 +55,30 @@ const TAB_IDLE_HOVER_WASH =
 const TAB_SELECTED =
   '[background-image:linear-gradient(color-mix(in_srgb,var(--ui-accent)_14%,transparent),color-mix(in_srgb,var(--ui-accent)_14%,transparent))] text-foreground'
 
+// A plain tab is a title alone: no surface of its own, no pill, no hover band.
+const TAB_PLAIN = 'h-full text-foreground [--tab-bg:transparent]'
+
+/** The tab's surface for its state: plain, active (with its pill when horizontal) or idle. */
+function tabLook({
+  active,
+  edge,
+  plain,
+  vertical
+}: {
+  active: boolean
+  edge?: string
+  plain: boolean
+  vertical: boolean
+}): string {
+  if (plain) {
+    return TAB_PLAIN
+  }
+
+  return active
+    ? cn(TAB_ACTIVE, !vertical && TAB_ACTIVE_PILL)
+    : cn(TAB_IDLE, vertical ? TAB_IDLE_HOVER_WASH : TAB_IDLE_HOVER_PILL, edge && `${edge}-(--ui-stroke-tertiary)`)
+}
+
 interface PaneTabProps extends React.ComponentProps<'div'> {
   active?: boolean
   dirty?: boolean
@@ -116,15 +140,7 @@ export const PaneTab = React.forwardRef<HTMLDivElement, PaneTabProps>(function P
         vertical ? TAB_VERTICAL : TAB_HORIZONTAL,
         !vertical && onClose && TAB_CLOSEABLE,
         edge,
-        plain
-          ? 'h-full text-foreground [--tab-bg:transparent]'
-          : active
-            ? cn(TAB_ACTIVE, !vertical && TAB_ACTIVE_PILL)
-            : cn(
-                TAB_IDLE,
-                vertical ? TAB_IDLE_HOVER_WASH : TAB_IDLE_HOVER_PILL,
-                edge && `${edge}-(--ui-stroke-tertiary)`
-              ),
+        tabLook({ active, edge, plain, vertical }),
         selected && TAB_SELECTED,
         className
       )}
