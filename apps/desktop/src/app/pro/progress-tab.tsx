@@ -94,6 +94,7 @@ function ChatView({ catchUp }: { catchUp: ReactNode }) {
   return (
     <div className="flex flex-col gap-2.5">
       <Card
+        fold="where"
         label={copy.where}
         trailing={
           <span className="flex items-center gap-1">
@@ -110,7 +111,7 @@ function ChatView({ catchUp }: { catchUp: ReactNode }) {
       </Card>
 
       {todos.length > 0 && (
-        <Card label={copy.steps(todos.filter(todo => todo.status === 'completed').length, todos.length)}>
+        <Card fold="steps" label={copy.steps(todos.filter(todo => todo.status === 'completed').length, todos.length)}>
           <ul className="flex flex-col gap-1.5">
             {todos.map(todo => (
               <li className="flex items-baseline gap-2 text-[0.8125rem]" key={todo.id}>

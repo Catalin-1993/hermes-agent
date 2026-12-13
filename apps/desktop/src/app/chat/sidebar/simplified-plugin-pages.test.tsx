@@ -336,8 +336,10 @@ it('puts Brain’s name, Automations in Routines’ place and no Settings row on
     expect(screen.getByText(en.sidebar.projectName)).toBeTruthy()
     expect(coreLabels()).not.toContain(en.cron.title)
     // One list, which its owner arranges (app/pro/brain-rail-list.tsx): plugin pages follow in it, with no line between.
-    // Until then it opens with chat, automations, agents and the library.
-    expect(coreLabels().slice(0, 4)).toEqual(['Chat', 'Automations', en.profiles.title, en.simplifiedAgents.library])
+    // Until then it opens with chat, automations and the library.
+    // Agents, Connections and Hermes Market live in the agent menu at the foot of the rail under Pro Mode.
+    expect(coreLabels().slice(0, 3)).toEqual(['Chat', 'Automations', en.simplifiedAgents.library])
+    expect(coreLabels()).not.toContain(en.profiles.title)
     expect(coreLabels().at(-1)).toBe('Test board')
     expect(window.document.querySelector('[data-slot="rail-plugins"]')).toBeNull()
     expect(window.document.querySelector('[data-slot="global-nav-settings"]')).toBeNull()

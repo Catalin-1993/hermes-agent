@@ -97,6 +97,7 @@ export function ScreenCard() {
 
   return (
     <Card
+      fold="screen"
       label={copy.title}
       trailing={
         <span className="flex items-center gap-2 normal-case">

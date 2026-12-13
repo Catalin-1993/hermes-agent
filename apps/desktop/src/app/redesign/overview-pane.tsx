@@ -9,6 +9,7 @@ import { useChatItems } from '@/app/chat/items/use-chat-items'
 import { OverviewAgentScreen } from '@/app/chat/sidebar/portal/portal-agent-screen'
 import { useChatOwner } from '@/app/chat/use-chat-owner'
 import { mutateAndRefreshCronJobs } from '@/app/cron/cron-actions'
+import { ProFoldBody, ProFoldToggle } from '@/app/pro/activity-folds'
 import { ProActivitySections } from '@/app/pro/activity-sections'
 import { CRON_ROUTE } from '@/app/routes'
 import { routinePaused, routineTitle } from '@/app/routines/routine-model'
@@ -412,6 +413,7 @@ function OverviewPaneContent() {
 
         <section className="portal-overview-section" data-section="routines">
           <h3 className="portal-overview-section-label">
+            <ProFoldToggle id="routines" />
             <button className="portal-overview-heading-link" onClick={() => navigate(CRON_ROUTE)} type="button">
               Routines
               <span aria-hidden className="portal-overview-chevron">
@@ -419,76 +421,81 @@ function OverviewPaneContent() {
               </span>
             </button>
           </h3>
-          <div className="portal-overview-card">
-            {routines.length === 0 ? (
-              <p className="portal-overview-empty">No routines yet</p>
-            ) : (
-              routines.map(job => {
-                const paused = routinePaused(job)
-                const key = `${job.profile ?? profile ?? 'default'}\u0000${job.id}`
+          <ProFoldBody id="routines">
+            <div className="portal-overview-card">
+              {routines.length === 0 ? (
+                <p className="portal-overview-empty">No routines yet</p>
+              ) : (
+                routines.map(job => {
+                  const paused = routinePaused(job)
+                  const key = `${job.profile ?? profile ?? 'default'}\u0000${job.id}`
 
-                return (
-                  <div className="portal-overview-row" key={key}>
-                    <PixelIcon className="portal-overview-row-icon" name="clock" />
-                    <button className="portal-overview-row-main" onClick={() => openRoutine(job)} type="button">
-                      {routineTitle(job)}
-                    </button>
-                    <Switch
-                      aria-label={`${paused ? 'Enable' : 'Disable'} ${routineTitle(job)}`}
-                      checked={!paused}
-                      className="portal-overview-switch"
-                      disabled={pending.has(key)}
-                      onCheckedChange={() => void toggle(job)}
-                      size="xs"
-                    />
-                  </div>
-                )
-              })
-            )}
-          </div>
+                  return (
+                    <div className="portal-overview-row" key={key}>
+                      <PixelIcon className="portal-overview-row-icon" name="clock" />
+                      <button className="portal-overview-row-main" onClick={() => openRoutine(job)} type="button">
+                        {routineTitle(job)}
+                      </button>
+                      <Switch
+                        aria-label={`${paused ? 'Enable' : 'Disable'} ${routineTitle(job)}`}
+                        checked={!paused}
+                        className="portal-overview-switch"
+                        disabled={pending.has(key)}
+                        onCheckedChange={() => void toggle(job)}
+                        size="xs"
+                      />
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </ProFoldBody>
         </section>
 
         <section className="portal-overview-section" data-section="items">
           <h3 className="portal-overview-section-label">
+            <ProFoldToggle id="outputs" />
             <span className="portal-overview-section-title">{pro ? 'Outputs' : copy.pane}</span>
             {itemRows.length > 0 && <span className="portal-overview-count">{itemRows.length}</span>}
           </h3>
-          {itemKinds.length > 1 && (
-            <div aria-label={copy.tabsLabel} className="portal-overview-item-filters" role="group">
-              <button
-                aria-pressed={activeFilter === 'all'}
-                className="portal-overview-filter-chip"
-                onClick={() => setItemFilter('all')}
-                type="button"
-              >
-                {copy.tabs.all}
-              </button>
-              {itemKinds.map(kind => (
+          <ProFoldBody id="outputs">
+            {itemKinds.length > 1 && (
+              <div aria-label={copy.tabsLabel} className="portal-overview-item-filters" role="group">
                 <button
-                  aria-pressed={activeFilter === kind.id}
+                  aria-pressed={activeFilter === 'all'}
                   className="portal-overview-filter-chip"
-                  key={kind.id}
-                  onClick={() => setItemFilter(kind.id)}
+                  onClick={() => setItemFilter('all')}
                   type="button"
                 >
-                  {kind.label} <span>{kind.count}</span>
+                  {copy.tabs.all}
                 </button>
-              ))}
-            </div>
-          )}
-          <div className="portal-overview-card">
-            {visibleItems.length === 0 ? (
-              <p className="portal-overview-empty">Files from this chat show up here</p>
-            ) : (
-              visibleItems.map(row => (
-                <button className="portal-overview-row" key={row.key} onClick={row.onOpen} type="button">
-                  <PixelIcon className="portal-overview-row-icon" name={row.icon} />
-                  <span className="portal-overview-row-title">{row.title}</span>
-                  <span className="portal-overview-row-meta">{row.meta}</span>
-                </button>
-              ))
+                {itemKinds.map(kind => (
+                  <button
+                    aria-pressed={activeFilter === kind.id}
+                    className="portal-overview-filter-chip"
+                    key={kind.id}
+                    onClick={() => setItemFilter(kind.id)}
+                    type="button"
+                  >
+                    {kind.label} <span>{kind.count}</span>
+                  </button>
+                ))}
+              </div>
             )}
-          </div>
+            <div className="portal-overview-card">
+              {visibleItems.length === 0 ? (
+                <p className="portal-overview-empty">Files from this chat show up here</p>
+              ) : (
+                visibleItems.map(row => (
+                  <button className="portal-overview-row" key={row.key} onClick={row.onOpen} type="button">
+                    <PixelIcon className="portal-overview-row-icon" name={row.icon} />
+                    <span className="portal-overview-row-title">{row.title}</span>
+                    <span className="portal-overview-row-meta">{row.meta}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          </ProFoldBody>
         </section>
         <ProActivitySections />
       </div>

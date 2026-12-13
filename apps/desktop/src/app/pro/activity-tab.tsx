@@ -25,7 +25,7 @@ export function ActivityTab({ screen = true }: { screen?: boolean }) {
   return (
     <div className="flex flex-col gap-2.5">
       {screen && <ScreenCard />}
-      <Card label={copy.sees}>
+      <Card fold="browser" label={copy.sees}>
         <button
           className="flex min-w-0 items-center gap-2.5 rounded-lg bg-(--ui-bg-elevated,var(--ui-bg-editor)) p-2.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
           onClick={openBrowserTab}
@@ -45,7 +45,7 @@ export function ActivityTab({ screen = true }: { screen?: boolean }) {
       </Card>
 
       {recent.length > 0 ? (
-        <Card label={copy.doing}>
+        <Card fold="doing" label={copy.doing}>
           <ul className="flex flex-col gap-1.5">
             {recent.map(action => (
               <li className="flex items-center gap-2 text-[0.8125rem]" key={action.id}>
@@ -60,7 +60,7 @@ export function ActivityTab({ screen = true }: { screen?: boolean }) {
       )}
 
       {using.length > 0 && (
-        <Card label={copy.using}>
+        <Card fold="using" label={copy.using}>
           <div className="flex flex-wrap gap-1.5">
             {using.map(name => (
               <span

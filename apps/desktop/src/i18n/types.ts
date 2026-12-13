@@ -4038,6 +4038,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     }
     changed: string
     more: string
+    folds: { fold: string; foldAll: string; open: string; openAll: string }
     environment: {
       branch: string
       changes: (count: number) => string

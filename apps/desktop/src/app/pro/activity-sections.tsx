@@ -15,6 +15,7 @@ import { useProMode } from '@/store/pro-mode'
 import { openReview } from '@/store/review'
 import { $currentBranch, $currentCwd } from '@/store/session'
 
+import { FoldAllButton } from './activity-folds'
 import { ActivityTab } from './activity-tab'
 import { Card } from './pro-ui'
 import { ProgressTab } from './progress-tab'
@@ -41,7 +42,7 @@ function Environment() {
   useEffect(() => registerRepoStatusCwd(cwd), [cwd])
 
   return (
-    <Card label={copy.title}>
+    <Card fold="environment" label={copy.title}>
       {cwd ? (
         <div className="flex flex-col gap-1.5">
           <Row icon="folder" label={copy.folder} value={pathLeaf(cwd)} />
@@ -72,6 +73,9 @@ export function ProActivitySections() {
 
   return (
     <>
+      <section className="portal-overview-section" data-section="activity-tools">
+        <FoldAllButton />
+      </section>
       <section className="portal-overview-section" data-section="brain-screen">
         <ScreenCard />
       </section>

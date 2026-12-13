@@ -6,6 +6,7 @@ import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 
+import { type ActivityFoldId, FoldBody, FoldTitle, useActivityFold } from './activity-folds'
 import type { NoteStatus } from './board-model'
 
 /** One colour per status, the same everywhere: done green, now blue, next grey, talked only purple, failed red. */
@@ -29,7 +30,48 @@ export function Dot({ className, tone }: { className?: string; tone: NoteStatus 
   )
 }
 
-export function Card({ children, label, trailing }: { children: ReactNode; label: string; trailing?: ReactNode }) {
+interface CardProps {
+  children: ReactNode
+  /** The Activity section this card is: its title then folds it (activity-folds.tsx). */
+  fold?: ActivityFoldId
+  label: string
+  trailing?: ReactNode
+}
+
+export function Card({ children, fold, label, trailing }: CardProps) {
+  return fold ? (
+    <FoldCard fold={fold} label={label} trailing={trailing}>
+      {children}
+    </FoldCard>
+  ) : (
+    <PlainCard label={label} trailing={trailing}>
+      {children}
+    </PlainCard>
+  )
+}
+
+function FoldCard({ children, fold, label, trailing }: CardProps & { fold: ActivityFoldId }) {
+  const [folded, toggle] = useActivityFold(fold)
+
+  return (
+    <section
+      className="flex flex-col rounded-xl bg-(--ui-bg-quaternary,var(--chrome-action-hover)) p-3"
+      data-fold={fold}
+    >
+      <header className="flex min-h-5 items-center justify-between gap-2 text-[0.6875rem] text-(--ui-text-tertiary)">
+        <h3 className="min-w-0 font-medium tracking-wide uppercase">
+          <FoldTitle folded={folded} label={label} onToggle={toggle} />
+        </h3>
+        {trailing}
+      </header>
+      <FoldBody className="flex flex-col gap-2 pt-2" folded={folded}>
+        {children}
+      </FoldBody>
+    </section>
+  )
+}
+
+function PlainCard({ children, label, trailing }: Omit<CardProps, 'fold'>) {
   return (
     <section className="flex flex-col gap-2 rounded-xl bg-(--ui-bg-quaternary,var(--chrome-action-hover)) p-3">
       <header className="flex min-h-5 items-center justify-between gap-2 text-[0.6875rem] text-(--ui-text-tertiary)">

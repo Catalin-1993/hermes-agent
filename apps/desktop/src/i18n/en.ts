@@ -4695,6 +4695,7 @@ export const en: Translations = {
       writing: 'Writing the board…'
     },
     changed: 'Changed',
+    folds: { fold: 'Fold', foldAll: 'Fold all', open: 'Open', openAll: 'Open all' },
     environment: {
       branch: 'Branch',
       changes: count => (count === 1 ? '1 file changed' : `${count} files changed`),
