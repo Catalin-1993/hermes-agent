@@ -592,7 +592,9 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
         {isPage && <PageCoverBand item={item} onChange={changeLook} />}
         <article
           className={cn(
-            'mx-auto flex w-full flex-col px-6 pt-8',
+            // px-12: the editor reaches 3rem out for its + and ⠿ handles, so they stay inside the page's own edge
+            // even when a docked chat leaves it narrow, never under the menu beside it.
+            'mx-auto flex w-full flex-col px-12 pt-8',
             deck
               ? 'max-w-5xl pb-24'
               : isPage

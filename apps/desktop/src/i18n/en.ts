@@ -19,6 +19,7 @@ import { enExternalOpenFailed } from './en_external_open'
 import { enFirstRun } from './en_first_run'
 import { enGatewayHost } from './en_gateway_host'
 import { enInbox } from './en_inbox'
+import { enBlockDetails } from './en_block_details'
 import { enLibraryHome } from './en_library_home'
 import { enLocalModels } from './en_local_models'
 import { enMemoryLayers } from './en_memory_layers'
@@ -5863,6 +5864,7 @@ export const en: Translations = {
     editor: {
       page: 'Page',
       pageHint: 'Embed a sub-page inside this page',
+      blockDetails: enBlockDetails,
       todo: 'To-do list',
       todoHint: 'Track tasks with a to-do list',
       deletedPage: 'Deleted page',

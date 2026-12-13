@@ -1,6 +1,7 @@
 import type { DefaultReactSuggestionItem, SuggestionMenuProps } from '@blocknote/react'
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 /* The "+" / "/" block menu, drawn by the Library itself instead of BlockNote's: a quiet list (icon and name;
@@ -12,7 +13,7 @@ export type BlockMenuItem = DefaultReactSuggestionItem & { key?: string }
 
 // The card waits this long before it first shows, so a pass of the pointer over the list does not flash it.
 const PREVIEW_DELAY_MS = 260
-const PREVIEW_WIDTH = 248
+const PREVIEW_WIDTH = 296
 const PREVIEW_GAP = 8
 
 export function BlockMenu({ items, loadingState, onItemClick, selectedIndex }: SuggestionMenuProps<BlockMenuItem>) {
@@ -125,6 +126,7 @@ export function BlockMenu({ items, loadingState, onItemClick, selectedIndex }: S
               {item.badge && <kbd className="library-block-menu__badge">{item.badge}</kbd>}
             </div>
             {item.subtext && <p className="library-block-menu__preview-text">{item.subtext}</p>}
+            <BlockDetails kind={item.key ?? ''} />
           </div>
         </aside>
       )}
@@ -318,4 +320,33 @@ function BlockSketch({ kind }: { kind: string }) {
     SKETCHES.paragraph
 
   return <div className="sk">{draw()}</div>
+}
+
+/** The longer word on a block under the card's one-liner: what it does, what it suits, and how to type it. Deeper
+ *  headings fall back like their sketch does. */
+function BlockDetails({ kind }: { kind: string }) {
+  const copy = useI18n().t.library.editor.blockDetails
+  const detail = copy.kinds[kind] ?? (kind.startsWith('heading') ? copy.kinds.heading_3 : undefined)
+
+  if (!detail) {
+    return null
+  }
+
+  return (
+    <div className="library-block-menu__details">
+      <p className="library-block-menu__about">{detail.about}</p>
+      <div className="library-block-menu__detail-label">{copy.usesLabel}</div>
+      <ul className="library-block-menu__uses">
+        {detail.uses.map(use => (
+          <li key={use}>{use}</li>
+        ))}
+      </ul>
+      {detail.shortcut && (
+        <div className="library-block-menu__shortcut">
+          <span className="library-block-menu__detail-label">{copy.shortcutLabel}</span>
+          <kbd>{detail.shortcut}</kbd>
+        </div>
+      )}
+    </div>
+  )
 }

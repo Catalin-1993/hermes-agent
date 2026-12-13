@@ -79,7 +79,6 @@ function CompanionHandles({
       data-slot="companion-handles"
       style={{ right: edge.right, top: (TITLEBAR_HEIGHT - HANDLE) / 2 }}
     >
-      <ProNotificationsBell />
       <DropdownMenu>
         <Tip label={copy.chatOptions}>
           <DropdownMenuTrigger asChild>
@@ -114,6 +113,7 @@ function CompanionHandles({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <ProNotificationsBell />
       <Tip label={copy.closeChat}>
         <Button
           aria-label={copy.closeChat}
