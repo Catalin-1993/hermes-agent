@@ -38,7 +38,7 @@ describe('stampEmbedReferer', () => {
 
     attachRemoteRequestHeaderListener(
       session,
-      url => (url.startsWith('https://gateway.example') ? { 'X-Access': 'token' } : {}),
+      (url): Record<string, string> => (url.startsWith('https://gateway.example') ? { 'X-Access': 'token' } : {}),
       stampEmbedReferer
     )
 

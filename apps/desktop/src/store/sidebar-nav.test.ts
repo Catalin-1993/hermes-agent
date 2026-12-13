@@ -59,7 +59,7 @@ describe('placeReplacingNavRows', () => {
   // the first contribution naming a core row wins it, a replacement naming no
   // core row is an ordinary contributed row, and without the plugin the core
   // row is simply there again.
-  it('puts the replacing row in the core row\'s place and appends the rest', () => {
+  it("puts the replacing row in the core row's place and appends the rest", () => {
     const core = [{ id: 'new-session' }, { id: 'cron' }, { id: 'artifacts' }]
 
     const contributed = [

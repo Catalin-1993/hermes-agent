@@ -112,7 +112,9 @@ export function windowBackgroundMaterialOptions(
   isWindows: boolean,
   glassSupported: boolean
 ): { backgroundMaterial?: WindowsBackgroundMaterial } {
-  return isWindows && glassSupported && chatGlassActive(state) ? { backgroundMaterial: backgroundMaterialFor(state) } : {}
+  return isWindows && glassSupported && chatGlassActive(state)
+    ? { backgroundMaterial: backgroundMaterialFor(state) }
+    : {}
 }
 
 /**

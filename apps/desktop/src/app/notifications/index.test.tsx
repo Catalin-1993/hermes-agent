@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as OpenSession from '@/app/open-session'
 import { en } from '@/i18n/en'
+import { $cronJobs } from '@/store/cron'
 import { $notificationFeedUnread, clearFeed, recordFeedItem } from '@/store/notification-feed'
+import { $trayCleared, $traySeen } from '@/store/notification-tray'
+import type { CronJob } from '@/types/cron'
 
 import { NotificationsPanel } from './index'
 
@@ -31,7 +34,12 @@ describe('NotificationsPanel', () => {
     onOpened.mockClear()
   })
 
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    $cronJobs.set([])
+    $traySeen.set([])
+    $trayCleared.set([])
+  })
 
   it('opens the chat a row is about the way session rows do, reads that row and closes behind it', () => {
     recordFeedItem({
@@ -62,5 +70,24 @@ describe('NotificationsPanel', () => {
 
     expect(screen.queryByRole('button', { name: /npm run build/ })).toBeNull()
     expect(screen.getByText(en.notificationFeed.emptyTitle)).toBeTruthy()
+  })
+
+  it("lists the app's own news above the feed, and not the empty state", () => {
+    const routine: CronJob = {
+      enabled: true,
+      id: 'daily-brief',
+      last_run_at: '2026-12-02T09:00:00Z',
+      last_run_silent: false,
+      last_status: 'ok',
+      latest_execution: { delivery_outcome: 'suppressed', id: 'exec-1', status: 'completed' },
+      name: 'Daily brief',
+      profile: 'default'
+    }
+    $cronJobs.set([routine])
+    renderPane()
+
+    expect(screen.getByText('Daily brief')).toBeTruthy()
+    expect(screen.queryByText(en.notificationFeed.emptyTitle)).toBeNull()
+    expect(document.querySelector('[data-slot="notification-tray-items"]')).not.toBeNull()
   })
 })

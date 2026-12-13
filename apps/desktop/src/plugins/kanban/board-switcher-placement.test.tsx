@@ -1,8 +1,8 @@
 /**
- * Where the top bar mounts (#123597). The pages (Overview … Journal), the settings and New task form one bar: the
+ * Where the top bar mounts (#123597). The project pill, the four pages, the settings and New task form one bar: the
  * full page projects it into the workspace page header (the titlebar row, beside back / forward and the
  * notifications); a route tile has no painted page header, so the same bar sits in the board's own header row.
- * (The board switcher is not in it: it opens from the project's name on the Overview.) These run the REAL
+ * The project menu opens from the pill, on every page. These run the REAL
  * registry, `Contribute`, `Slot` and `RouteTilePane` with only the REST layer mocked.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -12,22 +12,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The placement under test lives in core: the route tile, the page-header host
 // and the Slot that reads the area. Plugins can't reach those at runtime.
-// eslint-disable-next-line no-restricted-imports
 import { RouteTilePane } from '@/app/chat/route-tile'
-// eslint-disable-next-line no-restricted-imports
 import { WorkspacePageHeaderHostContext } from '@/app/contrib/workspace-page-header'
-// eslint-disable-next-line no-restricted-imports
 import { WORKSPACE_PAGE_HEADER_AREA } from '@/app/routes'
-// eslint-disable-next-line no-restricted-imports
 import { Slot } from '@/contrib/react/slot'
-// eslint-disable-next-line no-restricted-imports
 import { registry } from '@/contrib/registry'
 // Test harness supplies the host's locale registration, as plugin loading does.
-// eslint-disable-next-line no-restricted-imports
 import { registerPluginLocales } from '@/i18n/plugin-i18n'
 
 import type * as KanbanApi from './api'
-import { $boardSlug, $projectsHome } from './api'
+import { $boardSlug } from './api'
 import { $boardView } from './api'
 import { KanbanBoardPage } from './board'
 import { KANBAN_LOCALES } from './i18n'
@@ -54,8 +48,6 @@ let disposePage: () => void = () => undefined
 let queryClient = new QueryClient()
 
 beforeEach(() => {
-  // Straight into a project, past the Projects start page.
-  $projectsHome.set(false)
   // The lanes face: its header row is the one landmark these placements are read from.
   $boardView.set('board')
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -188,18 +180,20 @@ describe('kanban board switcher placement (#123597)', () => {
     expect(barEntries()).toHaveLength(1)
   })
 
-  it('opens the project menu from the project name on the Overview, not from the top bar', async () => {
-    $boardView.set('overview')
+  it('opens the project menu from the pill in the top bar, on any page, with New project first', async () => {
+    $boardView.set('chat')
     render(withQuery(tile()))
 
-    // Radix opens its menu from the keyboard as well as the pointer.
-    fireEvent.keyDown(
-      await screen.findByRole('button', { name: /Switch, create, rename, export or import projects/ }),
-      { key: 'Enter' }
-    )
+    const header = boardHeader(screen.getByTestId('tile'))
+    const pill = await within(header).findByRole('button', { name: /Switch, create, rename, export or import projects/ })
 
-    expect(await screen.findByText('New board…')).toBeTruthy()
+    expect(pill.textContent).toContain('Shipping')
+    // Radix opens its menu from the keyboard as well as the pointer.
+    fireEvent.keyDown(pill, { key: 'Enter' })
+
+    const items = await screen.findAllByRole('menuitem')
+    expect(items[0]!.textContent).toContain('New project…')
     expect(screen.getByText('Import…')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Board: Shipping' })).toBeNull()
+    expect(screen.queryByText('All projects')).toBeNull()
   })
 })

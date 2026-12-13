@@ -86,6 +86,10 @@ export const arBrain = {
     navEdit: 'تعديل',
     navEditTitle: 'إظهار في الشريط الجانبي',
     navMore: 'المزيد',
+    navMoveUp: 'نقل لأعلى',
+    navMoveDown: 'نقل لأسفل',
+    navMoveToMore: 'نقل إلى «المزيد»',
+    navReset: 'إعادة ضبط القائمة',
     notifications: 'الإشعارات',
     projectName: 'Brain'
   },

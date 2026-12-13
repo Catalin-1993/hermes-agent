@@ -9,14 +9,14 @@ export const en: WorkflowsCopy = {
   automateCard: 'Automate this',
   newWorkflow: 'New workflow',
   automationsNav: 'Automations',
-  newScheduledJob: 'New scheduled job',
-  scheduledJobName: 'Scheduled job',
+  newRoutine: 'New routine',
   automations: {
     start: {
       title: 'What do you want to automate?',
       hint: 'Say what you want and how in the bar below, or pick where to start.',
-      job: 'Simple scheduled job',
-      jobHint: 'An agent does one task on a schedule: daily, on weekdays, weekly or hourly.',
+      job: 'Routine',
+      jobHint:
+        'An agent does one task on its own: every morning, on weekdays, weekly or hourly. Start blank or from a template.',
       workflow: 'Full workflow',
       workflowHint: 'Several linked steps: checks, approvals, messages and other triggers.',
       recommended: 'Recommended'
@@ -26,11 +26,13 @@ export const en: WorkflowsCopy = {
       hint: 'A schedule and an agent that does the task.',
       when: 'When it runs',
       what: 'What the agent does',
+      results: 'Where the results go',
       more: 'Need more steps? Add them from “Add”; the job becomes a full workflow.'
     },
     chat: {
       profileModel: "Use the profile's model",
-      modelDenied: '(The profile\'s model answered: to let the bar use the model you picked, run “hermes plugins enable workflows” once and accept.)',
+      modelDenied:
+        "(The profile's model answered: to let the bar use the model you picked, run “hermes plugins enable workflows” once and accept.)",
       working: 'Building the automation',
       created: (name: string) => 'Created “' + name + '”.',
       updated: (name: string) => 'Updated “' + name + '”.',
@@ -44,11 +46,11 @@ export const en: WorkflowsCopy = {
     title: 'Automations',
     subtitle: 'Steps linked together, started by a trigger.',
     search: 'Search',
-    noMatch: 'No workflow matches.',
+    noMatch: 'Nothing matches.',
     loadFailed: 'Could not load the workflows.',
-    pick: 'Pick a workflow from the list or create a new one.',
-    openList: 'All workflows',
-    titleHint: 'Click: all workflows · double-click the name: rename',
+    pick: 'Pick an automation from the list or create a new one.',
+    openList: 'All automations',
+    titleHint: 'Click: all automations · double-click the name: rename',
     sortRecent: 'Recent',
     sortName: 'Name',
     actions: (name: string) => `Actions for “${name}”`,

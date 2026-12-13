@@ -1,13 +1,13 @@
-"""The Automations chat bar: what the owner asks for in words, made into a workflow by the active model.
+"""The Automations chat bar: what the owner asks for in words, made into an automation by the active model.
 
-One request is one completion. The model gets the document shape, the owner's agents, the workflow open on
-the page (if any) and the last few exchanges, and answers with JSON: ``create`` a new workflow, ``update`` the
-open one, or ``answer`` only (a question, or a request too vague to build). The document it sends is laid out
-here and normalised by ``model.normalize`` like anything else that enters, so a careless answer can never
-store a broken workflow.
+One request is one completion. The model gets the two shapes (a routine, a workflow), the owner's agents, what
+is open on the page (if anything) and the last few exchanges, and answers with JSON: ``create`` a new one,
+``update`` the open one, or ``answer`` only (a question, or a request too vague to build). What it sends is
+checked here (``model.normalize``, ``routine.normalize``) like anything else that enters, so a careless answer
+can never store a broken automation.
 
-A simple scheduled job is a workflow too: a Schedule trigger and one Agent step. The bar asks for one, for a
-full workflow, or leaves the choice to the model (``mode``).
+One task on a schedule is a routine, cron's own job; anything with more steps is a workflow. The bar asks for
+one of them, or leaves the choice to the model (``mode``).
 """
 
 from __future__ import annotations
@@ -19,9 +19,10 @@ import mimetypes
 import re
 from pathlib import Path
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Literal, Optional
 
-from plugins.workflows.core import model
+from plugins.workflows.core import model, routine
 
 Mode = Literal["auto", "job", "workflow"]
 Action = Literal["answer", "create", "update"]
@@ -59,16 +60,14 @@ Step kinds and their config:
   output:    {"channel": "notification"|"chat"|"telegram"|"discord"|"slack"|"github", "message": str,
               "target": str (chat id / channel / owner/repo#issue; "" for notification)}
 Edges: {"source": node id, "target": node id, "branch": "yes"|"no" only out of a condition, else null}.
-Text fields may use {{input}} (the previous step's output), {{steps.<id>.output}}, {{trigger.body}}, {{date}}.
-A SIMPLE SCHEDULED JOB is exactly: one trigger with type "schedule" and one agent step after it."""
+Text fields may use {{input}} (the previous step's output), {{steps.<id>.output}}, {{trigger.body}}, {{date}}."""
 
 _RULES = {
-    "auto": "Choose the smallest thing that does the job: a simple scheduled job when the owner wants one task "
-            "done again and again on a schedule, a full workflow when it needs several steps, a check, an "
-            "approval, a message sent somewhere, or a trigger other than a schedule.",
-    "job": "The owner chose a SIMPLE SCHEDULED JOB: make exactly a schedule trigger and one agent step. Put "
-           "everything the job must do, including where to send the result, in the agent's task.",
-    "workflow": "The owner chose a FULL WORKFLOW: build the steps the request needs, linked in order.",
+    "auto": "Choose the smallest thing that does the job: a routine when the owner asks for a routine, or wants one "
+            "task done on a schedule (again and again, or once at a set time); a workflow when they ask for one, or "
+            "when it needs several steps, a check, an approval, or a trigger other than a schedule.",
+    "job": "The owner chose a ROUTINE: make exactly that, with everything it must do in its task.",
+    "workflow": "The owner chose a WORKFLOW: build the steps the request needs, linked in order.",
 }
 
 
@@ -91,6 +90,11 @@ class Request:
     message: str
     mode: Mode = "auto"
     current: Optional[dict] = None
+    #: The routine open on the page instead of a workflow, as ``routine.SHAPE``; ``making`` when it does not exist yet.
+    routine: Optional[dict] = None
+    making: bool = False
+    #: Where a routine's results can be sent: (id, name).
+    places: tuple[tuple[str, str], ...] = ()
     history: tuple[Turn, ...] = ()
     attachments: tuple[Attachment, ...] = ()
     agents: tuple[str, ...] = ()
@@ -104,6 +108,7 @@ class Outcome:
     action: Action
     reply: str
     workflow: Optional[dict] = None
+    routine: Optional[dict] = None
     model: str = ""
     notes: list[str] = field(default_factory=list)
     #: The picked model is not allowed for the plugin yet (``llm.model_override``), so the profile's model answered.
@@ -147,29 +152,44 @@ def _brief(doc: dict) -> dict:
     }
 
 
+def _open_on_page(request: Request) -> str:
+    if request.current:
+        return f"The workflow open on the page: {json.dumps(_brief(request.current), ensure_ascii=False)}"
+    if request.routine:
+        what = "a new routine being set up, not made yet (empty fields are still to be filled)" if request.making else "a routine"
+        return f"Open on the page is {what}: {json.dumps(request.routine, ensure_ascii=False)}"
+    return "Nothing is open on the page."
+
+
 def instructions(request: Request) -> str:
     agents = ", ".join(request.agents) if request.agents else "(only the default agent)"
-    open_doc = json.dumps(_brief(request.current), ensure_ascii=False) if request.current else "none"
-    return f"""You build automations in Hermes, the owner's AI agent app. Turn what the owner asks for into a workflow.
+    places = ", ".join(f'"{id_}" ({name})' for id_, name in request.places) or "(none connected)"
+    return f"""You build automations in Hermes, the owner's AI agent app. Turn what the owner asks for into a routine or a workflow.
+
+{routine.SHAPE}
 
 {_SHAPE}
 
 {_RULES[request.mode]}
 
+Now it is {datetime.now().strftime("%A %Y-%m-%d %H:%M")}, the owner's local time.
 The owner's agents: {agents}.
-The workflow open on the page: {open_doc}
+Places a routine can send its results to: {places}.
+{_open_on_page(request)}
 
 Answer with ONE JSON object and nothing else:
-{{"action": "create"|"update"|"answer", "reply": str, "workflow": {{...}} or null}}
-- "create": a new workflow. "update": the open workflow changed as asked; send the WHOLE workflow and keep the ids
-  of the nodes you keep. "answer": no workflow (a question, or a request too unclear to build: ask what is missing).
-- Prefer "update" when the owner asks to change, extend or fix the open workflow; "create" when they describe
+{{"action": "create"|"update"|"answer", "reply": str, "routine": {{...}} or null, "workflow": {{...}} or null}}
+- "create": a new automation, as "routine" OR "workflow", never both. "update": the open one changed as asked; send
+  the WHOLE of it, and keep the ids of the workflow nodes you keep. "answer": neither (a question, or a request too
+  unclear to build: ask what is missing).
+- Prefer "update" when the owner asks to change, extend, finish or fix what is open; "create" when they describe
   something new.
 - "reply": one or two short sentences in the owner's language ({request.language}) saying what you made and when
   it runs, or your question. Plain text, no markdown, and never the names of JSON fields: speak as to a person.
-- Write names, titles, tasks and messages in the owner's language. Give the workflow a short, specific name.
+- Write names, titles, tasks and messages in the owner's language. Give it a short, specific name.
 - An agent's task is a complete instruction an agent can follow alone: what to look at, what to produce, where
-  the result goes.
+  the result goes. A routine's schedule and places are its own fields, so its task does not repeat them.
+- A routine needs a time: when the owner gave none and none follows from their words, ask for it.
 - Never invent chat ids, channels or repositories the owner did not give: leave them "" and say in the reply what
   is still needed."""
 
@@ -234,23 +254,38 @@ def lay_out(doc: dict, keep: Optional[dict] = None) -> dict:
     return {**doc, "nodes": nodes}
 
 
+def _made(action: Action, raw: dict, request: Request) -> tuple[Optional[dict], Optional[dict]]:
+    """The answer's (routine, workflow), checked: at most one of them, neither when it cannot be stored."""
+    if isinstance(raw.get("routine"), dict):
+        keep = request.routine if action == "update" or request.making else None
+        return routine.normalize(raw["routine"], request.agents, tuple(id_ for id_, _ in request.places), keep), None
+    doc = raw.get("workflow")
+    if not isinstance(doc, dict):
+        return None, None
+    keep = request.current if action == "update" else None
+    built = model.normalize(lay_out(doc, keep))
+    if keep is not None:
+        built["viewport"] = keep.get("viewport", built["viewport"])
+        built["nodes"] += [n for n in keep.get("nodes", []) if n.get("kind") in model.VISUAL_KINDS]
+    return None, built
+
+
 def outcome(raw: Any, request: Request, used_model: str = "") -> Outcome:
     """The model's answer as something the page can act on; anything unusable becomes a plain reply."""
     if not isinstance(raw, dict):
         return Outcome("answer", "", model=used_model, notes=["unreadable"])
     action = raw.get("action") if raw.get("action") in ACTIONS else "answer"
     reply = str(raw.get("reply") or "").strip()[:1_000]
-    doc = raw.get("workflow") if isinstance(raw.get("workflow"), dict) else None
-    if action == "update" and not request.current:
-        action = "create"
-    if action == "answer" or doc is None:
+    if action == "answer":
         return Outcome("answer", reply, model=used_model)
-    keep = request.current if action == "update" else None
-    built = model.normalize(lay_out(doc, keep))
-    if keep is not None:
-        built["viewport"] = keep.get("viewport", built["viewport"])
-        built["nodes"] += [n for n in keep.get("nodes", []) if n.get("kind") in model.VISUAL_KINDS]
-    return Outcome(action, reply, workflow=built, model=used_model)
+    if action == "update" and not (request.routine if isinstance(raw.get("routine"), dict) else request.current):
+        action = "create"
+    made, workflow = _made(action, raw, request)
+    if made is None and workflow is None:
+        # A routine that could not be read was not made, whatever the reply says.
+        unreadable = isinstance(raw.get("routine"), dict)
+        return Outcome("answer", "" if unreadable else reply, model=used_model, notes=["unreadable"] if unreadable else [])
+    return Outcome(action, reply, workflow=workflow, routine=made, model=used_model)
 
 
 def run(request: Request) -> Outcome:

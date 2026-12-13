@@ -34,6 +34,8 @@ import { $currentUsage } from '@/store/session'
 import { $sessionStates } from '@/store/session-states'
 import type { UsageStats } from '@/types/hermes'
 
+import { ContextLimitMenu, limitMark, useContextLimit } from './context-limit'
+
 const EMPTY_USAGE: UsageStats = { calls: 0, input: 0, output: 0, total: 0 }
 
 /** This surface's usage, with the context breakdown preferred for the context figures. */
@@ -113,10 +115,12 @@ function LiveContextRing() {
 }
 
 function Section({
+  beside,
   children,
   title,
   trailing
 }: {
+  beside?: React.ReactNode
   children: React.ReactNode
   title: string
   trailing?: React.ReactNode
@@ -124,7 +128,10 @@ function Section({
   return (
     <section className="flex flex-col gap-2 px-3 py-2.5">
       <header className="flex items-center justify-between gap-2">
-        <h3 className="text-[0.6875rem] font-medium tracking-wide text-(--ui-text-tertiary) uppercase">{title}</h3>
+        <div className="flex min-w-0 items-center gap-1">
+          <h3 className="text-[0.6875rem] font-medium tracking-wide text-(--ui-text-tertiary) uppercase">{title}</h3>
+          {beside}
+        </div>
         {trailing}
       </header>
       {children}
@@ -132,13 +139,29 @@ function Section({
   )
 }
 
-function Meter({ percent, tone }: { percent: number; tone?: string }) {
+function Meter({
+  mark,
+  percent,
+  tone
+}: {
+  /** Where the context compacts by itself, in percent. */
+  mark?: number
+  percent: number
+  tone?: string
+}) {
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-(--ui-stroke-tertiary)">
+    <div className="relative h-1.5 overflow-hidden rounded-full bg-(--ui-stroke-tertiary)">
       <div
         className="h-full rounded-full transition-[width] duration-500 ease-out"
         style={{ background: tone ?? 'var(--ui-text-secondary)', width: `${Math.max(percent > 0 ? 2 : 0, percent)}%` }}
       />
+      {mark !== undefined && mark < 100 && (
+        <div
+          className="absolute inset-y-0 w-0.5 bg-(--ui-text-tertiary)"
+          data-slot="context-limit-mark"
+          style={{ left: `${mark}%` }}
+        />
+      )}
     </div>
   )
 }
@@ -168,7 +191,9 @@ function UsageHeader() {
   const { busy, sessionId, usage } = useSurfaceUsage()
   const compact = useCompactConversation({ busy, sessionId })
   const percent = percentOf(usage)
-  const known = (usage.context_max ?? 0) > 0
+  const windowTokens = usage.context_max ?? 0
+  const known = windowTokens > 0
+  const limit = useContextLimit()
   const gauge = usage.plan_gauge
   const planUsed = gauge ? Math.min(1, Math.max(0, gauge.used_bp / 10_000)) : 0
   const resetsIn = gauge ? formatResetsIn(gauge.resets_at_ms) : null
@@ -197,7 +222,11 @@ function UsageHeader() {
 
   return (
     <div data-slot="model-usage-header">
-      <Section title={copy.context} trailing={compactButton}>
+      <Section
+        beside={<ContextLimitMenu limit={limit} windowTokens={windowTokens} />}
+        title={copy.context}
+        trailing={compactButton}
+      >
         <div className="flex items-center gap-2.5">
           <ContextRing className="size-7 text-foreground" percent={percent} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -211,7 +240,11 @@ function UsageHeader() {
                   : copy.noData}
               </span>
             </div>
-            <Meter percent={percent} tone={percent >= 75 ? toneOf(percent) : undefined} />
+            <Meter
+              mark={limitMark(limit, windowTokens)}
+              percent={percent}
+              tone={percent >= 75 ? toneOf(percent) : undefined}
+            />
           </div>
         </div>
       </Section>

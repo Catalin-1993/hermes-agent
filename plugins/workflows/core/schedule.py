@@ -49,7 +49,11 @@ def cron_expression(schedule: dict) -> str:
 
 def problem(schedule: dict) -> Optional[dict]:
     """None when the schedule is valid, else ``{"message", "code", "arg"}``."""
-    expression = cron_expression(schedule)
+    return expression_problem(cron_expression(schedule))
+
+
+def expression_problem(expression: str) -> Optional[dict]:
+    """``problem`` for a cron line."""
     if not expression:
         return {"message": "Scrie o expresie cron (de exemplu 0 9 * * 1-5).", "code": "cron_missing", "arg": ""}
     try:

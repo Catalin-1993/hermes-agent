@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { host, KANBAN_CARD_AREAS, type KanbanCardActionTarget, type PluginRestOptions } from '@hermes/plugin-sdk'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

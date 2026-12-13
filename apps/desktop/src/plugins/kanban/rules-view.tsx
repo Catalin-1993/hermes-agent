@@ -148,7 +148,11 @@ function RuleCard({ k, onEdit, rule }: { k: KanbanText; onEdit: () => void; rule
           )}
         </Condition>
         <Condition label={k.rules.mentions}>
-          {rule.keywords.length ? rule.keywords.map(word => <Chip key={word}>{word}</Chip>) : <Chip>{k.rules.anyCard}</Chip>}
+          {rule.keywords.length ? (
+            rule.keywords.map(word => <Chip key={word}>{word}</Chip>)
+          ) : (
+            <Chip>{k.rules.anyCard}</Chip>
+          )}
           {rule.min_priority !== null && <Chip tone="#f59e0b">{k.rules.priorityAtLeast(rule.min_priority)}</Chip>}
         </Condition>
         <Condition label={k.rules.checkedBy}>
@@ -254,7 +258,10 @@ function RuleEditor({
   const ready = draft.name.trim() && (draft.action === 'owner' || !!draft.verifier)
 
   const save = async () => {
-    const keywords = words.split(',').map(word => word.trim()).filter(Boolean)
+    const keywords = words
+      .split(',')
+      .map(word => word.trim())
+      .filter(Boolean)
 
     if (await write(() => saveRule({ ...draft, keywords }, ruleId), k.rules.saved)) {
       onClose()
@@ -265,7 +272,9 @@ function RuleEditor({
     <Dialog onOpenChange={open => !open && onClose()} open>
       <DialogContent aria-describedby={undefined} className="w-[min(36rem,94vw)] max-w-none">
         <div className="flex flex-col gap-4 p-5">
-          <DialogTitle className="text-base font-semibold">{ruleId === undefined ? k.rules.add : k.rules.edit}</DialogTitle>
+          <DialogTitle className="text-base font-semibold">
+            {ruleId === undefined ? k.rules.add : k.rules.edit}
+          </DialogTitle>
           <label className="flex flex-col gap-1.5">
             <span className={FIELD_LABEL}>{k.rules.name}</span>
             <Input maxLength={80} onChange={event => set({ name: event.target.value })} value={draft.name} />

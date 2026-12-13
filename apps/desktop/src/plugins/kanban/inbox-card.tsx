@@ -1,10 +1,10 @@
 /**
- * The Inbox's two halves: on the left a short to-do list (what kind of thing, the title, the question in a line;
- * the first says "Start here"), on the right the chosen one in full — a "What to do" line, the details and the
- * buttons to settle it.
+ * For you's parts: on the left a short to-do list (what kind of thing, the title, the question in a line; the first
+ * says "Start here"), in the middle the chosen one in full with the box that settles it under it — a "What to do"
+ * line and the buttons — and the conversation with the agent beside it.
  */
 
-import { atom, cn, Codicon } from '@hermes/plugin-sdk'
+import { atom, Button, cn, Codicon } from '@hermes/plugin-sdk'
 import type { ReactNode } from 'react'
 
 import { INBOX } from './inbox-copy'
@@ -49,21 +49,14 @@ export function ListRow({
       <button
         aria-current={active ? 'true' : undefined}
         className={cn(
-          'relative flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors',
+          'relative flex w-full cursor-pointer items-start gap-3 rounded-[0.625rem] border px-3 py-2.5 text-left transition-colors',
           active
-            ? 'bg-(--ui-bg-elevated) shadow-[inset_0_0_0_1px_var(--ui-stroke-secondary)]'
-            : 'hover:bg-(--chrome-action-hover)'
+            ? 'border-(--kanban-gold)/45 bg-(--kanban-gold)/[0.07]'
+            : 'border-transparent hover:bg-(--chrome-action-hover)'
         )}
         onClick={onSelect}
         type="button"
       >
-        {active && (
-          <span
-            aria-hidden
-            className="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full"
-            style={{ backgroundColor: meta.tone }}
-          />
-        )}
         <span
           className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg"
           style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 14%, transparent)`, color: meta.tone }}
@@ -85,7 +78,7 @@ export function ListRow({
             </span>
             {item.agent && <span className="truncate text-(--ui-text-tertiary)">· {item.agent}</span>}
             {first && (
-              <span className="ml-auto shrink-0 rounded bg-(--ui-control-active-background) px-1.5 text-[0.625rem] font-medium text-foreground">
+              <span className="ml-auto shrink-0 rounded-md bg-(--kanban-gold) px-1.5 text-[0.625rem] font-semibold text-(--kanban-on-gold)">
                 {INBOX.startHere}
               </span>
             )}
@@ -97,33 +90,38 @@ export function ListRow({
   )
 }
 
-/** The chosen thing in full, on the right: a heading, "What to do", the details and the buttons. */
+/** The chosen thing in full, in the middle: what kind it is and who asks, its title, its details, then the
+ *  decision that settles it and the item's place in the queue. */
 export function DetailPanel({
   children,
+  decision,
   item,
   k,
   later,
+  position,
   title
 }: {
   children: ReactNode
+  /** The box that settles it, under the details. */
+  decision?: ReactNode
   item: InboxItem
   k: KanbanText
   later: () => void
+  /** Where this item stands in the queue, drawn as the slide's step bar. */
+  position: { index: number; total: number }
   title: string
 }) {
   const meta = KIND_META[item.kind]
 
   return (
     <article
-      className="flex flex-col overflow-hidden rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)"
+      className="flex min-h-full flex-col gap-6 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-6"
       data-inbox-detail={item.id}
     >
-      <header
-        className="flex flex-col gap-2 border-b border-(--ui-stroke-tertiary) px-6 pt-5 pb-4"
-        style={{
-          backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${meta.tone} 8%, transparent), transparent)`
-        }}
-      >
+      <header className="flex flex-col gap-3">
+        <span className="text-[0.6875rem] font-semibold tracking-[0.08em] text-(--kanban-gold) uppercase tabular-nums">
+          {INBOX.step(position.index + 1, position.total)}
+        </span>
         <div className="flex flex-wrap items-center gap-2 text-[0.75rem]">
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
@@ -139,16 +137,12 @@ export function DetailPanel({
             </span>
           )}
           {item.since > 0 && <span className="text-(--ui-text-quaternary)">· {ago(item.since)}</span>}
-          <button
-            className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-(--ui-text-tertiary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground"
-            onClick={later}
-            type="button"
-          >
-            <Codicon name="watch" size="0.8rem" />
+          <Button className="ml-auto" onClick={later} size="xs" variant="ghost">
+            <Codicon name="watch" size="0.75rem" />
             {k.inbox.later}
-          </button>
+          </Button>
         </div>
-        <h2 className="text-[1.25rem] leading-snug font-semibold tracking-tight text-foreground">{title}</h2>
+        <h2 className="text-[1.875rem] leading-[1.15] font-semibold tracking-[-0.03em] text-foreground">{title}</h2>
         {item.heldBy && (
           <span className="flex items-center gap-1.5 text-[0.75rem] text-(--ui-text-tertiary)">
             <Codicon name="law" size="0.8rem" />
@@ -156,19 +150,51 @@ export function DetailPanel({
           </span>
         )}
       </header>
-      <div className="flex flex-col gap-5 px-6 py-5">
-        <p
-          className="flex items-start gap-2.5 rounded-lg border-l-[3px] px-3.5 py-2.5 text-[0.875rem] leading-snug text-foreground"
-          style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 8%, transparent)`, borderLeftColor: meta.tone }}
-        >
-          <Codicon className="mt-0.5 shrink-0" name="arrow-right" size="1rem" style={{ color: meta.tone }} />
-          <span>
-            <span className="font-semibold">{INBOX.whatToDo}: </span>
-            {INBOX.hint[item.kind]}
+      {children}
+      {decision}
+      {position.total > 1 && (
+        <footer className="mt-auto flex items-center gap-3 pt-2" data-inbox-steps="">
+          <span className="flex flex-1 gap-1">
+            {Array.from({ length: position.total }, (_, step) => (
+              <span
+                className={cn(
+                  'h-1 flex-1 rounded-full',
+                  step === position.index
+                    ? 'bg-(--kanban-gold)'
+                    : step < position.index
+                      ? 'bg-(--ui-text-quaternary)'
+                      : 'bg-(--ui-bg-quaternary)'
+                )}
+                key={step}
+              />
+            ))}
           </span>
-        </p>
-        {children}
-      </div>
+          <span className="text-[0.6875rem] text-(--ui-text-tertiary) tabular-nums">
+            {position.index + 1} / {position.total}
+          </span>
+        </footer>
+      )}
     </article>
+  )
+}
+
+/** Under the details: what to do, then the buttons that settle it, set apart in the page's accent. */
+export function DecisionBox({ children, item }: { children: ReactNode; item: InboxItem }) {
+  const meta = KIND_META[item.kind]
+
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-xl border border-(--kanban-gold)/30 bg-(--kanban-gold)/[0.04] px-5 py-4"
+      data-foryou-decision={item.kind}
+    >
+      <div className="flex flex-col gap-1">
+        <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase">
+          <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.tone }} />
+          {INBOX.whatToDo}
+        </span>
+        <p className="text-[0.8125rem] leading-snug text-(--ui-text-secondary)">{INBOX.hint[item.kind]}</p>
+      </div>
+      {children}
+    </section>
   )
 }

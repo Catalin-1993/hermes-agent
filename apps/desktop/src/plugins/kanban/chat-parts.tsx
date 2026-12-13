@@ -1,24 +1,25 @@
 /**
  * The pieces of the Chat page, drawn the way Hermes' own chat draws a conversation: your messages in the app's user
  * bubble on the right, an agent's answer as plain text under its name, what happened to a task as a quiet line in
- * the middle, and the floating composer at the bottom.
+ * the middle, and the app's own chat bar at the bottom.
  */
 
 import {
   cn,
   Codicon,
+  type EmbeddedChatAttachment,
+  EmbeddedChatBar,
+  type EmbeddedModel,
   MessageTextContent,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-  Textarea
+  SelectValue
 } from '@hermes/plugin-sdk'
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 
 import { CHAT } from './chat-copy'
-import { canDictate, DictationBar, MicButton, useDictation } from './chat-dictation'
 import { type AgentPick, type ChatLine, isQuestion } from './chat-model'
 import type { KanbanTask } from './types'
 import { ago, Avatar, useKanban } from './ui'
@@ -225,54 +226,73 @@ function routeNote(pick: AgentPick | null) {
 
 export interface ComposerProps {
   agents: string[]
+  /** Stable per conversation: the bar's draft and chips are kept under it. */
+  id: string
   /** Who a team question goes to, worked out from the text (team mode only). */
   route: (text: string) => AgentPick | null
-  onSend: (text: string, to: string) => Promise<string | void>
-  placeholder: string
+  /** The words, who they go to, and the model picked in the bar (null = the agent's own). Returns a note to show. */
+  onSend: (text: string, to: string, model: EmbeddedModel | null) => Promise<string | void>
   team: boolean
 }
 
-/** Hermes' chat bar, as the app's own draws it: one thin row — the words, the mic, the round send button — on the
- *  composer's fill, hairline, corner and shadow. Who a team question goes to is chosen quietly above the bar. */
-export function Composer({ agents, onSend, placeholder, route, team }: ComposerProps) {
-  const [text, setText] = useState('')
+/** How tall the docked bar is, so its box (or the thread above it) keeps clear of it whatever the bar's size. */
+export function useDockHeight() {
+  const box = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
+
+  useLayoutEffect(() => {
+    const dock = box.current?.querySelector<HTMLElement>('[data-slot="composer-dock"]')
+
+    if (!dock) {
+      return
+    }
+
+    const observer = new ResizeObserver(() => setHeight(dock.offsetHeight))
+
+    observer.observe(dock)
+
+    return () => observer.disconnect()
+  }, [])
+
+  return { box, height }
+}
+
+/** Hermes' own chat bar (the Brain composer itself, through `EmbeddedChatBar`): the + menu, the model, dictation and
+ *  send. Who a team question goes to is chosen quietly above the bar; after a send, who took it and why. */
+export function Composer({ agents, id, onSend, route, team }: ComposerProps) {
   const [to, setTo] = useState(AUTO)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState(false)
-  const ready = Boolean(text.trim()) && !busy
-  const pick = team && to === AUTO && text.trim() ? route(text) : null
-  const textRef = useRef(text)
+  const [model, setModel] = useState<EmbeddedModel | null>(null)
+  const { box, height } = useDockHeight()
 
-  textRef.current = text
+  const send = async (text: string, chips: EmbeddedChatAttachment[]) => {
+    const words = [text.trim(), ...chips.map(chip => chip.refText || chip.path || '')].filter(Boolean).join(' ')
 
-  const send = async (value = text) => {
+    if (!words || busy) {
+      return false
+    }
+
     setBusy(true)
     setNote('')
 
     try {
-      setNote((await onSend(value.trim(), to)) ?? '')
+      const pick = team && to === AUTO ? route(words) : null
+      const sent = await onSend(words, to, model)
+      setNote(pick ? routeNote(pick) : (sent ?? ''))
       setError(false)
-      setText('')
+
+      return true
     } catch (failure) {
       setNote(failure instanceof Error ? failure.message : String(failure))
       setError(true)
-    }
 
-    setBusy(false)
+      return false
+    } finally {
+      setBusy(false)
+    }
   }
-
-  const dictation = useDictation((words, andSend) => {
-    const joined = textRef.current.trim() ? `${textRef.current.trimEnd()} ${words}` : words
-
-    setText(joined)
-
-    if (andSend) {
-      void send(joined)
-    }
-  })
-
-  const dictating = dictation.status !== 'idle'
 
   return (
     <div className="flex flex-col gap-1">
@@ -295,51 +315,18 @@ export function Composer({ agents, onSend, placeholder, route, team }: ComposerP
               ))}
             </SelectContent>
           </Select>
-          <span className="min-w-0 flex-1 truncate">{routeNote(pick)}</span>
         </div>
       )}
-      <div
-        className="flex items-end gap-1 rounded-(--composer-radius) border border-(--composer-stroke) bg-[var(--brain-bar-fill,var(--composer-fill))] py-1.5 pr-1.5 pl-3 shadow-(--composer-float-shadow)"
-        data-chat-bar=""
-      >
-        <Textarea
-          aria-label={placeholder}
-          className="field-sizing-content max-h-40 min-h-7 min-w-0 flex-1 resize-none border-0 bg-transparent p-0 py-1 text-[0.875rem] leading-5 shadow-none focus-visible:ring-0"
-          onChange={event => setText(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === 'Enter' && !event.shiftKey && ready) {
-              event.preventDefault()
-              void send()
-            }
-          }}
-          placeholder={placeholder}
-          rows={1}
-          value={text}
+      {/* The bar docks at the bottom of this box; the box takes the bar's height so nothing runs under it. */}
+      <div className="relative" data-chat-bar="" data-nodrag="" ref={box} style={{ height }}>
+        <EmbeddedChatBar
+          busy={busy}
+          id={id}
+          model={model}
+          onCancel={() => setBusy(false)}
+          onSelectModel={setModel}
+          onSubmit={send}
         />
-        {dictating ? (
-          <DictationBar
-            dictation={dictation}
-            labels={{
-              cancel: CHAT.voiceCancel,
-              finish: CHAT.voiceFinish,
-              send: CHAT.voiceSend,
-              transcribing: CHAT.voiceBusy
-            }}
-          />
-        ) : (
-          <>
-            {canDictate() && <MicButton dictation={dictation} label={CHAT.voice} />}
-            <button
-              aria-label={CHAT.send}
-              className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 disabled:cursor-default disabled:bg-foreground/30"
-              disabled={!ready}
-              onClick={() => void send()}
-              type="button"
-            >
-              <Codicon name="arrow-up" size="0.875rem" />
-            </button>
-          </>
-        )}
       </div>
       {note && (
         <span className={cn('px-1 text-[0.6875rem]', error ? 'text-destructive' : 'text-(--ui-text-tertiary)')}>

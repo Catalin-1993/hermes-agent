@@ -14,6 +14,14 @@ export const arBoot = {
       startingDesktopConnection: 'جار بدء اتصال سطح المكتب',
       startingHermesDesktop: 'جار تشغيل Brain Desktop...'
     },
+    // نصوص تشغيل Webapp: تبويب المتصفح لا يسمّي تطبيق سطح المكتب (lib/boot-copy).
+    webapp: {
+      ready: 'Hermes جاهز',
+      steps: {
+        startingConnection: 'جار بدء الاتصال',
+        startingHermes: 'جار بدء Hermes...'
+      }
+    },
     errors: {
       backgroundExited: 'خرجت عملية Brain الخلفية.',
       backgroundExitedDuringStartup: 'خرجت عملية Brain الخلفية أثناء بدء التشغيل.',
@@ -163,6 +171,8 @@ export const arBoot = {
     gitUnusable: 'لم يتمكن Brain من تشغيل Git على هذا الجهاز، لذا لم يتمكن من التحقق من التحديثات.',
     latestBody: 'أنت تستخدم أحدث إصدار.',
     latestBodyBackend: 'الواجهة الخلفية تعمل بأحدث إصدار.',
+    latestBodyBackendTrack: (track: string) => `الواجهة الخلفية تعمل بأحدث إصدار (${track}).`,
+    latestBodyBackendAhead: (track: string) => `الواجهة الخلفية متقدمة على أحدث إصدار (${track}).`,
     allSetTitle: 'كل شيء جاهز',
     availableTitle: 'يتوفر تحديث جديد',
     availableBody: 'إصدار جديد من Brain جاهز للتثبيت.',
@@ -171,6 +181,9 @@ export const arBoot = {
     availableBodyNoChangelog: 'إصدار أحدث جاهز. ملاحظات الإصدار غير متاحة لنوع التثبيت هذا.',
     availableBodyRelease: (tag: string) => `Brain ${tag} جاهز للتثبيت.`,
     updateNow: 'التحديث الآن',
+    restartToUpdate: 'أعد التشغيل للتحديث',
+    updateStagedReady: 'التحديث جاهز — أعد التشغيل للتطبيق',
+    updatePreparingBackground: 'جارٍ تحضير التحديث في الخلفية…',
     maybeLater: 'ربما لاحقا',
     moreChanges: count => `+ ${count} تغيير${count === 1 ? '' : 'ات'} إضافي مُضمَّن.`,
     copyFullLog: 'نسخ سجل التغييرات الكامل',
@@ -188,8 +201,7 @@ export const arBoot = {
     done: 'تم',
     applyingBody:
       'يتولّى مُحدِّث Brain المهمة في نافذته الخاصة ويعيد فتح Brain تلقائيا عند الانتهاء. الرجاء عدم إعادة فتح Brain بنفسك أثناء التحديث.',
-    applyingBodyBackend:
-      'تطبّق الواجهة الخلفية البعيدة التحديث وستعيد التشغيل. يعيد Brain الاتصال تلقائيا عند عودتها.',
+    applyingBodyBackend: 'تطبّق الواجهة الخلفية البعيدة التحديث وستعيد التشغيل. يعيد Brain الاتصال تلقائيا عند عودتها.',
     applyingClose: 'ستُغلق هذه النافذة أثناء تشغيل التحديث، ثم يعيد Brain فتح نفسه تلقائيا.',
     errorTitle: 'لم يكتمل التحديث',
     errorBody: 'لا داعي للقلق — لم يُفقد شيء. يمكنك إعادة المحاولة الآن.',
@@ -306,8 +318,7 @@ export const arBoot = {
       },
       local: {
         short: 'مستضاف ذاتيا',
-        description:
-          'وجّه Brain إلى نقطة نهاية محلية أو مستضافة ذاتيا متوافقة مع OpenAI (vLLM، llama.cpp، Ollama، إلخ).'
+        description: 'وجّه Brain إلى نقطة نهاية محلية أو مستضافة ذاتيا متوافقة مع OpenAI (vLLM، llama.cpp، Ollama، إلخ).'
       }
     },
     backToSignIn: 'العودة إلى تسجيل الدخول',
@@ -340,6 +351,8 @@ export const arBoot = {
     waitingAuthorize: 'بانتظار التفويض...',
     externalPending: provider =>
       `${provider} يسجل الدخول عبر أداة سطر الأوامر الخاصة به. شغّل هذا الأمر في الطرفية، ثم عد واختر "سجلت الدخول":`,
+    qwenOAuthDiscontinued:
+      'تم إيقاف تسجيل الدخول إلى Qwen عبر OAuth. شغّل هذا الأمر في الطرفية، واختر موفّر Qwen يستخدم مفتاح API، ثم عد واختر "سجلت الدخول":',
     signedIn: 'سجلت الدخول',
     deviceCodeOpened: provider => `فتحنا ${provider} في المتصفح. أدخل هذا الرمز هناك:`,
     reopenVerification: 'إعادة فتح صفحة التحقق',

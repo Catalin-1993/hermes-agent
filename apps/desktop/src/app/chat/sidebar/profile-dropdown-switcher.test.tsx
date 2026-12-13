@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { $proMode } from '@/store/pro-mode'
 import { $profiles, refreshActiveProfile } from '@/store/profile'
 import { $profileRailVisible } from '@/store/profile-rail-prefs'
 
@@ -20,8 +21,10 @@ vi.mock('react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@/i18n', () => ({
   useI18n: () => ({
     t: {
+      freeTier: { signIn: 'Sign in' },
       sidebar: { nav: { capabilities: 'Capabilities' } },
       titlebar: { openSettings: 'Open settings' },
+      settings: { nav: { vault: 'Passwords & Logins' } },
       profiles: {
         allProfiles: 'All profiles',
         changeName: 'Change name…',
@@ -69,11 +72,29 @@ vi.mock('@/store/connections', () => ({
 }))
 
 vi.mock('@/store/profile-share', () => ({ runImportProfileFlow: vi.fn() }))
+
+const { freeTierSignInOpen, openFreeTierSignIn } = vi.hoisted(() => ({
+  freeTierSignInOpen: { value: false, listeners: new Set<(value: boolean) => void>() },
+  openFreeTierSignIn: vi.fn()
+}))
+
+vi.mock('@/store/free-tier', async () => {
+  const { atom: makeAtom } = await import('nanostores')
+  const open = makeAtom(false)
+  freeTierSignInOpen.listeners.add(value => open.set(value))
+
+  return { $freeTierSignInOpen: open }
+})
+vi.mock('@/store/free-tier-sign-in', () => ({ openFreeTierSignIn: () => openFreeTierSignIn() }))
+const setFreeTierSignInOpen = (value: boolean) => freeTierSignInOpen.listeners.forEach(listener => listener(value))
 vi.mock('./use-profile-prewarm', () => ({
   useProfilePrewarm: () => ({ cancelPrewarm: vi.fn(), startPrewarm: vi.fn() })
 }))
 vi.mock('./use-fleet-roster', () => ({ useFleetRoster: () => undefined }))
 vi.mock('./identity-menu', () => ({ IdentityMenu: () => null }))
+vi.mock('@/app/capabilities/connectors/redesign/connections-copy', () => ({
+  useConnectionsCopy: () => ({ page: { title: 'Connections' } })
+}))
 vi.mock('../../profiles/create-profile-dialog', () => ({ CreateProfileDialog: () => null }))
 
 const renameDialog = vi.fn()
@@ -223,4 +244,44 @@ it('leaves agents to the Bots page and shows "All profiles" only with two or mor
   expect(screen.getByRole('menuitemradio', { name: 'All profiles' })).toBeTruthy()
 
   act(() => $profiles.set(before))
+})
+
+// Brain: the free tier's standing Sign in rides the account menu, above Personalization, only while it is offered.
+it('offers Sign in at the top of who-you-are-here while the free tier asks for it', async () => {
+  await openMenu()
+  expect(screen.queryByRole('menuitem', { name: 'Sign in' })).toBeNull()
+  cleanup()
+
+  act(() => setFreeTierSignInOpen(true))
+  await openMenu()
+  const items = (await screen.findAllByRole('menuitem')).map(item => item.textContent)
+  expect(items.indexOf('Sign in')).toBe(items.indexOf('Personalization') - 1)
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign in' }))
+    await Promise.resolve()
+  })
+  expect(openFreeTierSignIn).toHaveBeenCalled()
+  act(() => setFreeTierSignInOpen(false))
+})
+
+// Brain (Pro Mode): the destinations that left the top of the sidebar live here, and the profile actions that the
+// Agents page already has are gone.
+it('lists the Brain destinations in Pro Mode instead of the profile action icons', async () => {
+  act(() => $proMode.set(true))
+
+  try {
+    await openMenu()
+
+    for (const name of ['Profiles', 'Hermes Market', 'Connections', 'Passwords & Logins', 'Manage gateways']) {
+      expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
+    }
+
+    expect(screen.queryByRole('menuitem', { name: 'New profile' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Passwords & Logins' }))
+    expect(navigate).toHaveBeenCalledWith('/settings?tab=vault')
+  } finally {
+    act(() => $proMode.set(false))
+  }
 })

@@ -28,7 +28,7 @@ def log_path(run_id: str) -> Path:
 
 def child_env(home: Path) -> dict:
     """The environment of a process that acts for the profile living in ``home``."""
-    from tools.environments.local import served_profile_child_env
+    from terminal_backends.local import served_profile_child_env
 
     return served_profile_child_env(target_home=home, inherit_credentials=True)
 

@@ -118,9 +118,33 @@ function LibraryTab({ active, id, onActivate }: TabProps) {
   )
 }
 
+/** Whether the open items' tabs stand in the top band, above the page. */
+export function useLibraryTabBand() {
+  const open = useStore($libraryTabs).length > 0
+
+  return useContext(WorkspacePageHeaderHostContext) && open
+}
+
+/** The way back to the Library's home while a page is open: the strip's first, uncloseable tab. */
+function LibraryHomeTab({ onHome }: { onHome: () => void }) {
+  const { t } = useI18n()
+
+  return (
+    <PaneTab aria-selected={false} data-library-home="" onClick={onHome} role="tab">
+      <PaneTabLabel>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Codicon className="shrink-0" name="library" size="0.75rem" />
+          <span className="truncate">{t.library.title}</span>
+        </span>
+      </PaneTabLabel>
+    </PaneTab>
+  )
+}
+
 /** The open pages and files as tabs. In the main window they sit in the top band, right after
  *  back / forward, where chat tabs go — the chat strip's own tabs; in a split tile, which has no
- *  such band, they head the Library instead. Nothing shows until something is open. */
+ *  such band, they head the Library instead. Nothing shows until something is open. While a page
+ *  is open the strip leads with the Library itself, which goes back to its home and keeps the tabs. */
 export function LibraryTabs({
   activeId,
   onActivate
@@ -154,6 +178,7 @@ export function LibraryTabs({
         listRef={list}
         titlebar={inTitlebar}
       >
+        {activeId && <LibraryHomeTab onHome={() => onActivate(null)} />}
         {tabs.map(id => (
           <LibraryTab active={id === activeId} id={id} key={id} onActivate={onActivate} />
         ))}

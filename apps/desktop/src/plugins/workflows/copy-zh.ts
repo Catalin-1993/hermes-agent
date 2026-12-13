@@ -9,14 +9,13 @@ export const zh: WorkflowsCopy = {
   automateCard: '自动化这项',
   newWorkflow: '新建工作流',
   automationsNav: '自动化',
-  newScheduledJob: '新建定时任务',
-  scheduledJobName: '定时任务',
+  newRoutine: '新建例行任务',
   automations: {
     start: {
       title: '你想自动化什么？',
       hint: '在下方输入框说出你想要什么、怎么做，或选择从哪里开始。',
-      job: '简单定时任务',
-      jobHint: '由一个智能体按计划完成一项任务：每天、工作日、每周或每小时。',
+      job: '例行任务',
+      jobHint: '由一个智能体自动完成一项任务：每天早上、工作日、每周或每小时。可从空白或模板开始。',
       workflow: '完整工作流',
       workflowHint: '多个相连的步骤：检查、审批、消息和其他触发器。',
       recommended: '推荐'
@@ -26,11 +25,13 @@ export const zh: WorkflowsCopy = {
       hint: '一个计划，加上完成任务的智能体。',
       when: '何时运行',
       what: '智能体做什么',
+      results: '结果发送到哪里',
       more: '需要更多步骤？从“Add”添加，任务会变成完整工作流。'
     },
     chat: {
       profileModel: '使用配置文件的模型',
-      modelDenied: '（由配置文件的模型回答：要让输入栏使用所选模型，请运行一次“hermes plugins enable workflows”并同意。）',
+      modelDenied:
+        '（由配置文件的模型回答：要让输入栏使用所选模型，请运行一次“hermes plugins enable workflows”并同意。）',
       working: '正在创建自动化',
       created: (name: string) => '已创建“' + name + '”。',
       updated: (name: string) => '已更新“' + name + '”。',
@@ -44,11 +45,11 @@ export const zh: WorkflowsCopy = {
     title: '自动化',
     subtitle: '由触发器启动、彼此相连的步骤。',
     search: '搜索',
-    noMatch: '没有匹配的工作流。',
+    noMatch: '没有匹配的内容。',
     loadFailed: '无法加载工作流。',
-    pick: '从列表中选择一个工作流，或新建一个。',
-    openList: '全部工作流',
-    titleHint: '单击：全部工作流 · 双击名称：重命名',
+    pick: '从列表中选择一个自动化，或新建一个。',
+    openList: '全部自动化',
+    titleHint: '单击：全部自动化 · 双击名称：重命名',
     sortRecent: '最近',
     sortName: '名称',
     actions: (name: string) => `“${name}”的操作`,

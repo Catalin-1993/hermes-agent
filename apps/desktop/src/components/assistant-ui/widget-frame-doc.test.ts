@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   collectThemeBridge,
   evaluateIntent,
-  FIGURE_MAX_WIDTH,
   figureArea,
   frameSizeFromMessage,
   INTENT_THROTTLE_MS,

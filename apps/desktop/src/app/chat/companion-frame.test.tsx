@@ -73,15 +73,24 @@ function handlesRight(chat: DOMRect, controls: DOMRect) {
   return handles?.style.right
 }
 
-it('keeps its handles off the window controls when the chat is docked at the right edge', () => {
+const controlsInset = () => document.documentElement.style.getPropertyValue('--companion-handles-inset')
+
+it('keeps the corner when the chat is docked at the right edge, and moves the window controls left for it', () => {
   // The chat ends at the window's edge; the controls (sidebar button, bell, settings) fill the last 160px of the strip.
-  expect(handlesRight(rectOf(880, 1200), rectOf(1040, 1192))).toBe('168px')
+  expect(handlesRight(rectOf(880, 1200), rectOf(1040, 1192))).toBe('8px')
+  // The controls step left by the handles' width (⋯ and close), so the close button stands right of them, not on them.
+  expect(controlsInset()).toBe('64px')
   expect(screen.getByLabelText('Close chat')).toBeTruthy()
+
+  // Closing the chat gives the room back.
+  cleanup()
+  expect(controlsInset()).toBe('0px')
 })
 
 it("stays on the chat's own edge when the controls are elsewhere", () => {
-  // A chat docked on the left, well clear of the right-hand controls.
+  // A chat docked on the left, well clear of the right-hand controls, which stay where they are.
   expect(handlesRight(rectOf(200, 520), rectOf(1040, 1192))).toBe('688px')
+  expect(controlsInset() || '0px').toBe('0px')
 })
 
 it("offers the agent's settings from the ⋯ menu, on the profile the chat runs in", async () => {

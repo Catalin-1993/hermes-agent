@@ -64,6 +64,7 @@ import {
   sessionMatchesStoredId,
   sessionPinId
 } from '@/store/session'
+import { sessionNeedsInput } from '@/store/session-card-wait'
 import { isSessionRemovalPending } from '@/store/session-removal'
 import { requestForSessionProfile } from '@/store/session-request-router'
 import {
@@ -77,6 +78,7 @@ import {
   type SessionTile,
   sessionTileDelegate
 } from '@/store/session-states'
+import { usePortalShell } from '@/store/shell-variant'
 import { $companionChats } from '@/store/side-chat'
 import type { SessionInfo } from '@/types/hermes'
 
@@ -227,6 +229,7 @@ function buildTileView(storedSessionId: string): SessionView {
     $runtimeId,
     // Constant for the tile's lifetime — a plain atom, not a computed.
     $storedId: atom(storedSessionId),
+    $transcriptStoredId: atom(storedSessionId),
     $turnStartedAt: computed($state, state => state?.turnStartedAt ?? null)
   }
 }
@@ -474,6 +477,8 @@ function TileChat({
 }
 
 export function SessionTilePane({ storedSessionId }: { storedSessionId: string }) {
+  const { t } = useI18n()
+  const portal = usePortalShell()
   const tiles = useStore($sessionTiles)
   const tile = tiles.find(t => t.storedSessionId === storedSessionId)
   const ownerRoute = tile?.ownerRoute
@@ -536,7 +541,7 @@ export function SessionTilePane({ storedSessionId }: { storedSessionId: string }
   }, [hasMessages, ownerRoute, runtimeId, storedSessionId, storedSessionStillExists])
 
   // Gating lives in shouldResumeSessionTile (unit-tested there).
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     if (
       !shouldResumeSessionTile({
@@ -610,10 +615,13 @@ export function SessionTilePane({ storedSessionId }: { storedSessionId: string }
     return (
       <div className="grid h-full place-items-center p-4">
         <div className="max-w-[24rem] space-y-2 text-center font-mono text-[11px]">
-          <div className="text-(--ui-danger,#f87171)">Couldn't open this session</div>
+          {/* Classic keeps its fixed English; the redesign speaks the app's language. */}
+          <div className="text-(--ui-danger,#f87171)">
+            {portal ? t.desktop.sessionOpenFailed : "Couldn't open this session"}
+          </div>
           <div className="break-words text-(--ui-text-quaternary)">{tile.error}</div>
           <Button onClick={() => patchSessionTile(storedSessionId, { error: undefined })} size="sm" variant="outline">
-            Retry
+            {portal ? t.common.retry : 'Retry'}
           </Button>
         </div>
       </div>
@@ -656,7 +664,11 @@ export function tileStoredRow(storedSessionId: string): SessionInfo | undefined 
     ownerLookupSessionRows().find(match) ??
     $projectTree
       .get()
-      .flatMap(p => [...p.repos.flatMap(r => r.groups.flatMap(g => g.sessions)), ...(p.previewSessions ?? [])])
+      .flatMap(p => [
+        ...p.repos.flatMap(r => r.groups.flatMap(g => g.sessions)),
+        ...(p.previewSessions ?? []),
+        ...(p.shelfSessions ?? [])
+      ])
       .find(match)
   )
 }
@@ -806,12 +818,12 @@ function tileDragPayload(storedSessionId: string): SessionDragPayload {
 const $confirmCloseTile = atom<null | string>(null)
 
 /** The tile closer, gated: a quiet session closes immediately; a busy or
- *  input-blocked one asks first. One state read — the tile's runtime slice. */
+ *  input-blocked one asks first, and so does one with a folder or site card open. */
 export function requestCloseSessionTile(storedSessionId: string): void {
   const runtimeId = $sessionTiles.get().find(t => t.storedSessionId === storedSessionId)?.runtimeId
   const state = runtimeId ? $sessionStates.get()[runtimeId] : undefined
 
-  if (state?.busy || state?.awaitingResponse || state?.needsInput) {
+  if (state?.busy || state?.awaitingResponse || (runtimeId && sessionNeedsInput(state, runtimeId))) {
     $confirmCloseTile.set(storedSessionId)
   } else {
     closeSessionTile(storedSessionId)
@@ -1011,6 +1023,14 @@ const tileTabTarget = (storedSessionId: string): SessionTabMenuTarget => ({
   tabPaneId: `session-tile:${storedSessionId}`
 })
 
+function SessionTileTabLead({ storedSessionId }: { storedSessionId: string }) {
+  if (usePortalShell()) {
+    return null
+  }
+
+  return <SessionStatusDot session={tileStoredRow(storedSessionId)} storedSessionId={storedSessionId} />
+}
+
 /** Keep pane contributions mirroring `$sessionTiles` (+ titles from
  *  `$sessions`). Tiles dock against main on the chosen edge, flex width. */
 export const watchSessionTiles = paneMirror<SessionTile>({
@@ -1038,9 +1058,7 @@ export const watchSessionTiles = paneMirror<SessionTile>({
   bare: storedSessionId => $companionChats.get().includes(storedSessionId),
   // A chat beside a page is a helper column, a little wider than the sidebar — not half the window.
   width: storedSessionId => ($companionChats.get().includes(storedSessionId) ? '20rem' : undefined),
-  tabLead: storedSessionId => (
-    <SessionStatusDot session={tileStoredRow(storedSessionId)} storedSessionId={storedSessionId} />
-  ),
+  tabLead: storedSessionId => <SessionTileTabLead storedSessionId={storedSessionId} />,
   // Until the first turn lists a row there is no title to register, so the tab
   // takes its name from the composer instead — live, without re-registering.
   tabTitle: storedSessionId =>

@@ -123,7 +123,7 @@
   transition: opacity 160ms ease-out;
 }
 
-[data-contrib-shell] [data-slot='statusbar']:is(:hover, :focus-within, :has([data-state='open'])) > * {
+[data-contrib-shell] [data-slot='statusbar']:is(:hover, :focus-within, :has([data-state='open']), [data-pinned]) > * {
   opacity: 1;
   transition-duration: 90ms;
 }

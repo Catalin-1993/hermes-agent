@@ -125,7 +125,7 @@ export const enErrorCodes: ThreadCopy['errorCodes'] = {
     title: "Can't reach the local model server",
     body: "The local model server isn't serving yet: it may still be starting. Retry in a moment, or switch to another model.",
     bodyNoRetry:
-      'The local model server is turned off. Start it from the Hermes desktop app or `hermes model` in a terminal, or switch to another model.'
+      'The local model server is turned off. Start it from the Brain desktop app or `hermes model` in a terminal, or switch to another model.'
   },
   SESSION_OWNER_UNCONFIRMED: {
     title: 'Your message may already be queued',
@@ -176,6 +176,6 @@ export const enErrorCodes: ThreadCopy['errorCodes'] = {
   },
   usage_window: {
     title: 'Included usage used up',
-    body: "Your plan's included usage is used up until it resets. Add credits in /topup to keep going."
+    body: "Your plan's included usage is used up until it resets. Add credits in /billing topup to keep going."
   }
 }

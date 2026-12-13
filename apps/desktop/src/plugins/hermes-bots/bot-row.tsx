@@ -77,7 +77,7 @@ import {
   useTurnBusy,
   workerActiveAt
 } from './row-helpers'
-import { openBotScreen } from './screen-open'
+import { openBotScreen, toggleBotScreenAutoOpen } from './screen-open'
 import type { GroupMember, RosterRow } from './types'
 import {
   $botSections,
@@ -323,24 +323,13 @@ export function BotRow({ bot, onDelete, onEdit, onGroup, onNewSection, showHandl
       <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
       <ContextMenuContent>
         <ContextMenuItem onSelect={() => void openRosterBot(bot)}>{b.bot.openBotChat}</ContextMenuItem>
-        <ContextMenuItem onSelect={() => void openRosterBot(bot, { intent: 'tab' })}>{b.bot.openBotChatInNewTab}</ContextMenuItem>
+        <ContextMenuItem onSelect={() => void openRosterBot(bot, { intent: 'tab' })}>
+          {b.bot.openBotChatInNewTab}
+        </ContextMenuItem>
         <ContextMenuItem onSelect={() => openBotScreen(bot, meta)}>{b.screen.menu}</ContextMenuItem>
         <ContextMenuCheckboxItem
           checked={Boolean(meta?.screenAutoOpen)}
-          onSelect={() => {
-            void ensureBotMetadata(bot)
-              .then(current => {
-                const next = !current.screenAutoOpen
-                void saveBotMeta(bot, { screenAutoOpen: next })
-                host.notify({
-                  kind: 'info',
-                  message: next
-                    ? b.screen.autoOpenOnToast(displayName(bot, current))
-                    : b.screen.autoOpenOffToast(displayName(bot, current))
-                })
-              })
-              .catch(error => host.notifyError?.(error, b.bot.metadataLoadFailed))
-          }}
+          onSelect={() => void toggleBotScreenAutoOpen(bot)}
         >
           {b.screen.autoOpenMenu}
         </ContextMenuCheckboxItem>

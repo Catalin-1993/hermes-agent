@@ -7,11 +7,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Test harness supplies the host's locale registration, as plugin loading does.
-// eslint-disable-next-line no-restricted-imports
 import { registerPluginLocales } from '@/i18n/plugin-i18n'
 
 import type * as KanbanApi from './api'
-import { $boardView, $projectsHome } from './api'
+import { $boardView } from './api'
 import { KanbanBoardPage } from './board'
 import { KANBAN_LOCALES } from './i18n'
 
@@ -43,8 +42,6 @@ vi.mock('./api', async importOriginal => ({
 let disposeLocales: () => void = () => undefined
 
 beforeEach(() => {
-  // Straight into a project, past the Projects start page.
-  $projectsHome.set(false)
   disposeLocales = registerPluginLocales('kanban', KANBAN_LOCALES)
 })
 
@@ -70,7 +67,7 @@ describe('kanban faces', () => {
     expect(await screen.findByText('Needs you', { selector: 'h3' })).toBeTruthy()
     expect(await screen.findByText('67%')).toBeTruthy()
     const switches = screen.getAllByRole('button').map(button => button.textContent)
-    expect(switches.indexOf('Overview')).toBeLessThan(switches.indexOf('Board'))
+    expect(switches.indexOf('Home')).toBeLessThan(switches.indexOf('Board'))
     expect(screen.queryByRole('button', { name: 'Classic' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Kanban' })).toBeNull()
   })

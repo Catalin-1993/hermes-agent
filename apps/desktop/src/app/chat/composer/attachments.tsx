@@ -17,6 +17,7 @@ import type { ComposerAttachment } from '@/store/composer'
 import { notifyError } from '@/store/notifications'
 import { openPreview } from '@/store/preview'
 
+/** Every chip is compact: the file's name and extension, size/type only when the upload failed. */
 export function AttachmentList({
   attachments,
   onRemove
@@ -40,17 +41,57 @@ export function AttachmentList({
   )
 }
 
-function AttachmentPill({ attachment, onRemove }: { attachment: ComposerAttachment; onRemove?: (id: string) => void }) {
+const KIND_ICONS = {
+  file: FileText,
+  folder: FolderOpen,
+  image: ImageIcon,
+  terminal: Terminal,
+  url: Link
+} as const
+
+/** The pill's square: the image itself when one is cached, a file's type glyph, else the kind's icon, under the upload state. */
+function AttachmentThumb({ attachment }: { attachment: ComposerAttachment }) {
+  const Icon = KIND_ICONS[attachment.kind]
+  const image = attachment.kind === 'image' ? attachment.thumbnailUrl || attachment.previewUrl : undefined
+  const isFile = attachment.kind === 'file'
+
+  return (
+    <span
+      className={cn(
+        'relative grid shrink-0 place-items-center text-muted-foreground',
+        isFile ? 'h-5 w-4' : 'size-5 overflow-hidden rounded-[4px] border border-border/55 bg-muted/35'
+      )}
+    >
+      {image ? (
+        <img alt={attachment.label} className="size-full object-cover" draggable={false} src={image} />
+      ) : isFile ? (
+        <FileGlyphFor className="h-full w-full" name={attachment.label} />
+      ) : (
+        <Icon className="size-3" />
+      )}
+      {attachment.uploadState === 'uploading' && (
+        <span className="absolute inset-0 grid place-items-center bg-background/60 backdrop-blur-[1px]">
+          <Loader2 className="size-3 animate-spin text-foreground/75" />
+        </span>
+      )}
+      {attachment.uploadState === 'error' && (
+        <span className="absolute inset-0 grid place-items-center bg-destructive/15">
+          <AlertCircle className="size-3 text-destructive" />
+        </span>
+      )}
+    </span>
+  )
+}
+
+function AttachmentPill({
+  attachment,
+  onRemove
+}: {
+  attachment: ComposerAttachment
+  onRemove?: (id: string) => void
+}) {
   const { t } = useI18n()
   const c = t.composer
-
-  const Icon = {
-    file: FileText,
-    folder: FolderOpen,
-    image: ImageIcon,
-    terminal: Terminal,
-    url: Link
-  }[attachment.kind]
 
   // The tile's cwd when this pill lives in a tile composer, not the primary's:
   // a relative attachment path has to resolve against its own session's root.
@@ -65,6 +106,10 @@ function AttachmentPill({ attachment, onRemove }: { attachment: ComposerAttachme
   // A file says what it is: "PDF · Library", not just where it came from.
   const typeName = isFile ? t.library.types[fileCategoryOf({ file_name: attachment.label, mime: '' })] : undefined
   const detail = typeName ? (named ? `${typeName} · ${named}` : typeName) : named
+  // The chip carries the short name; the full path and the "PDF · Library" line wait in the tooltip.
+  const shortLabel = attachment.kind === 'url' ? attachment.label : (attachment.label.split(/[\\/]/).pop() ?? attachment.label)
+  const where = attachment.path || attachment.detail || attachment.label
+  const tip = detail && detail !== where ? `${detail} — ${where}` : where
 
   // Keep full image bytes out of composer state. New chips read their path only
   // when clicked; previewUrl remains a compatibility fallback for older drafts.
@@ -150,70 +195,43 @@ function AttachmentPill({ attachment, onRemove }: { attachment: ComposerAttachme
 
   return (
     <>
-      <Tip label={attachment.path || attachment.detail || attachment.label}>
+      <Tip label={tip}>
         <div className="group/attachment relative min-w-0 shrink-0">
           <button
             aria-busy={isUploading || undefined}
             aria-label={canPreview ? c.previewLabel(attachment.label) : attachment.label}
             className={cn(
-              'flex max-w-56 items-center gap-2 rounded-md border bg-background/50 px-2 py-1.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-colors disabled:cursor-default',
+              'flex h-7 max-w-48 items-center gap-1.5 rounded-md border bg-background/50 pr-2 pl-1 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-colors disabled:cursor-default',
               hasUploadError
                 ? 'border-destructive/45 hover:border-destructive/60'
                 : 'border-border/60 hover:border-primary/35 hover:bg-accent/45'
             )}
+            data-kind={attachment.kind}
+            data-slot="composer-attachment"
+            data-upload-error={hasUploadError ? '' : undefined}
             disabled={!canPreview}
             onClick={() => void openAttachment()}
             type="button"
           >
+            <AttachmentThumb attachment={attachment} />
             <span
               className={cn(
-                'relative grid shrink-0 place-items-center text-muted-foreground',
-                isFile ? 'h-10 w-8' : 'size-8 overflow-hidden rounded-[5px] border border-border/55 bg-muted/35'
+                'min-w-0 truncate text-[0.72rem] leading-4 font-medium',
+                hasUploadError ? 'text-destructive/90' : 'text-foreground/90'
               )}
             >
-              {(attachment.thumbnailUrl || attachment.previewUrl) && attachment.kind === 'image' ? (
-                <img
-                  alt={attachment.label}
-                  className="size-full object-cover"
-                  draggable={false}
-                  src={attachment.thumbnailUrl ?? attachment.previewUrl}
-                />
-              ) : isFile ? (
-                <FileGlyphFor className="h-full w-full" name={attachment.label} />
-              ) : (
-                <Icon className="size-3.5" />
-              )}
-              {isUploading && (
-                <span className="absolute inset-0 grid place-items-center bg-background/60 backdrop-blur-[1px]">
-                  <Loader2 className="size-3.5 animate-spin text-foreground/75" />
-                </span>
-              )}
-              {hasUploadError && (
-                <span className="absolute inset-0 grid place-items-center bg-destructive/15">
-                  <AlertCircle className="size-3.5 text-destructive" />
-                </span>
-              )}
+              {shortLabel}
             </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[0.72rem] font-medium leading-4 text-foreground/90">
-                {attachment.label}
-              </span>
-              {detail && (
-                <span
-                  className={cn(
-                    'block truncate text-[0.62rem] leading-3.5',
-                    hasUploadError ? 'text-destructive/80' : 'text-muted-foreground/65'
-                  )}
-                >
-                  {detail}
-                </span>
-              )}
-            </span>
+            {/* A failed upload is the one detail the chip still shows on its own line of sight. */}
+            {hasUploadError && detail && (
+              <span className="min-w-0 truncate text-[0.62rem] leading-4 text-destructive/80">{detail}</span>
+            )}
           </button>
           {onRemove && (
             <button
               aria-label={c.removeAttachment(attachment.label)}
               className="absolute -right-1 -top-1 grid size-3.5 place-items-center rounded-full border border-border/70 bg-background text-muted-foreground opacity-0 shadow-xs transition hover:bg-accent hover:text-foreground group-hover/attachment:opacity-100 focus-visible:opacity-100"
+              data-slot="composer-attachment-remove"
               onClick={() => onRemove(attachment.id)}
               type="button"
             >
@@ -241,4 +259,9 @@ function AttachmentPill({ attachment, onRemove }: { attachment: ComposerAttachme
       )}
     </>
   )
+}
+
+/** The last segment of a path-like label ("/Users/…/To-do list.md" → "To-do list.md"); other labels as they are. */
+function baseName(label: string): string {
+  return label.split(/[\\/]/).filter(Boolean).at(-1) ?? label
 }

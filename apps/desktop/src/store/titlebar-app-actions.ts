@@ -44,6 +44,8 @@ export type TitlebarFixedToolId = keyof typeof TITLEBAR_FIXED_TOOLS
 /** The app actions that follow `side`; the sidebar toggle and back / forward are always left. */
 const APP_ACTION_IDS: readonly TitlebarFixedToolId[] = ['layout', 'hud']
 const RIGHT_EDGE_IDS: readonly TitlebarFixedToolId[] = ['layout', 'hud', 'flip-panes', 'notifications', 'right-sidebar']
+/** What the portal band keeps on its right: flip and the right-sidebar toggle. */
+const RIGHT_FIXED_IDS: readonly TitlebarFixedToolId[] = ['flip-panes', 'right-sidebar']
 
 /**
  * Whether a tool stands on the titlebar's right edge right now. Only the right-sidebar toggle is always there;
@@ -63,15 +65,42 @@ export function showsOnRightEdge(id: TitlebarFixedToolId, side: TitlebarAppActio
   return APP_ACTION_IDS.includes(id) && side === 'right' && rightSideOpen
 }
 
-/** Button counts for the two titlebar clusters, for the mode that is rendering them. */
+/** Every fixed control a redesigned band can draw: the fixed tools plus Back, Forward and the
+ *  chat's Agent settings at the trailing end. */
+export type BandToolId = TitlebarFixedToolId | 'agent-settings' | 'history-back' | 'history-forward'
+
+const BAND_TOOL_TIERS: Record<BandToolId, Tiered> = {
+  ...TITLEBAR_FIXED_TOOLS,
+  'agent-settings': {},
+  'history-back': {},
+  'history-forward': {}
+}
+
+const BAND_LEADING_IDS: readonly BandToolId[] = ['history-back', 'history-forward', 'sidebar']
+const BAND_TRAILING_IDS: readonly BandToolId[] = [...RIGHT_FIXED_IDS, 'agent-settings']
+
+/** Button counts for the two titlebar clusters, for the mode that is rendering them. The redesign
+ *  passes the tools its band hides right now (app/shell/band-tools.ts, the set TitlebarControls
+ *  renders from), so a hidden tool never reserves a slot; classic counts its fixed table. */
 export function titlebarAppActionsClusterCounts(
   side: TitlebarAppActionsSide,
   leftExtras = 0,
   rightExtras = 0,
   mode: InterfaceMode = DEFAULT_INTERFACE_MODE,
-  rightSideOpen = true
+  rightSideOpen = true,
+  bandHidden?: ReadonlySet<BandToolId>
 ): { left: number; right: number } {
   const shown = shownInMode(mode)
+
+  if (bandHidden) {
+    const count = (ids: readonly BandToolId[]) =>
+      ids.filter(id => !bandHidden.has(id) && shown(BAND_TOOL_TIERS[id])).length
+
+    // The portal band never draws the app-action row (Layout/HUD) or Brain's bell, so a stored
+    // 'left' preference reserves no phantom slots there.
+    return { left: count(BAND_LEADING_IDS) + leftExtras, right: count(BAND_TRAILING_IDS) + rightExtras }
+  }
+
   const edge = 3 // sidebar toggle + back + forward
   const appActions = side === 'left' ? APP_ACTION_IDS.filter(id => shown(TITLEBAR_FIXED_TOOLS[id])).length : 0
 

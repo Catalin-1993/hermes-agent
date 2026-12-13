@@ -464,6 +464,25 @@ class TestBuildContextFilesPrompt:
         assert "Never give up" not in result
         assert result == ""
 
+    @pytest.mark.platforms("linux", "macos")
+    def test_deleted_launch_dir_skips_project_context_and_loads_soul(self, monkeypatch, tmp_path):
+        """A Kanban worker's workspace is removed under it (#138015): the prompt rebuild and the
+        /context manifest must skip project context, not raise from os.getcwd()."""
+        from agent.context_file_sources import list_context_file_sources
+
+        home = tmp_path / "hermes_home"
+        home.mkdir()
+        (home / "SOUL.md").write_text("Keep responses concise.", encoding="utf-8")
+        doomed = tmp_path / "workspace"
+        doomed.mkdir()
+        (doomed / "AGENTS.md").write_text("project rules", encoding="utf-8")
+        monkeypatch.chdir(doomed)
+        doomed.joinpath("AGENTS.md").unlink()
+        doomed.rmdir()
+
+        assert "Keep responses concise." in build_context_files_prompt(home_override=home)
+        assert [s["label"] for s in list_context_file_sources(home_override=home)] == ["SOUL.md"]
+
 
 
 
@@ -767,9 +786,9 @@ class TestEnvironmentHints:
         import agent.prompt_builder as _pb
         monkeypatch.setattr(_pb, "is_wsl", lambda: False)
         monkeypatch.delenv("TERMINAL_ENV", raising=False)
-        monkeypatch.setattr("tools.bot_desktop.runtime.published_env",
+        monkeypatch.setattr("bots.desktop.runtime.published_env",
                             lambda: {"DISPLAY": ":20", "XAUTHORITY": "/run/x"})
-        monkeypatch.setattr("tools.bot_desktop.lease.get", lambda: SimpleNamespace(holder="agent"))
+        monkeypatch.setattr("bots.desktop.lease.get", lambda: SimpleNamespace(holder="agent"))
         hints = _pb.build_environment_hints()
         assert "Bot Screen" in hints and "display :20" in hints and "you hold it" in hints
 
@@ -777,8 +796,8 @@ class TestEnvironmentHints:
         import agent.prompt_builder as _pb
         monkeypatch.setattr(_pb, "is_wsl", lambda: False)
         monkeypatch.delenv("TERMINAL_ENV", raising=False)
-        monkeypatch.setattr("tools.bot_desktop.runtime.published_env", lambda: {"DISPLAY": ":20"})
-        monkeypatch.setattr("tools.bot_desktop.lease.get", lambda: SimpleNamespace(holder="human"))
+        monkeypatch.setattr("bots.desktop.runtime.published_env", lambda: {"DISPLAY": ":20"})
+        monkeypatch.setattr("bots.desktop.lease.get", lambda: SimpleNamespace(holder="human"))
         hints = _pb.build_environment_hints()
         assert "a human holds it" in hints and "do not drive the screen" in hints
 
@@ -787,7 +806,7 @@ class TestEnvironmentHints:
         import agent.prompt_builder as _pb
         monkeypatch.setattr(_pb, "is_wsl", lambda: False)
         monkeypatch.delenv("TERMINAL_ENV", raising=False)
-        monkeypatch.setattr("tools.bot_desktop.runtime.published_env", dict)
+        monkeypatch.setattr("bots.desktop.runtime.published_env", dict)
         _pb._BACKEND_PROBE_CACHE.clear()
         assert "Bot Screen" not in _pb.build_environment_hints()
 
@@ -797,7 +816,7 @@ class TestEnvironmentHints:
         monkeypatch.setattr(_pb, "is_wsl", lambda: False)
         monkeypatch.setenv("TERMINAL_ENV", "docker")
         monkeypatch.setattr(_pb, "_probe_remote_backend", lambda _t: None)
-        monkeypatch.setattr("tools.bot_desktop.runtime.published_env",
+        monkeypatch.setattr("bots.desktop.runtime.published_env",
                             lambda: {"DISPLAY": ":20"})
         _pb._BACKEND_PROBE_CACHE.clear()
         assert "Bot Screen" not in _pb.build_environment_hints()
@@ -810,8 +829,8 @@ class TestEnvironmentHints:
         fake sandbox answers with the legacy full payload so a formatter that still
         renders those keys is caught too."""
         import agent.prompt_builder as _pb
-        import tools.terminal_tool_backends as _tt
-        import tools.terminal_tool_lifecycle as _lc
+        import terminal_backends.backends as _tt
+        import terminal_backends.lifecycle as _lc
 
         monkeypatch.setenv("TERMINAL_ENV", "docker")
         _pb._clear_backend_probe_cache()
@@ -863,7 +882,7 @@ class TestEnvironmentHints:
             def cleanup(self, *, force_remove=False):
                 cleaned["force_remove"] = force_remove
 
-        import tools.terminal_tool_backends as _tt
+        import terminal_backends.backends as _tt
         monkeypatch.setattr(_tt, "_create_environment", lambda **kw: _FakeEnv())
 
         assert _pb._probe_remote_backend("docker") is not None
@@ -887,7 +906,7 @@ class TestEnvironmentHints:
             def cleanup(self, *, force_remove=False):
                 cleaned.append(force_remove)
 
-        import tools.terminal_tool_backends as _tt
+        import terminal_backends.backends as _tt
         monkeypatch.setattr(_tt, "_create_environment", lambda **kw: _ExplodingEnv())
 
         assert _pb._probe_remote_backend("docker") is None
@@ -916,7 +935,7 @@ class TestEnvironmentHints:
             def cleanup(self):
                 calls.append("bare")
 
-        import tools.terminal_tool_backends as _tt
+        import terminal_backends.backends as _tt
         monkeypatch.setattr(_tt, "_create_environment", lambda **kw: _LegacyEnv())
 
         assert _pb._probe_remote_backend("daytona") is not None
@@ -948,7 +967,7 @@ class TestEnvironmentHints:
             def cleanup(self):
                 calls.append("cleanup")
 
-        import tools.terminal_tool_backends as _tt
+        import terminal_backends.backends as _tt
 
         def _fake_create(**kw):
             created.update(kw)

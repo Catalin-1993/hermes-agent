@@ -4,7 +4,7 @@ import { useStore } from '@nanostores/react'
 import type * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 
 import { PlatformAvatar } from '@/app/messaging/platform-icon'
 import { useSidebarDisplayScope } from '@/app/session/hooks/bot-mode-fetch-scope'
@@ -91,7 +91,7 @@ import {
   type AgentProfileRoute,
   ALL_PROFILES,
   messagingTotalsKey,
-  normalizeProfileKey,
+  normalizeProfileKey
 } from '@/store/profile'
 import { $profileRailVisible } from '@/store/profile-rail-prefs'
 import { $projectScope, ALL_PROJECTS, exitProjectScope } from '@/store/project-scope'
@@ -153,17 +153,11 @@ import {
 import { $sidebarSessionRankIds } from '@/store/sidebar-sort'
 
 import { startProjectChat } from '../../project/start-chat'
-import {
-  type AppView,
-  ARTIFACTS_ROUTE,
-  CRON_ROUTE,
-  SETTINGS_ROUTE,
-  SIDEBAR_NAV_AREA,
-  type SidebarNavContribution
-} from '../../routes'
+import { type AppView, ARTIFACTS_ROUTE, CRON_ROUTE, SIDEBAR_NAV_AREA, type SidebarNavContribution } from '../../routes'
 import type { SidebarNavItem } from '../../types'
 import { type NewSessionSplitHandler, startNewSessionDrag } from '../new-session-drag'
 
+import { SidebarAccountRow } from './account-row'
 import { SidebarSectionAddButton } from './chrome'
 import { SidebarCronJobsSection } from './cron-jobs-section'
 import { SidebarFilterMenu } from './filter-menu'
@@ -171,7 +165,6 @@ import { buildGatewaySessionGroups, scopeGatewaySessionGroups, useGatewaySession
 import { SidebarLoadMoreRow } from './load-more-row'
 import { MessagingDock } from './messaging-dock'
 import { orderByIds, reconcileOrderIds, resolveManualSessionOrderIds, sameIds } from './order'
-import { ProfileSwitcher } from './profile-dropdown-switcher'
 import { filterSessionsByProfileScope } from './profile-scope'
 import { ProfileRail } from './profile-switcher'
 import { ProjectDialog } from './project-dialog'
@@ -199,6 +192,7 @@ import {
 import { SidebarProjectsSection } from './projects-section'
 import { WorktreeDialog } from './projects/worktree-dialog'
 import { RouteSections, sessionsSectionHeader, useRouteSections } from './route-sections'
+import { searchResultToSession } from './search-result-to-session'
 import {
   hasSessionArea,
   SidebarBlankState,
@@ -212,6 +206,8 @@ import { CONTEXT_SPLIT_KIT, SplitSubmenu } from './split-submenu'
 import { useEnteredProjectSessions } from './use-entered-project-sessions'
 import { useServerSessionSearch } from './use-server-session-search'
 import { useSessionsOutsideProjects } from './use-sessions-outside-projects'
+
+export { searchResultToSession, stripFtsMarkers } from './search-result-to-session'
 
 // Non-session groups (messaging platforms) stay compact: show a few rows up
 // front, reveal more in larger steps on demand. Keeps a busy platform from
@@ -294,44 +290,6 @@ const HEADER_NAV_BTN =
 // minimal SessionInfo so they render in the same row component (resume works
 // by id; the snippet stands in for the preview).
 
-// The backend's FTS layer wraps matched terms in literal '>>>' / '<<<'
-// highlight markers (sqlite snippet() delimiters — see hermes_state_search.py).
-// The sidebar renders the snippet as plain text, so the markers must be
-// stripped or a search for "foo" paints rows titled ">>>foo<<<".
-// Exported for tests.
-export function stripFtsMarkers(snippet: string): string {
-  return snippet.replaceAll('>>>', '').replaceAll('<<<', '')
-}
-
-// The backend already ships the real session title on every search hit
-// (web_routers/sessions.py add_lineage_result enriches each result via
-// get_session_rich_row). Map it onto the synthesized row so the sidebar
-// paints the actual name; the snippet stays as the preview. Untitled
-// sessions keep today's snippet fallback via sessionTitle().
-// Exported for tests.
-export function searchResultToSession(result: SessionSearchResult): SessionInfo {
-  const ts = result.session_started ?? Date.now() / 1000
-
-  return {
-    archived: false,
-    cwd: null,
-    ended_at: null,
-    id: result.session_id,
-    _lineage_root_id: result.lineage_root ?? null,
-    input_tokens: 0,
-    is_active: false,
-    last_active: result.last_active ?? ts,
-    message_count: 0,
-    model: result.model ?? null,
-    output_tokens: 0,
-    preview: stripFtsMarkers(result.snippet ?? '').trim() || null,
-    source: result.source ?? null,
-    started_at: ts,
-    title: result.title?.trim() || null,
-    tool_call_count: 0
-  }
-}
-
 export function mergeSearchResults(
   sortedSessions: readonly SessionInfo[],
   query: string,
@@ -389,9 +347,9 @@ interface ChatSidebarProps extends React.ComponentProps<typeof Sidebar> {
   onRetrySessions: () => Promise<void> | void
   onLoadMoreMessaging?: (platform: string) => Promise<void> | void
   onResumeSession: (sessionId: string, session?: SessionInfo) => void
-  onDeleteSession: (sessionId: string) => void
-  onArchiveSession: (sessionId: string) => void
-  onBranchSession: (sessionId: string) => void
+  onDeleteSession: (sessionId: string, session?: SessionInfo) => void
+  onArchiveSession: (sessionId: string, session?: SessionInfo) => void
+  onBranchSession: (sessionId: string, profile?: string, session?: SessionInfo) => void
   onNewSessionInWorkspace: (path: null | string, owner?: AgentProfileRoute) => void
   /** Create a brand-new session and open it as a tile. `dir` is the dock edge
    *  (or `center` to stack a tab); `anchor`/`before` optionally pin it to a
@@ -402,6 +360,18 @@ interface ChatSidebarProps extends React.ComponentProps<typeof Sidebar> {
   onNewSessionSplit: NewSessionSplitHandler
   onManageCronJob: (jobId: string) => void
   onTriggerCronJob: (jobId: string) => Promise<void>
+  /**
+   * Brain (Pro Mode) inside the community rail (app/pro/pro-nav-sections.tsx): only the projects and the chat history,
+   * with every control they have here. The rail keeps its own name, destinations and foot, and the community's
+   * sessions column (still mounted, folded) owns the app's one project and worktree dialogs.
+   */
+  embedded?: boolean
+}
+
+function mergeWithProjectShelf(sessions: SessionInfo[], projectTree: readonly SidebarProjectTree[]): SessionInfo[] {
+  const shelf = projectTree.flatMap(node => node.shelfSessions ?? [])
+
+  return shelf.length ? [...sessions, ...shelf] : sessions
 }
 
 export function ChatSidebar({
@@ -417,12 +387,12 @@ export function ChatSidebar({
   onNewSessionInWorkspace,
   onNewSessionSplit,
   onManageCronJob,
-  onTriggerCronJob
+  onTriggerCronJob,
+  embedded = false
 }: ChatSidebarProps) {
   const { t } = useI18n()
   const s = t.sidebar
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   // Contributed nav rows (plugins pairing a page with a sidebar entry) render
   // below the built-ins with the same chrome; active = at their route.
   const navContributions = useContributions(SIDEBAR_NAV_AREA)
@@ -731,10 +701,15 @@ export function ChatSidebar({
   )
 
   // Index sessions by every id a pin might be stored under — recents, cron,
-  // AND messaging, since all three can be pinned (see session-index.ts).
+  // messaging, AND project shelf rows (so pinned chats beyond page 1 resolve).
   const sessionByAnyId = useMemo(
-    () => buildSessionByAnyId(visibleSessions, visibleCronSessions, visibleMessagingSessions),
-    [visibleSessions, visibleCronSessions, visibleMessagingSessions]
+    () =>
+      buildSessionByAnyId(
+        mergeWithProjectShelf(visibleSessions, projectTree),
+        visibleCronSessions,
+        visibleMessagingSessions
+      ),
+    [visibleSessions, projectTree, visibleCronSessions, visibleMessagingSessions]
   )
 
   // Local pin ids first (hand-picked order), then server-flagged pins the
@@ -746,10 +721,18 @@ export function ChatSidebar({
       resolvePinnedSessions(
         pinnedSessionIds,
         sessionByAnyId,
-        [...visibleSessions, ...cronSessions, ...messagingSessions],
+        [...mergeWithProjectShelf(visibleSessions, projectTree), ...cronSessions, ...messagingSessions],
         unconfirmedPinWrites
       ),
-    [pinnedSessionIds, sessionByAnyId, visibleSessions, cronSessions, messagingSessions, unconfirmedPinWrites]
+    [
+      pinnedSessionIds,
+      sessionByAnyId,
+      visibleSessions,
+      projectTree,
+      cronSessions,
+      messagingSessions,
+      unconfirmedPinWrites
+    ]
   )
 
   // Every id a pin is reachable under: the raw stored ids, plus BOTH identities
@@ -1101,12 +1084,18 @@ export function ChatSidebar({
 
   // Entering a project lazily hydrates its full lanes (repo -> lane -> sessions)
   // from the backend — same grouping/ids as the overview, just with rows.
+  const entered = useEnteredProjectSessions(
+    enteredProjectId,
+    gatewayReady,
+    projectTree,
+    `${activeConnectionId}:${profileScope}`
+  )
   const {
     project: enteredProjectTree,
     failed: projectLoadFailed,
     loading: projectLoading,
     retry: retryProject
-  } = useEnteredProjectSessions(enteredProjectId, gatewayReady, projectTree, `${activeConnectionId}:${profileScope}`)
+  } = entered
 
   // Prefer the hydrated tree; fall back to the overview node (empty lanes) while
   // the drill-in fetch is in flight, so the header/structure render immediately.
@@ -1216,7 +1205,7 @@ export function ChatSidebar({
     }
   }, [])
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     if (!inProject || !enteredProject) {
       lastProjectCwdSyncRef.current = null
@@ -1595,7 +1584,7 @@ export function ChatSidebar({
   const showSessionSkeletons = sessionsLoading && scopedSessions.length === 0
 
   const showSessionSections = hasSessionArea({
-    cronJobs: showsAdvancedChrome ? cronJobs.length : 0,
+    cronJobs: showsAdvancedChrome && !embedded ? cronJobs.length : 0,
     loading: showSessionSkeletons || Boolean(sessionsLoadError) || filtersActive,
     messaging: messagingGroups.length,
     profileGroups: profileGroups?.length ?? 0,
@@ -1804,115 +1793,119 @@ export function ChatSidebar({
       <SidebarContent className="gap-0 overflow-hidden bg-transparent px-2.5">
         {/* The project's name, large, with the search behind a magnifier: the field takes the name's
             place while you search, and gives it back on Escape. */}
-        <div
-          className="mb-2 flex h-10 shrink-0 items-center gap-1 px-1.5 pt-[calc(var(--titlebar-height)+0.375rem)] box-content"
-          data-slot="sidebar-brand"
-        >
-          {searching ? (
-            <SearchField
-              aria-label={s.searchAria}
-              containerClassName="flex-1"
-              inputRef={searchInputRef}
-              onChange={setSearchQuery}
-              onKeyDown={event => {
-                if (event.key === 'Escape') {
-                  event.stopPropagation()
-                  setSearchQuery('')
-                  setSearchOpen(false)
+        {!embedded && (
+          <div
+            className="mb-2 flex h-10 shrink-0 items-center gap-1 px-1.5 pt-[calc(var(--titlebar-height)+0.375rem)] box-content"
+            data-slot="sidebar-brand"
+          >
+            {searching ? (
+              <SearchField
+                aria-label={s.searchAria}
+                containerClassName="flex-1"
+                inputRef={searchInputRef}
+                onChange={setSearchQuery}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') {
+                    event.stopPropagation()
+                    setSearchQuery('')
+                    setSearchOpen(false)
+                  }
+                }}
+                placeholder={s.searchPlaceholder}
+                trailingAction={
+                  searchQuery ? undefined : (
+                    <Button
+                      aria-label={s.clearSearch}
+                      className="shrink-0 text-muted-foreground/85 hover:bg-accent/60 hover:text-foreground"
+                      onClick={() => setSearchOpen(false)}
+                      size="icon-xs"
+                      variant="ghost"
+                    >
+                      <Codicon name="close" size="0.875rem" />
+                    </Button>
+                  )
                 }
-              }}
-              placeholder={s.searchPlaceholder}
-              trailingAction={
-                searchQuery ? undefined : (
+                value={searchQuery}
+              />
+            ) : (
+              <>
+                <span className="display-italic min-w-0 flex-1 truncate text-[1.75rem] leading-none tracking-tight">
+                  {s.projectName}
+                </span>
+                <Tip label={s.searchAria}>
                   <Button
-                    aria-label={s.clearSearch}
-                    className="shrink-0 text-muted-foreground/85 hover:bg-accent/60 hover:text-foreground"
-                    onClick={() => setSearchOpen(false)}
+                    aria-label={s.searchAria}
+                    className={HEADER_NAV_BTN}
+                    data-slot="sidebar-search"
+                    onClick={() => setSearchOpen(true)}
                     size="icon-xs"
                     variant="ghost"
                   >
-                    <Codicon name="close" size="0.875rem" />
+                    <Codicon name="search" size="0.9375rem" />
                   </Button>
-                )
-              }
-              value={searchQuery}
-            />
-          ) : (
-            <>
-              <span className="display-italic min-w-0 flex-1 truncate text-[1.75rem] leading-none tracking-tight">
-                {s.projectName}
-              </span>
-              <Tip label={s.searchAria}>
-                <Button
-                  aria-label={s.searchAria}
-                  className={HEADER_NAV_BTN}
-                  data-slot="sidebar-search"
-                  onClick={() => setSearchOpen(true)}
-                  size="icon-xs"
-                  variant="ghost"
-                >
-                  <Codicon name="search" size="0.9375rem" />
-                </Button>
-              </Tip>
-            </>
-          )}
-        </div>
+                </Tip>
+              </>
+            )}
+          </div>
+        )}
 
-        <SidebarGroup className="shrink-0 p-0 pb-2 pt-1">
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-px">
-              {primaryNav.map(item => renderNavRow(item))}
-              {moreNav.length > 0 && (
-                <>
-                  {moreShown && moreNav.map(item => renderNavRow(item, true))}
-                  <SidebarMenuItem className="group/more relative">
-                    <SidebarMenuButton
-                      aria-expanded={moreShown}
-                      className={cn(SIDEBAR_NAV_ROW, 'text-(--ui-text-tertiary)')}
-                      data-slot="sidebar-nav-more"
-                      onClick={() => setNavMoreOpen(open => !open)}
-                      type="button"
-                    >
-                      <Codicon className="size-4 shrink-0" name="ellipsis" />
-                      <span className="min-w-0 truncate">{s.navMore}</span>
-                      <DisclosureCaret className="ml-auto opacity-60" open={moreShown} />
-                    </SidebarMenuButton>
-                    {/* Edit: which destinations sit in the list and which rest under More. Quiet until
+        {!embedded && (
+          <SidebarGroup className="shrink-0 p-0 pb-2 pt-1">
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-px">
+                {primaryNav.map(item => renderNavRow(item))}
+                {moreNav.length > 0 && (
+                  <>
+                    {moreShown && moreNav.map(item => renderNavRow(item, true))}
+                    <SidebarMenuItem className="group/more relative">
+                      <SidebarMenuButton
+                        aria-expanded={moreShown}
+                        className={cn(SIDEBAR_NAV_ROW, 'text-(--ui-text-tertiary)')}
+                        data-slot="sidebar-nav-more"
+                        onClick={() => setNavMoreOpen(open => !open)}
+                        type="button"
+                      >
+                        <Codicon className="size-4 shrink-0" name="ellipsis" />
+                        <span className="min-w-0 truncate">{s.navMore}</span>
+                        <DisclosureCaret className="ml-auto opacity-60" open={moreShown} />
+                      </SidebarMenuButton>
+                      {/* Edit: which destinations sit in the list and which rest under More. Quiet until
                     the row is hovered or focused. */}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          className="absolute top-1/2 right-7 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-foreground focus-visible:opacity-100 group-focus-within/more:opacity-100 group-hover/more:opacity-100 data-[state=open]:opacity-100 [-webkit-app-region:no-drag]"
-                          data-slot="sidebar-nav-edit"
-                          type="button"
-                        >
-                          {s.navEdit}
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="min-w-56" collisionPadding={8} side="bottom">
-                        <DropdownMenuLabel>{s.navEditTitle}</DropdownMenuLabel>
-                        {navItems.map(item => (
-                          <DropdownMenuCheckboxItem
-                            checked={item.group !== 'more'}
-                            disabled={isSidebarNavLocked(item.id)}
-                            key={item.id}
-                            onSelect={event => {
-                              event.preventDefault()
-                              setSidebarNavPinned(item.id, item.group === 'more')
-                            }}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            className="absolute top-1/2 right-7 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-foreground focus-visible:opacity-100 group-focus-within/more:opacity-100 group-hover/more:opacity-100 data-[state=open]:opacity-100 [-webkit-app-region:no-drag]"
+                            data-slot="sidebar-nav-edit"
+                            type="button"
                           >
-                            <item.icon className="size-4 shrink-0 opacity-70" />
-                            <span className="truncate">{s.nav[item.id] ?? item.label}</span>
-                          </DropdownMenuCheckboxItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </SidebarMenuItem>
-                </>
-              )}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                            {s.navEdit}
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="min-w-56" collisionPadding={8} side="bottom">
+                          <DropdownMenuLabel>{s.navEditTitle}</DropdownMenuLabel>
+                          {navItems.map(item => (
+                            <DropdownMenuCheckboxItem
+                              checked={item.group !== 'more'}
+                              disabled={isSidebarNavLocked(item.id)}
+                              key={item.id}
+                              onSelect={event => {
+                                event.preventDefault()
+                                setSidebarNavPinned(item.id, item.group === 'more')
+                              }}
+                            >
+                              <item.icon className="size-4 shrink-0 opacity-70" />
+                              <span className="truncate">{s.nav[item.id] ?? item.label}</span>
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </SidebarMenuItem>
+                  </>
+                )}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
 
         <SidebarStorageCorruptNotice />
 
@@ -2135,6 +2128,7 @@ export function ChatSidebar({
                   inProject ? <ProjectBackRow label={s.projects.back} onClick={exitProjectScope} /> : undefined
                 }
                 projectContent={inProject ? enteredProjectContent : undefined}
+                projectContentPaging={entered.paging}
                 projectRepoWorktrees={inProject ? scopedRepoWorktrees : undefined}
                 removedSessionIds={inProject ? removedSessionIds : undefined}
                 rootClassName={cn(
@@ -2146,7 +2140,8 @@ export function ChatSidebar({
               />
             )}
 
-            {!trimmedQuery && !worktreeGroupingActive && showsAdvancedChrome && cronJobs.length > 0 && (
+            {/* Embedded (Brain in the community rail): Routines left the rail for Automations, so their list goes too. */}
+            {!embedded && !trimmedQuery && !worktreeGroupingActive && showsAdvancedChrome && cronJobs.length > 0 && (
               <SidebarCronJobsSection
                 jobs={cronJobs}
                 label={s.cronJobs}
@@ -2169,45 +2164,40 @@ export function ChatSidebar({
             route as ⌘, and the titlebar tool. */}
         {/* The sidebar's foot: messaging sources (API, Telegram, …) rest hidden above the account row and
             open while the pointer is down here. */}
-        <div className="group/sidebar-foot shrink-0">
-          {/* With the status bar showing, the sources sit in it beside the command center; otherwise here. */}
-          {messagingDockSlot ? (
-            createPortal(
-              <MessagingDock renderSessions={renderMessagingSessions} sources={messagingGroups} variant="statusbar" />,
-              messagingDockSlot
-            )
-          ) : (
-            <MessagingDock
-              renderSessions={renderMessagingSessions}
-              sources={trimmedQuery || worktreeGroupingActive ? [] : messagingGroups}
-            />
-          )}
-          {profileRailVisible && (
-            <div className="min-w-0 shrink-0 px-0.5 pb-1 pt-0.5">
-              <ProfileRail />
-            </div>
-          )}
-          <div className="flex shrink-0 items-center gap-0.5 px-0 pb-1 pt-1.5" data-slot="sidebar-account">
-            <ProfileSwitcher />
-            <Tip label={<TipKeybindLabel actionId="nav.settings" text={t.titlebar.openSettings} />}>
-              <Button
-                aria-label={t.titlebar.openSettings}
-                className="shrink-0 text-(--ui-text-tertiary) hover:text-foreground"
-                data-slot="sidebar-settings"
-                onClick={() => navigate(SETTINGS_ROUTE)}
-                size="icon-sm"
-                type="button"
-                variant="ghost"
-              >
-                <Codicon name="settings-gear" size="1rem" />
-              </Button>
-            </Tip>
+        {!embedded && (
+          <div className="group/sidebar-foot shrink-0">
+            {/* With the status bar showing, the sources sit in it beside the command center; otherwise here. */}
+            {messagingDockSlot ? (
+              createPortal(
+                <MessagingDock
+                  renderSessions={renderMessagingSessions}
+                  sources={messagingGroups}
+                  variant="statusbar"
+                />,
+                messagingDockSlot
+              )
+            ) : (
+              <MessagingDock
+                renderSessions={renderMessagingSessions}
+                sources={trimmedQuery || worktreeGroupingActive ? [] : messagingGroups}
+              />
+            )}
+            {profileRailVisible && (
+              <div className="min-w-0 shrink-0 px-0.5 pb-1 pt-0.5">
+                <ProfileRail />
+              </div>
+            )}
+            <SidebarAccountRow />
           </div>
-        </div>
+        )}
       </SidebarContent>
-      <ProjectDialog />
-      {/* One mount for the whole app. The header of WorktreeDialog tells why. */}
-      <WorktreeDialog />
+      {!embedded && (
+        <>
+          <ProjectDialog />
+          {/* One mount for the whole app. The header of WorktreeDialog tells why. */}
+          <WorktreeDialog />
+        </>
+      )}
     </Sidebar>
   )
 }

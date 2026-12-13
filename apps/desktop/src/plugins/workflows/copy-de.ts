@@ -9,14 +9,14 @@ export const de: WorkflowsCopy = {
   automateCard: 'Automatisieren',
   newWorkflow: 'Neuer Workflow',
   automationsNav: 'Automatisierungen',
-  newScheduledJob: 'Neuer geplanter Job',
-  scheduledJobName: 'Geplanter Job',
+  newRoutine: 'Neue Routine',
   automations: {
     start: {
       title: 'Was möchtest du automatisieren?',
       hint: 'Sag unten in der Leiste, was du willst und wie, oder wähle einen Start.',
-      job: 'Einfacher geplanter Job',
-      jobHint: 'Ein Agent erledigt eine Aufgabe nach Zeitplan: täglich, werktags, wöchentlich oder stündlich.',
+      job: 'Routine',
+      jobHint:
+        'Ein Agent erledigt eine Aufgabe von selbst: jeden Morgen, werktags, wöchentlich oder stündlich. Leer beginnen oder mit einer Vorlage.',
       workflow: 'Vollständiger Workflow',
       workflowHint: 'Mehrere verbundene Schritte: Prüfungen, Freigaben, Nachrichten und andere Auslöser.',
       recommended: 'Empfohlen'
@@ -26,11 +26,13 @@ export const de: WorkflowsCopy = {
       hint: 'Ein Zeitplan und ein Agent, der die Aufgabe erledigt.',
       when: 'Wann er läuft',
       what: 'Was der Agent tut',
+      results: 'Wohin die Ergebnisse gehen',
       more: 'Mehr Schritte nötig? Füge sie über „Add“ hinzu; der Job wird zum vollständigen Workflow.'
     },
     chat: {
       profileModel: 'Modell des Profils verwenden',
-      modelDenied: '(Das Modell des Profils hat geantwortet: Damit die Leiste das gewählte Modell nutzt, einmal „hermes plugins enable workflows“ ausführen und zustimmen.)',
+      modelDenied:
+        '(Das Modell des Profils hat geantwortet: Damit die Leiste das gewählte Modell nutzt, einmal „hermes plugins enable workflows“ ausführen und zustimmen.)',
       working: 'Automatisierung wird erstellt',
       created: (name: string) => '„' + name + '“ erstellt.',
       updated: (name: string) => '„' + name + '“ aktualisiert.',
@@ -44,11 +46,11 @@ export const de: WorkflowsCopy = {
     title: 'Automatisierungen',
     subtitle: 'Miteinander verbundene Schritte, gestartet von einem Auslöser.',
     search: 'Suchen',
-    noMatch: 'Kein Workflow passt.',
+    noMatch: 'Nichts passt.',
     loadFailed: 'Die Workflows konnten nicht geladen werden.',
-    pick: 'Wähle einen Workflow aus der Liste oder erstelle einen neuen.',
-    openList: 'Alle Workflows',
-    titleHint: 'Klick: alle Workflows · Doppelklick auf den Namen: umbenennen',
+    pick: 'Wähle eine Automatisierung aus der Liste oder erstelle eine neue.',
+    openList: 'Alle Automatisierungen',
+    titleHint: 'Klick: alle Automatisierungen · Doppelklick auf den Namen: umbenennen',
     sortRecent: 'Zuletzt',
     sortName: 'Name',
     actions: (name: string) => `Aktionen für „${name}“`,

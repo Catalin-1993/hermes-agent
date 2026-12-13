@@ -53,7 +53,8 @@ function Chips({ items }: { items: string[] }) {
   )
 }
 
-const longDate = (value: string) => new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const longDate = (value: string) =>
+  new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 function MemoryBody({ item }: { item: Record_ }) {
   const copy = useI18n().t.library.home
@@ -105,7 +106,10 @@ function EntityBody({ item }: { item: Record_ }) {
           <h4 className={`${SECTION_TITLE} mt-6`}>{copy.detail.observations}</h4>
           <ul className="m-0 list-none space-y-2.5 p-0 text-[0.8125rem] leading-relaxed text-(--ui-text-primary)">
             {observations.map(text => (
-              <li className="border-l border-[color-mix(in_srgb,var(--memory-tint,var(--ui-accent))_45%,transparent)] pl-3" key={text}>
+              <li
+                className="border-l border-[color-mix(in_srgb,var(--memory-tint,var(--ui-accent))_45%,transparent)] pl-3"
+                key={text}
+              >
                 {mainText(text)}
               </li>
             ))}
@@ -131,7 +135,9 @@ function DocumentBody({ item }: { item: Record_ }) {
       {text && (
         <>
           <h4 className={`${SECTION_TITLE} mt-6`}>{copy.detail.transcript}</h4>
-          <div className="font-mono text-[0.75rem] leading-relaxed whitespace-pre-wrap text-(--ui-text-secondary)">{text}</div>
+          <div className="font-mono text-[0.75rem] leading-relaxed whitespace-pre-wrap text-(--ui-text-secondary)">
+            {text}
+          </div>
         </>
       )}
     </>

@@ -7,6 +7,9 @@
  * the button at the row's right end, before the window's controls. They live in a portal placed from the live
  * layout (lib/tracked-spot.ts), so the shell's tab strip and titlebar stay untouched. Where the column has no top
  * row to share, they fall back to a slim bar at the top of the chat.
+ *
+ * In the community (Portal) interface they always take the slim bar: that top row carries Portal's own controls
+ * (the right sidebar toggle among them), and Brain never draws over the community chrome.
  */
 
 import { useStore } from '@nanostores/react'
@@ -18,6 +21,7 @@ import { Codicon } from '@/components/ui/codicon'
 import { useTrackedSpot } from '@/lib/tracked-spot'
 import { $projectHubOpen, setProjectHubOpen } from '@/store/project-hub'
 import { $projectTree, projectIdForCwd } from '@/store/projects'
+import { $portalShell } from '@/store/shell-variant'
 
 import { AgentMenuRows } from './agent-menu-rows'
 import { PROJECT } from './copy'
@@ -111,8 +115,9 @@ function ProjectBar({ children, named, open }: { children?: ReactNode; named: Na
   const anchor = useRef<HTMLDivElement>(null)
   const color = named.color || 'var(--ui-text-secondary)'
 
+  // Read live on each re-read (the hook keeps its first closure), so switching the interface moves the bar too.
   const spot = useTrackedSpot(
-    () => rowSpot(anchor.current),
+    () => ($portalShell.get() ? null : rowSpot(anchor.current)),
     () => [anchor.current?.closest('[data-tree-group]') ?? null]
   )
 

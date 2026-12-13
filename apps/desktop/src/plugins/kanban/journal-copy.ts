@@ -4,6 +4,7 @@ export const JOURNAL = {
   title: 'Journal',
   subtitle: 'Every decision, report and conversation of this project, kept on this computer.',
   showFolder: 'Show folder',
+  all: 'All entries',
   search: 'Search the journal…',
   filters: { all: 'All', decision: 'Decisions', report: 'Reports', conversation: 'Conversations' },
   types: { decision: 'Decision', report: 'Report', conversation: 'Conversation' },

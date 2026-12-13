@@ -1,6 +1,9 @@
+import { computed } from 'nanostores'
+
 import { Codecs, persistentAtom } from '@/lib/persisted'
 import { readKey } from '@/lib/storage'
 import { modeBound } from '@/store/interface-mode'
+import { $statusbarStripAvailable } from '@/store/statusbar-strip'
 
 // v1 (`hermes.desktop.statusbarHidden`) was seeded with the approval pill
 // hidden, so every existing store carries an `approval-mode` the user never
@@ -24,8 +27,26 @@ export const $statusbarVisible = modeBound('statusbarVisible', $statusbarVisible
   $statusbarVisiblePref.set(value)
 )
 
+/** The strip is on screen: the shell has one and the (mode-resolved) preference shows it. */
+export const $statusbarShown = computed(
+  [$statusbarStripAvailable, $statusbarVisible],
+  (available, visible) => available && visible
+)
+
+// Brain: the bar rests quiet and comes up under the pointer; pinned, its items stay in view. The pin is the
+// bar's toggle button (the redesign's open/closed toggle, drawn the classic way) — it never unmounts the bar.
+const STATUSBAR_PINNED_STORAGE_KEY = 'hermes.desktop.statusbarPinned.v1'
+
+export const $statusbarPinned = persistentAtom(STATUSBAR_PINNED_STORAGE_KEY, false, Codecs.bool)
+
+export function toggleStatusbarPinned() {
+  $statusbarPinned.set(!$statusbarPinned.get())
+}
+
 export function toggleStatusbarVisible() {
-  $statusbarVisible.set(!$statusbarVisible.get())
+  if ($statusbarStripAvailable.get()) {
+    $statusbarVisible.set(!$statusbarVisible.get())
+  }
 }
 
 // Items the bar hides until the user turns them on from its context menu. The

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A plugin's right pane (Eye Of Hermes, `placement: 'right'`) must join the right sidebar beside the Brain panel,
@@ -74,6 +75,9 @@ async function boot(initialTree: object) {
 describe('a plugin right pane stacks beside the Brain panel', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    // Brain: Pro Mode on, over the classic layout these fixtures describe (store/pro-mode.ts).
+    window.localStorage.setItem('hermes.desktop.pro-mode.v2', 'true')
+    window.localStorage.setItem('hermes.desktop.agentShell.v1', 'false')
     vi.resetModules()
   })
 

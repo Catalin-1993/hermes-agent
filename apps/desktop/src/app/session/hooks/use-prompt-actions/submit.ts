@@ -39,8 +39,10 @@ import {
   setMessages,
   touchSessionActivity
 } from '@/store/session'
+import { recordSessionSubmitScope } from '@/store/session-live-source'
 import { profileScopeForSessionOwner } from '@/store/session-request-router'
 import { $sessionStates, $sessionTiles } from '@/store/session-states'
+import { $failedSendRollsBack } from '@/store/shell-policy'
 import type { SessionInfo } from '@/types/hermes'
 
 import { cronRunWriteGateApplies, refreshCronRunWriteGate } from '../../../cron/open-cron-run'
@@ -58,7 +60,11 @@ import {
   writePreparedSubmission
 } from './prepared-submissions'
 import { registerRecoveredRuntime, singleFlightSessionResume, takeRecoveredRuntime } from './single-flight-resume'
-import { captureSubmissionDestination, destinationAfterCreate, sameAuthorityPublishedOwner } from './submission-destination'
+import {
+  captureSubmissionDestination,
+  destinationAfterCreate,
+  sameAuthorityPublishedOwner
+} from './submission-destination'
 import {
   acquireSubmitInFlight,
   type GatewayRequest,
@@ -67,6 +73,7 @@ import {
   isForwardedReceipt,
   isProviderSetupError,
   isSessionBusyError,
+  isSessionNotFoundError,
   isTargetSessionBusy,
   isVoiceStoppedReceipt,
   ownershipErrorSurface,
@@ -162,6 +169,111 @@ export interface ResumedRuntimeBindingDeps {
   sessions: SessionInfo[]
   storedSessionId: string
   updateSessionState: SubmitPromptDeps['updateSessionState']
+}
+
+/** A send the composer stashed and will reload on refusal: typed (not hidden machine text). */
+function composerRestoresSend(options: SubmitTextOptions | undefined): boolean {
+  return Boolean(options && 'composerScope' in options && options.displayKind !== 'hidden')
+}
+
+/** How the thread answers a refused send: rolled back whole (redesign, words back in the composer),
+ *  else the bubble stays with an error card. */
+function answerRefusedSend(options: SubmitTextOptions | undefined, answer: { rollBack: () => void; card: () => void }) {
+  if ($failedSendRollsBack.get() && composerRestoresSend(options)) {
+    answer.rollBack()
+  } else {
+    answer.card()
+  }
+}
+
+/** A refused send answered in the thread: the error card after the user's bubble, the turn idle. */
+function withFailedSendCard(state: ClientSessionState, err: unknown, fallback: string): ClientSessionState {
+  const occurredAt = Date.now() / 1000
+
+  const card: ChatMessage = {
+    id: `assistant-error-${Date.now()}`,
+    role: 'assistant',
+    parts: [],
+    error: inlineErrorMessage(err, fallback) || fallback,
+    ...ownershipErrorSurface(err),
+    branchGroupId: state.pendingBranchGroup ?? undefined,
+    completedAt: occurredAt,
+    timestamp: occurredAt
+  }
+
+  return {
+    ...state,
+    messages: [...state.messages, card],
+    busy: false,
+    awaitingResponse: false,
+    pendingBranchGroup: null,
+    sawAssistantPayload: true,
+    // The failed submit's clock seed dies with the turn it never got.
+    turnStartedAt: null
+  }
+}
+
+function handleSubmitCatch(params: {
+  acceptedByServer: boolean
+  attachments: Parameters<typeof unstageRefusedImages>[3]
+  copy: SubmitPromptDeps['copy']
+  dropOptimistic: (id: string) => void
+  err: unknown
+  failedSessionId: string
+  options: SubmitTextOptions | undefined
+  queueAdmission: boolean
+  releaseBusy: () => void
+  releaseSubmitLock: () => void
+  scope: NonNullable<SubmitPromptDeps['scope']>
+  targetIsCurrentView: () => boolean
+  targetStoredSessionId: string | null | undefined
+  updateSessionState: SubmitPromptDeps['updateSessionState']
+  usingComposerAttachments: boolean
+}): boolean {
+  // Never roll back a user bubble or surface a send-refusal error once the server already
+  // admitted the prompt — any error after `acceptedByServer` is local post-accept cleanup.
+  if (params.acceptedByServer) {
+    console.warn('[submit-post-accept-cleanup]', params.err)
+    params.releaseSubmitLock()
+
+    return true
+  }
+
+  params.releaseBusy()
+  unstageRefusedImages(params.err, params.usingComposerAttachments, params.scope, params.attachments)
+
+  // A queued drain that raced a not-yet-settled turn gets a transient "session busy" (4009).
+  if (params.options?.fromQueue && isSessionBusyError(params.err)) {
+    return false
+  }
+
+  if (params.queueAdmission) {
+    notifyError(params.err, params.copy.promptFailed)
+
+    return false
+  }
+
+  answerRefusedSend(params.options, {
+    rollBack: () => params.dropOptimistic(params.failedSessionId),
+    card: () =>
+      params.updateSessionState(
+        params.failedSessionId,
+        state => withFailedSendCard(state, params.err, params.copy.promptFailed),
+        params.targetStoredSessionId
+      )
+  })
+
+  if (params.targetIsCurrentView() && isProviderSetupError(params.err)) {
+    requestDesktopOnboarding(params.copy.providerCredentialRequired)
+
+    return false
+  }
+
+  if (params.targetIsCurrentView()) {
+    notifyError(params.err, params.copy.promptFailed)
+  }
+
+  return false
 }
 
 export function rebindPaneToResumedRuntime({
@@ -498,8 +610,14 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         // the retry is refused once, visibly, and the entry is retired: sending
         // the words again afterwards is the user's informed new turn.
         if (retained?.legacyAttempted && retainedKey) {
-          await removePreparedSubmission(retainedKey, retained.id).catch(error => console.warn('[prepared-submission-retire]', error))
-          notify({ kind: 'warning', title: copy.promptFailed, message: translateNow('promptNotices.legacySendUnconfirmed') })
+          await removePreparedSubmission(retainedKey, retained.id).catch(error =>
+            console.warn('[prepared-submission-retire]', error)
+          )
+          notify({
+            kind: 'warning',
+            title: copy.promptFailed,
+            message: translateNow('promptNotices.legacySendUnconfirmed')
+          })
 
           return false
         }
@@ -615,6 +733,9 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         // Recents jump on send — not stream start, not turn resolve.
         const activity = bubbleText.trim() ? { preview: bubbleText.trim() } : undefined
         touchSessionActivity(sid, activity)
+        // The busy flag below lands before the turn's first event: name its
+        // backend now, or the sidebar reads this turn as another gateway's.
+        recordSessionSubmitScope(sid, destination.source)
 
         if (targetStoredSessionId && targetStoredSessionId !== sid) {
           touchSessionActivity(targetStoredSessionId, activity)
@@ -685,7 +806,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         // The optimistic bubble is gone, so its blob: previews die with it —
         // unless a rejected-submit restore already re-loaded the attachments
         // into the composer, which re-owns those URLs (#63682 handoff).
-        revokeDiscardedAttachmentPreviews(attachments, usingComposerAttachments ? $composerAttachments.get() : [])
+        revokeDiscardedAttachmentPreviews(attachments, $composerAttachments.get())
 
         if (!sid) {
           if (targetIsCurrentView()) {
@@ -1033,6 +1154,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         requestGateway = destination.requestGateway
       }
 
+      let acceptedByServer = false
       try {
         // Attach runs BEFORE prompt.submit, so a stale runtime id fails there
         // first and submit's own recovery never runs — that asymmetry is why
@@ -1110,7 +1232,8 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
         const prepared: NonNullable<typeof retained> = retained ?? {
           id: submissionId,
-          owner: destination.owner ?? sameAuthorityPublishedOwner(destination, targetStoredSessionId, ambientRequestGateway),
+          owner:
+            destination.owner ?? sameAuthorityPublishedOwner(destination, targetStoredSessionId, ambientRequestGateway),
           displayText: options?.displayText,
           attachments: syncedAttachments,
           text,
@@ -1178,11 +1301,25 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
                   await writePreparedSubmission(retryKey, prepared)
                   const { submission_id: _id, ...legacyParams } = params
 
-                  const result = await requestGateway<SubmitReceipt>(
-                    'prompt.submit',
-                    legacyParams,
-                    PROMPT_SUBMIT_REQUEST_TIMEOUT_MS
-                  )
+                  let result: SubmitReceipt
+
+                  try {
+                    result = await requestGateway<SubmitReceipt>(
+                      'prompt.submit',
+                      legacyParams,
+                      PROMPT_SUBMIT_REQUEST_TIMEOUT_MS
+                    )
+                  } catch (legacyError) {
+                    // "session not found" is refused before admission: nothing ran under this identityless
+                    // send, so the stale-runtime recovery below may offer it again on the recovered runtime
+                    // (a queued message drained right after its backend restarted).
+                    if (isSessionNotFoundError(legacyError)) {
+                      prepared.legacyAttempted = false
+                      await writePreparedSubmission(retryKey, prepared)
+                    }
+
+                    throw legacyError
+                  }
 
                   legacyAccepted = true
 
@@ -1263,7 +1400,10 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
                   receiptSessionId,
                   state => ({
                     ...state,
-                    messages: result.status === 'unknown' ? state.messages : state.messages.filter(message => message.id !== optimisticId),
+                    messages:
+                      result.status === 'unknown'
+                        ? state.messages
+                        : state.messages.filter(message => message.id !== optimisticId),
                     ...(!state.turnLive &&
                       !state.streamId &&
                       !state.sawAssistantPayload && {
@@ -1317,6 +1457,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
           }
 
           acceptedRuntimeSessionId = receiptSessionId
+          acceptedByServer = true
         } catch (firstErr) {
           if (firstErr instanceof SessionRecoveryAborted) {
             console.warn('[submit-drift-abort]', firstErr.reason, { phase: 'post-resume-retry' })
@@ -1334,7 +1475,9 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         // The gateway admitted it: a failed journal retirement (ENOSPC/EIO) must not report a
         // delivered prompt as failed and invite a resend. The identity is tombstoned first, so the
         // stale entry is never adopted again — not after a reload either.
-        await removePreparedSubmission(retryKey, prepared.id).catch(error => console.warn('[prepared-submission-retire]', error))
+        await removePreparedSubmission(retryKey, prepared.id).catch(error =>
+          console.warn('[prepared-submission-retire]', error)
+        )
 
         // The prompt is now accepted. Report the EXACT identity it landed on
         // (recovered id included) so a caller that must prove delivery — the
@@ -1360,64 +1503,23 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
         return true
       } catch (err) {
-        releaseBusy()
-
-        unstageRefusedImages(err, usingComposerAttachments, scope, attachments)
-
-        // A queued drain that raced a not-yet-settled turn gets a transient
-        // "session busy" (4009). Don't surface an error bubble/toast — the entry
-        // stays queued and the composer's bounded auto-drain retries when idle.
-        if (options?.fromQueue && isSessionBusyError(err)) {
-          return false
-        }
-
-        if (queueAdmission) {
-          notifyError(err, copy.promptFailed)
-
-          return false
-        }
-
-        const message = inlineErrorMessage(err, copy.promptFailed)
-        const occurredAt = Date.now() / 1000
-
-        updateSessionState(
-          sessionId,
-          state => ({
-            ...state,
-            messages: [
-              ...state.messages,
-              {
-                id: `assistant-error-${Date.now()}`,
-                role: 'assistant',
-                parts: [],
-                error: message || copy.promptFailed,
-                ...ownershipErrorSurface(err),
-                branchGroupId: state.pendingBranchGroup ?? undefined,
-                completedAt: occurredAt,
-                timestamp: occurredAt
-              }
-            ],
-            busy: false,
-            awaitingResponse: false,
-            pendingBranchGroup: null,
-            sawAssistantPayload: true,
-            // The failed submit's clock seed dies with the turn it never got.
-            turnStartedAt: null
-          }),
-          targetStoredSessionId
-        )
-
-        if (targetIsCurrentView() && isProviderSetupError(err)) {
-          requestDesktopOnboarding(copy.providerCredentialRequired)
-
-          return false
-        }
-
-        if (targetIsCurrentView()) {
-          notifyError(err, copy.promptFailed)
-        }
-
-        return false
+        return handleSubmitCatch({
+          acceptedByServer,
+          attachments,
+          copy,
+          dropOptimistic,
+          err,
+          failedSessionId: sessionId,
+          options,
+          queueAdmission,
+          releaseBusy,
+          releaseSubmitLock,
+          scope,
+          targetIsCurrentView,
+          targetStoredSessionId,
+          updateSessionState,
+          usingComposerAttachments
+        })
       }
     },
     [

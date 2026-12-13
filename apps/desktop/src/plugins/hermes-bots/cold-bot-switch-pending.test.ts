@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Cold bot switch acknowledges the clicked row before the backend answers
  * (hermes-agent#120277).

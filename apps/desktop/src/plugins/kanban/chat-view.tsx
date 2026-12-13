@@ -8,7 +8,7 @@
  * routes the question to the agent it fits (the one you @name, else the one whose role matches, else the lead).
  */
 
-import { cn, Codicon, useQueries, useQuery, useQueryClient, useValue } from '@hermes/plugin-sdk'
+import { cn, Codicon, type EmbeddedModel, useQueries, useQuery, useQueryClient, useValue } from '@hermes/plugin-sdk'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import {
@@ -18,6 +18,7 @@ import {
   createTask,
   fetchProfiles,
   fetchTask,
+  patchTask,
   profilesKey,
   taskKey,
   useKanbanScope
@@ -43,6 +44,7 @@ import { AUTO, Composer, lastText, Line, ListRow, SectionLabel, startsGroup, Wai
 import { ChannelHeader, RoomNotes, RootMessage, ThreadPanel, WorkingLine } from './chat-room'
 import { approvalKind, threadRoots, workingNames, workingText } from './chat-room-model'
 import { useDecide } from './inbox-writes'
+import { overrideCreateFields } from './model-override'
 import type { KanbanBoard, KanbanTask } from './types'
 import { Avatar } from './ui'
 
@@ -400,9 +402,14 @@ export function BoardChat({ board, onOpen }: { board: KanbanBoard; onOpen: (id: 
   const wait = (item: Pending) => setPending(current => [...current, item])
 
   /** A reply in the open thread: an answer to its question resumes the card (the Inbox's answer), else a comment. */
-  const reply = async (text: string) => {
+  const reply = async (text: string, _to: string, model: EmbeddedModel | null) => {
     if (!thread) {
       return
+    }
+
+    // A model picked in the bar is the one the agent uses for this task from now on (the drawer's per-task model).
+    if (model?.model) {
+      await patchTask(thread.id, { model_override: model.model, provider_override: model.provider || undefined })
     }
 
     const sentAt = Date.now()
@@ -424,14 +431,17 @@ export function BoardChat({ board, onOpen }: { board: KanbanBoard; onOpen: (id: 
   }
 
   /** A new message in the room: a question card for the agent it fits (or the one this direct line is with). */
-  const ask = async (text: string, to: string) => {
+  const ask = async (text: string, to: string, model: EmbeddedModel | null) => {
     const who = agent?.name ?? (to === AUTO ? pickAgent(text, agents)?.agent : to)
 
     if (!who) {
       throw new Error(CHAT.emptyTitle)
     }
 
-    const { task: created } = await createTask(questionTask(text, who))
+    const { task: created } = await createTask({
+      ...questionTask(text, who),
+      ...(model?.model ? overrideCreateFields({ effort: '', model: model.model, provider: model.provider }) : {})
+    })
 
     if (created) {
       wait({ agent: who, at: Date.now(), seen: 0, taskId: created.id, text })
@@ -457,9 +467,9 @@ export function BoardChat({ board, onOpen }: { board: KanbanBoard; onOpen: (id: 
         composer={
           <Composer
             agents={agents.map(item => item.name)}
+            id={`kanban:chat:${selected}`}
             key={selected}
             onSend={ask}
-            placeholder={agent ? CHAT.agentPlaceholder(agent.display_name || agent.name) : CHAT.teamPlaceholder}
             route={text => pickAgent(text, agents)}
             team={!agent}
           />
@@ -476,9 +486,9 @@ export function BoardChat({ board, onOpen }: { board: KanbanBoard; onOpen: (id: 
           composer={
             <Composer
               agents={[]}
+              id={`kanban:thread:${thread.id}`}
               key={thread.id}
-              onSend={async text => reply(text)}
-              placeholder={approvalKind(thread) === 'question' ? CHAT.answerPlaceholder : CHAT.threadPlaceholder}
+              onSend={reply}
               route={() => null}
               team={false}
             />

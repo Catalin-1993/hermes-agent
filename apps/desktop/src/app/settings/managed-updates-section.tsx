@@ -12,8 +12,10 @@ import {
   type ManagedUpdateState,
   runManagedUpdate
 } from '@/store/managed-updates'
+import { usePortalShell } from '@/store/shell-variant'
 
 import { ListRow, Pill, SectionHeading, SettingsBreadcrumbContext } from './primitives'
+import { SettingsCard, SettingsGroup } from './settings-card'
 
 function stateTone(state: ManagedUpdateState | undefined): 'muted' | 'primary' | 'warn' {
   if (!state || state.status === 'idle') {
@@ -41,6 +43,7 @@ function sshTarget(connection: DesktopRegistryConnection): string | null {
  * correlated receipt once it lands. */
 export function ManagedUpdatesSection() {
   const hasBreadcrumb = useContext(SettingsBreadcrumbContext)
+  const redesign = usePortalShell()
   const { t } = useI18n()
   const m = t.settings.managedUpdates
   const registry = useStore($connectionsRegistry)
@@ -93,61 +96,72 @@ export function ManagedUpdatesSection() {
     return parts.join(' · ')
   }
 
+  const rows = (
+    <>
+      {sshConnections.map(connection => {
+        const state = states[connection.id]
+        const updating = state?.status === 'updating'
+        const label = statusLabel(state)
+        const receipt = state ? receiptLine(state) : null
+        const restored = state?.scopes.filter(scope => scope.restored).map(scope => scope.profile) ?? []
+        const unrestored = state?.scopes.filter(scope => !scope.restored) ?? []
+
+        return (
+          <ListRow
+            action={
+              updating ? (
+                <Button disabled size="sm" variant="secondary">
+                  <Loader2 className="animate-spin" /> {m.updating}
+                </Button>
+              ) : (
+                <Button onClick={() => void runManagedUpdate(connection.id)} size="sm">
+                  <Download /> {m.update}
+                </Button>
+              )
+            }
+            below={
+              state && (updating || state.message || receipt || state.scopes.length > 0) ? (
+                <div className="mt-1 grid gap-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                  {updating ? <p>{m.progress}</p> : null}
+                  {!updating && state.message ? <p>{state.message}</p> : null}
+                  {receipt ? <p className="font-mono text-[0.68rem]">{receipt}</p> : null}
+                  {!updating && restored.length > 0 ? <p>{m.scopesRestored(restored.join(', '))}</p> : null}
+                  {!updating &&
+                    unrestored.map(scope => (
+                      <p key={scope.profile}>{m.scopeNotRestored(scope.profile, scope.error ?? m.failed)}</p>
+                    ))}
+                </div>
+              ) : null
+            }
+            description={sshTarget(connection) ?? m.sshConnection}
+            key={connection.id}
+            title={
+              <span className="flex items-center gap-2">
+                <span>{connection.label}</span>
+                {label ? <Pill tone={stateTone(state)}>{label}</Pill> : null}
+              </span>
+            }
+          />
+        )
+      })}
+    </>
+  )
+
+  if (redesign) {
+    return (
+      <SettingsGroup description={m.intro} title={m.title}>
+        <SettingsCard>{rows}</SettingsCard>
+      </SettingsGroup>
+    )
+  }
+
   return (
     <section className={hasBreadcrumb ? undefined : 'mt-8'}>
       <SectionHeading icon={Download} page title={m.title} />
       <p className="mb-1 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
         {m.intro}
       </p>
-
-      <div className="grid gap-1">
-        {sshConnections.map(connection => {
-          const state = states[connection.id]
-          const updating = state?.status === 'updating'
-          const label = statusLabel(state)
-          const receipt = state ? receiptLine(state) : null
-          const restored = state?.scopes.filter(scope => scope.restored).map(scope => scope.profile) ?? []
-          const unrestored = state?.scopes.filter(scope => !scope.restored) ?? []
-
-          return (
-            <ListRow
-              action={
-                updating ? (
-                  <Button disabled size="sm" variant="secondary">
-                    <Loader2 className="animate-spin" /> {m.updating}
-                  </Button>
-                ) : (
-                  <Button onClick={() => void runManagedUpdate(connection.id)} size="sm">
-                    <Download /> {m.update}
-                  </Button>
-                )
-              }
-              below={
-                state && (updating || state.message || receipt || state.scopes.length > 0) ? (
-                  <div className="mt-1 grid gap-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
-                    {updating ? <p>{m.progress}</p> : null}
-                    {!updating && state.message ? <p>{state.message}</p> : null}
-                    {receipt ? <p className="font-mono text-[0.68rem]">{receipt}</p> : null}
-                    {!updating && restored.length > 0 ? <p>{m.scopesRestored(restored.join(', '))}</p> : null}
-                    {!updating &&
-                      unrestored.map(scope => (
-                        <p key={scope.profile}>{m.scopeNotRestored(scope.profile, scope.error ?? m.failed)}</p>
-                      ))}
-                  </div>
-                ) : null
-              }
-              description={sshTarget(connection) ?? m.sshConnection}
-              key={connection.id}
-              title={
-                <span className="flex items-center gap-2">
-                  <span>{connection.label}</span>
-                  {label ? <Pill tone={stateTone(state)}>{label}</Pill> : null}
-                </span>
-              }
-            />
-          )
-        })}
-      </div>
+      <div className="grid gap-1">{rows}</div>
     </section>
   )
 }

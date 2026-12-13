@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { readFileSync, writeFileSync } from 'node:fs'
 
 import { strFromU8, unzipSync } from 'fflate'

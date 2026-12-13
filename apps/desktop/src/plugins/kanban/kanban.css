@@ -81,13 +81,41 @@
   transition-duration: 0.1s;
 }
 
+/* While its menu is open the trigger holds still: the menu is placed against it as it opens, and a trigger still
+   springing back from the press dragged the menu sideways in the first frames. It keeps the hover size. */
+.kanban-tab[data-state='open'],
+.kanban-tab[data-state='open']:hover,
+.kanban-tab[data-state='open']:active {
+  transform: scale(1.12);
+  transition: background-color 0.15s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kanban-tab,
   .kanban-tab:hover,
   .kanban-tab:active,
+  .kanban-tab[data-state='open'],
   .kanban-nav .kanban-tab:hover + .kanban-tab,
   .kanban-nav .kanban-tab:has(+ .kanban-tab:hover) {
     transform: none;
     transition: none;
   }
+}
+
+/* The Projects pages' one accent: a warm gold for what asks for you (the button that starts deciding, the card that
+   waits, the links into deeper pages). Derived from the theme's yellow so it follows light and dark. */
+:root {
+  --kanban-gold: color-mix(in srgb, var(--ui-yellow) 70%, #f4d38a);
+  --kanban-on-gold: color-mix(in srgb, var(--ui-yellow) 22%, #0b0904);
+}
+
+/* The primary action on a Projects page: gold, dark text, a quiet lift on hover. */
+.kanban-gold-button {
+  background-color: var(--kanban-gold);
+  color: var(--kanban-on-gold);
+  box-shadow: 0 1px 0 0 color-mix(in srgb, #fff 18%, transparent) inset;
+}
+
+.kanban-gold-button:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--kanban-gold) 88%, #fff);
 }

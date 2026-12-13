@@ -1,0 +1,31 @@
+/* Brain (Pro Mode): Brain's own sidebar sections — projects and chat history — in the community rail
+   (pro-nav-sections.tsx). They take the rail's free height and scroll inside Brain's own scroller; the rail's
+   destinations above them keep their natural height. */
+
+/* `:root[data-shell='portal']` outranks the community rule that lets the plugin pages grow (portal-shell.css). */
+:root[data-shell='portal'] [data-slot='global-nav']:has([data-slot='brain-nav-sections']) .portal-rail-plugins,
+:root[data-shell='portal'] [data-slot='global-nav']:has([data-slot='brain-nav-sections']) [data-slot='rail-core'] {
+  flex: 0 0 auto;
+}
+
+.brain-nav-sections {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--portal-stroke-divider, var(--ui-stroke-tertiary));
+  overflow: hidden;
+}
+
+/* The rail already insets its rows; Brain's sidebar keeps its rows on the same edges instead of a second inset,
+   and sits on the rail's background. */
+.brain-nav-sections [data-slot='sidebar'] {
+  min-block-size: 0;
+  background: transparent;
+}
+
+.brain-nav-sections [data-slot='sidebar-content'] {
+  padding-inline: 0;
+}

@@ -127,7 +127,8 @@ export function EmbeddedChatBar({
   // The profile's own model: what a page runs with until a model is picked here.
   const options = useQuery({
     enabled: gatewayOpen,
-    queryFn: () => requestModelOptions({ gateway: gateway || undefined, profile, request: requestGateway, sessionId: null }),
+    queryFn: () =>
+      requestModelOptions({ gateway: gateway || undefined, profile, request: requestGateway, sessionId: null }),
     queryKey: modelOptionsQueryKey(profile, null, connectionId)
   })
 

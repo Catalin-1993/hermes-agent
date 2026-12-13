@@ -2,11 +2,7 @@ import '@blocknote/shadcn/style.css'
 
 import { filterSuggestionItems } from '@blocknote/core'
 import { insertOrUpdateBlockForSlashMenu } from '@blocknote/core/extensions'
-import {
-  getDefaultReactSlashMenuItems,
-  SuggestionMenuController,
-  useCreateBlockNote
-} from '@blocknote/react'
+import { getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
 import { useEffect, useRef, useState } from 'react'
 

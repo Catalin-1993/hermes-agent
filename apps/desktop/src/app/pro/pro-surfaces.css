@@ -1,0 +1,238 @@
+/* Brain (Pro Mode) over the community (Portal) interface: Brain's side menus wear Brain's own gradient again — lit at
+   the top and deepening toward the bottom, in every theme. It is the same paint as Brain's classic shell
+   (shell/shell-surfaces.css, "One background"): a theme's own stops (`--theme-rail-top/bottom`, from its
+   `sidebarTop/Bottom`), or the stops derived from its sidebar colour (`--shell-rail-top/bottom`). Here it replaces
+   the community artwork on the window canvas the left rail sits on, and the right side panel (Overview / Brain);
+   the chat in the middle keeps its own surface. Gated on `<html data-pro-mode>` (store/pro-mode.ts), so with Pro Mode
+   off the community paint is untouched. */
+
+:root[data-shell='portal'][data-pro-mode] [data-contrib-shell],
+:root[data-shell='portal'][data-pro-mode]
+  [data-tree-group][data-window-top]:is([data-zone-pane='portal-overview'], [data-zone-pane='brain-pro']) {
+  background: linear-gradient(
+    to bottom,
+    var(--theme-rail-top, var(--shell-rail-top)),
+    var(--theme-rail-bottom, var(--shell-rail-bottom))
+  );
+  background-color: var(--ui-bg-sidebar);
+  background-blend-mode: normal;
+}
+
+/* The rail wears Brain's name in the display voice of the account's name below it (styles.css, `display-italic`),
+   larger, as in Brain's classic sidebar. */
+:root[data-shell='portal'][data-pro-mode] .portal-nav-brand {
+  color: color-mix(in srgb, var(--ui-text-primary) 84%, var(--ui-accent));
+  font-family: var(--dt-font-display);
+  font-size: var(--portal-type-display-lg-size);
+  font-style: italic;
+  font-weight: var(--portal-weight-display);
+  letter-spacing: var(--portal-tracking-title);
+  line-height: 1.15;
+}
+
+/* Open, the rail is named by the word alone; the wing stands in only when it is folded to icons. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'][data-collapsed='false'] .portal-nav-wing-badge {
+  display: none;
+}
+
+/* ── No frame ── the community card (margins, round corners, stroke, shadow) around the chat and the pages stands
+   down: content runs square to the window's edges, and the colour change beside the rail is the only edge, as in
+   Brain's classic shell. The gaps themselves are zeroed in redesign/tokens/space.css. */
+@media (min-width: 640px) {
+  /* The strip along the window's top still drags it. */
+  :root[data-shell='portal'][data-pro-mode] [data-contrib-shell]::before {
+    block-size: 0.375rem;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-slot='layout-cover']::before,
+  :root[data-shell='portal'][data-pro-mode] [data-slot='layout-cover']::after,
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-surface][data-page-surface] [data-glass-raised]::after {
+    content: none;
+  }
+
+  /* The open status bar stands on the content's own surface: the rail's paint does not wrap under the chat. */
+  :root[data-shell='portal'][data-pro-mode][data-portal-status-bar] [data-slot='layout-cover']::before {
+    content: '';
+    inset-block-end: calc(-1 * var(--portal-workspace-inset-bottom));
+    border-radius: 0;
+    background: var(--ui-chat-surface-background);
+    box-shadow: none;
+  }
+
+  /* The side panel runs to the window's floor, like the rail across from it: its deepest stop carries on under it,
+     behind the status bar's chips. The tree clips its zones, so its clip gives way by that much. */
+  :root[data-shell='portal'][data-pro-mode][data-portal-status-bar] [data-slot='layout-tree'] {
+    overflow-clip-margin: var(--portal-workspace-inset-bottom);
+  }
+
+  :root[data-shell='portal'][data-pro-mode][data-portal-status-bar]
+    [data-tree-group][data-window-top]:is([data-zone-pane='portal-overview'], [data-zone-pane='brain-pro']) {
+    /* The fill, one pixel in from the start edge, leaves the seam's hairline running down beside it. */
+    box-shadow:
+      1px var(--portal-workspace-inset-bottom) 0 0 var(--theme-rail-bottom, var(--shell-rail-bottom)),
+      0 var(--portal-workspace-inset-bottom) 0 0 var(--portal-stroke-divider);
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-slot='layout-tree'],
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-surface][data-page-surface] [data-glass-raised] {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-page-surface] :is([data-tour='overlay-nav'], .page-sidebar-panel) {
+    border-start-start-radius: 0;
+  }
+
+  /* The folded rail is 68px, 15% under the community's 80: it may end where the macOS traffic lights end. */
+  :root[data-shell='portal'][data-pro-mode] {
+    --global-nav-width: max(var(--portal-rail-reserve), calc(var(--window-native-start, 0px) * 0.85));
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'][data-collapsed].portal-rail {
+    min-inline-size: calc(var(--window-native-start, 0px) * 0.85);
+  }
+}
+
+/* No line under the top bar: the tabs and their tools stand on the surface below them. */
+:root[data-shell='portal'][data-pro-mode] [data-tree-group] > [data-panel-header]::after {
+  content: none;
+}
+
+/* The rail's glyphs and badge stay centred on the narrower strip. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] .portal-nav-row {
+  margin-inline: calc(0.125rem * (1 - var(--nav-p)));
+}
+
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] .portal-nav-header {
+  padding-inline-start: calc(0.75rem - 0.375rem * var(--nav-p));
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-nav-collapse-outline {
+  /* The menu keeps its theme's colour while it is made narrow; the hint beside the pointer says it will fold. */
+  display: none;
+}
+
+/* Folded, the account stacks: your picture, and Settings last, under it. */
+:root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='sidebar-account'] {
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+:root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='profile-switcher'] {
+  flex: 0 0 auto;
+  inline-size: 2.25rem;
+}
+
+:root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='profile-switcher'] button {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+:root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='profile-switcher-name'] {
+  display: none;
+}
+
+/* ── Settings as a card ── Brain's Settings (settings/index.tsx) floats over the whole app on a dimmed backdrop, as the
+   original Hermes opens it: the frame's inset around a page and the flat, square no-frame look above both stand down
+   for it, and the card keeps the community's rounded corners, hairline and shadow. */
+:root[data-shell='portal'] [data-overlay-surface][data-page-surface][data-overlay-card] {
+  padding: 1.5rem;
+  padding-block-start: calc(var(--titlebar-height) + 0.5rem);
+  /* The page paints the canvas over the whole window; here the app stays in view behind a light veil. */
+  background: var(--portal-surface-scrim-quiet);
+}
+
+/* The app around the card is out of focus, not gone. Each part of it is blurred itself: a `backdrop-filter` over the
+   whole window mirrors the window's edges back into view. */
+:root[data-shell='portal'][data-overlay-card-open]
+  :is([data-slot='global-nav'], [data-slot='layout-cover'], .brain-window-nav) {
+  filter: blur(0.25rem);
+}
+
+:root[data-shell='portal'][data-overlay-card-open] .brain-window-nav {
+  z-index: auto;
+}
+
+/* The card's own menu: as wide as its longest name needs, so the smaller card leaves the page its room. */
+:root[data-shell='portal'] [data-overlay-card] {
+  --portal-panel-width: var(--portal-panel-width-card);
+}
+
+:root[data-shell='portal'][data-pro-mode]
+  [data-overlay-surface][data-page-surface][data-overlay-card]
+  [data-glass-raised] {
+  border: 1px solid var(--portal-stroke-hairline);
+  border-radius: var(--portal-radius-frame);
+  box-shadow: var(--portal-shadow-workspace);
+}
+
+/* Below wide a page's menu leaves its page and becomes a sheet from the band's menu (portal-pages.css). The card has no
+   band to open it from and stands apart from the rail: until the card itself is too narrow for two columns (the 47.5rem
+   at which the menu folds into a dropdown bar), its menu stays a column inside it. */
+@media (min-width: 47.5001rem) and (max-width: 1023.98px) {
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-tour='overlay-nav'] {
+    position: static;
+    inset: auto;
+    z-index: auto;
+    width: auto;
+    padding-top: var(--portal-settings-nav-inset);
+    padding-bottom: 1rem;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-split'] {
+    grid-template-columns: var(--portal-panel-width, 13rem) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-split'] > [data-slot='overlay-main'] {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-nav-bar'] {
+    display: none;
+  }
+}
+
+/* Folded into its dropdown bar, the card's menu has no window band to stand in: the bar is a row of its own. */
+:root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-nav-bar'] {
+  height: auto;
+  min-height: var(--portal-page-tab-height);
+  padding-block: var(--portal-space-tight);
+}
+
+@media (max-width: 639.98px) {
+  :root[data-shell='portal'] [data-overlay-surface][data-page-surface][data-overlay-card] {
+    padding: 0.5rem;
+    padding-block-start: calc(var(--titlebar-height) + 0.25rem);
+  }
+}
+
+/* ── The chat bar's menus (Pro Mode) ── read at the left menu's scale, not larger than it. */
+
+/* Model: the whole panel (usage, thinking, the list) a step smaller, type and room alike. */
+:root[data-shell='portal'][data-pro-mode] .brain-model-menu {
+  zoom: 0.86;
+}
+
+/* Approval mode: the same rows in a narrower panel, as tall as before: the rows sit a little closer. */
+:root[data-shell='portal'][data-pro-mode] .brain-access-menu {
+  inline-size: var(--portal-menu-width-access);
+}
+
+:root[data-shell='portal'][data-pro-mode] .brain-access-menu [data-slot='dropdown-menu-radio-item'] {
+  padding-block: 0.125rem;
+  line-height: 1.25;
+}
+
+/* Add context: the rows under the tiles in the menu's secondary size, the tiles' names smaller still. */
+:root[data-shell='portal'][data-pro-mode] .brain-attach-menu :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger']) {
+  font-size: var(--portal-type-compact-size);
+}
+
+:root[data-shell='portal'][data-pro-mode] .brain-attach-menu [data-slot='attach-tiles'] [data-slot='dropdown-menu-item'] {
+  font-size: var(--portal-type-micro-size);
+}

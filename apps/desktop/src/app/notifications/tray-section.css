@@ -1,0 +1,73 @@
+/* The shared tray cards (app/discovery/tray-items.tsx) in Brain's bell: the same markup the redesign's
+   rail popover styles, drawn with the classic panel's tokens. */
+.brain-tray-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0 0.375rem 0.375rem;
+  list-style: none;
+}
+
+.brain-tray-items .discovery-tray-card {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  padding: 0.5rem 1.75rem 0.5rem 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--ui-text-primary) 4%, transparent);
+}
+
+.brain-tray-items .discovery-welcome-glyph {
+  flex: none;
+  color: var(--ui-text-secondary);
+  font-size: 1rem;
+}
+
+.brain-tray-items .discovery-welcome-place-text {
+  display: flex;
+  flex: 1 1 9.5rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.brain-tray-items .discovery-tray-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--ui-text-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.brain-tray-items .discovery-welcome-place-line {
+  margin: 0;
+  color: var(--ui-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.brain-tray-items .discovery-tray-card-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  color: var(--ui-text-secondary);
+  font-size: 0.75rem;
+}
+
+.brain-tray-items .discovery-tray-card-action:hover {
+  color: var(--ui-text-primary);
+}
+
+.brain-tray-items .discovery-tray-card-clear {
+  position: absolute;
+  inset-block-start: 0.375rem;
+  inset-inline-end: 0.25rem;
+}

@@ -93,7 +93,9 @@ export async function installDuplicateSampler(page: Page): Promise<void> {
         ] as HTMLElement[]
       )
         .slice(-6)
-        .map(el => `${el.getAttribute('data-message-id') ?? '?'}=${[...new Set(el.innerText.match(re) ?? [])].join('+')}`)
+        .map(
+          el => `${el.getAttribute('data-message-id') ?? '?'}=${[...new Set(el.innerText.match(re) ?? [])].join('+')}`
+        )
 
       const key = `${location.hash}|${layout.join('|')}`
 
@@ -428,6 +430,7 @@ const NOTICE_KINDS = new Set([
   'auto_continue',
   'personality_switch',
   'failed_turn',
+  'routine_run',
   'hidden'
 ])
 

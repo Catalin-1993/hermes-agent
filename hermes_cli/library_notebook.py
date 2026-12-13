@@ -107,7 +107,7 @@ def set_language(conn: sqlite3.Connection, code: Optional[str]) -> bool:
 
 
 def _norm_hash(markdown: str) -> str:
-    return hashlib.sha1(re.sub(r"\s+", " ", markdown or "").strip().encode("utf-8")).hexdigest()
+    return hashlib.sha1(re.sub(r"\s+", " ", markdown or "").strip().encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 def _row(conn: sqlite3.Connection, key: str) -> Optional[sqlite3.Row]:

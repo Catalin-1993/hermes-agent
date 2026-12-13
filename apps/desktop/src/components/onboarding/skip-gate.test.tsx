@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { en } from '@/i18n/en'
 import { $desktopOnboarding, type DesktopOnboardingState, type OnboardingContext } from '@/store/onboarding'
 import { markOnboardingDecided } from '@/store/onboarding-presence'
 import { makeOAuthProvider } from '@/test/oauth-provider'
@@ -50,7 +51,7 @@ describe('DesktopOnboardingOverlay first-run skip gate', () => {
 
     render(<DesktopOnboardingOverlay enabled profile="default" requestGateway={pendingGateway} />)
 
-    expect(screen.queryByText(HEADER)).toBeNull()
+    expect(screen.queryByRole('heading', { name: en.onboarding.headerTitle })).toBeNull()
   })
 
   it('still opens when a real credential wall asked for it', () => {
@@ -61,6 +62,6 @@ describe('DesktopOnboardingOverlay first-run skip gate', () => {
 
     render(<DesktopOnboardingOverlay enabled profile="default" requestGateway={pendingGateway} />)
 
-    expect(screen.getByText(HEADER)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: en.onboarding.headerTitle })).toBeTruthy()
   })
 })

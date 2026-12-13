@@ -65,7 +65,7 @@ export function AttachTiles({
       {tiles.map(tile => (
         <DropdownMenuItem
           className={cn(
-            'group/tile flex h-14 flex-col items-center justify-center gap-1 rounded-lg p-0',
+            'group/tile flex h-[4.25rem] flex-col items-center justify-center gap-1 rounded-lg p-0',
             'bg-transparent text-[0.6875rem] text-(--ui-text-secondary)',
             'transition-colors duration-150 focus:bg-transparent! focus:text-foreground'
           )}
@@ -73,8 +73,8 @@ export function AttachTiles({
           key={tile.key}
           onSelect={tile.onSelect}
         >
-          <span className="grid size-8 place-items-center rounded-full bg-(--chrome-action-hover) text-foreground transition-[transform,background-color] duration-200 group-focus/tile:scale-105 group-focus/tile:bg-(--ui-control-hover-background)">
-            <Codicon name={tile.icon} size="0.875rem" />
+          <span className="grid size-10 place-items-center rounded-full bg-(--chrome-action-hover) text-foreground transition-[transform,background-color] duration-200 group-focus/tile:scale-105 group-focus/tile:bg-(--ui-control-hover-background)">
+            <Codicon name={tile.icon} size="1.125rem" />
           </span>
           {tile.label}
         </DropdownMenuItem>

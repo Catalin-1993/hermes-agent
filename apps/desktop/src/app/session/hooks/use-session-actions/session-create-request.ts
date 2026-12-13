@@ -28,14 +28,60 @@ type RequestGateway = <T>(method: string, params?: Record<string, unknown>) => P
  *  Matched on the stable prefix, not `isOutOfSyncRpcParams`: v0.21.3 already
  *  rejects but predates the "out of sync" suffix.
  *  Delete a field once no supported backend predates it. */
-const DROPPABLE_CREATE_FIELDS = ['cwd_explicit', 'service_tier'] as const
+const DROPPABLE_CREATE_FIELDS = ['cwd_explicit', 'service_tier', 'project_id'] as const
 
-function rejectedField(params: Record<string, unknown>, error: unknown): string | undefined {
+export type DroppableCreateField = (typeof DROPPABLE_CREATE_FIELDS)[number]
+
+function rejectedField(params: Record<string, unknown>, error: unknown): DroppableCreateField | undefined {
   const message = error instanceof Error ? error.message : String(error)
 
-  return DROPPABLE_CREATE_FIELDS.find(
-    field => field in params && message.includes(`invalid params for session.create: ${field}:`)
+  // Never drop `project_id` on an `invalid_project` refusal (unknown/archived project on a capable backend).
+  if (/\binvalid_project\b/.test(message)) {
+    return undefined
+  }
+
+  const legacy = DROPPABLE_CREATE_FIELDS.find(
+    field =>
+      field in params &&
+      (message.includes(`invalid params for session.create: ${field}:`) ||
+        (message.includes('invalid_params') &&
+          message.includes(field) &&
+          /unknown create field|extra_forbidden|extra inputs are not permitted/i.test(message)))
   )
+
+  if (legacy) {
+    return legacy
+  }
+
+  const data = (error as { data?: { reason?: unknown; fields?: unknown } } | null)?.data
+
+  if (data?.reason === 'invalid_params' && data.fields) {
+    if (Array.isArray(data.fields)) {
+      for (const entry of data.fields) {
+        const field = (entry as { field?: unknown })?.field
+        const detail = String((entry as { detail?: unknown })?.detail ?? '')
+
+        if (
+          typeof field === 'string' &&
+          field in params &&
+          (DROPPABLE_CREATE_FIELDS as readonly string[]).includes(field) &&
+          /unknown|extra/i.test(detail)
+        ) {
+          return field as DroppableCreateField
+        }
+      }
+    } else if (typeof data.fields === 'object') {
+      const record = data.fields as Record<string, unknown>
+
+      for (const field of DROPPABLE_CREATE_FIELDS) {
+        if (field in params && Object.hasOwn(record, field) && /unknown|extra/i.test(String(record[field] ?? ''))) {
+          return field
+        }
+      }
+    }
+  }
+
+  return undefined
 }
 
 /** The owner refuses a `cwd` that is not an existing absolute folder on ITS machine
@@ -43,7 +89,8 @@ function rejectedField(params: Record<string, unknown>, error: unknown): string 
  *  folder that was moved or deleted, or one named for another computer. The chat does not need
  *  that folder to exist, so it is created once more without it, in the owner's own default folder. */
 function refusedCwd(params: Record<string, unknown>, error: unknown): boolean {
-  const data = error && typeof error === 'object' ? (error as { data?: { field?: unknown; reason?: unknown } }).data : undefined
+  const data =
+    error && typeof error === 'object' ? (error as { data?: { field?: unknown; reason?: unknown } }).data : undefined
 
   return 'cwd' in params && data?.reason === 'invalid_params' && data.field === 'cwd'
 }
@@ -52,7 +99,8 @@ function refusedCwd(params: Record<string, unknown>, error: unknown): boolean {
 export async function createGatewaySession(
   route: AgentProfileRoute | null,
   params: Record<string, unknown>,
-  requestGateway: RequestGateway
+  requestGateway: RequestGateway,
+  options?: { onFieldDropped?: (field: DroppableCreateField) => void }
 ): Promise<SessionCreateResponse> {
   const send = (requestParams: Record<string, unknown>) =>
     route
@@ -67,7 +115,7 @@ export async function createGatewaySession(
         )
       : requestGateway<SessionCreateResponse>('session.create', requestParams)
 
-  // One resend per dropped field: a backend predating both rejects them one at a time.
+  // One resend per dropped field: a backend predating them rejects them one at a time.
   const create = async (requestParams: Record<string, unknown>): Promise<SessionCreateResponse> => {
     try {
       return await send(requestParams)
@@ -84,6 +132,7 @@ export async function createGatewaySession(
         throw error
       }
 
+      options?.onFieldDropped?.(field)
       const { [field]: _dropped, ...compatible } = requestParams
 
       return create(compatible)

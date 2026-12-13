@@ -34,7 +34,7 @@ import {
   useKanbanScope
 } from './api'
 import { useRoster } from './org-view'
-import { primaryGoal } from './project-model'
+import { usePanelMode } from './panel-mode'
 import { useGoals } from './team-queries'
 import { type BoardGoal, columnMeta, type GoalDraft, type KanbanBoard } from './types'
 import { Avatar, columnLabel, errText, FIELD_LABEL, type KanbanText, useKanban } from './ui'
@@ -85,7 +85,8 @@ export function DueChip({ goal, k }: { goal: BoardGoal; k: KanbanText }) {
   )
 }
 
-export function ProgressRing({ goal, size = 64 }: { goal: BoardGoal; size?: number }) {
+/** `tone` overrides the status colour of an active goal (Home draws it in the page's accent). */
+export function ProgressRing({ goal, size = 64, tone: accent }: { goal: BoardGoal; size?: number; tone?: string }) {
   const radius = 15
   const circumference = 2 * Math.PI * radius
   const tone = STATUS_TONE[goal.status]
@@ -100,7 +101,7 @@ export function ProgressRing({ goal, size = 64 }: { goal: BoardGoal; size?: numb
             cy="18"
             fill="none"
             r={radius}
-            stroke={goal.status === 'active' ? '#34d399' : tone}
+            stroke={goal.status === 'active' ? (accent ?? '#34d399') : tone}
             strokeDasharray={`${(goal.percent / 100) * circumference} ${circumference}`}
             strokeLinecap="round"
             strokeWidth="3.5"
@@ -137,7 +138,7 @@ function useGoalsWrite() {
   }
 }
 
-function GoalEditor({ goal, k, onClose }: { goal?: BoardGoal; k: KanbanText; onClose: () => void }) {
+export function GoalEditor({ goal, k, onClose }: { goal?: BoardGoal; k: KanbanText; onClose: () => void }) {
   const write = useGoalsWrite()
   const { data: roster } = useRoster()
 
@@ -506,6 +507,7 @@ export function BoardGoals({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
   const { data } = useGoals()
   const [adding, setAdding] = useState(false)
   const [showDone, setShowDone] = useState(false)
+  const panel = usePanelMode()
 
   if (!data) {
     return <div className="grid flex-1 place-items-center text-[0.75rem] text-(--ui-text-quaternary)">…</div>
@@ -518,10 +520,14 @@ export function BoardGoals({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-4" data-kanban-goals="">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-3xl flex-col gap-0.5">
-          <h2 className="text-xl font-semibold text-foreground">{GOALS.title}</h2>
-          <p className="text-[0.8125rem] text-(--ui-text-secondary)">{GOALS.subtitle}</p>
-        </div>
+        {panel ? (
+          <p className="min-w-0 flex-1 text-[0.75rem] text-(--ui-text-tertiary)">{GOALS.subtitle}</p>
+        ) : (
+          <div className="flex max-w-3xl flex-col gap-0.5">
+            <h2 className="text-xl font-semibold text-foreground">{GOALS.title}</h2>
+            <p className="text-[0.8125rem] text-(--ui-text-secondary)">{GOALS.subtitle}</p>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           {closed.length > 0 && (
             <Button onClick={() => setShowDone(!showDone)} size="sm" variant="ghost">
@@ -534,12 +540,15 @@ export function BoardGoals({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
           </Button>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className={cn('grid grid-cols-1', panel ? 'gap-3' : 'gap-4 lg:grid-cols-2 2xl:grid-cols-3')}>
         {shown.map(goal => (
           <GoalCardView board={board} goal={goal} k={k} key={goal.id} onOpen={onOpen} />
         ))}
         <button
-          className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-(--ui-stroke-secondary) p-6 text-center text-(--ui-text-tertiary) transition-colors hover:border-(--ui-text-quaternary) hover:text-foreground"
+          className={cn(
+            'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-(--ui-stroke-secondary) text-center text-(--ui-text-tertiary) transition-colors hover:border-(--ui-text-quaternary) hover:text-foreground',
+            panel ? 'min-h-20 p-3' : 'min-h-48 p-6'
+          )}
           onClick={() => setAdding(true)}
           type="button"
         >
@@ -563,44 +572,4 @@ const GOALS = {
   hideDone: 'Hide achieved',
   addTitle: 'Add a goal',
   addHint: 'Say what you want to reach; the team plans the steps.'
-}
-
-/** The Overview's goals strip: each active goal's progress at a glance (nothing when there are none). */
-export function GoalsStrip({ narrow = false, onShow }: { narrow?: boolean; onShow: () => void }) {
-  const k = useKanban()
-  const { data } = useGoals()
-  // The project header already shows the primary goal; this strip is the others.
-  const lead = primaryGoal(data?.goals)?.id
-  const active = (data?.goals ?? []).filter(goal => goal.status === 'active' && goal.id !== lead).slice(0, 4)
-
-  if (!active.length) {
-    return null
-  }
-
-  return (
-    <section
-      className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2', !narrow && 'xl:grid-cols-4')}
-      data-kanban-goals-strip=""
-    >
-      {active.map(goal => (
-        <button
-          className="flex cursor-pointer items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3 text-left hover:border-(--ui-stroke-secondary)"
-          key={goal.id}
-          onClick={onShow}
-          type="button"
-        >
-          <ProgressRing goal={goal} size={48} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[0.625rem] font-semibold uppercase tracking-wide text-(--ui-text-quaternary)">
-              {k.goals.strip}
-            </span>
-            <span className="block truncate text-[0.8125rem] font-medium text-foreground">{goal.title}</span>
-            <span className="block text-[0.6875rem] text-(--ui-text-tertiary)">
-              <DueChip goal={goal} k={k} />
-            </span>
-          </span>
-        </button>
-      ))}
-    </section>
-  )
 }

@@ -13,6 +13,14 @@ export const deBoot = {
       startingDesktopConnection: 'Desktop-Verbindung wird gestartet',
       startingHermesDesktop: 'Brain Desktop wird gestartet…'
     },
+    // Die Boot-Texte der Webapp: ein Browser-Tab nennt nicht die Desktop-App (lib/boot-copy).
+    webapp: {
+      ready: 'Hermes ist bereit',
+      steps: {
+        startingConnection: 'Verbindung wird gestartet',
+        startingHermes: 'Hermes wird gestartet…'
+      }
+    },
     errors: {
       backgroundExited: 'Der Brain-Hintergrundprozess wurde beendet.',
       backgroundExitedDuringStartup: 'Der Brain-Hintergrundprozess wurde während des Starts beendet.',

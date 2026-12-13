@@ -19,7 +19,7 @@ import { ITEM_TYPE_ICON, ITEM_TYPE_TINT, itemTypeOf } from './file-types'
 import { LibraryHeader } from './library-browser'
 import { $libraryViewPrefs, type LibraryFilters, naturalOrder, NO_FILTERS } from './library-prefs'
 import { LibraryThumb } from './library-thumb'
-import { SearchTool, ViewToggle } from './library-tools'
+import { SearchTool } from './library-tools'
 import { SortFilterMenu } from './sort-filter-menu'
 
 export interface ChatGroup {
@@ -66,13 +66,15 @@ interface ChatsViewProps {
   /** The Library header's lead action and view tabs, which this view draws under its own tools. */
   actions: ReactNode
   onCreateWithHermes: () => void
+  /** Show the agent's memory as a graph, in place of the chats. */
+  onGraph: () => void
   onOpen: (item: LibraryItem) => void
   tabs: ReactNode
 }
 
 /** The Library's "From chats": each conversation that produced something, as a card with what it
  *  made and the way back into it. */
-export function ChatsView({ actions, onCreateWithHermes, onOpen, tabs }: ChatsViewProps) {
+export function ChatsView({ actions, onCreateWithHermes, onGraph, onOpen, tabs }: ChatsViewProps) {
   const { t } = useI18n()
   const copy = t.library.chats
   const revision = useStore($libraryRevision)
@@ -120,12 +122,12 @@ export function ChatsView({ actions, onCreateWithHermes, onOpen, tabs }: ChatsVi
       />
       <SortFilterMenu
         filters={filters}
+        onGraph={onGraph}
         order={prefs.order ?? naturalOrder(prefs.sort)}
         prefs={prefs}
         setFilters={setFilters}
         sortable
       />
-      <ViewToggle view={prefs.view} />
     </>
   )
 
@@ -170,8 +172,8 @@ export function ChatsView({ actions, onCreateWithHermes, onOpen, tabs }: ChatsVi
     )
   } else {
     content = (
-      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-16">
-        <div className="flex flex-col gap-4">
+      <div className="library-gutter min-h-0 flex-1 overflow-y-auto px-8 pb-16">
+        <div className="library-column flex flex-col gap-4">
           {groups.map(group => (
             <section
               className="rounded-xl border border-(--ui-stroke-tertiary) bg-[color-mix(in_srgb,var(--ui-bg-elevated)_55%,transparent)] p-4"

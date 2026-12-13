@@ -1,14 +1,15 @@
+import type * as PluginSdk from '@hermes/plugin-sdk'
 /**
- * The Inbox and Agents actions do what their buttons say, through the existing task and control
- * routes: an answer is a comment followed by a resume, an approval moves the card to Done, and the
- * agent card's Pause sets that agent's pause. Real components, only the REST layer mocked.
+ * For you and Agents actions do what their buttons say, through the existing task and control routes: an answer is
+ * a comment followed by a resume, an approval moves the card to Done, a message to the agent is a comment and
+ * nothing more, and the agent card's Pause sets that agent's pause. Real components; only the REST layer and the
+ * app's chat bar (which needs the whole app around it) are stand-ins.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Test harness supplies the host's locale registration, as plugin loading does.
-// eslint-disable-next-line no-restricted-imports
 import { registerPluginLocales } from '@/i18n/plugin-i18n'
 
 import type * as KanbanApi from './api'
@@ -35,6 +36,15 @@ const controls: KanbanControls = {
   month_start: 0
 }
 
+vi.mock('@hermes/plugin-sdk', async importOriginal => ({
+  ...(await importOriginal<typeof PluginSdk>()),
+  EmbeddedChatBar: ({ onSubmit }: { onSubmit: (text: string, chips: []) => unknown }) => (
+    <button onClick={() => void onSubmit('Can you make it shorter?', [])} type="button">
+      Send to agent
+    </button>
+  )
+}))
+
 vi.mock('./api', async importOriginal => ({
   ...(await importOriginal<typeof KanbanApi>()),
   addComment: vi.fn(async () => ({})),
@@ -54,6 +64,12 @@ vi.mock('./api', async importOriginal => ({
     ]
   })),
   fetchRhythms: vi.fn(async () => ({ rhythms: {} })),
+  fetchTask: vi.fn(async (id: string) => ({
+    attachments: [],
+    comments: [],
+    events: [],
+    task: { assignee: 'analist', id, status: 'review', title: 'Raport ETH' }
+  })),
   patchTask: vi.fn(async () => ({})),
   recordDecision: vi.fn(async () => ({})),
   setControl: vi.fn(async () => controls)
@@ -134,6 +150,19 @@ describe('inbox and agent actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
 
     await waitFor(() => expect(recordDecision).toHaveBeenCalledWith('r1', 'approved', 'Matches my plan'))
+  })
+
+  it('talks with the agent beside the decision: a message is a comment on the task, not a decision', async () => {
+    wrap(<BoardInbox board={board} onOpen={() => undefined} />)
+
+    fireEvent.click(screen.getByText('Raport ETH'))
+    expect(screen.getByText('Talk with analist')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Send to agent' }))
+
+    await waitFor(() => expect(addComment).toHaveBeenCalledWith('r1', 'Can you make it shorter?'))
+    expect(await screen.findByText('Can you make it shorter?')).toBeTruthy()
+    expect(patchTask).not.toHaveBeenCalled()
+    expect(recordDecision).not.toHaveBeenCalled()
   })
 
   it('pauses one agent from its card, and shows its spend against the budget', async () => {

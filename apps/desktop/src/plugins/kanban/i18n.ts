@@ -495,8 +495,8 @@ export const en: KanbanMessages = {
   overview: {
     views: {
       board: 'Board',
-      overview: 'Overview',
-      inbox: 'Inbox',
+      overview: 'Home',
+      inbox: 'For you',
       agents: 'Agents',
       org: 'Org chart',
       goals: 'Goals',
@@ -775,8 +775,8 @@ const ja: KanbanMessages = {
   overview: {
     views: {
       board: 'ボード',
-      overview: '概要',
-      inbox: '受信箱',
+      overview: 'ホーム',
+      inbox: 'あなた宛て',
       agents: 'エージェント',
       org: '組織図',
       goals: '目標',
@@ -1052,8 +1052,8 @@ const zh: KanbanMessages = {
   overview: {
     views: {
       board: '看板',
-      overview: '概览',
-      inbox: '收件箱',
+      overview: '首页',
+      inbox: '待你处理',
       agents: '智能体',
       org: '组织架构',
       goals: '目标',
@@ -1329,8 +1329,8 @@ const zhHant: KanbanMessages = {
   overview: {
     views: {
       board: '看板',
-      overview: '概覽',
-      inbox: '收件匣',
+      overview: '首頁',
+      inbox: '待你處理',
       agents: '代理',
       org: '組織架構',
       goals: '目標',

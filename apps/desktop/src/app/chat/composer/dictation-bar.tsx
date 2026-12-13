@@ -5,7 +5,8 @@
  * dots for the time still to fill, so it moves with the voice.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import type { ReadableAtom } from 'nanostores'
+import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -38,10 +39,8 @@ function elapsedLabel(seconds: number) {
 }
 
 /** The take's recent loudness, sampled from the meter while recording. */
-function useLevelHistory(level: number, recording: boolean) {
+function useLevelHistory(levelStore: ReadableAtom<number>, recording: boolean) {
   const [history, setHistory] = useState<number[]>([])
-  const levelRef = useRef(level)
-  levelRef.current = level
 
   useEffect(() => {
     if (!recording) {
@@ -51,12 +50,12 @@ function useLevelHistory(level: number, recording: boolean) {
     setHistory([])
 
     const timer = window.setInterval(
-      () => setHistory(current => [...current, levelRef.current].slice(-WAVE_SAMPLES)),
+      () => setHistory(current => [...current, levelStore.get()].slice(-WAVE_SAMPLES)),
       SAMPLE_MS
     )
 
     return () => window.clearInterval(timer)
-  }, [recording])
+  }, [levelStore, recording])
 
   return history
 }
@@ -89,7 +88,7 @@ export function DictationBar({ dictation }: { dictation: DictationBarControls })
   const c = t.composer
   const { state } = dictation
   const recording = state.status === 'recording'
-  const history = useLevelHistory(state.level, recording)
+  const history = useLevelHistory(state.levelStore, recording)
 
   return (
     <div

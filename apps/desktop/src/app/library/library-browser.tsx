@@ -33,6 +33,7 @@ import { isDesktopFsRemoteMode, selectDesktopPaths } from '@/lib/desktop-fs'
 import { cn } from '@/lib/utils'
 import { confirm } from '@/store/confirm'
 import { notifyError } from '@/store/notifications'
+import { usePortalShell } from '@/store/shell-variant'
 
 import { ACCESS_META, ACCESS_ORDER } from './access'
 import { $libraryClipboard } from './clipboard'
@@ -65,7 +66,8 @@ import {
   NO_FILTERS,
   setLibraryViewPrefs
 } from './library-prefs'
-import { MemoryViewToggle, SearchTool, ViewToggle } from './library-tools'
+import { useLibraryTabBand } from './library-tabs'
+import { SearchTool } from './library-tools'
 import { LibraryGridView, LibraryListView, type LibraryViewModel } from './library-views'
 import { useMarquee } from './marquee'
 import { MoveDialog } from './move-dialog'
@@ -166,7 +168,6 @@ function useLibraryListing(
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
-
 const NOTHING_CUT: ReadonlySet<string> = new Set()
 
 interface LibraryHeaderProps {
@@ -177,7 +178,7 @@ interface LibraryHeaderProps {
   heading?: ReactNode
   /** The view tabs. */
   tabs: ReactNode
-  /** End of the tabs row: search, sort, filter, list/grid. */
+  /** End of the tabs row: search, and the View menu. */
   tools?: ReactNode
 }
 
@@ -186,6 +187,33 @@ interface LibraryHeaderProps {
  *  without crowding the window's own buttons; in a split tile, which has no such band, it opens with air. */
 export function LibraryHeader({ actions, crumbs, heading, tabs, tools }: LibraryHeaderProps) {
   const underBand = useContext(WorkspacePageHeaderHostContext)
+  const portal = usePortalShell()
+  const tabBand = useLibraryTabBand()
+
+  // The community interface: the page header and tab bar of its own pages (portal-page-header.css), in the
+  // Library's column — same title, actions and tabs, drawn as the community draws them.
+  if (portal) {
+    return (
+      <header
+        className="portal-page-header library-portal-header"
+        data-tab-band={tabBand ? '' : undefined}
+        data-tabs=""
+      >
+        <div className="portal-page-header-block">
+          {crumbs}
+          <div className="portal-page-header-title">
+            <h1>{heading ?? <SpaceSwitch />}</h1>
+            {actions && <div className="portal-page-header-actions">{actions}</div>}
+          </div>
+        </div>
+        <NotebookBar />
+        <div className="library-portal-tabrow">
+          {tabs}
+          <div className="library-portal-tools">{tools}</div>
+        </div>
+      </header>
+    )
+  }
 
   return (
     <header className={cn('shrink-0 px-8', underBand ? 'pt-1' : 'pt-7')}>
@@ -197,7 +225,7 @@ export function LibraryHeader({ actions, crumbs, heading, tabs, tools }: Library
             underBand ? 'text-[1.25rem] leading-7' : 'text-[1.625rem]'
           )}
         >
-          {heading ?? <SpaceSwitch variant="title" />}
+          {heading ?? <SpaceSwitch />}
         </h1>
         {actions}
       </div>
@@ -220,10 +248,37 @@ interface LibraryBrowserProps {
   onCreateTable: (parentId: null | string) => void
   /** Describe-it-and-Hermes-makes-it, into `parentId`. */
   onCreateWithHermes: (parentId: null | string) => void
+  /** Show the agent's memory as a graph, in place of the items. */
+  onGraph: () => void
   onOpen: (item: LibraryItem) => void
   onOpenFolder: (folderId: null | string) => void
   section: LibrarySection
   tabs: ReactNode
+}
+
+interface EmptyListingProps {
+  clear: string
+  copy: { body?: string; icon: string; title: string }
+  filtering: boolean
+  onClear: () => void
+}
+
+/** What the listing says when it has nothing to show: why, and a way out of a filter that hides everything. */
+function EmptyListing({ clear, copy, filtering, onClear }: EmptyListingProps) {
+  return (
+    <div className="flex flex-col items-center gap-1 py-20 text-center">
+      <span className="mb-3 grid size-12 place-items-center rounded-2xl bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)">
+        <Codicon name={filtering ? 'list-filter' : copy.icon} size="1.375rem" />
+      </span>
+      <p className="m-0 text-sm font-medium text-(--ui-text-primary)">{copy.title}</p>
+      {copy.body && <p className="m-0 max-w-xs text-xs text-(--ui-text-tertiary)">{copy.body}</p>}
+      {filtering && (
+        <Button className="mt-3" onClick={onClear} size="sm" variant="secondary">
+          {clear}
+        </Button>
+      )}
+    </div>
+  )
 }
 
 /** The Library's index: folders, pages and files as a list or a gallery, organized in place. */
@@ -233,6 +288,7 @@ export function LibraryBrowser({
   onCreateTable,
   onCreatePage,
   onCreateWithHermes,
+  onGraph,
   onOpen,
   onOpenFolder,
   section,
@@ -761,13 +817,12 @@ export function LibraryBrowser({
       />
       <SortFilterMenu
         filters={filters}
+        onGraph={onGraph}
         order={order}
         prefs={prefs}
         setFilters={setFilters}
         sortable={section !== 'recents'}
       />
-      {section === 'all' && !folderId && !activeSavedId && <MemoryViewToggle />}
-      <ViewToggle view={prefs.view} />
     </>
   )
 
@@ -842,34 +897,32 @@ export function LibraryBrowser({
 
       <div className="flex min-h-0 flex-1">
         <div
-          className="relative min-h-0 flex-1 overflow-y-auto px-8 pb-24"
+          className="library-gutter relative min-h-0 flex-1 overflow-y-auto px-8 pb-24"
           onPointerDown={marquee.onPointerDown}
           ref={scroller}
         >
           {marquee.overlay}
-          {listing.failed && <p className="py-16 text-center text-sm text-(--ui-text-tertiary)">{copy.errors.load}</p>}
-          {!listing.failed && listing.items === null && (
-            <div className="grid place-items-center py-16">
-              <Loader />
-            </div>
-          )}
-          {!listing.failed && listing.items !== null && items.length === 0 && (
-            <div className="flex flex-col items-center gap-1 py-20 text-center">
-              <span className="mb-3 grid size-12 place-items-center rounded-2xl bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)">
-                <Codicon name={filtering ? 'list-filter' : emptyCopy.icon} size="1.375rem" />
-              </span>
-              <p className="m-0 text-sm font-medium text-(--ui-text-primary)">{emptyCopy.title}</p>
-              {emptyCopy.body && <p className="m-0 max-w-xs text-xs text-(--ui-text-tertiary)">{emptyCopy.body}</p>}
-              {filtering && (
-                <Button className="mt-3" onClick={() => setFilters(NO_FILTERS)} size="sm" variant="secondary">
-                  {ws.filter.clear}
-                </Button>
-              )}
-            </div>
-          )}
+          <div className="library-column">
+            {listing.failed && (
+              <p className="py-16 text-center text-sm text-(--ui-text-tertiary)">{copy.errors.load}</p>
+            )}
+            {!listing.failed && listing.items === null && (
+              <div className="grid place-items-center py-16">
+                <Loader />
+              </div>
+            )}
+            {!listing.failed && listing.items !== null && items.length === 0 && (
+              <EmptyListing
+                clear={ws.filter.clear}
+                copy={emptyCopy}
+                filtering={filtering}
+                onClear={() => setFilters(NO_FILTERS)}
+              />
+            )}
 
-          {!listing.failed && items.length > 0 && prefs.view === 'list' && <LibraryListView model={model} />}
-          {!listing.failed && items.length > 0 && prefs.view === 'grid' && <LibraryGridView model={model} />}
+            {!listing.failed && items.length > 0 && prefs.view === 'list' && <LibraryListView model={model} />}
+            {!listing.failed && items.length > 0 && prefs.view === 'grid' && <LibraryGridView model={model} />}
+          </div>
         </div>
         {prefs.inspector && (
           <LibraryInspector

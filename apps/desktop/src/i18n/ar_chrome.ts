@@ -72,6 +72,8 @@ export const arChrome = {
       'nav.artifacts': 'فتح العناصر',
       'nav.cron': 'فتح المهام المجدولة',
       'nav.agents': 'فتح الوكلاء',
+      'nav.back': 'رجوع',
+      'nav.forward': 'تقدّم',
       'session.new': 'جلسة جديدة',
       'session.newTab': 'علامة تبويب جلسة جديدة',
       'session.newWindow': 'جلسة جديدة في نافذة',
@@ -134,6 +136,7 @@ export const arChrome = {
       'profile.prev': 'الملف الشخصي السابق',
       'profile.toggleAll': 'تبديل عرض كل الملفات الشخصية',
       'profile.create': 'إنشاء ملف شخصي',
+      'agents.new': 'ملف شخصي جديد (صفحة الملفات الشخصية)',
       'composer.send': 'إرسال الرسالة',
       'composer.newline': 'إدراج سطر جديد',
       'composer.steer': 'توجيه الدور الجاري',
@@ -195,7 +198,8 @@ export const arChrome = {
       capabilities: 'المهارات',
       messaging: 'المراسلة',
       artifacts: 'العناصر',
-      cron: 'المهام المجدولة'
+      cron: 'المهام المجدولة',
+      inbox: 'صندوق الوارد'
     },
     searchAria: 'البحث في الجلسات',
     searchPlaceholder: 'البحث في الجلسات...',
@@ -263,8 +267,7 @@ export const arChrome = {
       newWorktreeDesc: 'سمِّ الفرع لشجرة العمل هذه.',
       branchPlaceholder: 'مثال: my-feature',
       startWorkFailed: 'تعذّر إنشاء شجرة العمل',
-      worktreeStaleBackend:
-        'حدِّث خادم Brain لإنشاء أشجار العمل عبر هذا الاتصال البعيد — فهو أقدم من واجهة git worktree.',
+      worktreeStaleBackend: 'حدِّث خادم Brain لإنشاء أشجار العمل عبر هذا الاتصال البعيد — فهو أقدم من واجهة git worktree.',
       worktreeProjectLabel: 'المشروع',
       worktreeProjectPlaceholder: 'ابحث في المشاريع…',
       worktreeProjectNone: 'لا توجد مشاريع بمجلد',
@@ -296,6 +299,7 @@ export const arChrome = {
     showMoreIn: (count, label) => `إظهار ${count} أخرى في ${label}`,
     loading: 'جار التحميل...',
     loadMore: 'تحميل المزيد',
+    loadOlder: 'تحميل الأقدم',
     loadCount: step => `تحميل ${step} أخرى`,
     row: {
       pin: 'تثبيت',
@@ -319,6 +323,28 @@ export const arChrome = {
       waitingForAnswer: 'بانتظار إجابة',
       backgroundRunning: 'تعمل في الخلفية',
       draftSession: 'مسودة — لم تُرسل بعد',
+      statusWorking: 'قيد العمل',
+      statusNeedsYou: 'بانتظارك',
+      statusNeedsInput: 'يتطلب إدخالاً',
+      statusDelegatingSimple: count => `${count} قيد التشغيل`,
+      statusDelegatingAdvanced: count => `${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'}`,
+      statusBackgroundSimple: 'قيد التشغيل',
+      statusBackgroundAdvanced: 'مهمة خلفية',
+      popoverWorkingSimple: count => `جارٍ كتابة الرد · ${count} ${count === 1 ? 'مهمة' : 'مهام'} قيد التشغيل`,
+      popoverWorkingAdvanced: count =>
+        `جارٍ كتابة الرد · ${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'} قيد التشغيل`,
+      popoverDelegatingSimple: count => `قيد الإنهاء · متبقي ${count}`,
+      popoverDelegatingAdvanced: count => `${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'} قيد التشغيل`,
+      taskStatusRunning: 'قيد التشغيل',
+      taskStatusDone: 'تم',
+      srDelegatingSimple: count => `الرد جاهز، ولا تزال ${count} ${count === 1 ? 'مهمة' : 'مهام'} قيد التشغيل`,
+      srDelegatingAdvanced: count =>
+        `الرد جاهز، ولا يزال ${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'} قيد التشغيل`,
+      srAllTasksDoneSimple: 'اكتملت جميع المهام',
+      srAllTasksDoneAdvanced: 'اكتمل جميع الوكلاء الفرعيين',
+      rollupNeedsYou: count => `${count} بانتظارك`,
+      rollupWorking: count => `${count} قيد العمل`,
+      rollupRunning: count => `${count} قيد التشغيل`,
       finishedUnread: 'اكتملت وفيها جديد',
       hideTabBar: 'إخفاء شريط التبويبات',
       openInNewTab: 'فتح في تبويب جديد',
@@ -402,9 +428,12 @@ export const arChrome = {
       updateFailed: 'فشل تحديث خيار النموذج',
       fastFailed: 'فشل تحديث الوضع السريع',
       daybreak: 'Daybreak',
-      daybreakFailed: 'فشل تحديث Daybreak'
+      daybreakFailed: 'فشل تحديث Daybreak',
+      extendedContext: (size: string) => `سياق ${size}`
     },
     gatewayMenu: {
+      connectionLabel: 'الاتصال',
+      inferenceLabel: 'الاستدلال',
       gateway: 'البوابة',
       connected: 'متصل',
       connecting: 'جار الاتصال',
@@ -418,7 +447,17 @@ export const arChrome = {
       connection: label => `الاتصال: ${label}`,
       recentActivity: 'النشاط الأخير',
       viewAllLogs: 'عرض كل السجلات',
-      messagingPlatforms: 'منصات المراسلة'
+      messagingPlatforms: 'منصات المراسلة',
+      machineStatus: (machine, status) => `حالة ${machine}: ${status}`,
+      checkAgain: 'تحقّق مجددًا',
+      switchToMachine: 'التبديل إلى هذه البوابة',
+      machineSettings: 'البوابات',
+      restartTitle: 'إعادة تشغيل البوابة؟',
+      restartBody: 'ستتوقف الردود الجارية على هذه البوابة. ستعود خلال ثوانٍ وتعيد الاتصال تلقائيًا.'
+    },
+    approvalMode: {
+      perProfile: 'حسب الملف الشخصي',
+      perProfileDescription: 'يُضبط وضع الموافقة لكل ملف شخصي على حدة. افتح بوتًا أو ملفًا شخصيًا لتغيير وضعه.'
     },
     statusbar: {
       unknown: 'غير معروف',
@@ -436,6 +475,12 @@ export const arChrome = {
       closeCommandCenter: 'إغلاق مركز الأوامر',
       openCommandCenter: 'فتح مركز الأوامر',
       showTerminal: 'إظهار الطرفية',
+      promptCacheLive: 'الذاكرة المؤقتة نشطة',
+      promptCacheCold: 'الذاكرة المؤقتة باردة',
+      promptCacheLiveTitle: until =>
+        `تبقى ذاكرة الموجّه المؤقتة نشطة حتى ${until} — رسالتك التالية تعيد استخدامها فتكلّف أقل وتبدأ أسرع`,
+      promptCacheColdTitle: 'ذاكرة الموجّه المؤقتة باردة — رسالتك التالية ستعيد معالجة الموجّه كاملًا بالسعر الكامل',
+      togglePromptCache: 'ذاكرة الموجّه المؤقتة',
       hideTerminal: 'إخفاء الطرفية',
       gateway: 'البوابة',
       backend: 'الخلفية',
@@ -532,8 +577,7 @@ export const arChrome = {
       'حُذفت البوابة التي كانت تعمل عليها هذه الطرفية، لذا لا يمكن إعادة فتحها. أغلق علامة التبويب هذه.',
     terminalGatewayNoShellBody:
       'لا توفر هذه البوابة وصولاً إلى الصدفة، لذا لا يمكن إعادة فتح هذه الطرفية. أغلق علامة التبويب هذه.',
-    terminalDisconnectedBody:
-      'انقطع اتصال الطرفية. اضغط Enter لبدء صدفة جديدة؛ يُحفظ سجل التمرير.',
+    terminalDisconnectedBody: 'انقطع اتصال الطرفية. اضغط Enter لبدء صدفة جديدة؛ يُحفظ سجل التمرير.',
     addToChat: 'إضافة للمحادثة'
   },
   zones: {
@@ -543,6 +587,7 @@ export const arChrome = {
     hideStripTab: title => `إخفاء ${title}`,
     zoneMenuLabel: title => `خيارات المنطقة لـ ${title}`,
     lastTabKeptTitle: 'يبقى آخر تبويب',
+    resizePanes: 'تغيير حجم الأجزاء',
     lastTabKeptBody:
       'تحتاج هذه المنطقة إلى تبويب مرئي واحد على الأقل. أظهر تبويبا آخر أولا، أو اطو الشريط الجانبي بأكمله.',
     toggleStripTab: title => `تبديل تبويب ${title}`,

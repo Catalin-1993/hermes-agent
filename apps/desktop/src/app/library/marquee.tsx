@@ -14,20 +14,21 @@ const MIN_DRAG_PX = 4
 const EDGE_PX = 32
 const SCROLL_STEP_PX = 16
 
-/** A point in the scroller's content space (what an absolutely placed child inside it uses). */
+/** A point in the scroller's content space (what an absolutely placed child inside it uses). `clientLeft` steps
+ *  past the scrollbar width the scroller may keep free on its start side. */
 function contentPoint(scroller: HTMLElement, clientX: number, clientY: number) {
   const bounds = scroller.getBoundingClientRect()
 
-  return { x: clientX - bounds.left + scroller.scrollLeft, y: clientY - bounds.top + scroller.scrollTop }
+  return {
+    x: clientX - bounds.left - scroller.clientLeft + scroller.scrollLeft,
+    y: clientY - bounds.top + scroller.scrollTop
+  }
 }
 
 function itemsUnder(scroller: HTMLElement, box: Box): string[] {
-  const bounds = scroller.getBoundingClientRect()
-
   return Array.from(scroller.querySelectorAll<HTMLElement>(ITEM)).flatMap(element => {
     const r = element.getBoundingClientRect()
-    const left = r.left - bounds.left + scroller.scrollLeft
-    const top = r.top - bounds.top + scroller.scrollTop
+    const { x: left, y: top } = contentPoint(scroller, r.left, r.top)
     const hit = left < box.x + box.w && left + r.width > box.x && top < box.y + box.h && top + r.height > box.y
     const id = element.dataset.libraryRow ?? element.dataset.libraryCard
 

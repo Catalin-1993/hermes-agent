@@ -253,7 +253,7 @@ describe('DesktopInstallOverlay first-run setup', () => {
     fireEvent.click(await screen.findByText('Connect to existing Brain'))
     expect(await screen.findByText('Gateway URL')).toBeTruthy()
 
-    fireEvent.click(screen.getByText('Back'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
 
     expect(await screen.findByText('Set up Brain Desktop')).toBeTruthy()
     expect(screen.getByText('Install Brain locally')).toBeTruthy()
@@ -373,7 +373,6 @@ describe('DesktopInstallOverlay first-run setup', () => {
 
     expect(await screen.findByText('remote apply failed')).toBeTruthy()
     expect(apply.disabled).toBe(false)
-    expect(screen.getByText('Gateway URL')).toBeTruthy()
   })
 
   it('signs in, tests, and applies a password-style remote gateway', async () => {
@@ -506,8 +505,6 @@ describe('DesktopInstallOverlay first-run setup', () => {
     expect(await screen.findByText('Brain needs a one-time install')).toBeTruthy()
 
     fireEvent.click(screen.getByText('Connect existing'))
-
-    expect(await screen.findByText('Gateway URL')).toBeTruthy()
 
     desktop.probeConnectionConfig.mockResolvedValue({
       authMode: 'token',

@@ -90,12 +90,12 @@ def _existing_board_slug(slug: str) -> str:
 
 
 def _conn(board: Optional[str] = None):
-    """Connect to the already-normalised ``board`` (``None`` = active). ``init_db`` is
-    idempotent; running it here lets a fresh install self-heal if POST /tasks arrives first."""
-    try:
-        kanban_db.init_db(board=board)
-    except Exception as exc:
-        log.warning("kanban init_db failed: %s", exc)
+    """Connect to the already-normalised ``board`` (``None`` = active).
+
+    ``connect`` runs the schema/migration pass and the integrity probe the first time
+    this process opens a path (so a fresh install still self-heals on its first
+    request) and skips them afterwards. Calling ``init_db`` here forced that pass on
+    every request: on a large board a full ``PRAGMA integrity_check`` per API call."""
     return kbc.connect(board=board)
 
 
@@ -222,15 +222,19 @@ def _compute_task_diagnostics(conn: sqlite3.Connection, task_ids: Optional[list[
         return {}
     row_ids = [r["id"] for r in rows]
 
-    def _rows_by_task(table: str) -> dict[str, list]:
+    task_filter = f"task_id IN ({_placeholders(row_ids)})"
+
+    def _rows_by_task(query: str) -> dict[str, list]:
         by_task: dict[str, list] = {tid: [] for tid in row_ids}
-        for row in conn.execute(
-            f"SELECT * FROM {table} WHERE task_id IN ({_placeholders(row_ids)}) ORDER BY id", tuple(row_ids)):
-            by_task.setdefault(row["task_id"], []).append(row)
+        for row in conn.execute(query, row_ids):
+            by_task[row["task_id"]].append(row)
         return by_task
 
-    events_by_task = _rows_by_task("task_events")
-    runs_by_task = _rows_by_task("task_runs")
+    # Liveness rules use tasks.last_heartbeat_at. The partial index skips the
+    # heartbeat log while preserving arrival order within each card's history.
+    events_by_task = _rows_by_task(
+        f"SELECT * FROM task_events WHERE {task_filter} AND kind != 'heartbeat' ORDER BY task_id, id")
+    runs_by_task = _rows_by_task(f"SELECT * FROM task_runs WHERE {task_filter} ORDER BY id")
     graph_by_task = kanban_db.task_graph_contexts(conn, row_ids)
     out: dict[str, list[dict]] = {}
     for r in rows:
@@ -472,6 +476,32 @@ def create_task(payload: CreateTaskBody, board: Optional[str] = Query(None)):
 # --- Attachments — upload / list / download / delete ------------------------
 # Size cap, filename sanitiser, and collision resolver live in ``kanban_db`` so the
 # dashboard, agent toolset, and CLI share one implementation.
+
+class LeadBriefBody(BaseModel):
+    brief: str = Field(..., min_length=1, max_length=20_000)
+
+
+@router.put("/lead")
+def write_lead_brief(body: LeadBriefBody, board: Optional[str] = Query(None)):
+    """The project Lead's folder: its ``.hermes.md`` is the brief Hermes loads into a new Lead chat's system
+    prompt (the native project-context path), so the chat itself starts empty and its cache stays whole."""
+    folder = kanban_db.board_dir(_resolve_board(board)) / "lead"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / ".hermes.md").write_text(body.brief, encoding="utf-8")
+    return {"cwd": str(folder)}
+
+
+@router.get("/attachments")
+def list_board_attachments(board: Optional[str] = Query(None), limit: int = Query(200, ge=1, le=1000)):
+    """Every file on the board, newest first, with the title of the task it belongs to (the project's context)."""
+    with _board_conn(board) as (board, conn):
+        rows = conn.execute(
+            "SELECT a.*, t.title AS task_title FROM task_attachments a "
+            "LEFT JOIN tasks t ON t.id = a.task_id ORDER BY a.created_at DESC, a.id DESC LIMIT ?",
+            (limit,)).fetchall()
+        return {"attachments": [
+            {**_attachment_dict(kanban_db.Attachment.from_row(r)), "task_title": r["task_title"]} for r in rows]}
+
 
 @router.get("/tasks/{task_id}/attachments")
 def list_task_attachments(task_id: str, board: Optional[str] = Query(None)):
@@ -917,7 +947,8 @@ def list_diagnostics(
                 "diagnostics": dl})
         sev_idx = {s: i for i, s in enumerate(kd.SEVERITY_ORDER)}
         out.sort(key=lambda row: (
-            -sev_idx.get(row["diagnostics"][0].get("severity"), -1), -(row["diagnostics"][0].get("last_seen_at") or 0)))
+            -sev_idx.get(row["diagnostics"][0].get("severity"), -1) if row["diagnostics"] else 1,
+            -(row["diagnostics"][0].get("last_seen_at") or 0) if row["diagnostics"] else 0))
         return {"diagnostics": out, "count": sum(len(d["diagnostics"]) for d in out)}
 
 

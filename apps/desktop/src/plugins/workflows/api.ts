@@ -3,7 +3,7 @@
  * (`plugins/workflows/dashboard/plugin_api.py`), reached through `ctx.rest`.
  */
 
-import { host, type PluginRestOptions } from '@hermes/plugin-sdk'
+import { host, type PluginRestOptions, type RoutineRequest } from '@hermes/plugin-sdk'
 
 type Rest = <T>(path: string, opts?: PluginRestOptions) => Promise<T>
 
@@ -360,6 +360,10 @@ export interface AssistRequest {
   message: string
   mode: AssistMode
   model: AssistModel | null
+  /** Where a routine's results can be sent. */
+  places: { id: string; name: string }[]
+  /** The routine open on the page instead of a workflow; `making` while it is being set up. */
+  routine: null | (RoutineRequest & { making: boolean })
   /** The workflow open on the page, which the request may change. */
   workflow: null | WorkflowDoc
 }
@@ -370,6 +374,7 @@ export interface AssistResult {
   /** The picked model is not allowed for the plugin yet, so the profile's model answered. */
   model_denied?: boolean
   reply: string
+  routine: null | RoutineRequest
   workflow: null | WorkflowDoc
 }
 

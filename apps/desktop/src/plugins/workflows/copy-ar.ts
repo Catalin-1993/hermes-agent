@@ -9,14 +9,14 @@ export const ar: WorkflowsCopy = {
   automateCard: 'أتمتة هذا',
   newWorkflow: 'سير عمل جديد',
   automationsNav: 'الأتمتة',
-  newScheduledJob: 'مهمة مجدولة جديدة',
-  scheduledJobName: 'مهمة مجدولة',
+  newRoutine: 'مهمة روتينية جديدة',
   automations: {
     start: {
       title: 'ماذا تريد أن تؤتمت؟',
       hint: 'قل في الشريط بالأسفل ما تريده وكيف، أو اختر من أين تبدأ.',
-      job: 'مهمة مجدولة بسيطة',
-      jobHint: 'وكيل ينفذ مهمة واحدة وفق جدول: يوميًا أو في أيام العمل أو أسبوعيًا أو كل ساعة.',
+      job: 'مهمة روتينية',
+      jobHint:
+        'ينفذ وكيل مهمة واحدة من تلقاء نفسه: كل صباح أو في أيام العمل أو أسبوعيًا أو كل ساعة. ابدأ من الصفر أو من قالب.',
       workflow: 'سير عمل كامل',
       workflowHint: 'عدة خطوات مترابطة: تحققات وموافقات ورسائل ومشغّلات أخرى.',
       recommended: 'موصى به'
@@ -26,11 +26,13 @@ export const ar: WorkflowsCopy = {
       hint: 'جدول زمني ووكيل ينفذ المهمة.',
       when: 'متى تعمل',
       what: 'ما يفعله الوكيل',
+      results: 'إلى أين تذهب النتائج',
       more: 'تحتاج خطوات أكثر؟ أضفها من «Add» فتصبح المهمة سير عمل كاملًا.'
     },
     chat: {
       profileModel: 'استخدام نموذج الملف الشخصي',
-      modelDenied: '(أجاب نموذج الملف الشخصي: لكي يستخدم الشريط النموذج الذي اخترته، شغّل مرة واحدة «hermes plugins enable workflows» ووافق.)',
+      modelDenied:
+        '(أجاب نموذج الملف الشخصي: لكي يستخدم الشريط النموذج الذي اخترته، شغّل مرة واحدة «hermes plugins enable workflows» ووافق.)',
       working: 'جارٍ إنشاء الأتمتة',
       created: (name: string) => 'تم إنشاء «' + name + '».',
       updated: (name: string) => 'تم تحديث «' + name + '».',
@@ -44,11 +46,11 @@ export const ar: WorkflowsCopy = {
     title: 'الأتمتة',
     subtitle: 'خطوات مترابطة يبدؤها مُشغِّل.',
     search: 'بحث',
-    noMatch: 'لا يوجد سير عمل مطابق.',
+    noMatch: 'لا نتائج مطابقة.',
     loadFailed: 'تعذّر تحميل سير العمل.',
-    pick: 'اختر سير عمل من القائمة أو أنشئ واحدًا جديدًا.',
-    openList: 'كل سير العمل',
-    titleHint: 'نقرة: كل سير العمل · نقرة مزدوجة على الاسم: إعادة التسمية',
+    pick: 'اختر أتمتة من القائمة أو أنشئ واحدة جديدة.',
+    openList: 'كل عمليات الأتمتة',
+    titleHint: 'نقرة: كل عمليات الأتمتة · نقرة مزدوجة على الاسم: إعادة التسمية',
     sortRecent: 'الأحدث',
     sortName: 'الاسم',
     actions: (name: string) => `إجراءات «${name}»`,
@@ -271,8 +273,7 @@ export const ar: WorkflowsCopy = {
     jsonHint: 'يمكن لشرط أن يقرأ حقولها: priority = high',
     rule: 'القاعدة',
     rulePlaceholder: 'priority = high and count > 2',
-    ruleHelp:
-      'يقارن حقولًا من مُخرَج الخطوة السابقة: =، !=، >، >=، <، <=، contains؛ اربط بـ and / or / not وجمّع بالأقواس.',
+    ruleHelp: 'يقارن حقولًا من مُخرَج الخطوة السابقة: =، !=، >، >=، <، <=، contains؛ اربط بـ and / or / not وجمّع بالأقواس.',
     ruleOk: 'القاعدة مقروءة بشكل صحيح.',
     branches: 'يتجه فرع نعم إلى أعلى اليمين، وفرع لا إلى أسفل اليمين.',
     message: 'الرسالة',

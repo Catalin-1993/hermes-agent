@@ -19,7 +19,9 @@ interface PageBlock extends TimelineEntry {
 
 /** The page's top-level blocks that hold words, in order. */
 function readBlocks(scroller: HTMLElement): PageBlock[] {
-  const outers = scroller.querySelectorAll<HTMLElement>('.library-editor .bn-editor > .bn-block-group > .bn-block-outer')
+  const outers = scroller.querySelectorAll<HTMLElement>(
+    '.library-editor .bn-editor > .bn-block-group > .bn-block-outer'
+  )
 
   return [...outers].flatMap(element => {
     const own = element.querySelector<HTMLElement>(':scope > .bn-block > .bn-block-content')

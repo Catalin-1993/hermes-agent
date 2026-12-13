@@ -1,4 +1,5 @@
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+// @vitest-environment jsdom
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 vi.mock('./right-rail/preview', () => ({ PreviewTilePane: () => null }))
 vi.mock('./right-rail/preview-console-store', () => ({ forgetPreviewConsole: () => undefined }))
@@ -19,9 +20,13 @@ import { $previewTabs, $visiblePreviewTabs, openPreview } from '@/store/preview'
 import { $selectedStoredSessionId } from '@/store/session'
 import { $focusedStoredSessionId } from '@/store/session-focus'
 import { $sessionTiles } from '@/store/session-states'
+import { $shellChoice } from '@/store/shell-variant'
 
 import { paneMirror } from './pane-mirror'
 import { watchPreviewTiles } from './preview-tile'
+
+// These suites exercise the redesigned shell; Brain's default is classic, so they opt in.
+beforeEach(() => $shellChoice.set(true))
 
 beforeAll(() => {
   watchContributedPanes()
@@ -47,7 +52,7 @@ afterEach(() => {
   $selectedStoredSessionId.set(null)
 })
 
-it('settles session-owned preview reveals in the same group without losing chat ownership', () => {
+it('keeps chat ownership when a session-owned preview settles in the side panel', () => {
   registry.register({
     area: 'panes',
     data: { placement: 'main', uncloseable: true },
@@ -83,8 +88,18 @@ it('settles session-owned preview reveals in the same group without losing chat 
     expect($visiblePreviewTabs.get().map(tab => tab.id)).toContain(tabId)
 
     const tree = $layoutTree.get()!
-    expect(findGroupOfPane(tree, `preview-tile:${tabId}`)?.id).toBe('main')
-    expect(findGroupOfPane(tree, `preview-tile:${tabId}`)?.active).toBe(`preview-tile:${tabId}`)
+    const previewPane = `preview-tile:${tabId}`
+    const previewGroup = findGroupOfPane(tree, previewPane)!
+    const chatGroup = findGroupOfPane(tree, 'workspace')!
+
+    // HADESK-409 hosts every wide-redesign page in the side panel, so the page
+    // no longer lives in the chat's own group. What must not change with the
+    // move is ownership: the chat group stays on the tile the open came from,
+    // and the gathered page is fronted where it landed.
+    expect(previewGroup.id).not.toBe(chatGroup.id)
+    expect(previewGroup.panes).not.toContain('workspace')
+    expect(previewGroup.active).toBe(previewPane)
+    expect(chatGroup.active).toBe('session-tile:tile-a')
 
     for (let index = 0; index < 3; index++) {
       activateTreePane('main', 'session-tile:tile-b')

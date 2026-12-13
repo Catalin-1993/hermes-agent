@@ -21,15 +21,15 @@ export const ro = {
   /** The sidebar row that stands in for Scheduled jobs: workflows and simple scheduled jobs, in one place. */
   automationsNav: 'Automatizări',
   /** A schedule and one agent step: what a cron routine does, made as a workflow that can grow. */
-  newScheduledJob: 'Job programat nou',
-  scheduledJobName: 'Job programat',
+  newRoutine: 'Rutină nouă',
   /** The Automations page: how a new automation starts, the simple job's form, the chat bar and the panel. */
   automations: {
     start: {
       title: 'Ce vrei să automatizezi?',
       hint: 'Spune în bara de jos ce vrei și cum, sau alege de unde pornești.',
-      job: 'Job programat simplu',
-      jobHint: 'Un agent face o sarcină după program: zilnic, în zilele lucrătoare, săptămânal sau din oră în oră.',
+      job: 'Rutină',
+      jobHint:
+        'Un agent face singur o sarcină: în fiecare dimineață, în zilele lucrătoare, săptămânal sau din oră în oră. Pornești de la zero sau de la un șablon.',
       workflow: 'Workflow complet',
       workflowHint: 'Mai mulți pași legați: verificări, aprobări, mesaje și alte declanșatoare.',
       recommended: 'Recomandat'
@@ -39,11 +39,13 @@ export const ro = {
       hint: 'Un program și un agent care face sarcina.',
       when: 'Când rulează',
       what: 'Ce face agentul',
+      results: 'Unde ajung rezultatele',
       more: 'Ai nevoie de mai mulți pași? Adaugă-i din „Add”; jobul devine un workflow complet.'
     },
     chat: {
       profileModel: 'Folosește modelul profilului',
-      modelDenied: '(Am folosit modelul profilului: ca bara să poată folosi modelul ales, rulează o dată «hermes plugins enable workflows» și acceptă.)',
+      modelDenied:
+        '(Am folosit modelul profilului: ca bara să poată folosi modelul ales, rulează o dată «hermes plugins enable workflows» și acceptă.)',
       working: 'Construiesc automatizarea',
       created: (name: string) => 'Am creat „' + name + '”.',
       updated: (name: string) => 'Am actualizat „' + name + '”.',
@@ -57,11 +59,11 @@ export const ro = {
     title: 'Automatizări',
     subtitle: 'Pași legați între ei, porniți de un declanșator.',
     search: 'Caută',
-    noMatch: 'Niciun workflow nu se potrivește.',
+    noMatch: 'Nimic nu se potrivește.',
     loadFailed: 'Nu am putut încărca workflow-urile.',
-    pick: 'Alege un workflow din listă sau creează unul nou.',
-    openList: 'Toate workflow-urile',
-    titleHint: 'Clic: toate workflow-urile · dublu-clic pe nume: redenumește',
+    pick: 'Alege o automatizare din listă sau creează una nouă.',
+    openList: 'Toate automatizările',
+    titleHint: 'Clic: toate automatizările · dublu-clic pe nume: redenumește',
     sortRecent: 'Recente',
     sortName: 'Nume',
     actions: (name: string) => `Acțiuni pentru „${name}”`,

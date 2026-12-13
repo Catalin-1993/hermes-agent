@@ -323,3 +323,36 @@ def test_cli_attach_attachments_and_rm(kanban_home, tmp_path):
         assert kb.list_attachments(conn, task_id) == []
     finally:
         conn.close()
+
+
+def test_board_attachments_list_every_task_file_newest_first(client, kanban_home):
+    """GET /attachments is the project's context: every task's files, with the task they belong to."""
+    conn = kbc.connect()
+    try:
+        brief = _make_task(conn, title="Brief")
+        copy = _make_task(conn, title="Landing copy")
+    finally:
+        conn.close()
+    for task_id, name in ((brief, "guide.pdf"), (copy, "copy.md")):
+        res = client.post(
+            f"/api/plugins/kanban/tasks/{task_id}/attachments",
+            files={"file": (name, b"data", "application/octet-stream")},
+        )
+        assert res.status_code == 200, res.text
+
+    res = client.get("/api/plugins/kanban/attachments")
+
+    assert res.status_code == 200, res.text
+    files = res.json()["attachments"]
+    assert {(f["filename"], f["task_title"]) for f in files} == {("guide.pdf", "Brief"), ("copy.md", "Landing copy")}
+    assert files[0]["id"] > files[1]["id"]
+
+
+def test_lead_brief_is_the_lead_folders_project_context(client, kanban_home):
+    """PUT /lead writes the brief where Hermes loads project context (.hermes.md) and returns that folder."""
+    res = client.put("/api/plugins/kanban/lead", json={"brief": "# Project Lead\n\nWork the board."})
+
+    assert res.status_code == 200, res.text
+    folder = Path(res.json()["cwd"])
+    assert (folder / ".hermes.md").read_text(encoding="utf-8") == "# Project Lead\n\nWork the board."
+    assert folder == kb.board_dir(None) / "lead"

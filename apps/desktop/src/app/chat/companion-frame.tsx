@@ -20,18 +20,27 @@ import { $sessionTiles } from '@/store/session-states'
 import { unmarkCompanionChat } from '@/store/side-chat'
 
 const HANDLE = 28
+// The two handles (⋯ and close, `gap-0.5` apart) plus a little air before the window's own controls.
+const HANDLES_INSET = HANDLE * 2 + 2 + 6
+// The window's right-hand titlebar clusters step left by this much so the handles keep the corner.
+const INSET_VAR = '--companion-handles-inset'
 
 interface Edge {
-  /** Distance from the window's right edge to where the handles end: the chat's right edge, or the window's own
-   *  right-hand controls when the chat reaches under them. */
+  /** Distance from the window's right edge to where the handles end: just inside the chat's right edge, or where the
+   *  window's own controls ended before they stepped aside (clear of native window buttons on Windows / Linux). */
   right: number
+}
+
+/** Make room for the handles in the window's top-right corner, or give it back (`0`). */
+function setControlsInset(px: number) {
+  document.documentElement.style.setProperty(INSET_VAR, `${px}px`)
 }
 
 /** The handles of a chat docked beside a page: a ⋯ menu (open as a full chat, the agent's settings) and close. They stand in the window's
  *  top strip on the chat's right edge — level with the back / forward arrows at its left — so the chat has a
- *  header row of its own and its controls share one line with the window's. Docked at the window's right edge the
- *  chat's own edge is where the window's controls are, so they stand beside those instead (see `measure`). Drawn through a portal because the
- *  chat's own pane clips anything outside it, and placed from the chat's measured edge. */
+ *  header row of its own and its controls share one line with the window's. When the chat reaches under the window's
+ *  own right-hand controls, the handles keep the corner and those controls step left to make room (see `measure`).
+ *  Drawn through a portal because the chat's own pane clips anything outside it, and placed from the chat's measured edge. */
 function CompanionHandles({
   edge,
   onClose,
@@ -55,7 +64,7 @@ function CompanionHandles({
     <div
       className="fixed z-30 flex gap-0.5 opacity-60 transition-opacity duration-150 [-webkit-app-region:no-drag] focus-within:opacity-100 hover:opacity-100"
       data-slot="companion-handles"
-      style={{ right: edge.right + 8, top: (TITLEBAR_HEIGHT - HANDLE) / 2 }}
+      style={{ right: edge.right, top: (TITLEBAR_HEIGHT - HANDLE) / 2 }}
     >
       <DropdownMenu>
         <Tip label={copy.chatOptions}>
@@ -114,18 +123,31 @@ export function CompanionFrame({
 }) {
   const frame = useRef<HTMLDivElement | null>(null)
   const [edge, setEdge] = useState<Edge | null>(null)
+  // The room this chat asked of the window's controls; read back so `measure` sees them where they stand unmoved.
+  const inset = useRef(0)
 
   const measure = useCallback(() => {
     const rect = frame.current?.getBoundingClientRect()
 
     if (rect && rect.width > 0) {
       // The window's own controls (the right sidebar's button, the bell, settings) fill the right end of this strip.
-      // A chat docked at the window's right edge reaches under them, so its handles stand just left of them, on the
-      // same line, instead of on top of them.
+      // A chat that reaches under them keeps its handles at its own edge — the corner — and moves those controls left
+      // by the handles' width, so the two never land on each other.
       const controls = document.querySelector('[data-titlebar-cluster="right"]')?.getBoundingClientRect()
-      const underControls = controls && controls.width > 0 && controls.right > rect.left && controls.left < rect.right
-      const clear = underControls ? Math.round(window.innerWidth - controls.left) : 0
-      const right = Math.max(Math.round(window.innerWidth - rect.right), clear)
+      // Where the controls end with no room asked of them: the rectangle shows them moved by the room asked so far.
+      const shift = inset.current
+      const controlsLeft = (controls?.left ?? 0) + shift
+      const controlsRight = (controls?.right ?? 0) + shift
+      const underControls = Boolean(controls?.width) && controlsRight > rect.left && controlsLeft < rect.right
+      const room = underControls ? HANDLES_INSET : 0
+
+      if (room !== shift) {
+        inset.current = room
+        setControlsInset(room)
+      }
+
+      const inside = Math.round(window.innerWidth - rect.right) + 8
+      const right = underControls ? Math.max(inside, Math.round(window.innerWidth - controlsRight)) : inside
 
       setEdge(current => (current?.right === right ? current : { right }))
     }
@@ -153,6 +175,8 @@ export function CompanionFrame({
       observer.disconnect()
       window.clearInterval(poll)
       window.removeEventListener('resize', measure)
+      inset.current = 0
+      setControlsInset(0)
     }
   }, [companion, measure])
 

@@ -3,13 +3,20 @@ import { markProvisionalPreference, onPersistenceEvent, previousValueOf, provisi
 
 import { isSharedPreferenceKey } from './keys'
 import { rebaseWrite } from './merge'
-import { adoptOrphanedOutboxes, outboxTakenOver, readOutbox, saveOutbox, siblingPendingKeys, watchOutbox } from './outbox'
+import {
+  adoptOrphanedOutboxes,
+  outboxTakenOver,
+  readOutbox,
+  saveOutbox,
+  siblingPendingKeys,
+  watchOutbox
+} from './outbox'
 
 export type { UiPreferencesSnapshot, UiPreferencesWrite }
 
 /** The host's door to the machine store: preload IPC natively, `/api/ui-preferences` in a browser. */
 export interface UiPreferencesBridge {
-  /** Native only: the store as main read it before this window painted. */
+  /** The store as read before the app mounted (native preload or Webapp boot). */
   snapshot?: null | UiPreferencesSnapshot
   read(): Promise<UiPreferencesSnapshot>
   write(payload: UiPreferencesWrite): Promise<UiPreferencesSnapshot>
@@ -21,7 +28,11 @@ const FLUSH_DELAY_MS = 150
 // The store generation this origin has joined (imported its own values into).
 // Until then a key the store lacks is never removed here: it may be this
 // client's data the store has not received yet, not a peer's deletion.
-const JOINED_KEY = 'hermes:ui-preferences:generation'
+// The number is the shared list's own (keys.ts): raise it when a key that people
+// already have set joins that list, so every origin imports its values once more.
+// Left as it was, an origin that had joined would read the new key's absence from
+// the store as a deletion and drop the user's choice.
+const JOINED_KEY = 'hermes:ui-preferences:generation.2'
 const RETRY_DELAY_MS = 5000
 const MAX_RETRY_DELAY_MS = 60_000
 
@@ -281,6 +292,8 @@ export function startUiPreferencesSync(bridge: null | UiPreferencesBridge | unde
 
   let writing = false
   let writeDelay = RETRY_DELAY_MS
+  // The store is known only from the host's snapshot, read before the app loaded.
+  let stale = false
 
   const schedule = (delay: number) => {
     if (flushTimer === null && !writing && ready && !stopped) {
@@ -288,12 +301,40 @@ export function startUiPreferencesSync(bridge: null | UiPreferencesBridge | unde
     }
   }
 
+  /** Read the store before the first write made on the host's snapshot and rebase
+   *  onto it, or a peer's write while the app loaded would be lost (a start that
+   *  writes nothing keeps its single read). False when there is nothing to send
+   *  now: the store is unreachable (retried like a failed write), or sync stopped. */
+  const refresh = async (): Promise<boolean> => {
+    writing = true
+
+    try {
+      const snapshot = await bridge.read()
+
+      if (!stopped) {
+        stale = false
+        apply(snapshot, { live: true })
+      }
+    } catch {
+      // Unreachable: retried below.
+    } finally {
+      writing = false
+    }
+
+    if (stale && !stopped) {
+      schedule(writeDelay)
+      writeDelay = Math.min(writeDelay * 2, MAX_RETRY_DELAY_MS)
+    }
+
+    return !stale && !stopped && !takenOver() && pending.size > 0
+  }
+
   // One write in flight at a time: two independent requests could commit out
   // of order, and the older batch's later revision would win.
   const flush = async () => {
     flushTimer = null
 
-    if (takenOver() || pending.size === 0) {
+    if (takenOver() || pending.size === 0 || (stale && !(await refresh()))) {
       return
     }
 
@@ -487,6 +528,7 @@ export function startUiPreferencesSync(bridge: null | UiPreferencesBridge | unde
         }
 
         ready = true
+        stale = snapshot === initial
         apply(snapshot, { live: true })
         schedule(FLUSH_DELAY_MS)
       })

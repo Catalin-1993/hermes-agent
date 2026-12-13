@@ -38,7 +38,15 @@ vi.mock('@/hermes', async importOriginal => ({
   runSecurityAudit: vi.fn(() => spawn('security-audit'))
 }))
 
+const hostSupport = vi.hoisted(() => ({ configFile: true }))
+
+vi.mock('../hooks/use-host-support', () => ({
+  useHostSupport: () => ({ configFile: hostSupport.configFile, realBrowserProfile: true })
+}))
+
 beforeEach(() => {
+  hostSupport.configFile = true
+
   for (const key of Object.keys(runs)) {
     delete runs[key]
     delete running[key]
@@ -112,7 +120,13 @@ describe('MaintenancePanel debug share', () => {
   // logs of the profile the user confirmed for, not whichever is active later.
   it('uploads the profile that was active when the confirmation opened', async () => {
     const actual = await vi.importActual<typeof HermesApi>('@/hermes')
-    const api = vi.fn(async (_request: { connectionId?: string; path: string; profile?: string }) => ({ auto_delete_seconds: 21600, failures: [], ok: true, redacted: true, urls: {} }))
+    const api = vi.fn(async (_request: { connectionId?: string; path: string; profile?: string }) => ({
+      auto_delete_seconds: 21600,
+      failures: [],
+      ok: true,
+      redacted: true,
+      urls: {}
+    }))
     vi.stubGlobal('hermesDesktop', { api })
     vi.mocked(runDebugShare).mockImplementationOnce(actual.runDebugShare)
     setApiRequestConnection('gw-a')
@@ -127,11 +141,26 @@ describe('MaintenancePanel debug share', () => {
       await act(async () => settleConfirm(true))
 
       expect(api).toHaveBeenCalledTimes(1)
-      expect(api.mock.calls[0][0]).toMatchObject({ connectionId: 'gw-a', path: '/api/ops/debug-share', profile: 'alpha' })
+      expect(api.mock.calls[0][0]).toMatchObject({
+        connectionId: 'gw-a',
+        path: '/api/ops/debug-share',
+        profile: 'alpha'
+      })
     } finally {
       setApiRequestConnection(null)
       setApiRequestProfile(null)
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('MaintenancePanel backup', () => {
+  it('is off, with the reason, where the backend has no config.yaml to copy (a cloud agent)', () => {
+    hostSupport.configFile = false
+    render(<MaintenancePanel />)
+
+    expect(button('Create backup').disabled).toBe(true)
+    expect(screen.getByText(/settings live in remote configuration/)).toBeTruthy()
+    expect(button('Run doctor').disabled).toBe(false)
   })
 })

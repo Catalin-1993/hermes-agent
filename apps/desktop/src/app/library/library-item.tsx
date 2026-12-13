@@ -50,7 +50,7 @@ import type { PageEditorChange } from './page-editor'
 import { PageCoverBand, PageHeadLook } from './page-look'
 import { PageRail } from './page-rail'
 import { rasterizeElement } from './rasterize'
-import { NotebookBadge, SpaceSwitch } from './space-switch'
+import { NotebookBadge } from './space-switch'
 import { clearLibraryView, setLibraryView } from './view-context'
 import { type AgentEdit, AgentEditNote, HermesButton } from './with-hermes'
 
@@ -440,27 +440,27 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden" data-library-item={item.id}>
       <header className="flex shrink-0 items-center gap-2 px-4 py-2.5">
-        <SpaceSwitch variant="icon" />
+        {/* The Library itself and the open tabs live in the top band; only a nested item keeps the way up to
+            its parents here. */}
         <nav
           aria-label={copy.title}
           className="flex min-w-0 flex-1 items-center gap-0.5 text-xs text-(--ui-text-tertiary)"
         >
-          {[null, ...trail].map(crumb => (
-            <span className="flex min-w-0 shrink items-center gap-0.5" key={crumb?.id ?? 'root'}>
+          {trail.map(crumb => (
+            <span className="flex min-w-0 shrink items-center gap-0.5" key={crumb.id}>
               <button
-                className={cn(
-                  'max-w-36 cursor-pointer truncate rounded-md px-1.5 py-0.5 transition-colors hover:bg-(--ui-row-hover-background) hover:text-(--ui-text-primary)',
-                  !crumb && 'text-[0.8125rem] font-semibold text-(--ui-text-primary)'
-                )}
-                onClick={() => (crumb?.kind === 'page' ? onOpenItem(crumb.id) : onNavigate(crumb?.id ?? null))}
+                className="max-w-36 cursor-pointer truncate rounded-md px-1.5 py-0.5 transition-colors hover:bg-(--ui-row-hover-background) hover:text-(--ui-text-primary)"
+                onClick={() => (crumb.kind === 'page' ? onOpenItem(crumb.id) : onNavigate(crumb.id))}
                 type="button"
               >
-                {crumb ? crumb.title || copy.untitled : copy.title}
+                {crumb.title || copy.untitled}
               </button>
               <Codicon className="shrink-0 opacity-60" name="chevron-right" size="0.625rem" />
             </span>
           ))}
-          <span className="min-w-0 truncate px-1.5 text-(--ui-text-secondary)">{title || copy.untitled}</span>
+          {trail.length > 0 && (
+            <span className="min-w-0 truncate px-1.5 text-(--ui-text-secondary)">{title || copy.untitled}</span>
+          )}
         </nav>
         <NotebookBadge item={item} />
         <AccessMenu onChange={visibility => void patchNow({ visibility })} size="button" visibility={item.visibility} />
@@ -617,7 +617,13 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
         <article
           className={cn(
             'mx-auto flex w-full flex-col px-6 pt-8',
-            deck ? 'max-w-5xl pb-24' : isPage ? (layout.wide ? 'max-w-6xl pb-24' : 'max-w-3xl pb-24') : 'h-full max-w-6xl pb-6',
+            deck
+              ? 'max-w-5xl pb-24'
+              : isPage
+                ? layout.wide
+                  ? 'max-w-6xl pb-24'
+                  : 'max-w-3xl pb-24'
+                : 'h-full max-w-6xl pb-6',
             'transition-[max-width] duration-300 ease-out'
           )}
           data-page-small={isPage && !deck && layout.small ? '' : undefined}

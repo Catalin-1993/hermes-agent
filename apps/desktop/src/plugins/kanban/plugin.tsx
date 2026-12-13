@@ -22,6 +22,7 @@ import {
   type PaletteContribution,
   type RouteContribution,
   ROUTES_AREA,
+  type SessionTitleContribution,
   SIDEBAR_NAV_AREA,
   SIDEBAR_ROUTE_SECTION_AREA,
   type SidebarNavContribution,
@@ -29,12 +30,18 @@ import {
   STATUSBAR_AREAS,
   Tip,
   useQuery,
-  useValue
+  useValue,
+  WORKSPACE_SESSION_TITLE_AREA
 } from '@hermes/plugin-sdk'
 
-import { $boardSlug, $projectsHome, bindApi, boardKey, fetchBoard, useKanbanScope } from './api'
+import { $boardSlug, $boardView, bindApi, boardKey, fetchBoard, useKanbanScope } from './api'
 import { KanbanBoardPage } from './board'
 import { KANBAN_LOCALES } from './i18n'
+import { $leadSessions, bindLeadSessions, leadBoardOf, openLeadFor } from './lead-session'
+import { PANEL } from './panel-copy'
+import { ProjectLauncher } from './project-launcher'
+import { ProjectPanel } from './project-panel'
+import { ProjectPill } from './project-pill'
 import { $newTaskLane, useKanban } from './ui'
 
 // Live "N running / ready" pill — one glance at fleet activity from anywhere,
@@ -88,15 +95,15 @@ const plugin: HermesPlugin = {
   register(ctx) {
     ctx.i18n.register(KANBAN_LOCALES)
     ctx.onDispose(bindApi(ctx.rest, ctx.storage, ctx.socket, { os: ctx.os, t: ctx.i18n.t }))
+    ctx.onDispose(bindLeadSessions(ctx.storage))
 
     // Another page that holds this board in a tab (Studio, for a project's work) asks for one board by
-    // dispatching `hermes:kanban:open-board` with `{ slug }` on window: the board opens, past the Projects list.
+    // dispatching `hermes:kanban:open-board` with `{ slug }` on window: that board opens.
     ctx.addEventListener(window, 'hermes:kanban:open-board', event => {
       const slug = (event as CustomEvent<{ slug?: unknown }>).detail?.slug
 
       if (typeof slug === 'string' && slug) {
         $boardSlug.set(slug)
-        $projectsHome.set(false)
       }
     })
 
@@ -113,16 +120,24 @@ const plugin: HermesPlugin = {
     // `alt` only for the `mod+alt+1…9` profile slots, never with a letter. That
     // makes ⌘⌥<letter> the natural namespace for plugin commands.
     const newTask = () => {
-      $projectsHome.set(false)
       $newTaskLane.set('triage')
-      host.navigate('/kanban')
+      $boardView.set('board')
+      host.navigate('/kanban-board')
     }
 
     ctx.registerMany([
       {
+        // Projects opens the project's Lead chat, with the project panel beside it.
         id: 'page',
         area: ROUTES_AREA,
         data: { path: '/kanban' } satisfies RouteContribution,
+        render: () => <ProjectLauncher />
+      },
+      {
+        // The full project view: the four-column Board and every page in the main window.
+        id: 'board-page',
+        area: ROUTES_AREA,
+        data: { path: '/kanban-board' } satisfies RouteContribution,
         render: () => <KanbanBoardPage />
       },
       {
@@ -181,6 +196,61 @@ const plugin: HermesPlugin = {
           } satisfies KeybindContribution
         }
       ])
+
+    // The project panel: the side panel's pane, there while the chat in front is a project's Lead. The open board
+    // follows that chat, so the panel, the line over the chat bar and every query read the Lead's project.
+    let disposePane: (() => void) | null = null
+
+    const syncPane = () => {
+      const lead = leadBoardOf(host.state.focusedStoredSessionId.get())
+
+      if (!lead) {
+        disposePane?.()
+        disposePane = null
+
+        return
+      }
+
+      if ($boardSlug.get() !== lead) {
+        $boardSlug.set(lead)
+      }
+
+      disposePane ??= ctx.registerMany([
+        {
+          id: 'project',
+          area: 'panes',
+          title: PANEL.title,
+          // Close only hides the panel; opening a project brings it back (host.revealPane).
+          data: { closeDismisses: true, minWidth: '17.5rem', placement: 'right', tabTitleText: () => PANEL.title },
+          render: () => <ProjectPanel />
+        },
+        {
+          // The project switcher stands where the Lead chat's title pill sits.
+          id: 'lead-title',
+          area: WORKSPACE_SESSION_TITLE_AREA,
+          data: {
+            claims: storedId => leadBoardOf(storedId) !== null
+          } satisfies SessionTitleContribution,
+          render: () => <ProjectPill />
+        }
+      ])
+    }
+
+    syncPane()
+    ctx.onDispose(host.state.focusedStoredSessionId.listen(syncPane))
+    ctx.onDispose($leadSessions.listen(syncPane))
+    ctx.onDispose(() => disposePane?.())
+
+    // A project picked (or made) from the panel's project menu opens that project's Lead.
+    ctx.onDispose(
+      $boardSlug.listen(slug => {
+        const lead = leadBoardOf(host.state.focusedStoredSessionId.get())
+
+        if (lead && slug && slug !== lead) {
+          void openLeadFor(slug).catch(err => host.notify({ kind: 'error', message: String(err?.message ?? err) }))
+        }
+      })
+    )
 
     let disposeLabels = registerLabels()
     ctx.i18n.onLocaleChange(() => {

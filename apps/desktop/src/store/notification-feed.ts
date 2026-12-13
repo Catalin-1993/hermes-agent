@@ -14,7 +14,8 @@ export type FeedKind = 'agent' | 'approval' | 'error' | 'plugin' | 'process' | '
 /** Where a row leads. A session keeps the (connection, profile) of the row it came from, so a run
  *  served by another profile or an SSH backend opens there, not on whichever backend is ambient. */
 export type FeedTarget =
-  { kind: 'route'; path: string } | { kind: 'session'; owner?: SessionOwnerRoute; storedSessionId: string }
+  | { kind: 'route'; path: string }
+  | { kind: 'session'; owner?: SessionOwnerRoute; storedSessionId: string }
 
 export interface FeedItem {
   at: number

@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { COMPOSER_AREAS } from '@/app/chat/composer/contrib'
 import { registry } from '@/contrib/registry'
+import { $proMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 import { $projectHubOpen, setProjectHubOpen } from '@/store/project-hub'
 import { $projectTree } from '@/store/project-tree'
+import { $shellChoice } from '@/store/shell-variant'
 
 import { ProjectChatDock } from './project-chat-dock'
 
@@ -81,7 +83,8 @@ describe('project chat dock', () => {
     expect(screen.queryByRole('heading')).toBeNull()
   })
 
-  it('offers each agent in the composer + menu and takes the row away when the agent is gone', () => {
+  it('offers each agent in the classic composer + menu and takes the row away when the agent is gone', () => {
+    act(() => $shellChoice.set(false))
     show('/elsewhere')
 
     const labels = () =>
@@ -95,5 +98,94 @@ describe('project chat dock', () => {
 
     act(() => $profiles.set([{ is_default: true, name: 'default' }] as never))
     expect(labels()).toEqual([])
+  })
+
+  // Brain over the community interface: Portal's + menu lists rows flat and keeps the agents in its left
+  // navigation, so the agent rows stay out of it.
+  // Pro Mode brings Brain's chat bar into the community interface, and with it the Agents submenu.
+  it('offers the agents in the community interface while Pro Mode is on', () => {
+    act(() => {
+      $shellChoice.set(null)
+      $proMode.set(true)
+    })
+    show('/elsewhere')
+
+    const agentRows = registry
+      .getArea(COMPOSER_AREAS.attachments)
+      .filter(row => (row.data as { group?: string }).group === 'agents')
+
+    expect(agentRows.map(row => (row.data as { label: string }).label)).toEqual(['max'])
+    act(() => $proMode.set(false))
+  })
+
+  it('keeps the agents out of the community (Portal) + menu', () => {
+    act(() => $shellChoice.set(null))
+    show('/elsewhere')
+
+    const agentRows = registry
+      .getArea(COMPOSER_AREAS.attachments)
+      .filter(row => (row.data as { group?: string }).group === 'agents')
+
+    expect(agentRows).toEqual([])
+  })
+
+  describe('with a top row to share (the chat column has a zone header)', () => {
+    const inColumn = () => {
+      const zone = window.document.createElement('div')
+      zone.setAttribute('data-tree-group', '')
+      const header = window.document.createElement('div')
+      header.setAttribute('data-panel-header', '')
+      const body = window.document.createElement('div')
+      zone.append(header, body)
+      window.document.body.append(zone)
+
+      return render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter>
+            <ProjectChatDock cwd="/cafe/menu" />
+          </MemoryRouter>
+        </QueryClientProvider>,
+        { container: body }
+      )
+    }
+
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        bottom: 44,
+        height: 44,
+        left: 0,
+        right: 800,
+        top: 0,
+        width: 800,
+        x: 0,
+        y: 0,
+        toJSON: () => ({})
+      } as DOMRect)
+    })
+
+    afterEach(() => {
+      cleanup()
+      vi.restoreAllMocks()
+      window.document.body.innerHTML = ''
+    })
+
+    it('lifts the name and the hub button into the row in classic', async () => {
+      act(() => $shellChoice.set(false))
+      inColumn()
+
+      expect(await screen.findByRole('heading', { name: 'Cafenea' })).toBeTruthy()
+      expect(window.document.querySelector('[data-project-title]')).not.toBeNull()
+    })
+
+    // Brain over the community interface: Portal's top row holds its own controls (the right sidebar toggle),
+    // which the lifted hub button used to cover.
+    it('keeps them in the bar at the top of the chat in Portal, off the community top row', async () => {
+      act(() => $shellChoice.set(null))
+      const { container } = inColumn()
+
+      expect(await screen.findByRole('heading', { name: 'Cafenea' })).toBeTruthy()
+      expect(window.document.querySelector('[data-project-title]')).toBeNull()
+      expect(container.querySelector('[data-project-bar] button')?.textContent).toContain('Project hub')
+    })
   })
 })

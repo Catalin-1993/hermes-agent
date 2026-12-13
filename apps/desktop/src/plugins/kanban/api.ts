@@ -32,6 +32,7 @@ import { bindCompletionNotify, type CompletionEvent, onKanbanEventsFrame } from 
 import type {
   AgentFile,
   AgentRhythm,
+  BoardAttachment,
   BoardExportResult,
   BoardGoal,
   BoardImportResult,
@@ -96,7 +97,19 @@ export const $introDismissed = atom<boolean>(false)
 
 /** The page's face: the overview (the default), the lanes, the owner's inbox, the agents' controls, the
  *  org chart, the board's goals, or its approval rules. Persisted. */
-export type BoardView = 'agents' | 'board' | 'chat' | 'goals' | 'inbox' | 'journal' | 'org' | 'overview' | 'rules'
+export type BoardView =
+  | 'agents'
+  | 'automations'
+  | 'board'
+  | 'chat'
+  | 'context'
+  | 'goals'
+  | 'inbox'
+  | 'journal'
+  | 'org'
+  | 'overview'
+  | 'rules'
+  | 'settings'
 export const $boardView = atom<BoardView>('overview')
 
 /** The agent whose file is open (a profile name), or null. Not persisted: a file is opened, never restored. */
@@ -217,27 +230,30 @@ function onEventsFrame(scope: string, slug: string, data: unknown, selectedSlug 
     eventCursorByBoard.set(cursorKey(scope, slug), frame.cursor)
   }
 
-  const events = frame?.events
+  // Heartbeats only renew worker liveness. The existing polls refresh that
+  // metadata; refetching every board and drawer per worker defeats their cadence.
+  // Advance the socket cursor above even when there is nothing to invalidate.
+  const events = frame?.events?.filter(event => event.kind !== 'heartbeat')
 
-  if (!events?.length) {
-    return
-  }
+  if (events?.length) {
+    void queryClient.invalidateQueries({ queryKey: boardKeyPrefix(scope) })
+    // Any event can change a board's card count — keep the switcher badge honest.
+    void queryClient.invalidateQueries({ queryKey: boardsKey(scope) })
 
-  void queryClient.invalidateQueries({ queryKey: boardKeyPrefix(scope) })
-  // Any event can change a board's card count — keep the switcher badge honest.
-  void queryClient.invalidateQueries({ queryKey: boardsKey(scope) })
+    for (const taskId of new Set(events.map(event => event.task_id).filter(Boolean))) {
+      void queryClient.invalidateQueries({ queryKey: taskKey(scope, slug, taskId!) })
 
-  for (const taskId of new Set(events.map(event => event.task_id).filter(Boolean))) {
-    void queryClient.invalidateQueries({ queryKey: taskKey(scope, slug, taskId!) })
-
-    if (selectedSlug !== slug) {
-      void queryClient.invalidateQueries({ queryKey: taskKey(scope, selectedSlug, taskId!) })
+      if (selectedSlug !== slug) {
+        void queryClient.invalidateQueries({ queryKey: taskKey(scope, selectedSlug, taskId!) })
+      }
     }
   }
 
-  // Completion notification (after invalidation so notify failure
-  // never interferes with cache invalidation).
-  void onKanbanEventsFrame(slug, events).catch(() => undefined)
+  // Completion notification (after invalidation so notify failure never
+  // interferes with cache invalidation). It gets the heartbeats too: the first
+  // frame seeds its baseline, and a baseline fetched only when the first
+  // terminal event lands already includes that event, so it would never notify.
+  void onKanbanEventsFrame(slug, frame?.events).catch(() => undefined)
 }
 
 // A persisted, subscribable atom (the structural slice we need — avoids
@@ -481,12 +497,11 @@ export const setControl = (body: {
 export const stopAgentWork = (profile: string) =>
   call<{ stopped: string[] }>(withBoard('/controls/stop'), { body: { profile }, method: 'POST' })
 
-/** The Projects start page (the list of projects) is showing, rather than one project's views. True on every
- *  arrival at the page (the page puts it back as it leaves); a pick, the sidebar list or New task clears it. */
-export const $projectsHome = atom(true)
-
 /** The New agent wizard is showing on the Agents page, in place of the team chart. */
 export const $agentWizard = atom(false)
+
+/** A journal entry (its path) the Journal should open on next, set from Home; cleared once the Journal reads it. */
+export const $journalFocus = atom<null | string>(null)
 
 /** Inbox items the owner put off, by item id → until (epoch ms). Persisted. */
 export const $inboxSnoozed = atom<Record<string, number>>({})
@@ -496,14 +511,16 @@ export const $inboxSnoozed = atom<Record<string, number>>({})
 export const $orgPlaced = atom<Record<string, Record<string, { x: number; y: number }>>>({})
 
 export const activityKey = (scope: string, slug: string) => ['kanban', 'activity', scope, slug] as const
+export const activitySpanKey = (scope: string, slug: string, days: number) =>
+  [...activityKey(scope, slug), 'span', days] as const
 
 export const fetchActivity = () => call<KanbanActivity>(withBoard('/activity', { days: '14', limit: '30' }))
 
-export const fetchProfiles = () => call<{ profiles: KanbanProfile[] }>('/profiles')
+/** A longer run history for Home's rhythm chart (the default 14 days is `fetchActivity`'s); same feed limit. */
+export const fetchActivitySpan = (days: number) =>
+  call<KanbanActivity>(withBoard('/activity', { days: String(days), limit: '30' }))
 
-/** The Chat bar's dictation: a recorded clip (a data URL) in, the words out — the app's own transcription. */
-export const transcribe = (dataUrl: string, mimeType: string) =>
-  call<{ transcript: string }>('/transcribe', { body: { data_url: dataUrl, mime_type: mimeType }, method: 'POST' })
+export const fetchProfiles = () => call<{ profiles: KanbanProfile[] }>('/profiles')
 
 export const rulesKey = (scope: string, slug: string) => ['kanban', 'rules', scope, slug] as const
 
@@ -583,6 +600,16 @@ export const agentFileKey = (scope: string, slug: string, profile: string) =>
 export const fetchAgentFile = (profile: string) => call<AgentFile>(withBoard(`/agents/${encodeURIComponent(profile)}`))
 
 /** First-class Hermes projects, for scoping a board's default workspace. */
+export const attachmentsKey = (scope: string, slug: string) => ['kanban', 'attachments', scope, slug] as const
+
+/** Every file on the board, newest first (the project's context). */
+/** Write a project's Lead brief to the Lead's folder (its `.hermes.md`); returns that folder, the chat's cwd. */
+export const writeLeadBrief = (slug: string, brief: string) =>
+  call<{ cwd: string }>(`/lead?board=${encodeURIComponent(slug)}`, { body: { brief }, method: 'PUT' })
+
+export const fetchBoardAttachments = () =>
+  call<{ attachments: BoardAttachment[] }>(withBoard('/attachments', { limit: '200' }))
+
 export const fetchProjects = () => call<{ projects: KanbanProject[] }>('/projects')
 
 export const fetchOrchestration = () => call<OrchestrationSettings>('/orchestration')

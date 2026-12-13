@@ -9,14 +9,14 @@ export const es: WorkflowsCopy = {
   automateCard: 'Automatizar esto',
   newWorkflow: 'Nuevo workflow',
   automationsNav: 'Automatizaciones',
-  newScheduledJob: 'Nueva tarea programada',
-  scheduledJobName: 'Tarea programada',
+  newRoutine: 'Nueva rutina',
   automations: {
     start: {
       title: '¿Qué quieres automatizar?',
       hint: 'Di en la barra de abajo qué quieres y cómo, o elige por dónde empezar.',
-      job: 'Tarea programada simple',
-      jobHint: 'Un agente hace una tarea según un horario: diaria, en días laborables, semanal o cada hora.',
+      job: 'Rutina',
+      jobHint:
+        'Un agente hace una tarea por su cuenta: cada mañana, en días laborables, cada semana o cada hora. Empieza desde cero o con una plantilla.',
       workflow: 'Workflow completo',
       workflowHint: 'Varios pasos enlazados: comprobaciones, aprobaciones, mensajes y otros disparadores.',
       recommended: 'Recomendado'
@@ -26,11 +26,13 @@ export const es: WorkflowsCopy = {
       hint: 'Un horario y un agente que hace la tarea.',
       when: 'Cuándo se ejecuta',
       what: 'Qué hace el agente',
+      results: 'Adónde van los resultados',
       more: '¿Necesitas más pasos? Añádelos desde «Add»; la tarea pasa a ser un workflow completo.'
     },
     chat: {
       profileModel: 'Usar el modelo del perfil',
-      modelDenied: '(Respondió el modelo del perfil: para que la barra use el modelo elegido, ejecuta una vez «hermes plugins enable workflows» y acepta.)',
+      modelDenied:
+        '(Respondió el modelo del perfil: para que la barra use el modelo elegido, ejecuta una vez «hermes plugins enable workflows» y acepta.)',
       working: 'Creando la automatización',
       created: (name: string) => 'Creé «' + name + '».',
       updated: (name: string) => 'Actualicé «' + name + '».',
@@ -44,11 +46,11 @@ export const es: WorkflowsCopy = {
     title: 'Automatizaciones',
     subtitle: 'Pasos enlazados entre sí, iniciados por un disparador.',
     search: 'Buscar',
-    noMatch: 'Ningún workflow coincide.',
+    noMatch: 'Nada coincide.',
     loadFailed: 'No se pudieron cargar los workflows.',
-    pick: 'Elige un workflow de la lista o crea uno nuevo.',
-    openList: 'Todos los workflows',
-    titleHint: 'Clic: todos los workflows · doble clic en el nombre: renombrar',
+    pick: 'Elige una automatización de la lista o crea una nueva.',
+    openList: 'Todas las automatizaciones',
+    titleHint: 'Clic: todas las automatizaciones · doble clic en el nombre: renombrar',
     sortRecent: 'Recientes',
     sortName: 'Nombre',
     actions: (name: string) => `Acciones de «${name}»`,

@@ -38,7 +38,7 @@ export const wakeAtlas = () => rpc<MemoryAtlasWakeResult>('memory_atlas.wake', {
 
 /** Which view the graph shows; remembered for the window. */
 export const $atlasMode = persistentAtom<AtlasMode>('hermes.desktop.library.atlas-mode.v1', 'entities', {
-  decode: raw => (ATLAS_MODES as readonly string[]).includes(raw) ? (raw as AtlasMode) : 'entities',
+  decode: raw => ((ATLAS_MODES as readonly string[]).includes(raw) ? (raw as AtlasMode) : 'entities'),
   encode: value => value
 })
 

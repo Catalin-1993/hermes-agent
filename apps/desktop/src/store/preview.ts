@@ -1,7 +1,12 @@
 import { randomUuid } from '@hermes/shared'
 import { atom, computed } from 'nanostores'
 
-import { dismissTreePane, isPaneVisible } from '@/components/pane-shell/tree/store'
+import {
+  $narrowViewport,
+  dismissTreePane,
+  isPaneVisible,
+  setTreeSideCollapsed
+} from '@/components/pane-shell/tree/store'
 import {
   capturePreviewAnnotateDestination,
   clearPreviewAnnotateDestination,
@@ -11,7 +16,7 @@ import { readJson, writeKey } from '@/lib/storage'
 import { normalize } from '@/lib/text'
 
 import { recordFeatureUse } from './desktop-metrics'
-import { $rightRailActiveTabId, type RightRailTabId, selectRightRailTab } from './layout'
+import { $rightRailActiveTabId, fileBrowserSide, type RightRailTabId, selectRightRailTab } from './layout'
 import { clearExplicitPreviewOpen, noteExplicitPreviewOpen, PREVIEW_TILE_PREFIX } from './preview-explicit'
 import {
   $pendingRuntimeByTab,
@@ -27,6 +32,7 @@ import {
 import { normalizeProfileKey } from './profile'
 import { $activeSessionId } from './session'
 import { $focusedSessionIsTile, $focusedStoredSessionId } from './session-focus'
+import { $portalShell } from './shell-variant'
 import { canOpenBrowserWindow, isBrowserWindow, openBrowserInNewWindow, windowBrowserTabId } from './windows'
 
 /**
@@ -379,7 +385,9 @@ export function migratePreviewTabsForProfile(oldProfile: string, newProfile: str
 
   // P2-7 (#150283): move the imported sign-ins record + per-profile cookie jar (Electron main,
   // userData) old→new so the rename does not strand or orphan the cookies.
-  void window.hermesDesktop?.migratePreviewSigninsForProfile?.({ oldProfile: from, newProfile: to })?.catch(() => undefined)
+  void window.hermesDesktop
+    ?.migratePreviewSigninsForProfile?.({ oldProfile: from, newProfile: to })
+    ?.catch(() => undefined)
 }
 
 if (typeof window !== 'undefined') {
@@ -903,14 +911,14 @@ function mintBrowserTabId(): RightRailTabId {
  *  ask for (the strip's "+"), the way they are in a real browser. `tabs` is
  *  the opening session's visible set: another session's Browser is never
  *  taken over. */
-function browserTabFor(tabs: readonly PreviewTab[]): PreviewTab | undefined {
-  const active = tabs.find(tab => tab.id === $rightRailActiveTabId.get())
+export function browserTabFor(tabs: readonly PreviewTab[], activeTabId: RightRailTabId | null): PreviewTab | undefined {
+  const active = tabs.find(tab => tab.id === activeTabId)
 
   return active && isBrowserTab(active) ? active : tabs.findLast(isBrowserTab)
 }
 
 function browserTabId(tabs: readonly PreviewTab[]): RightRailTabId {
-  return browserTabFor(tabs)?.id ?? mintBrowserTabId()
+  return browserTabFor(tabs, $rightRailActiveTabId.get())?.id ?? mintBrowserTabId()
 }
 
 /** HTML files open rendered unless the caller asks for a mode. A re-open keeps
@@ -983,7 +991,7 @@ export function openPreview(
 
   const existing =
     target.kind === 'url'
-      ? browserTabFor(visible)
+      ? browserTabFor(visible, $rightRailActiveTabId.get())
       : target.kind === 'file'
         ? fileTabFor(visible, target)
         : current.find(tab => tab.id === previewTabId(target))
@@ -1000,6 +1008,16 @@ export function openPreview(
     target: withRenderMode(target, existing?.target)
   }
 
+  // An explicit open in the wide redesign is an intent to SEE the page in the
+  // side panel: restore that column BEFORE the mirror docks the new pane, so
+  // dismissed side panes are back in place to receive it. Background owners
+  // (a tile's tab, a hidden session) never open someone else's side.
+  const focusedOwner = currentSessionId($focusedStoredSessionId.get())
+
+  if ((Boolean(existing?.pinned) || owner === focusedOwner) && $portalShell.get() && !$narrowViewport.get()) {
+    setTreeSideCollapsed(fileBrowserSide(), false)
+  }
+
   $previewTabs.set(existing ? current.map(item => (item === existing ? tab : item)) : [...current, tab])
 
   setPendingRuntime(id, tab.sessionId == null && !tab.pinned ? runtimeId : null)
@@ -1012,7 +1030,12 @@ export function openPreview(
 
   noteExplicitPreviewOpen(id)
   selectRightRailTab(id)
+  $previewReveal.set({ id, seq: ($previewReveal.get()?.seq ?? 0) + 1 })
 }
+
+/** Signaled by every explicit `openPreview` so `preview-tile.tsx` can surface
+ *  a narrow overlay sheet even when the tab was already selected. */
+export const $previewReveal = atom<null | { id: string; seq: number }>(null)
 
 const blankPage = (): PreviewTarget => ({ kind: 'url', label: 'Browser', source: 'about:blank', url: 'about:blank' })
 

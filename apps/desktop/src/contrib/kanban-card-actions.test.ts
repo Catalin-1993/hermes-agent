@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The Kanban card-action contract: plugins add entries to a card's "…" menu through
  * `KANBAN_CARD_AREAS.actions`; the host orders them, leaves out the ones that do not apply, and hands the chosen

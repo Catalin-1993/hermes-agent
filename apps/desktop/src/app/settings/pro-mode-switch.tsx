@@ -1,4 +1,5 @@
-/** Brain: the Pro Mode switch in the Settings rail's footer, beside Export / Import / Reset (store/pro-mode.ts). */
+/** Brain: the Pro Mode switch — in the classic Settings rail's footer, and as the first row of Appearance in both
+ *  shells, where the community's redesign row stood (store/pro-mode.ts). */
 
 import { useId } from 'react'
 
@@ -7,6 +8,9 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { setProMode, useProMode } from '@/store/pro-mode'
+
+import { ToggleRow } from './primitives'
+import { SETTING_IDS, settingElementId } from './settings-manifest'
 
 export function ProModeSwitch() {
   const { t } = useI18n()
@@ -33,5 +37,24 @@ export function ProModeSwitch() {
         />
       </label>
     </Tip>
+  )
+}
+
+export function ProModeRow() {
+  const { t } = useI18n()
+  const copy = t.settings.proMode
+  const on = useProMode()
+
+  return (
+    <ToggleRow
+      checked={on}
+      description={on ? copy.onHint : copy.offHint}
+      id={settingElementId(SETTING_IDS.appearance.proMode)}
+      label={copy.label}
+      onChange={next => {
+        triggerHaptic(next ? 'open' : 'close')
+        setProMode(next)
+      }}
+    />
   )
 }

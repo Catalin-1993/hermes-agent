@@ -4,6 +4,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { $shellChoice } from '@/store/shell-variant'
+
 import { NotificationsSettings } from './notifications-settings'
 
 vi.mock('@/lib/host-capabilities', () => ({ hostHas: (name: string) => name === 'browserNotifications' }))
@@ -31,6 +33,8 @@ class FakeNotification {
 }
 
 beforeEach(() => {
+  // The folded Advanced section is the redesign's settings layout; Brain boots Classic.
+  $shellChoice.set(true)
   FakeNotification.permission = 'default'
   vi.stubGlobal('Notification', FakeNotification)
   vi.stubGlobal('isSecureContext', true)
@@ -47,6 +51,7 @@ function renderAlerts() {
       <NotificationsSettings subpage="alerts" />
     </MemoryRouter>
   )
+  fireEvent.click(screen.getByText('Advanced'))
 }
 
 it.each([

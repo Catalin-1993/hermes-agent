@@ -17,6 +17,7 @@
  * - one-off notices: butterbar, update and real-profile prompts.
  */
 
+// Adding a key people may already have set? Raise JOINED_KEY's number (sync.ts) with it.
 const SHARED_KEYS: ReadonlySet<string> = new Set([
   // Appearance.
   'hermes-desktop-theme-v2',
@@ -27,14 +28,22 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'hermes.desktop.backdrop.v1',
   'hermes.desktop.chat-text-scale.v1',
   'hermes.desktop.interfaceMode.v1',
+  'hermes.desktop.portalAccent.v1',
+  'hermes.desktop.portalArtwork.v1',
+  'hermes.desktop.portalDensity.v1',
+  'hermes.desktop.portalReadingWidth.v1',
   'hermes.desktop.textDirection',
   'hermes.desktop.translucency.v2',
   'hermes.desktop.user-bubble-transparency.v1',
   // Sessions sidebar and profile rail.
+  'hermes.desktop.agentShell.v1',
   'hermes.desktop.agentsGroupedByWorkspace',
   'hermes.desktop.profileColors',
   'hermes.desktop.profileOrder',
   'hermes.desktop.profileRailVisible',
+  // Brain: Pro Mode (main seats the macOS window buttons by it) and its left menu as its owner arranged it.
+  'hermes.desktop.pro-mode.v2',
+  'hermes.desktop.rail-nav.v1',
   'hermes.desktop.sessionListDensity',
   'hermes.desktop.sessionOrder',
   'hermes.desktop.sessionOrder.manual',
@@ -73,6 +82,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   // Guidance: what the user already skipped, saw or dismissed does not come
   // back in every new browser or origin (#145600).
   'hermes-onboarding-skipped-v1',
+  'hermes.desktop.guidance.v1',
   'hermes.desktop.tips.last.v1',
   'hermes.desktop.tips.next.v1',
   'hermes.desktop.tips.retired.v1',
