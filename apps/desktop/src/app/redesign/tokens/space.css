@@ -318,3 +318,25 @@
     --portal-page-tab-height: var(--portal-touch-target);
   }
 }
+
+/* Brain (Pro Mode) — pages (Agents, Hermes Market, Connections and the rest): about a tenth more room on each side. The column is a tenth
+   narrower, and when the left sidebar leaves the stage narrower than that column, each side still keeps 6% of the
+   stage clear instead of a bare 24px, so the page sits balanced either way. */
+@media (min-width: 640px) {
+  :root[data-shell='portal'][data-pro-mode] {
+    --page-content-inset: max(1.5rem, 6%);
+    --portal-column-page: 55rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  :root[data-shell='portal'][data-pro-mode] {
+    --portal-column-page: 65rem;
+  }
+}
+
+@media (min-width: 1760px) {
+  :root[data-shell='portal'][data-pro-mode] {
+    --portal-column-page: 72rem;
+  }
+}
