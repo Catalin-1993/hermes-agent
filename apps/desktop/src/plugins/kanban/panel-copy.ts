@@ -10,11 +10,8 @@ export const PANEL = {
   fullView: 'Open the full project view',
   noProject: 'No project yet. Create one to start.',
   home: {
-    working: 'Working',
+    glance: 'At a glance',
     waiting: 'Needs you',
-    done: 'Done · 7d',
-    spend: 'Spend',
-    week: 'This week',
     all: 'All'
   },
   team: {

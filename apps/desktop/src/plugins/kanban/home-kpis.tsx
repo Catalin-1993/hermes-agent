@@ -14,6 +14,7 @@ import { Dot, Segments, Sparkline, TipCard, TipRow } from './home-ui'
 import { KIND_META } from './inbox-card'
 import type { InboxItem } from './inbox-model'
 import { agentsAtWork } from './overview-model'
+import { usePanelMode } from './panel-mode'
 import { useRules } from './team-queries'
 import { type AgentControl, columnMeta, type KanbanActivity, type KanbanBoard } from './types'
 import { ago, Avatar, usd, useKanban } from './ui'
@@ -252,10 +253,19 @@ export function HomeKpis({
   board: KanbanBoard
   items: InboxItem[]
 }) {
+  const panel = usePanelMode()
+
   return (
     // The row follows the page's own width (the app's sidebars can take half of a wide window).
     <div className="@container">
-      <div className="grid gap-3 @lg:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5" data-home-kpis="">
+      <div
+        className={cn(
+          'grid gap-3',
+          // Two to a row beside the chat, the rules tile closing the grid across both.
+          panel ? 'grid-cols-2 gap-2 [&>*:last-child]:col-span-2' : '@lg:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5'
+        )}
+        data-home-kpis=""
+      >
         <Working board={board} />
         <Waiting items={items} />
         <Week activity={activity} />

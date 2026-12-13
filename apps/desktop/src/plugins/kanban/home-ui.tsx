@@ -4,6 +4,8 @@
 import { Button, cn, Codicon, Tip } from '@hermes/plugin-sdk'
 import type { ReactNode } from 'react'
 
+import { type Fold, useFold } from './panel-fold'
+
 export const PANEL = 'flex min-w-0 flex-col rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)'
 
 /** The small square that names a panel at a glance, ahead of its title. */
@@ -12,6 +14,21 @@ export function PanelIcon({ name }: { name: string }) {
     <span className="grid size-5 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
       <Codicon name={name} size="0.75rem" />
     </span>
+  )
+}
+
+/** The chevron that folds a block to its title bar and opens it again. */
+export function FoldButton({ fold, title }: { fold: Fold; title: string }) {
+  return (
+    <button
+      aria-expanded={!fold.folded}
+      aria-label={title}
+      className="-ml-1 grid size-5 shrink-0 cursor-pointer place-items-center rounded text-(--ui-text-tertiary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground"
+      onClick={fold.toggle}
+      type="button"
+    >
+      <Codicon name={fold.folded ? 'chevron-right' : 'chevron-down'} size="0.75rem" />
+    </button>
   )
 }
 
@@ -32,9 +49,14 @@ export function Panel({
   title: string
   [data: `data-${string}`]: string
 }) {
+  // Inside the project panel a block can fold to this header alone.
+  const fold = useFold()
+  const folded = fold?.folded ?? false
+
   return (
-    <section className={cn(PANEL, 'gap-3 px-4 py-3.5', className)} {...rest}>
+    <section className={cn(PANEL, folded ? 'px-4 py-2' : 'gap-3 px-4 py-3.5', className)} {...rest}>
       <header className="flex min-h-6 items-center gap-2.5">
+        {fold && <FoldButton fold={fold} title={title} />}
         {icon && <PanelIcon name={icon} />}
         <h3 className="text-[0.8125rem] font-semibold text-foreground">{title}</h3>
         {typeof count === 'number' && count > 0 && (
@@ -42,9 +64,9 @@ export function Panel({
             {count}
           </span>
         )}
-        <div className="ml-auto flex items-center gap-1">{action}</div>
+        {!folded && <div className="ml-auto flex items-center gap-1">{action}</div>}
       </header>
-      {children}
+      {!folded && children}
     </section>
   )
 }

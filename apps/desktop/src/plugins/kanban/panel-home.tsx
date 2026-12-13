@@ -1,26 +1,26 @@
 /**
- * Home as it stands in the project panel beside the Lead chat: the same answers as the full page (who works, what
- * waits on you, what got done, what it costs, the objective, the team, the week, the latest work), each in a line
- * or two so the whole project reads in one glance at panel width. Everything leads into its page in the panel.
+ * Home as it stands in the project panel beside the Lead chat. The headline answers (who works, what waits on you,
+ * what got done, what it costs, the rules, the objective, the week) keep the full page's tiles; the lists under them
+ * (what waits, the team, the latest work) are a line per row. Every block folds to its title bar and stays so.
  */
 
-import { Button, cn, Codicon, Tip, useQuery, useValue } from '@hermes/plugin-sdk'
+import { Button, cn, Codicon, useQuery, useValue } from '@hermes/plugin-sdk'
 import type { ReactNode } from 'react'
 
 import { $agentFile, $boardSlug, $boardView, activityKey, type BoardView, fetchActivity, useKanbanScope } from './api'
-import { ProgressRing } from './goals-view'
-import { openInInbox } from './home-blocks'
+import { ObjectivePanel, openInInbox } from './home-blocks'
 import { HOME } from './home-copy'
-import { compareWeeks, rhythmDays, rhythmStats, summarizeBudget } from './home-model'
+import { HomeKpis } from './home-kpis'
+import { RhythmPanel } from './home-rhythm'
+import { FoldButton } from './home-ui'
 import { cardText } from './inbox'
 import { KIND_META } from './inbox-card'
 import type { InboxItem } from './inbox-model'
-import { agentsAtWork, teamRows } from './overview-model'
+import { teamRows } from './overview-model'
 import { PANEL } from './panel-copy'
-import { primaryGoal } from './project-model'
-import { useGoals } from './team-queries'
+import { FoldId, useFold } from './panel-fold'
 import type { AgentControl, KanbanActivity, KanbanBoard } from './types'
-import { ago, Avatar, type KanbanText, usd, useKanban } from './ui'
+import { ago, Avatar, type KanbanText, useKanban } from './ui'
 
 const p = PANEL.home
 
@@ -32,18 +32,24 @@ const ROW =
 /** A labelled group: a quiet heading (with a way into its page) over a hairline card. */
 function Block({
   action,
+  bare = false,
   children,
   count,
   title
 }: {
   action?: { label: string; onClick: () => void }
+  bare?: boolean
   children: ReactNode
   count?: number
   title: string
 }) {
+  const fold = useFold()
+  const folded = fold?.folded ?? false
+
   return (
     <section className="flex flex-col gap-1.5">
       <header className="flex h-5 items-center gap-1.5 px-0.5">
+        {fold && <FoldButton fold={fold} title={title} />}
         <h3 className="text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
           {title}
         </h3>
@@ -52,7 +58,7 @@ function Block({
             {count}
           </span>
         )}
-        {action && (
+        {action && !folded && (
           <button
             className="ml-auto cursor-pointer text-[0.6875rem] text-(--ui-text-tertiary) hover:text-foreground"
             onClick={action.onClick}
@@ -62,111 +68,13 @@ function Block({
           </button>
         )}
       </header>
-      <div className="rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-1">{children}</div>
+      {!folded &&
+        (bare ? (
+          children
+        ) : (
+          <div className="rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-1">{children}</div>
+        ))}
     </section>
-  )
-}
-
-function Stat({
-  highlight,
-  hint,
-  label,
-  onClick,
-  value
-}: {
-  highlight?: boolean
-  hint?: string
-  label: string
-  onClick: () => void
-  value: ReactNode
-}) {
-  return (
-    <Tip label={hint ?? label}>
-      <button
-        className={cn(
-          'flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)',
-          highlight && 'bg-(--kanban-gold)/[0.08]'
-        )}
-        onClick={onClick}
-        type="button"
-      >
-        <span
-          className={cn(
-            'truncate text-[1.0625rem] leading-tight font-semibold tabular-nums',
-            highlight ? 'text-(--kanban-gold)' : 'text-foreground'
-          )}
-        >
-          {value}
-        </span>
-        <span className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">{label}</span>
-      </button>
-    </Tip>
-  )
-}
-
-function Numbers({
-  activity,
-  agents,
-  board,
-  items
-}: {
-  activity?: KanbanActivity
-  agents: AgentControl[]
-  board: KanbanBoard
-  items: InboxItem[]
-}) {
-  const week = activity ? compareWeeks(activity.days) : null
-  const budget = summarizeBudget(agents, new Date())
-
-  return (
-    <div
-      className="grid grid-cols-2 gap-0.5 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-1 @xs:grid-cols-4"
-      data-panel-numbers=""
-    >
-      <Stat label={p.working} onClick={go('board')} value={agentsAtWork(board)} />
-      <Stat highlight={items.length > 0} label={p.waiting} onClick={() => openInInbox(null)} value={items.length} />
-      <Stat
-        hint={week ? HOME.kpi.weekHint(week.change, week.last) : undefined}
-        label={p.done}
-        onClick={go('journal')}
-        value={week ? week.now : '—'}
-      />
-      <Stat
-        hint={budget.budget ? HOME.kpi.budgetOf(usd(budget.budget)) : HOME.kpi.budgetNoLimit}
-        label={p.spend}
-        onClick={go('agents')}
-        value={usd(budget.spend)}
-      />
-    </div>
-  )
-}
-
-function Objective() {
-  const { data } = useGoals()
-  const goal = primaryGoal(data?.goals ?? [])
-
-  if (!goal) {
-    return null
-  }
-
-  return (
-    <button
-      className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-2.5 py-2 text-left transition-colors hover:bg-(--chrome-action-hover)"
-      data-panel-objective=""
-      onClick={go('goals')}
-      type="button"
-    >
-      <ProgressRing goal={goal} size={30} tone="var(--kanban-gold)" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[0.625rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
-          {HOME.objective.title}
-        </span>
-        <span className="truncate text-[0.8125rem] font-medium text-foreground">{goal.title}</span>
-      </span>
-      <span className="shrink-0 text-[0.6875rem] text-(--ui-text-tertiary) tabular-nums">
-        {goal.total ? `${goal.done}/${goal.total}` : ''}
-      </span>
-    </button>
   )
 }
 
@@ -273,49 +181,6 @@ function Team({ board }: { board: KanbanBoard }) {
   )
 }
 
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' })
-
-/** The last seven days of finished work as seven small bars, with the week's total and average beside them. */
-function Rhythm({ activity }: { activity?: KanbanActivity }) {
-  if (!activity) {
-    return null
-  }
-
-  const days = rhythmDays(activity, 7)
-  const stats = rhythmStats(days)
-  const peak = Math.max(1, ...days.map(day => day.total))
-
-  return (
-    <Block title={p.week}>
-      <div className="flex items-end gap-3 px-1.5 py-1">
-        <div className="flex h-9 flex-1 items-end gap-1">
-          {days.map((day, index) => (
-            <Tip key={day.date} label={`${day.date} · ${day.completed} ${HOME.rhythm.done}`}>
-              <span className="flex flex-1 flex-col items-center gap-0.5">
-                <span
-                  className={cn(
-                    'w-full rounded-sm',
-                    day.total ? 'bg-(--ui-green)/70' : 'bg-(--ui-stroke-tertiary)',
-                    index === days.length - 1 && 'bg-(--kanban-gold)'
-                  )}
-                  style={{ height: Math.max(2, (day.total / peak) * 24) }}
-                />
-                <span className="text-[0.5625rem] text-(--ui-text-quaternary)">
-                  {weekday.format(new Date(`${day.date}T12:00:00`))}
-                </span>
-              </span>
-            </Tip>
-          ))}
-        </div>
-        <span className="flex shrink-0 flex-col items-end text-[0.6875rem] leading-tight text-(--ui-text-tertiary) tabular-nums">
-          <span className="text-[0.8125rem] font-semibold text-foreground">{stats.completed}</span>
-          {HOME.rhythm.average(stats.average.toFixed(1))}
-        </span>
-      </div>
-    </Block>
-  )
-}
-
 const RECENT_ROWS = 4
 
 function Recent({ activity, onOpen }: { activity?: KanbanActivity; onOpen: (id: string) => void }) {
@@ -366,7 +231,7 @@ export function PanelHome({
   const scope = useKanbanScope()
   const slug = useValue($boardSlug)
 
-  const { data: activity } = useQuery({
+  const { data: activity, error } = useQuery({
     queryFn: fetchActivity,
     queryKey: activityKey(scope, slug),
     refetchInterval: 30_000
@@ -375,12 +240,26 @@ export function PanelHome({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-kanban-panel-home="">
       <div className="@container flex flex-col gap-3 px-3 pt-3 pb-4">
-        <Numbers activity={activity} agents={agents} board={board} items={items} />
-        <Objective />
-        <Waiting agents={agents} items={items} />
-        <Team board={board} />
-        <Rhythm activity={activity} />
-        <Recent activity={activity} onOpen={onOpen} />
+        <FoldId.Provider value="glance">
+          <Block bare title={p.glance}>
+            <HomeKpis activity={activity} agents={agents} board={board} items={items} />
+          </Block>
+        </FoldId.Provider>
+        <FoldId.Provider value="objective">
+          <ObjectivePanel />
+        </FoldId.Provider>
+        <FoldId.Provider value="waiting">
+          <Waiting agents={agents} items={items} />
+        </FoldId.Provider>
+        <FoldId.Provider value="team">
+          <Team board={board} />
+        </FoldId.Provider>
+        <FoldId.Provider value="rhythm">
+          <RhythmPanel activity={activity} failed={Boolean(error)} />
+        </FoldId.Provider>
+        <FoldId.Provider value="recent">
+          <Recent activity={activity} onOpen={onOpen} />
+        </FoldId.Provider>
         {footer}
       </div>
     </div>
