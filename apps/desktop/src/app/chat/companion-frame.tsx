@@ -31,6 +31,16 @@ interface Edge {
   right: number
 }
 
+/** Distance from the window's right edge to the left of the chat's own header tools (Portal's bell, side-panel button
+ *  and view menu, drawn at the chat's right end), or `0` when the chat has none: the handles stand left of them. */
+function ownToolsClear(rect: DOMRect): number {
+  const tools = [...document.querySelectorAll('[data-slot="portal-chat-bar-tools"]')]
+    .map(node => node.getBoundingClientRect())
+    .find(box => box.width > 0 && box.left >= rect.left && box.right <= rect.right + 1)
+
+  return tools ? Math.round(window.innerWidth - tools.left) + 4 : 0
+}
+
 /** Make room for the handles in the window's top-right corner, or give it back (`0`). */
 function setControlsInset(px: number) {
   document.documentElement.style.setProperty(INSET_VAR, `${px}px`)
@@ -147,7 +157,8 @@ export function CompanionFrame({
       }
 
       const inside = Math.round(window.innerWidth - rect.right) + 8
-      const right = underControls ? Math.max(inside, Math.round(window.innerWidth - controlsRight)) : inside
+      const corner = underControls ? Math.max(inside, Math.round(window.innerWidth - controlsRight)) : inside
+      const right = Math.max(corner, ownToolsClear(rect))
 
       setEdge(current => (current?.right === right ? current : { right }))
     }

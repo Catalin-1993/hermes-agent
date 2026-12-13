@@ -83,7 +83,6 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
   const { locale, t } = useI18n()
   const copy = t.library
   const [item, setItem] = useState<LibraryItem | null>(null)
-  const [trail, setTrail] = useState<LibraryItem[]>([])
   const [moving, setMoving] = useState(false)
   const [failed, setFailed] = useState(false)
   const [title, setTitle] = useState('')
@@ -121,7 +120,6 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
         if (live) {
           known.set(next.item.id, next.item)
           setItem(next.item)
-          setTrail(next.trail ?? [])
           setTitle(next.item.title)
         }
       },
@@ -358,7 +356,6 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
   const reloadTrail = () =>
     getLibraryItem(itemId).then(
       next => {
-        setTrail(next.trail ?? [])
         setItem(current => (current ? { ...current, parent_id: next.item.parent_id } : current))
       },
       () => undefined
@@ -440,28 +437,9 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden" data-library-item={item.id}>
       <header className="flex shrink-0 items-center gap-2 px-4 py-2.5">
-        {/* The Library itself and the open tabs live in the top band; only a nested item keeps the way up to
-            its parents here. */}
-        <nav
-          aria-label={copy.title}
-          className="flex min-w-0 flex-1 items-center gap-0.5 text-xs text-(--ui-text-tertiary)"
-        >
-          {trail.map(crumb => (
-            <span className="flex min-w-0 shrink items-center gap-0.5" key={crumb.id}>
-              <button
-                className="max-w-36 cursor-pointer truncate rounded-md px-1.5 py-0.5 transition-colors hover:bg-(--ui-row-hover-background) hover:text-(--ui-text-primary)"
-                onClick={() => (crumb.kind === 'page' ? onOpenItem(crumb.id) : onNavigate(crumb.id))}
-                type="button"
-              >
-                {crumb.title || copy.untitled}
-              </button>
-              <Codicon className="shrink-0 opacity-60" name="chevron-right" size="0.625rem" />
-            </span>
-          ))}
-          {trail.length > 0 && (
-            <span className="min-w-0 truncate px-1.5 text-(--ui-text-secondary)">{title || copy.untitled}</span>
-          )}
-        </nav>
+        {/* The Library and every page opened from it are tabs in the top band, in the order they were opened, so the
+            page keeps no second trail of its own. */}
+        <span className="min-w-0 flex-1" />
         <NotebookBadge item={item} />
         <AccessMenu onChange={visibility => void patchNow({ visibility })} size="button" visibility={item.visibility} />
         <Tip label={item.favorite ? copy.actions.unfavorite : copy.actions.favorite}>

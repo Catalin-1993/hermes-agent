@@ -279,7 +279,8 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
 :root[data-shell='portal'] [data-slot='global-nav'][data-collapsed='true'].portal-rail {
   min-inline-size: var(--window-native-start, 0px);
 }
-html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='global-nav'][data-collapsed='true'].portal-rail {
+html[data-hermes-desktop-host='browser']:root[data-shell='portal']
+  [data-slot='global-nav'][data-collapsed='true'].portal-rail {
   min-inline-size: 0;
   padding-block-start: 1.25rem;
 }
@@ -717,7 +718,6 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
   color: var(--portal-rail-ink-selected);
 }
 
-
 /* A destination that needs the user (Routines with a failed routine, Figma 1081:29422): the error
    ink's dot at the glyph's top end, ringed by the rail so it reads on the brand selection too. */
 :root[data-shell='portal'] [data-slot='global-nav'] .portal-chrome-button:has(> [data-slot='rail-alert']) {
@@ -875,7 +875,10 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
 :root[data-shell='portal'] .portal-panel-reveal {
   position: fixed;
   z-index: var(--portal-layer-stage-overlay);
-  inset-block-start: max(calc(var(--titlebar-band-height) + var(--portal-chat-bar-height) + var(--portal-panel-reveal-inset)), var(--window-native-top, 0px));
+  inset-block-start: max(
+    calc(var(--titlebar-band-height) + var(--portal-chat-bar-height) + var(--portal-panel-reveal-inset)),
+    var(--window-native-top, 0px)
+  );
   inset-inline-start: calc(var(--global-nav-width) + var(--portal-panel-reveal-inset));
   inline-size: var(--portal-panel-reveal-width);
   block-size: var(--portal-panel-reveal-height);
@@ -1034,15 +1037,21 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
 }
 
 /* Feather overflowing tab edges smoothly into the scroll buttons instead of hard-clipping text. */
-:root[data-shell='portal'] [data-zone-tabstrip] [role='tablist'][data-overflow-left='true']:not([data-overflow-right='true']) {
+:root[data-shell='portal']
+  [data-zone-tabstrip]
+  [role='tablist'][data-overflow-left='true']:not([data-overflow-right='true']) {
   mask-image: linear-gradient(to right, transparent, var(--portal-raw-black) 1.25rem);
 }
 
-:root[data-shell='portal'] [data-zone-tabstrip] [role='tablist'][data-overflow-right='true']:not([data-overflow-left='true']) {
+:root[data-shell='portal']
+  [data-zone-tabstrip]
+  [role='tablist'][data-overflow-right='true']:not([data-overflow-left='true']) {
   mask-image: linear-gradient(to left, transparent, var(--portal-raw-black) 1.25rem);
 }
 
-:root[data-shell='portal'] [data-zone-tabstrip] [role='tablist'][data-overflow-left='true'][data-overflow-right='true'] {
+:root[data-shell='portal']
+  [data-zone-tabstrip]
+  [role='tablist'][data-overflow-left='true'][data-overflow-right='true'] {
   mask-image: linear-gradient(
     to right,
     transparent,
@@ -1110,7 +1119,9 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
   background-color: var(--portal-nav-fill-selected);
 }
 
-:root[data-shell='portal'] [data-zone-tabstrip] :is([data-slot='pane-tab-scroll-left'], [data-slot='pane-tab-scroll-right']) {
+:root[data-shell='portal']
+  [data-zone-tabstrip]
+  :is([data-slot='pane-tab-scroll-left'], [data-slot='pane-tab-scroll-right']) {
   inline-size: 1.5rem;
   block-size: 1.625rem;
   border: 1px solid transparent;
@@ -1175,8 +1186,29 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
     width: 1.125rem;
   }
 
+  /* A tab with no leading icon (a plugin's, such as Project) has nothing to swap: its × takes the trailing lane
+     and the label keeps room for it, so it never lands on the first letter nor moves the tabs beside it. */
+  &
+    [data-slot='pane-tab'][data-closeable]:not([data-tree-tab^='preview-tile:']):not(
+      :has(> .pane-tab-content > span:first-child:not(:last-child))
+    )
+    [data-slot='pane-tab-close'] {
+    inset-inline: auto 0.25rem;
+  }
+
+  &
+    [data-slot='pane-tab'][data-closeable]:not([data-tree-tab^='preview-tile:']):not(
+      :has(> .pane-tab-content > span:first-child:not(:last-child))
+    )
+    > .pane-tab-content {
+    padding-inline-end: 0.875rem;
+  }
+
   /* The icon is the first of TWO children; a tab without one has only its label. */
-  & [data-slot='pane-tab'][data-closeable]:not([data-tree-tab^='preview-tile:']):is(:hover, :focus-visible) > .pane-tab-content > span:first-child:not(:last-child) {
+  &
+    [data-slot='pane-tab'][data-closeable]:not([data-tree-tab^='preview-tile:']):is(:hover, :focus-visible)
+    > .pane-tab-content
+    > span:first-child:not(:last-child) {
     opacity: 0;
   }
 
@@ -1212,10 +1244,7 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
 :root[data-shell='portal']
   [data-tree-group]
   > [data-panel-header]
-  [data-slot='pane-tab'][data-closeable][data-tree-tab^='preview-tile:']:not([data-vertical]):is(
-    :hover,
-    :focus-visible
-  )
+  [data-slot='pane-tab'][data-closeable][data-tree-tab^='preview-tile:']:not([data-vertical]):is(:hover, :focus-visible)
   > .pane-tab-content
   > span:first-child {
   opacity: 1;
@@ -1227,7 +1256,10 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='g
   min-inline-size: 5rem;
   max-inline-size: 11rem;
 }
-:root[data-shell='portal'] [data-zone-tabstrip] [role='tab'][data-closeable]:focus-visible [data-slot='pane-tab-close'] {
+:root[data-shell='portal']
+  [data-zone-tabstrip]
+  [role='tab'][data-closeable]:focus-visible
+  [data-slot='pane-tab-close'] {
   opacity: 1;
   pointer-events: auto;
 }
