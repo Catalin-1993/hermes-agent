@@ -870,8 +870,9 @@
     overflow: hidden;
   }
 
+  /* Every rem in the app (sidebar, menus, chat) reads 10% larger than the theme's base size. */
   html {
-    font-size: var(--dt-base-size, 0.875rem);
+    font-size: calc(var(--dt-base-size, 0.875rem) * 1.1);
   }
 
   body {

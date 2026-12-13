@@ -110,10 +110,11 @@
   min-height: 9.125rem;
 }
 
-/* Static spectrum edge. It is the composer's focus signal too: Figma's own
-   strength (906:19872 paints it at .8) while the composer holds focus (its
-   resting landing state), dimmed to half that once focus leaves, so no ring
-   outlines the autofocused card. */
+/* The spectrum edge under the composer is switched off: the bar keeps only its plain hairline. */
+:where(:root[data-shell='portal']) .portal-composer-edge {
+  display: none;
+}
+
 :where(:root[data-shell='portal']) .portal-composer-edge {
   position: absolute;
   z-index: var(--portal-layer-dock);

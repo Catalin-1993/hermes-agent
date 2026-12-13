@@ -26,9 +26,10 @@
   --portal-conversation-done: color-mix(in srgb, var(--portal-raw-green) 50%, transparent);
   /* Message bubble transparency (store/user-bubble-transparency.ts) works here too: the
      theme fill is mixed with the one root lever classical reads in styles.css. */
+  /* Your question wears the composer bar's own fill, so it is easy to spot in the thread. */
   --dt-user-bubble: color-mix(
     in srgb,
-    var(--portal-conversation-fill) var(--user-bubble-keep, 100%),
+    var(--portal-composer-fill) var(--user-bubble-keep, 100%),
     transparent
   );
   /* The stage header overlays the top row (app/chat/stage.css): the first turn
@@ -363,7 +364,7 @@
   padding: calc(0.375rem - 1px) calc(0.625rem - 1px);
   background-color: color-mix(
     in srgb,
-    var(--portal-conversation-fill) var(--user-bubble-keep, 100%),
+    var(--portal-composer-fill) var(--user-bubble-keep, 100%),
     transparent
   );
   color: var(--ui-text-primary);
