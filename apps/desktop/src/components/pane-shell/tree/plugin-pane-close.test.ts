@@ -12,11 +12,11 @@ vi.mock('@/store/notifications', () => ({ notify: vi.fn() }))
 
 const disposers: (() => void)[] = []
 
-function registerPluginPane(pluginId: string, paneId: string) {
+function registerPluginPane(pluginId: string, paneId: string, data: Record<string, unknown> = {}) {
   disposers.push(
     registry.register({
       area: 'panes',
-      data: { placement: 'main' },
+      data: { placement: 'main', ...data },
       id: paneId,
       render: () => null,
       source: `plugin:${pluginId}`,
@@ -68,5 +68,21 @@ describe('closing plugin panes', () => {
 
     expect(setPluginEnabled).toHaveBeenCalledWith('single', false)
     expect(allPaneIds($layoutTree.get()!)).toContain('single:pane')
+  })
+
+  it('only dismisses the only pane of a plugin that asks for it', () => {
+    registerPluginPane('kanban', 'kanban:project', { closeDismisses: true })
+    $layoutTree.set(
+      split('row', [
+        group(['workspace'], { active: 'workspace', id: 'g-main' }),
+        group(['kanban:project'], { active: 'kanban:project', id: 'g-project' })
+      ])
+    )
+
+    closeTreePane('kanban:project')
+
+    expect(setPluginEnabled).not.toHaveBeenCalled()
+    expect(allPaneIds($layoutTree.get()!)).not.toContain('kanban:project')
+    expect($dismissedPanes.get()).toContain('kanban:project')
   })
 })

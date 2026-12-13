@@ -220,7 +220,8 @@ const plugin: HermesPlugin = {
           id: 'project',
           area: 'panes',
           title: PANEL.title,
-          data: { minWidth: '17.5rem', placement: 'right', tabTitleText: () => PANEL.title },
+          // Close only hides the panel; opening a project brings it back (host.revealPane).
+          data: { closeDismisses: true, minWidth: '17.5rem', placement: 'right', tabTitleText: () => PANEL.title },
           render: () => <ProjectPanel />
         },
         {

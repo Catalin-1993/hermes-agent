@@ -1006,14 +1006,13 @@ export function closeTreePane(paneId: string) {
   }
 
   const panes = registry.getArea('panes')
-  const source = panes.find(c => c.id === paneId)?.source
+  const pane = panes.find(c => c.id === paneId)
+  const source = pane?.source
 
-  if (source?.startsWith('plugin:')) {
-    // A plugin may own several independent panes. Closing one of them must not
-    // unload every contribution from that plugin (for example, closing Bot
-    // Mode's Cronjobs pane must leave its Bots roster and composer middleware
-    // alive). Dismiss just that pane; Layout reset remains the explicit way to
-    // restore dismissed contributed panes.
+  // A pane its plugin reopens itself (`host.revealPane`) is only dismissed.
+  if (source?.startsWith('plugin:') && !(pane?.data as undefined | { closeDismisses?: boolean })?.closeDismisses) {
+    // Closing one of a plugin's several panes must not unload the rest (Bot Mode's Cronjobs
+    // leaves its roster and middleware alive): dismiss just that pane; Layout reset restores it.
     if (panes.filter(c => c.source === source).length > 1) {
       dismissTreePane(paneId)
 

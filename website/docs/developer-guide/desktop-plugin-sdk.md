@@ -337,7 +337,9 @@ Closing the only pane contributed by a plugin disables that plugin, which can
 be re-enabled from **Capabilities → Plugins**. When a plugin contributes multiple
 panes, closing one dismisses only that pane and leaves the plugin's other panes,
 commands, and middleware active. **Reset layout** restores dismissed contributed
-panes.
+panes. A pane the plugin reopens itself (with `host.revealPane(id)`) can set
+`data: { closeDismisses: true }`: closing it then only dismisses it, and the
+plugin stays on.
 
 ### Pages and sidebar nav
 
