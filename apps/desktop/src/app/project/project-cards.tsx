@@ -1,6 +1,7 @@
 /**
- * The cards at the right of a project: Instructions and Connectors, Files & sources and Skills, Trigger task, Website
- * and Team. Each says in a line what it is for and has one way to add to it; the title opens what it already holds.
+ * The blocks a project's Setup is made of (`project-setup.tsx` lays them out): Instructions, Files & sources, Website,
+ * Skills, Connectors, Automations and Team. Each says in a line what it is for and has one way to add to it; the title
+ * opens what it already holds.
  */
 
 import { useStore } from '@nanostores/react'
@@ -22,6 +23,7 @@ import { CAPABILITIES_ROUTE, CRON_ROUTE } from '../routes'
 
 import { PROJECT } from './copy'
 import { Instructions, Knowledge, KnowledgeRow, useKnowledge, useProjectNotes } from './project-editors'
+import { INSTRUCTIONS_FILE } from './project-notes-model'
 import { TriggerDialog, useProjectTriggers } from './project-triggers'
 import { TeamSection } from './team-section'
 
@@ -31,7 +33,7 @@ const P = PROJECT.panel
 export const CARD =
   'flex flex-col divide-y divide-(--ui-stroke-tertiary) rounded-xl border border-(--ui-stroke-tertiary)'
 
-const Block = ({ children }: { children: ReactNode }) => (
+export const Block = ({ children }: { children: ReactNode }) => (
   <section className="relative flex flex-col items-start gap-1.5 overflow-hidden px-4 py-3.5">{children}</section>
 )
 
@@ -83,7 +85,7 @@ function FoldCaret({ onToggle, open, title }: { onToggle: () => void; open: bool
   )
 }
 
-const Hint = ({ children }: { children: ReactNode }) => (
+export const Hint = ({ children }: { children: ReactNode }) => (
   <p className="max-w-[15.5rem] text-[0.75rem] leading-snug text-(--ui-text-tertiary)">{children}</p>
 )
 
@@ -108,10 +110,32 @@ function Art({ icon }: { icon: string }) {
   )
 }
 
-function InstructionsBlock({ folder }: { folder: null | string }) {
+/** Where a project's instructions are kept, and how to save them: the folder's `.hermes.md`, or a Kanban project's
+ *  brief. `text` is undefined while it loads; `missing` says why there is nowhere to keep them. */
+export interface InstructionsSource {
+  hint: string
+  missing?: string
+  note?: string
+  save: (text: string) => Promise<void>
+  text: string | undefined
+}
+
+/** The instructions kept in a project's folder, beside its knowledge (the same `.hermes.md`). */
+export function useFolderInstructions(folder: null | string): InstructionsSource {
   const { notes, save } = useProjectNotes(folder)
+
+  return {
+    hint: P.instructionsHint,
+    missing: folder ? undefined : PROJECT.noFolder,
+    note: P.savedAs(INSTRUCTIONS_FILE),
+    save: text => (notes ? save({ ...notes, instructions: text }) : Promise.resolve()),
+    text: notes?.instructions
+  }
+}
+
+export function InstructionsBlock({ source }: { source: InstructionsSource }) {
   const [open, setOpen] = useState(false)
-  const text = notes?.instructions.trim()
+  const text = source.text?.trim()
 
   return (
     <Block>
@@ -133,13 +157,13 @@ function InstructionsBlock({ folder }: { folder: null | string }) {
           <DialogHeader>
             <DialogTitle>{P.instructions}</DialogTitle>
           </DialogHeader>
-          {!folder ? (
-            <p className="text-[0.8125rem] text-(--ui-text-tertiary)">{PROJECT.noFolder}</p>
-          ) : notes ? (
+          {source.missing ? (
+            <p className="text-[0.8125rem] text-(--ui-text-tertiary)">{source.missing}</p>
+          ) : source.text !== undefined ? (
             <>
-              <p className="text-[0.75rem] leading-snug text-(--ui-text-tertiary)">{P.instructionsHint}</p>
-              <Instructions notes={notes} onSave={save} />
-              <p className="text-[0.6875rem] text-(--ui-text-quaternary)">{P.savedAs('.hermes.md')}</p>
+              <p className="text-[0.75rem] leading-snug text-(--ui-text-tertiary)">{source.hint}</p>
+              <Instructions onSave={source.save} value={source.text} />
+              {source.note && <p className="text-[0.6875rem] text-(--ui-text-quaternary)">{source.note}</p>}
             </>
           ) : null}
         </DialogContent>
@@ -148,7 +172,7 @@ function InstructionsBlock({ folder }: { folder: null | string }) {
   )
 }
 
-function ConnectorsRow() {
+export function ConnectorsRow() {
   const navigate = useNavigate()
   const { data } = useQuery({ queryFn: listMcpServers, queryKey: ['project-page', 'connectors'], staleTime: 30_000 })
   const on = (data?.servers ?? []).filter(server => server.enabled).length
@@ -175,7 +199,7 @@ function ConnectorsRow() {
   )
 }
 
-function FilesBlock({ folder, onDraft }: { folder: string; onDraft: (draft: string) => void }) {
+export function FilesBlock({ folder, onDraft }: { folder: string; onDraft: (draft: string) => void }) {
   const { notes, save } = useProjectNotes(folder)
   const { addFiles, progress, removeFile, write } = useKnowledge(folder, notes, save)
   const [listing, setListing] = useState<null | { adding: boolean }>(null)
@@ -250,7 +274,7 @@ function FilesBlock({ folder, onDraft }: { folder: string; onDraft: (draft: stri
   )
 }
 
-function SkillsBlock({ onDraft }: { onDraft: (draft: string) => void }) {
+export function SkillsBlock({ onDraft }: { onDraft: (draft: string) => void }) {
   const navigate = useNavigate()
   const browse = () => navigate(`${CAPABILITIES_ROUTE}?tab=skills`)
 
@@ -282,7 +306,7 @@ function SkillsBlock({ onDraft }: { onDraft: (draft: string) => void }) {
   )
 }
 
-function TriggerBlock({ folder }: { folder: string }) {
+export function TriggerBlock({ folder }: { folder: string }) {
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const jobs = useProjectTriggers(folder)
@@ -310,7 +334,7 @@ function TriggerBlock({ folder }: { folder: string }) {
   )
 }
 
-function TeamBlock({ folder }: { folder: null | string }) {
+export function TeamBlock({ folder }: { folder: null | string }) {
   const hasAgents = useStore($profiles).some(profile => !profile.is_default)
   const [listOpen, toggleList] = useFold('team')
 
@@ -326,38 +350,13 @@ function TeamBlock({ folder }: { folder: null | string }) {
   )
 }
 
-/** All the cards. `onDraft` puts a started request in the composer, for the "with Brain" actions. */
-export function ProjectCards({ folder, onDraft }: { folder: null | string; onDraft: (draft: string) => void }) {
+export function WebsiteBlock({ onDraft }: { onDraft: (draft: string) => void }) {
   return (
-    <div className="flex flex-col gap-3" data-project-panel="">
-      <div className={CARD}>
-        <InstructionsBlock folder={folder} />
-        <ConnectorsRow />
-      </div>
-      {folder ? (
-        <>
-          <div className={CARD}>
-            <FilesBlock folder={folder} onDraft={onDraft} />
-            <SkillsBlock onDraft={onDraft} />
-          </div>
-          <div className={CARD}>
-            <TriggerBlock folder={folder} />
-          </div>
-          <div className={CARD}>
-            <Block>
-              <BlockTitle>{C.websiteTitle}</BlockTitle>
-              <Hint>{C.websiteHint}</Hint>
-              <AddButton onClick={() => onDraft(C.websiteDraft)} />
-              <Art icon="browser" />
-            </Block>
-          </div>
-        </>
-      ) : (
-        <p className="px-1 text-[0.8125rem] text-(--ui-text-tertiary)">{PROJECT.noFolder}</p>
-      )}
-      <div className={CARD}>
-        <TeamBlock folder={folder} />
-      </div>
-    </div>
+    <Block>
+      <BlockTitle>{C.websiteTitle}</BlockTitle>
+      <Hint>{C.websiteHint}</Hint>
+      <AddButton onClick={() => onDraft(C.websiteDraft)} />
+      <Art icon="browser" />
+    </Block>
   )
 }

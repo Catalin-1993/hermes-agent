@@ -2,12 +2,20 @@
 export const PROJECT = {
   noFolder: 'This project has no folder, so it cannot keep instructions or knowledge.',
   hub: 'Project hub',
+  /** The project panel's two tabs and Setup's three sections: the same in a plain project and on Kanban. */
+  setup: {
+    tabs: { overview: 'Overview', setup: 'Setup' },
+    tabsLabel: 'Project panel',
+    files: 'Files & memory',
+    abilities: 'Abilities',
+    runs: 'How it runs'
+  },
   hubHint: 'Instructions, connectors and knowledge for this project.',
   closeHub: 'Close project hub',
   home: {
     createdBy: (name: string) => `Created by ${name}`,
     updated: (date: string) => `Updated ${date}`,
-    recent: 'Recent',
+    recent: 'Recent chats',
     noRecent: 'No conversations yet. Start one below.'
   },
   cards: {
@@ -34,7 +42,7 @@ export const PROJECT = {
     browseSkills: 'Browse skills',
     createSkill: 'Create with Brain',
     createSkillDraft: 'Create a skill for this project that ',
-    triggerTitle: 'Trigger task',
+    triggerTitle: 'Automations',
     triggerHint: 'Run a task in this project by itself, on a schedule.',
     triggerDialog: 'New trigger task',
     triggerPrompt: 'What should Brain do?',

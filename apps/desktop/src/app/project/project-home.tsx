@@ -5,6 +5,7 @@
  */
 
 import { useStore } from '@nanostores/react'
+import { atom } from 'nanostores'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -22,7 +23,7 @@ import { isAuxiliaryWindow } from '@/store/windows'
 import { openSession } from '../open-session'
 
 import { PROJECT } from './copy'
-import { ProjectCards } from './project-cards'
+import { type ProjectPanelTab, ProjectPanelTabs, ProjectSetup } from './project-setup'
 
 const H = PROJECT.home
 
@@ -92,7 +93,15 @@ function ProjectHead({ project }: { project: SidebarProjectTree }) {
   )
 }
 
-function RecentList({ project, storedSessionId }: { project: SidebarProjectTree; storedSessionId: null | string }) {
+function RecentList({
+  compact = false,
+  project,
+  storedSessionId
+}: {
+  compact?: boolean
+  project: SidebarProjectTree
+  storedSessionId: null | string
+}) {
   const navigate = useNavigate()
   const tree = useStore($projectTree)
   const loaded = useEnteredProjectSessions(project.id, true, tree, 'project-page').project
@@ -104,7 +113,7 @@ function RecentList({ project, storedSessionId }: { project: SidebarProjectTree;
   const rows = source.filter(session => session.id !== storedSessionId && (session.message_count ?? 1) > 0)
 
   return (
-    <section className="mt-7">
+    <section className={compact ? 'px-1' : 'mt-7'}>
       <h2 className="text-[0.8125rem] text-(--ui-text-tertiary)">{H.recent}</h2>
       {rows.length === 0 ? (
         <p className="mt-3 text-[0.8125rem] text-(--ui-text-tertiary)">{H.noRecent}</p>
@@ -174,14 +183,42 @@ export function ProjectPageFrame({
       {project && (
         <aside
           aria-label={PROJECT.hub}
-          className="hidden w-84 shrink-0 overflow-y-auto pt-5 pr-4 pb-4 @[50rem]/project:block"
+          className="hidden w-84 shrink-0 overflow-y-auto pt-2 pr-4 pb-4 @[50rem]/project:block"
           data-project-rail={project.id}
         >
-          <ProjectCards
-            folder={projectRootCwd(project) || null}
+          <ProjectSidePanel
             onDraft={draft => requestComposerInsert(draft, { target: composerTarget })}
+            project={project}
+            storedSessionId={null}
           />
         </aside>
+      )}
+    </div>
+  )
+}
+
+/** Opens on Setup: the page's left already lists the recent chats. Kept while the app runs, for every project. */
+const $panelTab = atom<ProjectPanelTab>('setup')
+
+/** The project's panel, beside its page or hanging from the project bar: Overview (its recent chats) and Setup. */
+export function ProjectSidePanel({
+  onDraft,
+  project,
+  storedSessionId
+}: {
+  onDraft: (draft: string) => void
+  project: SidebarProjectTree
+  storedSessionId: null | string
+}) {
+  const tab = useStore($panelTab)
+
+  return (
+    <div className="flex flex-col gap-3" data-project-panel="">
+      <ProjectPanelTabs onChange={next => $panelTab.set(next)} value={tab} />
+      {tab === 'overview' ? (
+        <RecentList compact project={project} storedSessionId={storedSessionId} />
+      ) : (
+        <ProjectSetup folder={projectRootCwd(project) || null} onDraft={onDraft} />
       )}
     </div>
   )

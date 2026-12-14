@@ -25,8 +25,8 @@ export const PANEL = {
     org: 'Whole organisation'
   },
   menu: {
-    heading: 'Project',
-    context: 'Context and files',
+    heading: 'Work',
+    context: 'Files & memory',
     tasks: 'All tasks',
     agents: 'Team',
     rules: 'Rules',
@@ -43,10 +43,19 @@ export const PANEL = {
     tasks: (n: number) => (n === 1 ? '1 task' : `${n} tasks`),
     automations: (n: number) => (n === 0 ? 'none yet' : `${n} running`)
   },
+  /** The Setup tab: the plain project's cards, with this project's brief, task files and pages in them. */
+  setup: {
+    instructionsHint:
+      'How the agents work on this project. Every new task reads this first: who it is for, the tone, what matters.',
+    instructionsNote: 'Kept as the project brief.',
+    taskFiles: 'Task files',
+    memory: 'Conversation memory',
+    memoryValue: (pct: number) => `${pct}% used`
+  },
   context: {
-    title: 'Context and files',
+    title: 'Files & memory',
     sub: (name: string) => `Everything the agents know about ${name}. What you add here, they all read.`,
-    brief: 'Project brief',
+    brief: 'Instructions',
     briefEmpty: 'No brief yet. Describe the project in a few lines: who it is for, the tone, what matters.',
     edit: 'Edit',
     save: 'Save',

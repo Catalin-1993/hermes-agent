@@ -1,11 +1,12 @@
 /**
- * The project panel: the side panel beside the project's Lead chat. It opens on Home in its compact panel form (the
- * numbers, the objective, what waits on you, the team, the week, the latest work), with the project's menu under it;
+ * The project panel: the side panel beside the project's Lead chat, in two tabs. Overview is Home in its compact panel
+ * form (the numbers, the objective, what waits on you, the team, the week, the latest work, every task); Setup is the
+ * project's cards, the same a plain project shows (panel-setup.tsx), whose rows open the rest of the project's pages;
  * every page opens in the panel itself and "‹" leads back. The page shown is the same `$boardView` the full project
  * view uses, so Home's links (all goals, the team, the rules, For you…) land in the panel as they do there.
  */
 
-import { Button, cn, Codicon, Loader, useQuery, useValue } from '@hermes/plugin-sdk'
+import { Button, cn, Codicon, Loader, ProjectPanelTabs, useQuery, useValue } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { AgentFileDialog } from './agent-file'
@@ -13,24 +14,21 @@ import {
   $boardSlug,
   $boardView,
   $inboxSnoozed,
-  attachmentsKey,
   boardKey,
   type BoardView,
   fetchBoard,
-  fetchBoardAttachments,
   useKanbanScope
 } from './api'
 import { TaskDrawer } from './drawer'
 import { FaceBoundary } from './face-boundary'
 import { useControls, useInboxExtras } from './inbox'
 import { buildInbox } from './inbox-model'
-import { teamRows } from './overview-model'
 import { PANEL } from './panel-copy'
 import { PanelHome } from './panel-home'
 import { PanelMode } from './panel-mode'
+import { $panelTab, PanelSetup } from './panel-setup'
 import { PanelTasks } from './panel-tasks'
 import { PanelTeam } from './panel-team'
-import { useRules } from './team-queries'
 import { FACES } from './team-views'
 import type { KanbanBoard } from './types'
 
@@ -82,22 +80,10 @@ function MenuRow({
   )
 }
 
-/** The project's pages, under Home: everything the full project view reaches, one row each with its count. */
+/** Overview's last lines: the work itself, every task and what was done. The rest of the project's pages are in Setup. */
 function ProjectMenu({ board }: { board: KanbanBoard }) {
-  const scope = useKanbanScope()
-  const slug = useValue($boardSlug)
-  const rules = useRules()
-  const v = PANEL.menuValue
-
-  const { data: files } = useQuery({
-    queryFn: fetchBoardAttachments,
-    queryKey: attachmentsKey(scope, slug),
-    staleTime: 60_000
-  })
-
   const tasks = board.columns.reduce((sum, col) => sum + col.tasks.length, 0)
   const open = (view: BoardView) => () => $boardView.set(view)
-  const activeRules = rules.data?.rules?.filter(rule => rule.enabled !== false).length
 
   return (
     <section className="flex flex-col gap-1.5" data-kanban-project-menu="">
@@ -105,29 +91,8 @@ function ProjectMenu({ board }: { board: KanbanBoard }) {
         {m.heading}
       </h3>
       <ul className="flex flex-col overflow-hidden rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) py-0.5">
-        <MenuRow
-          icon="files"
-          label={m.context}
-          onClick={open('context')}
-          value={v.files(files?.attachments.length ?? 0)}
-        />
-        <MenuRow icon="project" label={m.tasks} onClick={open('board')} value={v.tasks(tasks)} />
-        <MenuRow
-          icon="organization"
-          label={m.agents}
-          onClick={open('agents')}
-          value={v.agents(teamRows(board).length)}
-        />
-        <MenuRow icon="clock" label={m.automations} onClick={open('automations')} />
-        <MenuRow
-          icon="law"
-          label={m.rules}
-          onClick={open('rules')}
-          value={activeRules === undefined ? undefined : v.rules(activeRules)}
-        />
-        <MenuRow icon="target" label={m.goals} onClick={open('goals')} />
+        <MenuRow icon="project" label={m.tasks} onClick={open('board')} value={PANEL.menuValue.tasks(tasks)} />
         <MenuRow icon="book" label={m.journal} onClick={open('journal')} />
-        <MenuRow icon="settings-gear" label={m.settings} onClick={open('settings')} />
       </ul>
     </section>
   )
@@ -153,6 +118,7 @@ export function ProjectPanel() {
   const slug = useValue($boardSlug)
   const page = pageOf(useValue($boardView))
   const [openId, setOpenId] = useState<null | string>(null)
+  const tab = useValue($panelTab)
 
   const { data: board } = useQuery({
     queryFn: () => fetchBoard(false),
@@ -172,11 +138,17 @@ export function ProjectPanel() {
         className={cn('kanban-panel flex h-full min-h-0 flex-col bg-(--ui-bg-sidebar)')}
         data-kanban-project-panel=""
       >
-        {page !== 'overview' && <Header page={page} />}
+        {page === 'overview' ? (
+          <ProjectPanelTabs onChange={next => $panelTab.set(next)} value={tab} />
+        ) : (
+          <Header page={page} />
+        )}
         {!board ? (
           <div className="grid flex-1 place-items-center">
             <Loader type="lemniscate-bloom" />
           </div>
+        ) : page === 'overview' && tab === 'setup' ? (
+          <PanelSetup board={board} />
         ) : page === 'overview' ? (
           <PanelHome
             agents={controls?.agents ?? []}

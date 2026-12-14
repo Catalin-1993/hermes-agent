@@ -85,17 +85,36 @@ const show = () =>
     </QueryClientProvider>
   )
 
-const triggerCard = () => screen.getByText('Trigger task').closest('section') as HTMLElement
+const triggerCard = () => screen.getByText('Automations').closest('section') as HTMLElement
 
 // Radix menus open on the pointerdown a real click makes.
 const openMenu = (name: string) =>
   fireEvent.pointerDown(screen.getByRole('button', { name }), { button: 0, ctrlKey: false })
 
-describe('project cards', () => {
-  it('shows each card with its one way to add: instructions, connectors, files, skills, trigger task and website', () => {
+describe('project panel tabs', () => {
+  it('opens on Setup with its three sections, and Overview lists the recent chats instead', () => {
     show()
 
-    for (const title of ['Instructions', 'Connectors', 'Files & sources', 'Skills', 'Trigger task', 'Website']) {
+    for (const section of ['Files & memory', 'Abilities', 'How it runs']) {
+      expect(screen.getByText(section)).toBeTruthy()
+    }
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
+
+    expect(screen.getByText('Recent chats')).toBeTruthy()
+    expect(screen.queryByText('Files & memory')).toBeNull()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+
+    expect(screen.getByText('Files & memory')).toBeTruthy()
+  })
+})
+
+describe('project cards', () => {
+  it('shows each card with its one way to add: instructions, connectors, files, skills, automations and website', () => {
+    show()
+
+    for (const title of ['Instructions', 'Connectors', 'Files & sources', 'Skills', 'Automations', 'Website']) {
       expect(screen.getByText(title)).toBeTruthy()
     }
 
@@ -252,6 +271,6 @@ describe('project cards', () => {
     show()
 
     expect(screen.queryByRole('button', { name: /Files & sources list/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Trigger task list/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Automations list/ })).toBeNull()
   })
 })

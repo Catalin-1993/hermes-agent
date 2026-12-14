@@ -1549,6 +1549,7 @@ export { WorkspacePageHeaderControl } from '@/app/contrib/workspace-page-header'
  *  that prints a next run switches its label on this (`t.cron.next` →
  *  `t.cron.overdueSince`) so a dead scheduler never reads as "Next: 7 hr ago". */
 export { nextRunOverdueMs } from '@/app/cron/job-state'
+
 /** Master-detail components for pane content; the overlay-bound Panel root is deliberately private. */
 export {
   PanelAction,
@@ -1568,6 +1569,16 @@ export {
   PanelRowMenu,
   PanelSectionLabel
 } from '@/app/overlays/panel'
+/** A project's panel tabs (Overview | Setup) and its Setup cards (Files & memory, Abilities, How it runs): the same
+ *  in a plain project and the Kanban project panel, which fills the slots with its own brief, files and pages. */
+export {
+  type InstructionsSource,
+  type ProjectPanelTab,
+  ProjectPanelTabs,
+  ProjectSetup,
+  type ProjectSetupProps,
+  ProjectSetupRow
+} from '@/app/project/project-setup'
 export {
   type ProfileGroupHeaderContribution,
   type ProfileGroupRoute,

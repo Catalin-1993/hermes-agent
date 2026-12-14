@@ -34,27 +34,22 @@ export function useProjectNotes(folder: null | string) {
   return { notes: data, save }
 }
 
-export function Instructions({
-  notes,
-  onSave
-}: {
-  notes: ProjectNotes
-  onSave: (next: ProjectNotes) => Promise<void>
-}) {
-  const [text, setText] = useState(notes.instructions)
+/** The editor for a project's instructions, wherever they are kept (the folder's `.hermes.md`, a Kanban brief). */
+export function Instructions({ onSave, value }: { onSave: (text: string) => Promise<void>; value: string }) {
+  const [text, setText] = useState(value)
   const [state, setState] = useState<'idle' | 'saved' | 'saving'>('idle')
-  const dirty = text.trim() !== notes.instructions.trim()
+  const dirty = text.trim() !== value.trim()
 
-  // A reload of the project's file (another chat edited it) replaces what is shown, unless the user is mid-edit.
+  // A reload of what is kept (another chat edited it) replaces what is shown, unless the user is mid-edit.
   useEffect(() => {
-    setText(current => (current.trim() === notes.instructions.trim() ? current : notes.instructions))
-  }, [notes.instructions])
+    setText(current => (current.trim() === value.trim() ? current : value))
+  }, [value])
 
   const save = async () => {
     setState('saving')
 
     try {
-      await onSave({ ...notes, instructions: text })
+      await onSave(text)
       setState('saved')
     } catch (error) {
       notify({ kind: 'error', message: `${P.saveFailed}: ${error instanceof Error ? error.message : String(error)}` })
