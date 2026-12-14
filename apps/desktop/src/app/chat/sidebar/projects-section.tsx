@@ -11,6 +11,7 @@ import { type ComponentProps, type ReactNode, useState } from 'react'
 import { Codicon } from '@/components/ui/codicon'
 import { $newProjectDropPlacement, openProjectCreate } from '@/store/projects'
 
+import { $projectsWanted, useBriefSection } from './brief-section'
 import { SidebarSectionAddButton } from './chrome'
 import type { SidebarProjectTree } from './projects'
 import { ProjectsHeaderMenu } from './projects/projects-header-menu'
@@ -35,7 +36,8 @@ type Props = Omit<
 > & {
   label: string
   newLabel: string
-  /** Brain (Pro Mode): the header reads as the menu's last destination (pro-nav-sections.css). */
+  /** Brain (Pro Mode): the header reads as the menu's last destination (pro-nav-sections.css), and the list
+   *  keeps itself closed (brief-section.ts). */
   navRow?: boolean
   /** A spinner while the repos are still being scanned. */
   scanning?: ReactNode
@@ -43,10 +45,12 @@ type Props = Omit<
 }
 
 export function SidebarProjectsSection({ label, navRow, newLabel, projects, scanning, ...rest }: Props) {
-  const [open, setOpen] = useState(true)
+  const [expanded, setExpanded] = useState(true)
+  const brief = useBriefSection($projectsWanted)
+  const open = navRow ? brief.open : expanded
   const real = projects.filter(project => !project.isNoProject)
 
-  return (
+  const section = (
     <SidebarSessionsSection
       {...rest}
       collapsible
@@ -75,12 +79,20 @@ export function SidebarProjectsSection({ label, navRow, newLabel, projects, scan
         ) : undefined
       }
       labelMeta={scanning}
-      onToggle={() => setOpen(!open)}
+      onToggle={navRow ? brief.toggle : () => setExpanded(!expanded)}
       open={open}
       pinned={false}
       projectOverview={real}
       rootClassName={navRow ? 'brain-projects shrink-0 p-0' : 'shrink-0 p-0'}
       sessions={[]}
     />
+  )
+
+  return navRow ? (
+    <div className="contents" {...brief.hold}>
+      {section}
+    </div>
+  ) : (
+    section
   )
 }

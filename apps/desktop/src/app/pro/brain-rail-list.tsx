@@ -22,6 +22,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useStore } from '@nanostores/react'
 import { type ComponentType, type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react'
 
+import { $projectsWanted } from '@/app/chat/sidebar/brief-section'
 import { Codicon } from '@/components/ui/codicon'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import {
@@ -161,7 +162,10 @@ export function BrainRailProjects() {
         aria-label={label}
         className="portal-nav-row"
         data-slot="brain-rail-projects"
-        onClick={() => setGlobalNavCollapsed(false)}
+        onClick={() => {
+          $projectsWanted.set(true)
+          setGlobalNavCollapsed(false)
+        }}
         type="button"
       >
         <span aria-hidden className="portal-nav-row-icon">

@@ -61,6 +61,9 @@ describe('ProNavSections', () => {
     })
   })
 
+  // Brain keeps the list closed until asked for.
+  const openChats = () => fireEvent.click(screen.getByRole('button', { expanded: false, name: /^(Chats|Sessions)/ }))
+
   it('adds nothing to the community menu while Pro Mode is off', () => {
     const { container } = show(actions())
 
@@ -71,6 +74,7 @@ describe('ProNavSections', () => {
     act(() => $proMode.set(true))
     const handlers = actions()
     const { container } = show(handlers)
+    openChats()
 
     expect(screen.getByRole('button', { name: en.sidebar.nav['new-session'] })).toBeTruthy()
     expect(screen.getByRole('button', { name: en.sidebar.filter.filters })).toBeTruthy()
@@ -85,6 +89,7 @@ describe('ProNavSections', () => {
   it('keeps Brain’s history in the rail while Settings is open: Settings is a card over it, not a list in it', () => {
     act(() => $proMode.set(true))
     const { container } = show(actions(), '/settings')
+    openChats()
 
     expect(container.querySelector('[data-slot="brain-settings-rail"]')).toBeNull()
     expect(container.querySelector('[data-slot="brain-nav-sections"]')).not.toBeNull()

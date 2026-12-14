@@ -30,10 +30,18 @@
 }
 
 /* Projects closes the menu: its header is drawn as one more destination row (portal-shell.css `.portal-nav-row`). */
+/* A hairline and some air part the projects from the chats below them. */
+:root[data-shell='portal'] .brain-projects {
+  border-radius: 0;
+  margin-block-end: 0.5rem;
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--ui-stroke-tertiary);
+}
+
+/* The header's buttons end where the Chats header's do, so "+" stands under "+" and options under options. */
 :root[data-shell='portal'] .brain-projects > [data-slot='sidebar-section-header'] {
   block-size: 2rem;
   padding-block: 0;
-  padding-inline-end: 0.25rem;
   border-radius: var(--portal-radius-control);
   color: var(--portal-nav-ink);
 }
