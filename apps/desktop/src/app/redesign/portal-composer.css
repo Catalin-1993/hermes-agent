@@ -74,6 +74,11 @@
   color: var(--portal-composer-prompt-ink) !important;
 }
 
+/* Portal's one-line bar sits a step slimmer than the shared default (0.5rem). */
+:root[data-shell='portal'] [data-slot='composer-surface'] {
+  --composer-surface-pad-y: 0.375rem;
+}
+
 :root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-surface'] {
   container: portal-composer / inline-size;
   --composer-surface-pad-x: var(--portal-composer-inset);
@@ -86,15 +91,6 @@
   border-radius: var(--portal-radius-panel) var(--portal-radius-panel) 0 0;
 }
 
-/* The spectrum edge sits under the card, not over its fill. */
-:root[data-shell='portal'] [data-slot='composer-surface']:has(> .portal-composer-edge) {
-  padding-bottom: 2px;
-}
-
-:root[data-shell='portal'] .portal-composer-edge + [aria-hidden] {
-  bottom: 2px;
-}
-
 :root.dark[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-surface'] {
   box-shadow: var(--portal-shadow-composer);
 }
@@ -105,7 +101,7 @@
   box-shadow: 0 0 0 1px var(--portal-raw-ink-60);
 }
 
-/* 16 + 18 + 16 + 46 + 16 + 18 + 16 = 146 above the 2px edge. */
+/* 16 + 18 + 16 + 46 + 16 + 18 + 16 = 146. */
 :root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-fade'] {
   min-height: 9.125rem;
 }
