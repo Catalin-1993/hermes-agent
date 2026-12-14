@@ -27,6 +27,7 @@ function Cell({
   highlight = false,
   label,
   onClick,
+  short,
   tone,
   value,
   ...rest
@@ -37,11 +38,31 @@ function Cell({
   highlight?: boolean
   label: string
   onClick?: () => void
+  /** The name on the small tile beside the chat, where the full one would break onto more lines. */
+  short?: string
   tone: string
   value: ReactNode
   [data: `data-${string}`]: string
 }) {
-  const body = (
+  const panel = usePanelMode()
+
+  // Beside the chat: a small tile like the board's lanes, the name over the number; the rest reads on hover.
+  const body = panel ? (
+    <>
+      <span className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-(--ui-text-secondary)" title={label}>
+        <Dot tone={tone} />
+        <span className="truncate">{short ?? label}</span>
+      </span>
+      <span
+        className={cn(
+          'mt-auto text-[1.0625rem] font-semibold tabular-nums',
+          highlight ? 'text-(--kanban-gold)' : 'text-foreground'
+        )}
+      >
+        {value}
+      </span>
+    </>
+  ) : (
     <>
       <span className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
         <Dot tone={tone} />
@@ -58,12 +79,14 @@ function Cell({
     </>
   )
 
-  const cell = cn(
-    'flex min-w-0 flex-col gap-2 rounded-xl border px-3.5 py-3 text-left',
-    highlight
-      ? 'border-(--kanban-gold)/45 bg-(--kanban-gold)/[0.07]'
-      : 'border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)'
-  )
+  const cell = panel
+    ? cn('flex min-w-0 flex-col gap-1 rounded-lg px-2 py-2 text-left', highlight && 'bg-(--kanban-gold)/[0.07]')
+    : cn(
+        'flex min-w-0 flex-col gap-2 rounded-xl border px-3.5 py-3 text-left',
+        highlight
+          ? 'border-(--kanban-gold)/45 bg-(--kanban-gold)/[0.07]'
+          : 'border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)'
+      )
 
   return onClick ? (
     <button
@@ -100,6 +123,7 @@ function Working({ board }: { board: KanbanBoard }) {
         )
       }
       label={HOME.kpi.working}
+      short={HOME.kpi.workingShort}
       tone={RUNNING}
       value={agentsAtWork(board)}
     >
@@ -185,6 +209,7 @@ function Budget({ agents }: { agents: AgentControl[] }) {
       data-home-budget=""
       label={HOME.kpi.budget}
       onClick={() => $boardView.set('agents')}
+      short={HOME.kpi.budgetShort}
       tone={columnMeta('ready').tone}
       value={usd(summary.spend)}
     >
@@ -260,9 +285,9 @@ export function HomeKpis({
     <div className="@container">
       <div
         className={cn(
-          'grid gap-3',
-          // Two to a row beside the chat.
-          panel ? 'grid-cols-2 gap-2' : '@lg:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5'
+          'grid',
+          // Beside the chat: the board's own tile grid.
+          panel ? 'grid-cols-2 gap-1 @[22rem]:grid-cols-4' : 'gap-3 @lg:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5'
         )}
         data-home-kpis=""
       >

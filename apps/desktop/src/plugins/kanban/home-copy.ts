@@ -23,6 +23,7 @@ const KIND_MANY: Record<InboxKind, string> = {
 export const HOME = {
   kpi: {
     working: 'Working now',
+    workingShort: 'Working',
     waiting: 'Needs you',
     oldest: (when: string) => `oldest ${when}`,
     kindCount: (n: number, kind: InboxKind) => `${n} ${(n === 1 ? KIND_ONE : KIND_MANY)[kind]}`,
@@ -31,6 +32,7 @@ export const HOME = {
     weekHint: (change: null | number, last: number) =>
       change === null ? (last ? `${last} last week` : 'nothing last week') : `vs ${last} last week`,
     budget: 'Spend this month',
+    budgetShort: 'Spend',
     budgetOf: (budget: string) => `of ${budget}`,
     budgetNoLimit: 'no limit set',
     budgetPace: (pace: string) => `on pace for ~${pace} by month end`,

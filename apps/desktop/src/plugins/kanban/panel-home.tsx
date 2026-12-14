@@ -42,13 +42,13 @@ function BoardBlock({ board }: { board: KanbanBoard }) {
       <div className="grid grid-cols-2 gap-1 @[22rem]:grid-cols-4" data-kanban-board-brief="">
         {stageColumns(board.columns).map(({ name, tasks }) => (
           <button
-            className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-(--chrome-action-hover)"
+            className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg px-2 py-2 text-left transition-colors hover:bg-(--chrome-action-hover)"
             key={name}
             onClick={openFullBoard}
             title={p.boardHint}
             type="button"
           >
-            <span className="flex min-w-0 items-center gap-1.5 text-[0.75rem] text-(--ui-text-secondary)">
+            <span className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-(--ui-text-secondary)">
               <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: STAGE_TONE[name] }} />
               <span className="truncate">{STAGE_COPY[name].label}</span>
             </span>
@@ -68,7 +68,7 @@ const ROW =
 const MORE = cn(ROW, 'justify-center text-[0.75rem] text-(--ui-text-tertiary) hover:text-foreground')
 
 /** A labelled group: its title (with the fold, and a way into its page) above the card it names. */
-function Block({
+export function Block({
   action,
   bare = false,
   children,
@@ -362,7 +362,7 @@ export function PanelHome({
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-kanban-panel-home="">
       <div className="@container flex flex-col gap-3 px-3 pt-3 pb-4">
         <FoldId.Provider value="glance">
-          <Block bare title={p.glance}>
+          <Block title={p.glance}>
             <HomeKpis activity={activity} agents={agents} board={board} items={items} />
           </Block>
         </FoldId.Provider>

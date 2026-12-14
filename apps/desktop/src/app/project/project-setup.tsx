@@ -5,9 +5,12 @@
  * panel passes its own brief, task files and pages through the slots (plugins/kanban/panel-setup.tsx).
  */
 
+import { useStore } from '@nanostores/react'
 import type { ReactNode } from 'react'
 
+import { FoldBody, FoldChevron } from '@/app/pro/activity-folds'
 import { Codicon } from '@/components/ui/codicon'
+import { persistentAtom } from '@/lib/persisted'
 import { cn } from '@/lib/utils'
 
 import { PROJECT } from './copy'
@@ -99,11 +102,37 @@ export function ProjectSetupRow({
   )
 }
 
-const SectionTitle = ({ children }: { children: string }) => (
-  <h3 className="mt-2 flex h-5 items-center px-0.5 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase first:mt-0">
-    {children}
-  </h3>
-)
+/** Which Setup sections are folded to their title, kept on this machine across launches. */
+const $setupFolds = persistentAtom<Partial<Record<SectionId, boolean>>>('hermes.desktop.project-setup-folds.v1', {})
+
+type SectionId = 'abilities' | 'files' | 'runs'
+
+/** One of Setup's cards under its title, which folds it away as Activity's sections do. */
+function Section({ children, id }: { children: ReactNode; id: SectionId }) {
+  const folded = Boolean(useStore($setupFolds)[id])
+
+  return (
+    <section className="mt-2 flex flex-col first:mt-0">
+      {/* The same measures as the Overview tab's titles, so the two tabs' names stand in one column. */}
+      <h3 className="flex h-6 items-center px-0.5 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
+        <button
+          aria-expanded={!folded}
+          className="-ml-1 flex min-w-0 cursor-pointer items-center gap-1.5 rounded tracking-[inherit] uppercase transition-colors hover:text-foreground"
+          onClick={() => $setupFolds.set({ ...$setupFolds.get(), [id]: !folded })}
+          type="button"
+        >
+          <span className="grid size-5 shrink-0 place-items-center">
+            <FoldChevron folded={folded} />
+          </span>
+          <span className="truncate">{S[id]}</span>
+        </button>
+      </h3>
+      <FoldBody className="pt-1.5" folded={folded}>
+        <div className={CARD}>{children}</div>
+      </FoldBody>
+    </section>
+  )
+}
 
 export interface ProjectSetupProps {
   /** Replaces the folder's Automations block (Kanban: its own Automations page). */
@@ -125,8 +154,7 @@ export function ProjectSetup({ automations, filesExtra, folder, instructions, on
 
   return (
     <div className="flex flex-col gap-1.5" data-project-setup="">
-      <SectionTitle>{S.files}</SectionTitle>
-      <div className={CARD}>
+      <Section id="files">
         <InstructionsBlock source={instructions ?? own} />
         {folder ? (
           <FilesBlock folder={folder} onDraft={onDraft} />
@@ -139,15 +167,13 @@ export function ProjectSetup({ automations, filesExtra, folder, instructions, on
         )}
         {filesExtra}
         <WebsiteBlock onDraft={onDraft} />
-      </div>
-      <SectionTitle>{S.abilities}</SectionTitle>
-      <div className={CARD}>
+      </Section>
+      <Section id="abilities">
         <SkillsBlock onDraft={onDraft} />
         <ConnectorsRow />
         {automations ?? (folder && <TriggerBlock folder={folder} />)}
-      </div>
-      <SectionTitle>{S.runs}</SectionTitle>
-      <div className={CARD}>{runs ?? <TeamBlock folder={folder} />}</div>
+      </Section>
+      <Section id="runs">{runs ?? <TeamBlock folder={folder} />}</Section>
     </div>
   )
 }

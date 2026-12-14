@@ -16,7 +16,8 @@ import { FaceBoundary } from './face-boundary'
 import { useControls, useInboxExtras } from './inbox'
 import { buildInbox } from './inbox-model'
 import { PANEL } from './panel-copy'
-import { openFullBoard, PanelHome } from './panel-home'
+import { FoldId } from './panel-fold'
+import { Block, openFullBoard, PanelHome } from './panel-home'
 import { PanelMode } from './panel-mode'
 import { $panelTab, PanelSetup } from './panel-setup'
 import { PanelTeam } from './panel-team'
@@ -89,14 +90,15 @@ function ProjectMenu() {
   const open = (view: BoardView) => () => $boardView.set(view)
 
   return (
-    <section className="flex flex-col gap-1.5" data-kanban-project-menu="">
-      <h3 className="flex h-5 items-center px-0.5 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
-        {m.heading}
-      </h3>
-      <ul className="flex flex-col overflow-hidden rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) py-0.5">
-        <MenuRow icon="book" label={m.journal} onClick={open('journal')} />
-      </ul>
-    </section>
+    <div data-kanban-project-menu="">
+      <FoldId.Provider value="work">
+        <Block title={m.heading}>
+          <ul className="flex flex-col">
+            <MenuRow icon="book" label={m.journal} onClick={open('journal')} />
+          </ul>
+        </Block>
+      </FoldId.Provider>
+    </div>
   )
 }
 

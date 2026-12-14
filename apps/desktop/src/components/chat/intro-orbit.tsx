@@ -607,11 +607,9 @@ const CARRY_SLOP = 10
 /** The hold's top zoom speed (natural log of the factor per second) and how fast it gets there. */
 const HOLD_RATE = 1.5
 const HOLD_RAMP_MS = 380
-/** The memory's lean: degrees per unit of sway, and the most a quick pass may ask. The brain leans only
- *  this share of it, so it holds nearly still while the galaxies around it swing. */
+/** The memory's lean: degrees per unit of sway, and the most a quick pass may ask. */
 const LEAN_DEG = 0.595
 const KICK_MAX = 12
-const BRAIN_LEAN = 0.15
 
 /** A spring: how hard it pulls, and how much of the bounce it keeps (1 settles without overshoot). */
 interface Spring {
@@ -670,9 +668,10 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 
 /** The owner's own look at the figure. Hold a memory or a door to zoom in on it (it stays under the pointer);
  *  let go while still on it and the zoom stays, until the pointer leaves it — then the view springs back home at
- *  once. Drag a memory, a door or an orbit to spin the orbits round the brain: a flick carries on as hard as it
- *  was thrown and slows by itself. Escape brings both home. A quick pass of the pointer leans the galaxies in
- *  depth while the brain holds nearly still. One spring loop drives it all, written straight to the elements'
+ *  once. Only the memory layer zooms; the brain and the greeting hold still. Drag a memory, a door or an orbit to
+ *  spin the orbits round the brain: a flick carries on as hard as it was thrown and slows by itself. Escape brings
+ *  both home. A quick pass of the pointer leans the galaxies in depth. One spring loop drives it all, written
+ *  straight to the elements'
  *  transforms, never through React, so it costs no renders.
  *
  *  A gesture is followed on the window, not on the figure: a release outside the figure or the window, a window
@@ -777,29 +776,21 @@ function useFigureView(
     const y = c.y - ay * k
     const moved = Math.abs(k - 1) > 0.01 || Math.abs(x) > 0.5 || Math.abs(y) > 0.5
 
-    view.style.transform = moved ? `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${k.toFixed(4)})` : ''
-    // While the owner looks closer, the greeting steps back so it does not sit over the figure.
-    view.closest('.intro-hero')?.toggleAttribute('data-looking', moved)
+    // Two-dimensional on purpose: a 3D transform keeps the layer's resting bitmap and stretches it, which blurs.
+    view.style.transform = moved ? `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${k.toFixed(4)})` : ''
+    // While the owner looks closer, the lines into the drawing step out: the drawing does not move with them.
+    view.toggleAttribute('data-looking', moved)
 
-    // The lean follows the pointer's sway: the galaxies take all of it, the brain only a trace.
+    // The galaxies lean with the pointer's sway; up close they hold flat, so they stay sharp.
     const rotateY = m.sway.x * LEAN_DEG
     const rotateX = -m.sway.y * LEAN_DEG
-    const leaning = Math.abs(rotateX) > 0.02 || Math.abs(rotateY) > 0.02
-
-    const lean = (share: number) =>
-      leaning
-        ? `perspective(1200px) rotateX(${(rotateX * share).toFixed(3)}deg) rotateY(${(rotateY * share).toFixed(3)}deg)`
-        : ''
-
+    const leaning = !moved && (Math.abs(rotateX) > 0.02 || Math.abs(rotateY) > 0.02)
     const orbit = view.querySelector<HTMLElement>('.intro-orbit')
-    const brain = view.querySelector<HTMLElement>('.intro-brain')
 
     if (orbit) {
-      orbit.style.transform = lean(1)
-    }
-
-    if (brain) {
-      brain.style.transform = lean(BRAIN_LEAN)
+      orbit.style.transform = leaning
+        ? `perspective(1200px) rotateX(${rotateX.toFixed(3)}deg) rotateY(${rotateY.toFixed(3)}deg)`
+        : ''
     }
   }
 
@@ -1393,8 +1384,9 @@ export function IntroOrbit({
   return (
     // The figure takes the memories' presses (the splash itself lets the pointer through).
     <div className="intro-figure" onPointerDown={onPointerDown} ref={figureRef}>
+      {/* The drawing stays put: a held press zooms only the memory laid over it. */}
+      {children}
       <div className="intro-view" ref={viewRef}>
-        {children}
         <div className="intro-orbit" data-active={hover?.cluster.mode} data-dragging={dragging || undefined} ref={ref}>
           {geometry && (
             <>

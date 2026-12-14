@@ -65,7 +65,8 @@
   align-items: center;
   /* Wide enough for the copy's measure and the figure, minus the overlap: the two meet instead of
      drifting to opposite edges of the column. */
-  width: min(100%, calc(var(--intro-copy-width) + var(--intro-brain-size) * (1 - var(--intro-brain-overlap))));
+  --intro-hero-width: min(100cqi, calc(var(--intro-copy-width) + var(--intro-brain-size) * (1 - var(--intro-brain-overlap))));
+  width: var(--intro-hero-width);
   text-align: left;
   /* Held up, clear of the roomier bar below. */
   translate: 0 clamp(-3.5rem, -5vh, -0.5rem);
@@ -87,7 +88,7 @@
   transform-origin: 50% 46%;
 }
 
-/* What the owner pans and zooms (intro-orbit.tsx writes its transform): brain and memory move as one. */
+/* What the owner zooms (intro-orbit.tsx writes its transform): the memory only, over a drawing that holds still. */
 .intro-view {
   position: absolute;
   inset: 0;
@@ -187,20 +188,11 @@
   white-space: nowrap;
 }
 
-/* While the owner pans or zooms the figure, the copy fades back out of its way. */
+/* The copy sits a little above the figure's middle, and leans out to the left only as far as the column has room
+   beside the hero: further and a narrow window cuts it off. */
 .intro-greeting,
 .intro-body {
-  transition: opacity 320ms ease;
-}
-
-.intro-hero[data-looking] :is(.intro-greeting, .intro-body) {
-  opacity: 0.1;
-}
-
-/* The copy sits a little above the figure's middle. */
-.intro-greeting,
-.intro-body {
-  translate: -5.5rem -6rem;
+  translate: calc(-1 * clamp(0px, (100cqi - var(--intro-hero-width)) / 2, 5.5rem)) -6rem;
 }
 
 /* Where the copy crosses the figure's faded edge, a halo of the page's own colour keeps it clean. */
@@ -576,6 +568,11 @@
 /* While something is held under the pointer, nothing drifts out from beneath it. */
 .intro-orbit[data-active] :is(.intro-orbit-spin, .intro-orbit-twinkle, .intro-orbit-glint) {
   animation-play-state: paused;
+}
+
+/* Zoomed in, the lines and beads into the drawing would point at places that have moved: they step out. */
+.intro-view[data-looking] :is(.intro-orbit-tether, .intro-orbit-pulse) {
+  visibility: hidden;
 }
 
 /* A narrow column stacks figure over copy: no room for orbits there. */
