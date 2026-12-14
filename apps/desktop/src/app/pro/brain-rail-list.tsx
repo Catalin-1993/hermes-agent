@@ -34,6 +34,7 @@ import {
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
+import { setGlobalNavCollapsed } from '@/store/global-nav'
 import {
   $railNavPrefs,
   arrangeRailNav,
@@ -70,6 +71,8 @@ export interface BrainRailItem {
 }
 
 interface BrainRailListProps<T extends BrainRailItem> {
+  /** What always closes the list, after More (the Projects icon while only icons show). */
+  children?: ReactNode
   /** Only the icons are showing: names stand in tips. */
   collapsed: boolean
   items: readonly T[]
@@ -78,7 +81,13 @@ interface BrainRailListProps<T extends BrainRailItem> {
   renderRow: (item: T, arrange: ReactNode) => ReactNode
 }
 
-export function BrainRailList<T extends BrainRailItem>({ collapsed, items, onOpen, renderRow }: BrainRailListProps<T>) {
+export function BrainRailList<T extends BrainRailItem>({
+  children,
+  collapsed,
+  items,
+  onOpen,
+  renderRow
+}: BrainRailListProps<T>) {
   const prefs = useStore($railNavPrefs)
   const rows = useMemo(() => arrangeRailNav(items, prefs), [items, prefs])
   const ids = rows.shown.map(item => item.id)
@@ -136,8 +145,31 @@ export function BrainRailList<T extends BrainRailItem>({ collapsed, items, onOpe
           receiving={dragging !== null && dragging !== RAIL_NAV_LOCKED}
           rows={rows}
         />
+        {children}
       </div>
     </DndContext>
+  )
+}
+
+/** Projects in the icon rail: its list needs the room, so the icon opens the sidebar. */
+export function BrainRailProjects() {
+  const label = useI18n().t.sidebar.projects.sectionLabel
+
+  return (
+    <Tip label={label} placement="left-rail">
+      <button
+        aria-label={label}
+        className="portal-nav-row"
+        data-slot="brain-rail-projects"
+        onClick={() => setGlobalNavCollapsed(false)}
+        type="button"
+      >
+        <span aria-hidden className="portal-nav-row-icon">
+          <Codicon name="folder" />
+        </span>
+        <span className="portal-nav-row-label">{label}</span>
+      </button>
+    </Tip>
   )
 }
 

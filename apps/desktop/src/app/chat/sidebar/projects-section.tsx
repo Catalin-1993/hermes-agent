@@ -8,6 +8,7 @@
 
 import { type ComponentProps, type ReactNode, useState } from 'react'
 
+import { Codicon } from '@/components/ui/codicon'
 import { $newProjectDropPlacement, openProjectCreate } from '@/store/projects'
 
 import { SidebarSectionAddButton } from './chrome'
@@ -34,12 +35,14 @@ type Props = Omit<
 > & {
   label: string
   newLabel: string
+  /** Brain (Pro Mode): the header reads as the menu's last destination (pro-nav-sections.css). */
+  navRow?: boolean
   /** A spinner while the repos are still being scanned. */
   scanning?: ReactNode
   projects: SidebarProjectTree[]
 }
 
-export function SidebarProjectsSection({ label, newLabel, projects, scanning, ...rest }: Props) {
+export function SidebarProjectsSection({ label, navRow, newLabel, projects, scanning, ...rest }: Props) {
   const [open, setOpen] = useState(true)
   const real = projects.filter(project => !project.isNoProject)
 
@@ -64,12 +67,19 @@ export function SidebarProjectsSection({ label, newLabel, projects, scanning, ..
         </div>
       }
       label={label}
+      labelIcon={
+        navRow ? (
+          <span aria-hidden className="portal-nav-row-icon">
+            <Codicon name="folder" />
+          </span>
+        ) : undefined
+      }
       labelMeta={scanning}
       onToggle={() => setOpen(!open)}
       open={open}
       pinned={false}
       projectOverview={real}
-      rootClassName="shrink-0 p-0"
+      rootClassName={navRow ? 'brain-projects shrink-0 p-0' : 'shrink-0 p-0'}
       sessions={[]}
     />
   )

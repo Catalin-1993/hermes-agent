@@ -1954,6 +1954,7 @@ export function ChatSidebar({
                 card={cardRows}
                 dndSensors={dndSensors}
                 label={s.projects.sectionLabel}
+                navRow={embedded}
                 newLabel={s.projects.newButton}
                 onArchiveSession={onArchiveSession}
                 onBranchSession={onBranchSession}

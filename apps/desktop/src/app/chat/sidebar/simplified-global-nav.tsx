@@ -66,7 +66,7 @@ import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-na
 import { useConnectionsCopy } from '../../capabilities/connectors/redesign/connections-copy'
 import { $pageHasSidebar, togglePageSidebar } from '../../overlays/page-sidebar'
 import { preloadRailPage } from '../../page-views'
-import { BrainRailList } from '../../pro/brain-rail-list'
+import { BrainRailList, BrainRailProjects } from '../../pro/brain-rail-list'
 import { $widthClass } from '../../redesign/breakpoints'
 import { PortalSettingsMenu } from '../../redesign/portal-settings-menu'
 import {
@@ -1214,7 +1214,9 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
           items={defaultRailNavOrder(items)}
           onOpen={openItem}
           renderRow={renderRailItem}
-        />
+        >
+          {collapsed && <BrainRailProjects />}
+        </BrainRailList>
       ) : (
         <CommunityRailRows
           pages={primaryItems.map(item => renderRailItem(item))}
