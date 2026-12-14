@@ -33,7 +33,7 @@ import { usePortalShell } from '@/store/shell-variant'
 import { $companionChats } from '@/store/side-chat'
 
 import { $widthClass } from './breakpoints'
-import { isSidePanelZone } from './developer-tool-panel'
+import { $windowToolsZone, isSidePanelZone } from './developer-tool-panel'
 import { $pageHasNavToggle } from './page-header'
 import {
   type OverflowTabEntry,
@@ -93,6 +93,7 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
   const conversation = usePortalConversation(options.active)
   const strip = tabStripVisibleForZone({ ...options, mode: node.tabStrip })
   const sidePanel = portal && !node.minimized && isSidePanelZone(node.panes)
+  const holdsWindowTools = useStore($windowToolsZone) === node.id
 
   const toOverflowEntries = (): OverflowTabEntry[] =>
     options.shown.map(id => {
@@ -137,7 +138,13 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
           {advanced && (
             <>
               <PortalPanelAddToolMenu groupId={node.id} />
-              <PortalPanelMoreMenu shownPanes={options.shown} />
+              {holdsWindowTools ? (
+                <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools" data-window-tools="">
+                  <PortalWindowTools shownPanes={options.shown} />
+                </div>
+              ) : (
+                <PortalPanelMoreMenu shownPanes={options.shown} />
+              )}
             </>
           )}
         </>
@@ -275,14 +282,29 @@ function PortalSimpleFloatingToggle({ paneId }: { paneId: string }) {
   )
 }
 
+/** The window's own buttons, always in this order and always in its top-right corner: the menu,
+ *  notifications, then the right side-panel toggle. */
+function PortalWindowTools({ shownPanes }: { shownPanes?: readonly string[] }) {
+  return (
+    <>
+      <PortalViewMenu shownPanes={shownPanes} />
+      <ProNotificationsBell />
+      <PortalSidePanelToggle />
+    </>
+  )
+}
+
 /** Chrome stays outside the chat host, so mode/theme changes cannot discard its draft.
- *  Engineer mode 48px chat bar trailing controls (Figma J1–J3 / M3): sidebar reveal (when folded),
- *  compact ⌄ View menu, notifications and, at the window's edge, the right side-panel toggle. */
+ *  Engineer mode 48px chat bar trailing controls (Figma J1–J3 / M3): sidebar reveal (when folded) and, while
+ *  the side panel is closed, the window's buttons (open, they stand in the panel's own tab row). */
 export function PortalConversationHeader({ paneId }: { paneId: string }) {
   const { pathname } = useLocation()
   const page = useStore($workspaceIsPage)
   // A chat docked beside a page carries its own few controls on its corner (companion-frame.tsx).
   const companion = useStore($companionChats).includes(paneId.slice(TILE_PANE_PREFIX.length))
+  const toolsZone = useStore($windowToolsZone)
+  const advanced = useStore($showsAdvancedChrome)
+  const toolsInPanel = advanced && toolsZone !== null
 
   if (companion || isOverlayView(appViewForPath(pathname)) || (paneId === 'workspace' && page)) {
     return null
@@ -291,9 +313,7 @@ export function PortalConversationHeader({ paneId }: { paneId: string }) {
   return (
     <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools">
       <PortalSidebarToggle />
-      <PortalViewMenu />
-      <ProNotificationsBell />
-      <PortalSidePanelToggle />
+      {!toolsInPanel && <PortalWindowTools />}
     </div>
   )
 }
@@ -423,8 +443,10 @@ export function PortalSidePanelToggle() {
   )
 }
 
-/** Engineer mode compact ⌄ "View" menu next to the side-panel toggle (Figma J3). */
-function PortalViewMenu() {
+/** Engineer mode's one "View" menu (Figma J3). In the side panel's row it also closes the panel's tool tabs,
+ *  so no second overflow menu stands beside it. */
+function PortalViewMenu({ shownPanes = [] }: { shownPanes?: readonly string[] }) {
+  const closeable = shownPanes.filter(id => id !== OVERVIEW_PANE_ID)
   const { t } = useI18n()
   const navigate = useNavigate()
   const { right } = useSidebarEdges()
@@ -442,7 +464,7 @@ function PortalViewMenu() {
             type="button"
             variant="ghost"
           >
-            <TitlebarIcon name="chevron-down" />
+            <Codicon name="ellipsis" size="1rem" />
           </Button>
         </DropdownMenuTrigger>
       </Tip>
@@ -450,9 +472,15 @@ function PortalViewMenu() {
         <DropdownMenuLabel className="normal-case tracking-normal">{t.keybinds.categories.view}</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => right.toggle()}>
           <Codicon name="layout-sidebar-right" />
-          <span className="flex-1">{t.titlebar.showRightSidebar.replace(/^Show\s+/i, '')}</span>
+          <span className="flex-1 first-letter:uppercase">{t.titlebar.showRightSidebar.replace(/^Show\s+/i, '')}</span>
           {right.open && <Codicon className="text-(--portal-text-brand)" name="check" size="0.8125rem" />}
         </DropdownMenuItem>
+        {closeable.length > 0 && (
+          <DropdownMenuItem onSelect={() => closeable.forEach(id => closeTabPane(id))}>
+            <Codicon name="close-all" />
+            <span>Close tool tabs</span>
+          </DropdownMenuItem>
+        )}
         {(!compact || hud) && <DropdownMenuSeparator />}
         {!compact && (
           <DropdownMenuItem onSelect={() => toggleLayoutEditMode()}>

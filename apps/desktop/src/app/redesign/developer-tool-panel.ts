@@ -356,9 +356,7 @@ export const $builtInToolOpen = computed(
   [$layoutTree, $dismissedPanes, $hiddenTreePanes],
   (tree, dismissed, hidden) =>
     tree !== null &&
-    allPaneIds(tree).some(
-      id => isTool(id) && !isRegisteredToolPanelPane(id) && !dismissed.has(id) && !hidden.has(id)
-    )
+    allPaneIds(tree).some(id => isTool(id) && !isRegisteredToolPanelPane(id) && !dismissed.has(id) && !hidden.has(id))
 )
 
 // The side's tools on screen: the built-in ones wherever they stand, and the Browser tabs in the
@@ -383,6 +381,37 @@ const shownTools = (): string[] => {
 export const $developerToolShown = computed(
   [$portalShell, $layoutTree, $dismissedPanes, $hiddenTreePanes, $collapsedTreeSides],
   portal => portal && shownTools().length > 0
+)
+
+/** The zone standing in the window's top-right corner: down the right end of the tree, past what is hidden. */
+function cornerZone(node: LayoutNode): GroupNode | null {
+  if (node.type === 'group') {
+    return node.panes.some(isPaneVisible) ? node : null
+  }
+
+  const children = node.orientation === 'row' ? [...node.children].reverse() : node.children
+
+  for (const child of children) {
+    const zone = cornerZone(child)
+
+    if (zone) {
+      return zone
+    }
+  }
+
+  return null
+}
+
+/** The side-panel zone that carries the window's own buttons while it is open (they belong in the window's
+ *  top-right corner, not in the chat column beside it). Null while the chat column reaches that corner: the
+ *  panel closed, below wide where it is a sheet, or in classic. */
+export const $windowToolsZone = computed(
+  [$portalShell, $narrowViewport, $layoutTree, $hiddenTreePanes, $dismissedPanes, $collapsedTreeSides],
+  (portal, narrow, tree) => {
+    const zone = portal && !narrow && tree ? cornerZone(tree) : null
+
+    return zone && !zone.minimized && isSidePanelZone(zone.panes) ? zone.id : null
+  }
 )
 
 /** The Browser the panel is holding right now, if the user has one open there. A Browser tab IS a

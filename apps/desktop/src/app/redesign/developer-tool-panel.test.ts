@@ -29,6 +29,7 @@ import { $shellChoice } from '@/store/shell-variant'
 
 import {
   $developerToolPanelWidth,
+  $windowToolsZone,
   hideDeveloperToolPanel,
   installDeveloperToolPanelWidth,
   prepareDeveloperToolPanel,
@@ -376,4 +377,19 @@ it('restores a tool-panel plugin pane (Bot Screen) when the side is hidden and s
 
   close()
   stopOverview()
+})
+
+it('hands the window buttons to the side panel only while it stands in the window corner', () => {
+  $shellChoice.set(true)
+  $layoutTree.set(DEFAULT_TREE)
+  prepareDeveloperToolPanel('terminal')
+  revealTreePane('terminal')
+  expect($windowToolsZone.get()).toBe(findGroupOfPane($layoutTree.get()!, 'terminal')!.id)
+
+  hideDeveloperToolPanel('terminal')
+  expect($windowToolsZone.get()).toBeNull()
+
+  revealTreePane('terminal')
+  $narrowViewport.set(true)
+  expect($windowToolsZone.get()).toBeNull()
 })

@@ -138,6 +138,20 @@
 :root[data-shell='portal'] [data-slot='portal-chat-bar-tools'] :is(.portal-chat-view, [data-slot='button']) {
   block-size: 1.75rem;
 }
+/* The window's buttons in the side panel's tab row: a hairline sets them apart from the panel's own `+`.
+   They end at the window's edge, as they do over the chat, so opening the panel moves none of them. */
+:root[data-shell='portal'] [data-slot='portal-chat-bar-tools'][data-window-tools] {
+  margin-inline: 0;
+  padding-inline-start: 0.25rem;
+  border-inline-start: 1px solid var(--ui-stroke-tertiary);
+  align-self: center;
+}
+
+/* The row now holds those buttons too: its tabs close up so their names stay whole. */
+:root[data-shell='portal'] [data-zone-tabstrip]:has([data-window-tools]) [role='tab'] {
+  padding-inline: 0.3125rem;
+}
+
 /* The status pill (the conversation's machine // agent): quiet mono ink, no band of its own. */
 :root[data-shell='portal'] .portal-chat-status-pill {
   max-inline-size: 14rem;
