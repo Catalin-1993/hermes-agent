@@ -234,7 +234,7 @@ export function SidebarRowLink({
       className={cn('min-w-0 shrink rounded-sm bg-transparent p-0 text-left', SIDEBAR_FOCUS_VISIBLE, className)}
       {...props}
     >
-      <span className={cn(SIDEBAR_ROW_LABEL, labelClassName)}>{children}</span>
+      <span className={cn('block', SIDEBAR_ROW_LABEL, labelClassName)}>{children}</span>
     </RowButton>
   )
 }

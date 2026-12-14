@@ -198,21 +198,22 @@
   --color-background: var(--shell-sheet-fill);
 }
 
-/* Brain: the writing bar, the Open-folder chip under it and your own questions in the chat wear ONE colour, always,
-   in every theme (light, dark, any skin) — they all read the theme's own card and sheet tokens, so a theme change
-   moves all three together. Without window glass the colour is the bar's lifted card tone laid over the reading
-   sheet, computed opaque, so it looks identical whatever sits behind it and does not shift when the chat is scrolled
-   up. Under window glass it is the bar's own see-through tone, shared the same way. */
-[data-contrib-shell] {
+/* Brain: the writing bar, the Open-folder chip under it, your own questions in the chat and every menu wear ONE
+   colour, always, in every theme (light, dark, any skin) — they all read the theme's own card and sheet tokens, so a
+   theme change moves them together. Without window glass the colour is the bar's lifted card tone laid over the
+   reading sheet, computed opaque, so it looks identical whatever sits behind it and does not shift when the chat is
+   scrolled up. Under window glass it is the bar's own see-through tone, shared the same way. The tokens sit on the
+   root because menus are portaled out of the shell. */
+:root {
   --brain-bar-tone: var(--dt-card);
   --brain-bar-fill: color-mix(in srgb, var(--brain-bar-tone) 88%, var(--shell-sheet-fill));
 }
 
-:root.dark [data-contrib-shell] {
+:root.dark {
   --brain-bar-tone: color-mix(in srgb, var(--dt-card) 90%, #fff);
 }
 
-:root[data-hermes-glass] [data-contrib-shell] {
+:root[data-hermes-glass] {
   --brain-bar-fill: color-mix(in srgb, var(--brain-bar-tone) 88%, transparent);
 }
 
@@ -231,6 +232,25 @@
 
 [data-contrib-shell] [data-slot='aui_user-message-root'] {
   --dt-user-bubble: var(--brain-bar-fill) !important;
+}
+
+/* A shell skin paints the bubble itself, over the token above; the bar's colour wins there too. */
+:root [data-contrib-shell] :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) .composer-human-message {
+  background-color: var(--brain-bar-fill);
+}
+
+/* Menus: the model, approval, add-context and account menus, and their submenus. */
+:root
+  :is(
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='context-menu-content'],
+    [data-slot='context-menu-sub-content'],
+    [data-slot='select-content'],
+    [data-slot='popover-content'][data-variant='menu']
+  ) {
+  --popover-surface: var(--brain-bar-fill);
+  background: var(--brain-bar-fill);
 }
 
 /* The question's edge is the bar's edge too. */

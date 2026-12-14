@@ -128,7 +128,9 @@ function ProjectRowActions({
   const s = useI18n().t.sidebar
 
   return (
-    <>
+    // No width until the row is hovered, focused or has its menu open: a narrow sidebar gives the name all of it,
+    // and the name then ends before the buttons instead of running under them.
+    <div className="flex w-0 items-center overflow-hidden group-has-[:focus-visible]/workspace:w-auto group-hover/workspace:w-auto has-[[data-state=open]]:w-auto">
       {!project.isNoProject && <ProjectMenu anchorRef={rowRef} isActive={isActive} project={project} />}
       {onNewSession && (
         <WorkspaceAddButton
@@ -156,7 +158,7 @@ function ProjectRowActions({
           }
         />
       )}
-    </>
+    </div>
   )
 }
 

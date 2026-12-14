@@ -18,9 +18,10 @@
     [data-slot='popover-content']:not([data-variant='accent']),
     .hermes-floating-surface
   ) {
-  --popover-surface: var(--portal-surface-elevated);
+  /* Menus wear the writing bar's colour (shell/shell-surfaces.css). */
+  --popover-surface: var(--brain-bar-fill, var(--portal-surface-elevated));
   border-color: var(--portal-stroke-floating);
-  background-color: var(--portal-surface-elevated);
+  background-color: var(--brain-bar-fill, var(--portal-surface-elevated));
   box-shadow: var(--portal-shadow-floating);
   backdrop-filter: none;
   -webkit-app-region: no-drag;

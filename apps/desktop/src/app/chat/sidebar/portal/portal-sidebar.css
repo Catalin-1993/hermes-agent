@@ -1870,6 +1870,16 @@ button.portal-section-title:hover {
   opacity: 1;
 }
 
+/* The two buttons take real room while they show, so a long name ends before them instead of running under. */
+.portal-project-item:is(:hover, :focus-within, :has([data-state='open'])) > .portal-project-row {
+  padding-inline-end: 3.75rem;
+}
+
+.portal-project-item:is(:hover, :focus-within, :has([data-state='open'])) > .portal-project-row
+  :is(.portal-collapsed-rollup, .portal-project-count, .portal-project-chevron) {
+  display: none;
+}
+
 .portal-project-chats {
   padding-inline-start: 0.75rem;
 }
