@@ -1,9 +1,17 @@
 import { useStore } from '@nanostores/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { hudTargetSessionId } from '@/app/hud/handoff'
 import { toggleTerminalPane } from '@/app/right-sidebar/terminal/reveal-focus'
+import { togglePaneReveal } from '@/components/pane-shell'
 import { toggleLayoutEditMode } from '@/components/pane-shell/edit-mode'
-import { $paneVisible, activateTreePane, closeTabPane, revealTreePane } from '@/components/pane-shell/tree/store'
+import {
+  $narrowViewport,
+  $paneVisible,
+  activateTreePane,
+  closeTabPane,
+  revealTreePane
+} from '@/components/pane-shell/tree/store'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -16,6 +24,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
+import { canUseHud, toggleHud } from '@/store/hud'
 import { $rightRailActiveTabId, setFileBrowserOpen } from '@/store/layout'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $visiblePreviewTabs, browserTabFor, openBrowserTab } from '@/store/preview'
@@ -24,7 +33,7 @@ import { openReview } from '@/store/review'
 import { $focusedWorkspaceCwd } from '@/store/session-states'
 
 import { $widthClass } from './breakpoints'
-import { prepareDeveloperToolPanel, toggleDeveloperToolPanel } from './developer-tool-panel'
+import { prepareDeveloperToolPanel } from './developer-tool-panel'
 export interface OverflowTabEntry {
   active: boolean
   closeable: boolean
@@ -195,9 +204,26 @@ export function PortalTabOverflowChip({
   )
 }
 
+// Below wide a tool is a sheet, which only the reveal event opens.
+function showSheet(paneId: string) {
+  if ($narrowViewport.get()) {
+    togglePaneReveal(paneId, 'open')
+  }
+}
+
 /** Engineer-mode `+` button at the far right of the side panel tab row (Figma J4: "Open in this panel"). */
-export function PortalPanelAddToolMenu({ groupId }: { groupId: string }) {
+export function PortalPanelAddToolMenu({
+  groupId,
+  shownPanes = []
+}: {
+  /** The panel zone the menu stands in; absent in the chat header, where the panel is closed. */
+  groupId?: string
+  shownPanes?: readonly string[]
+}) {
   const { t } = useI18n()
+  const compact = useStore($widthClass) === 'compact'
+  const hud = canUseHud()
+  const closeable = shownPanes.filter(id => id !== OVERVIEW_PANE_ID)
   const filesOpen = useStore($paneVisible('files'))
   const reviewOpen = useStore($paneVisible('review'))
   const terminalOpen = useStore($paneVisible('terminal'))
@@ -208,15 +234,18 @@ export function PortalPanelAddToolMenu({ groupId }: { groupId: string }) {
   const browserOpen = useStore($paneVisible(browserPaneId ?? ''))
 
   const openOrFocus = (paneId: string, alreadyOpen: boolean, openFn: () => void) => {
-    if (alreadyOpen) {
+    if (alreadyOpen && groupId) {
       activateTreePane(groupId, paneId)
+    } else {
+      if (!alreadyOpen) {
+        openFn()
+      }
 
-      return
+      prepareDeveloperToolPanel(paneId)
+      revealTreePane(paneId)
     }
 
-    openFn()
-    prepareDeveloperToolPanel(paneId)
-    revealTreePane(paneId)
+    showSheet(paneId)
   }
 
   const tools = [
@@ -233,8 +262,9 @@ export function PortalPanelAddToolMenu({ groupId }: { groupId: string }) {
       label: 'Browser',
       open: browserOpen,
       onSelect: () => {
-        if (browserPaneId && browserOpen) {
+        if (groupId && browserPaneId && browserOpen) {
           activateTreePane(groupId, browserPaneId)
+          showSheet(browserPaneId)
 
           return
         }
@@ -246,6 +276,7 @@ export function PortalPanelAddToolMenu({ groupId }: { groupId: string }) {
           const paneId = `${PREVIEW_TILE_PREFIX}:${latest.id}`
           prepareDeveloperToolPanel(paneId)
           revealTreePane(paneId)
+          showSheet(paneId)
         }
       }
     },
@@ -271,14 +302,14 @@ export function PortalPanelAddToolMenu({ groupId }: { groupId: string }) {
         <DropdownMenuTrigger asChild>
           <Button
             aria-label="Open in this panel"
-            className="portal-panel-add-tool [-webkit-app-region:no-drag]"
+            className="portal-panel-add-tool portal-chrome-button [-webkit-app-region:no-drag]"
             data-slot="portal-panel-add-tool"
             onPointerDown={event => event.stopPropagation()}
-            size="icon-xs"
+            size="icon-titlebar"
             type="button"
             variant="ghost"
           >
-            <Codicon name="add" size="0.8125rem" />
+            <Codicon name="add" size="1rem" />
           </Button>
         </DropdownMenuTrigger>
       </Tip>
@@ -291,39 +322,7 @@ export function PortalPanelAddToolMenu({ groupId }: { groupId: string }) {
             {tool.open && <Codicon className="text-(--portal-text-brand)" name="check" size="0.8125rem" />}
           </DropdownMenuItem>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** Engineer-mode `⋮` More menu right next to `+` in the side panel tab row (Figma 2366:20758). */
-export function PortalPanelMoreMenu({ shownPanes }: { shownPanes: readonly string[] }) {
-  const { t } = useI18n()
-  const compact = useStore($widthClass) === 'compact'
-  const closeable = shownPanes.filter(id => id !== OVERVIEW_PANE_ID)
-
-  return (
-    <DropdownMenu>
-      <Tip label="More panel actions" placement="toolbar">
-        <DropdownMenuTrigger asChild>
-          <Button
-            aria-label="More panel actions"
-            className="portal-panel-more-tool [-webkit-app-region:no-drag]"
-            data-slot="portal-panel-more-tool"
-            onPointerDown={event => event.stopPropagation()}
-            size="icon-xs"
-            type="button"
-            variant="ghost"
-          >
-            <Codicon name="ellipsis" size="0.8125rem" />
-          </Button>
-        </DropdownMenuTrigger>
-      </Tip>
-      <DropdownMenuContent align="end" className="portal-panel-add-menu" sideOffset={6}>
-        <DropdownMenuItem onSelect={() => toggleDeveloperToolPanel()}>
-          <Codicon name="layout-sidebar-right-off" size="0.875rem" />
-          <span>{t.titlebar.hideRightSidebar}</span>
-        </DropdownMenuItem>
+        {(closeable.length > 0 || !compact || hud) && <DropdownMenuSeparator />}
         {closeable.length > 0 && (
           <DropdownMenuItem onSelect={() => closeable.forEach(id => closeTabPane(id))}>
             <Codicon name="close-all" size="0.875rem" />
@@ -331,13 +330,16 @@ export function PortalPanelMoreMenu({ shownPanes }: { shownPanes: readonly strin
           </DropdownMenuItem>
         )}
         {!compact && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => toggleLayoutEditMode()}>
-              <Codicon name="layout" size="0.875rem" />
-              <span>{t.titlebar.layoutEditor}</span>
-            </DropdownMenuItem>
-          </>
+          <DropdownMenuItem onSelect={() => toggleLayoutEditMode()}>
+            <Codicon name="layout" size="0.875rem" />
+            <span>{t.titlebar.layoutEditor}</span>
+          </DropdownMenuItem>
+        )}
+        {hud && (
+          <DropdownMenuItem onSelect={() => toggleHud(hudTargetSessionId())}>
+            <Codicon name="comment-discussion" size="0.875rem" />
+            <span>{t.titlebar.enterHud}</span>
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

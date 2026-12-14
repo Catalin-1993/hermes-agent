@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
 import type { GroupNode } from '../model'
 
@@ -47,3 +47,13 @@ export function provideZoneHeader(hook: ZoneHeaderHook): void {
 export function useZoneHeader(node: GroupNode, zone: ZoneStripInput): ZoneHeaderChrome {
   return useProvidedZoneHeader(node, zone)
 }
+
+let ProvidedSheetTools: ComponentType | null = null
+
+/** The shell's own buttons for the head of a narrow window's right-hand sheet, which covers the header
+ *  they otherwise stand in. Installed once at boot, like the zone header. */
+export function provideSheetTools(tools: ComponentType): void {
+  ProvidedSheetTools = tools
+}
+
+export const sheetTools = (): ComponentType | null => ProvidedSheetTools

@@ -247,9 +247,9 @@ it('Engineer mode at compact: leading left Menu button replaces trailing sidebar
     fireEvent.click(leading!)
     expect(reveals).toEqual([{ id: CHAT_SIDEBAR_PANE_ID, mode: 'open' }])
 
-    // Compact View menu hides desktop-only Layout editor.
-    const viewTrigger = screen.getByRole('button', { name: en.keybinds.categories.view })
-    fireEvent.pointerDown(viewTrigger, { button: 0, ctrlKey: false, pointerType: 'mouse' })
+    // The compact + menu hides desktop-only Layout editor.
+    const addTrigger = screen.getByRole('button', { name: 'Open in this panel' })
+    fireEvent.pointerDown(addTrigger, { button: 0, ctrlKey: false, pointerType: 'mouse' })
     expect(screen.queryByRole('menuitem', { name: en.titlebar.layoutEditor })).toBeNull()
 
     // Crossing back to medium restores trailing sidebar button and removes leading compact Menu.

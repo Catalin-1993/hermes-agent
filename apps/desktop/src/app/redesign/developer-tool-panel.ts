@@ -11,7 +11,7 @@ import {
   removePane,
   type SplitNode
 } from '@/components/pane-shell/tree/model'
-import type { PaneSizing } from '@/components/pane-shell/tree/renderer/track-model'
+import { paneChrome, type PaneSizing } from '@/components/pane-shell/tree/renderer/track-model'
 import {
   $collapsedTreeSides,
   $dismissedPanes,
@@ -31,8 +31,10 @@ import {
   revealTreePane,
   rootRow,
   setTreePaneHidden,
-  setTreeSideCollapsed
+  setTreeSideCollapsed,
+  treeSideOfPane
 } from '@/components/pane-shell/tree/store'
+import { $registryVersion, registry } from '@/contrib/registry'
 import { Codecs, persistentAtom } from '@/lib/persisted'
 import { $interfaceMode } from '@/store/interface-mode'
 import { $rightRailActiveTabId } from '@/store/layout'
@@ -383,10 +385,30 @@ export const $developerToolShown = computed(
   portal => portal && shownTools().length > 0
 )
 
-/** The zone standing in the window's top-right corner: down the right end of the tree, past what is hidden. */
+const onGrid = (paneId: string): boolean => {
+  if (!$narrowViewport.get()) {
+    return true
+  }
+
+  // Below wide a collapsible pane is a sheet, and one whose contribution is not loaded draws nothing.
+  const pane = registry.getArea('panes').find(c => c.id === paneId)
+
+  return pane !== undefined && !paneChrome(pane).collapsible
+}
+
+/** The panes a zone draws as its docked column right now. */
+const dockedPanes = (zone: GroupNode): string[] => {
+  if (zone.minimized || $collapsedTreeSides.get().has(treeSideOfPane(zone.panes[0]) ?? 'left')) {
+    return []
+  }
+
+  return zone.panes.filter(id => onGrid(id) && !$dismissedPanes.get().has(id) && !$hiddenTreePanes.get().has(id))
+}
+
+/** The zone standing in the window's top-right corner: down the right end of the tree, past what is not drawn. */
 function cornerZone(node: LayoutNode): GroupNode | null {
   if (node.type === 'group') {
-    return node.panes.some(isPaneVisible) ? node : null
+    return dockedPanes(node).length > 0 ? node : null
   }
 
   const children = node.orientation === 'row' ? [...node.children].reverse() : node.children
@@ -402,17 +424,33 @@ function cornerZone(node: LayoutNode): GroupNode | null {
   return null
 }
 
-/** The side-panel zone that carries the window's own buttons while it is open (they belong in the window's
+/** The side-panel zone that carries the window's own buttons while it is docked (they belong in the window's
  *  top-right corner, not in the chat column beside it). Null while the chat column reaches that corner: the
- *  panel closed, below wide where it is a sheet, or in classic. */
+ *  panel closed or showing as a sheet, or in classic. */
 export const $windowToolsZone = computed(
-  [$portalShell, $narrowViewport, $layoutTree, $hiddenTreePanes, $dismissedPanes, $collapsedTreeSides],
-  (portal, narrow, tree) => {
-    const zone = portal && !narrow && tree ? cornerZone(tree) : null
+  [
+    $portalShell,
+    $narrowViewport,
+    $layoutTree,
+    $hiddenTreePanes,
+    $dismissedPanes,
+    $collapsedTreeSides,
+    $registryVersion
+  ],
+  (portal, _narrow, tree) => {
+    const zone = portal && tree ? cornerZone(tree) : null
 
-    return zone && !zone.minimized && isSidePanelZone(zone.panes) ? zone.id : null
+    return zone && isSidePanelZone(zone.panes) ? zone.id : null
   }
 )
+
+/** The panes of that zone, for the side-panel button to close where no sheet stands in for them. */
+export function windowToolsPanes(): string[] {
+  const tree = $layoutTree.get()
+  const zone = tree ? cornerZone(tree) : null
+
+  return zone && zone.id === $windowToolsZone.get() ? dockedPanes(zone) : []
+}
 
 /** The Browser the panel is holding right now, if the user has one open there. A Browser tab IS a
  *  tool of this panel (`isTool`), and in Simple mode the panel is its only door — the developer rail

@@ -1,46 +1,30 @@
 import { useStore } from '@nanostores/react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 
-import { hudTargetSessionId } from '@/app/hud/handoff'
 import { ProjectTabLead } from '@/app/project/project-tab-lead'
-import { $workspaceIsPage, appViewForPath, isOverlayView, SETTINGS_ROUTE } from '@/app/routes'
+import { $workspaceIsPage, appViewForPath, isOverlayView } from '@/app/routes'
 import { $sidebarRevealSurface } from '@/app/shell/band-tools'
 import { $openSheet, toggleShellSheet } from '@/app/shell/shell-sheet'
 import { ProNotificationsBell, useSidebarEdges } from '@/app/shell/titlebar-controls'
 import { TitlebarIcon } from '@/app/shell/titlebar-icon'
-import { toggleLayoutEditMode } from '@/components/pane-shell/edit-mode'
 import { tabStripVisibleForZone } from '@/components/pane-shell/tree/renderer/strip-visibility'
 import { paneChrome } from '@/components/pane-shell/tree/renderer/track-model'
 import type { ZoneHeaderHook } from '@/components/pane-shell/tree/renderer/zone-header-provider'
 import { $narrowViewport, activateTreePane, closeTabPane, isSessionStripPane } from '@/components/pane-shell/tree/store'
 import { Button } from '@/components/ui/button'
-import { Codicon } from '@/components/ui/codicon'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { canUseHud, toggleHud } from '@/store/hud'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
+import { $proMode } from '@/store/pro-mode'
 import { TILE_PANE_PREFIX } from '@/store/session-focus'
 import { usePortalShell } from '@/store/shell-variant'
 import { $companionChats } from '@/store/side-chat'
 
 import { $widthClass } from './breakpoints'
-import { $windowToolsZone, isSidePanelZone } from './developer-tool-panel'
+import { $windowToolsZone, isSidePanelZone, windowToolsPanes } from './developer-tool-panel'
 import { $pageHasNavToggle } from './page-header'
-import {
-  type OverflowTabEntry,
-  PortalPanelAddToolMenu,
-  PortalPanelMoreMenu,
-  PortalTabOverflowChip
-} from './portal-tab-overflow'
+import { type OverflowTabEntry, PortalPanelAddToolMenu, PortalTabOverflowChip } from './portal-tab-overflow'
 /** Chat panes AND group/bot chat tabs (HADESK-228) share the conversation header contract:
  *  no tab strip in Simple mode (floating toggle only), unified 48px chat bar in Engineer mode. */
 function isConversationPane(paneId: string): boolean {
@@ -81,7 +65,7 @@ function shouldShowCompactWorkspacePageNav(opts: {
 /** Zone header resolver for Portal (Figma 00 · Global / J / M):
  *  - Simple (Default) mode chat column: NO top chat bar or tabs — only the floating 32px right-sidebar toggle.
  *  - Simple (Default) mode side panel: NO tab row when Overview is alone; tab row appears once a second tab opens.
- *  - Engineer (Advanced) mode chat column: 48px chat bar with tabs (no `+` button), +N overflow, side-panel toggle, and View menu.
+ *  - Engineer (Advanced) mode chat column: 48px chat bar with tabs, +N overflow and the window's three buttons.
  *  - Engineer (Advanced) mode side panel: tab row with pinned Overview leftmost + `+` ("Open in this panel"). */
 export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
   const portal = usePortalShell()
@@ -135,18 +119,14 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
       stripTrailing: (
         <>
           {overflowCount > 0 && <PortalTabOverflowChip hiddenCount={overflowCount} tabs={toOverflowEntries()} />}
-          {advanced && (
-            <>
-              <PortalPanelAddToolMenu groupId={node.id} />
-              {holdsWindowTools ? (
-                <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools" data-window-tools="">
-                  <PortalWindowTools shownPanes={options.shown} />
-                </div>
-              ) : (
-                <PortalPanelMoreMenu shownPanes={options.shown} />
-              )}
-            </>
-          )}
+          {advanced &&
+            (holdsWindowTools ? (
+              <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools" data-window-tools="">
+                <PortalWindowTools groupId={node.id} shownPanes={options.shown} />
+              </div>
+            ) : (
+              <PortalPanelAddToolMenu groupId={node.id} shownPanes={options.shown} />
+            ))}
         </>
       ),
       stripVisible: advanced ? true : !onlyOverview
@@ -282,21 +262,36 @@ function PortalSimpleFloatingToggle({ paneId }: { paneId: string }) {
   )
 }
 
-/** The window's own buttons, always in this order and always in its top-right corner: the menu,
- *  notifications, then the right side-panel toggle. */
-function PortalWindowTools({ shownPanes }: { shownPanes?: readonly string[] }) {
+/** The window's three buttons, always in this order and in its top-right corner: open a tool,
+ *  notifications, the right side panel. */
+function PortalWindowTools({ groupId, shownPanes }: { groupId?: string; shownPanes?: readonly string[] }) {
   return (
     <>
-      <PortalViewMenu shownPanes={shownPanes} />
+      <PortalPanelAddToolMenu groupId={groupId} shownPanes={shownPanes} />
       <ProNotificationsBell />
       <PortalSidePanelToggle />
     </>
   )
 }
 
+/** The same buttons at the head of a narrow window's tool sheet, which covers the chat bar they stand in. */
+export function PortalSheetTools() {
+  const advanced = useStore($showsAdvancedChrome)
+
+  if (!advanced) {
+    return null
+  }
+
+  return (
+    <div className="portal-chat-bar-tools portal-sheet-tools" data-slot="portal-chat-bar-tools">
+      <PortalWindowTools />
+    </div>
+  )
+}
+
 /** Chrome stays outside the chat host, so mode/theme changes cannot discard its draft.
  *  Engineer mode 48px chat bar trailing controls (Figma J1–J3 / M3): sidebar reveal (when folded) and, while
- *  the side panel is closed, the window's buttons (open, they stand in the panel's own tab row). */
+ *  no side panel is docked, the window's buttons (docked, they stand in the panel's own tab row). */
 export function PortalConversationHeader({ paneId }: { paneId: string }) {
   const { pathname } = useLocation()
   const page = useStore($workspaceIsPage)
@@ -390,8 +385,10 @@ export function PortalSidebarToggle() {
   const reveal = useStore($sidebarRevealSurface)
   const narrow = useStore($narrowViewport)
   const compact = useStore($widthClass) === 'compact'
+  // Brain keeps this button in the window's top-left corner at every width; a second one would repeat it.
+  const brain = useStore($proMode)
 
-  if (compact || (!narrow && reveal !== 'band')) {
+  if (brain || compact || (!narrow && reveal !== 'band')) {
     return null
   }
 
@@ -421,17 +418,22 @@ export function PortalSidebarToggle() {
 export function PortalSidePanelToggle() {
   const { t } = useI18n()
   const { right } = useSidebarEdges()
-  const label = right.open ? t.titlebar.hideRightSidebar : t.titlebar.showRightSidebar
+  const narrow = useStore($narrowViewport)
+  const zone = useStore($windowToolsZone)
+  // Below wide `right` drives the sheets; a panel still docked there (a plugin's) is what the button closes.
+  const docked = narrow && zone !== null && !right.open
+  const open = right.open || docked
+  const label = open ? t.titlebar.hideRightSidebar : t.titlebar.showRightSidebar
 
   return (
     <Tip label={label} placement="toolbar">
       <Button
         aria-expanded={right.expanded}
         aria-label={label}
-        aria-pressed={right.open}
+        aria-pressed={open}
         className="portal-chrome-button"
         data-slot="portal-side-panel-toggle"
-        onClick={() => right.toggle()}
+        onClick={() => (docked ? windowToolsPanes().forEach(closeTabPane) : right.toggle())}
         onPointerDown={event => event.stopPropagation()}
         size="icon-titlebar"
         type="button"
@@ -440,66 +442,5 @@ export function PortalSidePanelToggle() {
         <TitlebarIcon name="layout-sidebar-right" />
       </Button>
     </Tip>
-  )
-}
-
-/** Engineer mode's one "View" menu (Figma J3). In the side panel's row it also closes the panel's tool tabs,
- *  so no second overflow menu stands beside it. */
-function PortalViewMenu({ shownPanes = [] }: { shownPanes?: readonly string[] }) {
-  const closeable = shownPanes.filter(id => id !== OVERVIEW_PANE_ID)
-  const { t } = useI18n()
-  const navigate = useNavigate()
-  const { right } = useSidebarEdges()
-  const compact = useStore($widthClass) === 'compact'
-  const hud = canUseHud()
-
-  return (
-    <DropdownMenu>
-      <Tip label={t.keybinds.categories.view} placement="toolbar">
-        <DropdownMenuTrigger asChild>
-          <Button
-            aria-label={t.keybinds.categories.view}
-            className="portal-chat-view portal-chrome-button [-webkit-app-region:no-drag]"
-            size="icon-titlebar"
-            type="button"
-            variant="ghost"
-          >
-            <Codicon name="ellipsis" size="1rem" />
-          </Button>
-        </DropdownMenuTrigger>
-      </Tip>
-      <DropdownMenuContent align="end" className="portal-chat-view-menu" sideOffset={8}>
-        <DropdownMenuLabel className="normal-case tracking-normal">{t.keybinds.categories.view}</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => right.toggle()}>
-          <Codicon name="layout-sidebar-right" />
-          <span className="flex-1 first-letter:uppercase">{t.titlebar.showRightSidebar.replace(/^Show\s+/i, '')}</span>
-          {right.open && <Codicon className="text-(--portal-text-brand)" name="check" size="0.8125rem" />}
-        </DropdownMenuItem>
-        {closeable.length > 0 && (
-          <DropdownMenuItem onSelect={() => closeable.forEach(id => closeTabPane(id))}>
-            <Codicon name="close-all" />
-            <span>Close tool tabs</span>
-          </DropdownMenuItem>
-        )}
-        {(!compact || hud) && <DropdownMenuSeparator />}
-        {!compact && (
-          <DropdownMenuItem onSelect={() => toggleLayoutEditMode()}>
-            <Codicon name="layout" />
-            <span>{t.titlebar.layoutEditor}</span>
-          </DropdownMenuItem>
-        )}
-        {hud && (
-          <DropdownMenuItem onSelect={() => toggleHud(hudTargetSessionId())}>
-            <Codicon name="comment-discussion" />
-            <span>{t.titlebar.enterHud}</span>
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => navigate(SETTINGS_ROUTE)}>
-          <Codicon name="settings-gear" />
-          <span>{t.titlebar.openSettings}</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }

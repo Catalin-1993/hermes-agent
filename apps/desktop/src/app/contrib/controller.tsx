@@ -19,7 +19,7 @@ import { OverviewTabTitle } from '@/app/pro/activity-sections'
 import { bindChatToolPanels, bindChatToolRouteCollapse } from '@/app/redesign/chat-tool-panel'
 import { developerToolSizing, installDeveloperToolPanelWidth } from '@/app/redesign/developer-tool-panel'
 import { OverviewPane } from '@/app/redesign/overview-pane'
-import { usePortalZoneHeader } from '@/app/redesign/portal-conversation-header'
+import { PortalSheetTools, usePortalZoneHeader } from '@/app/redesign/portal-conversation-header'
 import { type StatusbarItem } from '@/app/shell/statusbar-controls'
 import { InlinePreviewDirective } from '@/components/assistant-ui/inline-preview-directive'
 import { FloatingVideoHost } from '@/components/floating-video/floating-video-host'
@@ -27,7 +27,7 @@ import { IdleMount } from '@/components/idle-mount'
 import { $layoutEditMode, toggleLayoutEditMode } from '@/components/pane-shell/edit-mode'
 import { allPaneIds } from '@/components/pane-shell/tree/model'
 import { LayoutTreeRoot } from '@/components/pane-shell/tree/renderer'
-import { provideZoneHeader } from '@/components/pane-shell/tree/renderer/zone-header-provider'
+import { provideSheetTools, provideZoneHeader } from '@/components/pane-shell/tree/renderer/zone-header-provider'
 import {
   $layoutTree,
   bindPaneVisibility,
@@ -895,6 +895,7 @@ registerPaneOpener('sessions', () => {
 registerPaneCloser('files', closeFilesPane)
 // The redesign's conversation header stands in for chat-only tab strips in every zone.
 provideZoneHeader(usePortalZoneHeader)
+provideSheetTools(PortalSheetTools)
 
 // ---------------------------------------------------------------------------
 

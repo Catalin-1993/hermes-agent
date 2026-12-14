@@ -33,6 +33,7 @@ import { $routeCollapsedPanes } from '../store-route-collapse'
 
 import { KeepAlivePaneSlot, useStablePaneHosts } from './keep-alive-panes'
 import { fixedTrackSize, paneChrome, type TrackContext } from './track-model'
+import { sheetTools } from './zone-header-provider'
 
 /** The width a revealed narrow overlay sizes itself to: the SAME resolution
  *  the pane's zone uses while docked — declared max() refined by the live
@@ -262,6 +263,7 @@ export function NarrowOverlays() {
     }
   }, [narrow, solo])
 
+  const SheetTools = sheetTools()
   const sideOf = (c: Contribution) => (paneChrome(c).placement === 'left' ? 'left' : 'right')
   const revealed = reveal ? collapsibles.find(p => p.id === reveal.id) : undefined
   const sides = [...new Set(collapsibles.map(sideOf))]
@@ -358,7 +360,7 @@ export function NarrowOverlays() {
       {revealed && (
         <div
           className={cn(
-            'absolute inset-y-0 z-40 flex flex-col overflow-hidden',
+            'absolute inset-y-0 z-40 flex flex-col overflow-hidden outline-none',
             sideOf(revealed) === 'left'
               ? 'left-0 shadow-[10px_0_28px_-18px_rgb(0_0_0/0.35)]'
               : 'right-0 shadow-[-10px_0_28px_-18px_rgb(0_0_0/0.35)]'
@@ -387,6 +389,7 @@ export function NarrowOverlays() {
               style={{ height: wcOverlap.height, left: wcOverlap.x, top: wcOverlap.y, width: wcOverlap.width }}
             />
           )}
+          {portal && SheetTools && sideOf(revealed) === 'right' && <SheetTools />}
           {/* Zone-mates share the overlay through the zone's own tab strip
               (SESSIONS | BOTS) — a lone pane keeps the stripless form. */}
           {zonePanes.length > 1 && (
