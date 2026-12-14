@@ -10,7 +10,7 @@ import { $companionChats } from '@/store/side-chat'
 
 import { openSession } from '../open-session'
 
-import { ProjectHome, ProjectSidePanel, recentStamp, useProjectPage } from './project-home'
+import { ProjectSidePanel, recentStamp, useProjectPage } from './project-home'
 
 vi.mock('../open-session', () => ({ openSession: vi.fn() }))
 
@@ -74,21 +74,6 @@ describe('useProjectPage', () => {
 
     act(() => $companionChats.set(['s1']))
     expect(page({})).toBeNull()
-  })
-})
-
-describe('ProjectHome', () => {
-  it('names the project and leaves its conversations to the sidebar', () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <ProjectHome project={project} />
-        </MemoryRouter>
-      </QueryClientProvider>
-    )
-
-    expect(screen.getByRole('heading', { name: 'Cafenea' })).toBeTruthy()
-    expect(screen.queryByText('Menu prices')).toBeNull()
   })
 })
 

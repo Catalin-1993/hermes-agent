@@ -18,14 +18,11 @@ export function shouldShowIntro(input: {
   freshDraftReady: boolean
   messagesEmpty: boolean
   primary: boolean
-  /** The chat shows its project's page instead. */
-  projectPage?: boolean
   routedSessionView: boolean
   selectedSessionId: null | string
 }): boolean {
   return (
     input.enabled &&
-    !input.projectPage &&
     input.primary &&
     !input.auxiliaryWindow &&
     input.freshDraftReady &&

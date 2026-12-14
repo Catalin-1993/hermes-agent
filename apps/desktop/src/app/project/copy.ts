@@ -13,8 +13,6 @@ export const PROJECT = {
   hubHint: 'Instructions, connectors and knowledge for this project.',
   closeHub: 'Close project hub',
   home: {
-    createdBy: (name: string) => `Created by ${name}`,
-    updated: (date: string) => `Updated ${date}`,
     recent: 'Recent chats',
     noRecent: 'No conversations yet. Start one below.'
   },

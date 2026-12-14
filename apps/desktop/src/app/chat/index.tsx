@@ -54,7 +54,7 @@ import { isAuxiliaryWindow } from '@/store/windows'
 import { ChatDiscovery } from '../discovery/chat-discovery'
 import { useIntroUnlessHeld } from '../discovery/held-exchange'
 import { ProjectChatDock } from '../project/project-chat-dock'
-import { ProjectHome, ProjectPageFrame, useProjectPage } from '../project/project-home'
+import { ProjectPageFrame, useProjectPage } from '../project/project-home'
 import { primaryRouteSelectedSessionId, routeSessionId } from '../routes'
 import { titlebarHeaderBaseClass, titlebarHeaderShadowClass, titlebarHeaderTitleClass } from '../shell/titlebar'
 
@@ -750,7 +750,6 @@ const ChatViewContent = memo(function ChatViewContent({
     freshDraftReady,
     messagesEmpty,
     primary: isPrimary,
-    projectPage: Boolean(projectPage),
     routedSessionView: isRoutedSessionView,
     selectedSessionId
   })
@@ -872,7 +871,6 @@ const ChatViewContent = memo(function ChatViewContent({
               sessionId={activeSessionId}
               sessionKey={threadKey}
             />
-            <ProjectHome project={projectPage} />
             {classicPrimary && <IntroCopy />}
             <ChatDiscovery primary={isPrimary} routedSessionId={routedSessionId} />
             {resumeExhausted && routedSessionId && (

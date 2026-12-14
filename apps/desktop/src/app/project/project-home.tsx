@@ -1,7 +1,7 @@
 /**
- * A project's page: what an empty chat in the project shows. The project's name and dates in the top-left corner, its
- * recent conversations under them and, beside them, the project's cards; the chat's own composer stays at the bottom,
- * so writing there starts a new conversation in the project.
+ * A project's page: what an empty chat in the project shows. It looks like any new chat (the project's name is already
+ * in the window's top row), with the project's cards beside it, so writing there starts a new conversation in the
+ * project.
  */
 
 import { useStore } from '@nanostores/react'
@@ -17,7 +17,6 @@ import { Codicon } from '@/components/ui/codicon'
 import { PROJECT_PANEL_AREA } from '@/contrib/project-panel'
 import { useContributions } from '@/contrib/react/use-contributions'
 import { sessionTitle } from '@/lib/chat-runtime'
-import { $activeGatewayProfile, $profiles, profileLabel } from '@/store/profile'
 import { $projectTree, projectIdForCwd, projectRootCwd } from '@/store/projects'
 import { $companionChats } from '@/store/side-chat'
 import { isAuxiliaryWindow } from '@/store/windows'
@@ -60,39 +59,6 @@ export function recentStamp(seconds: number, now = new Date()): string {
   const when = new Date(seconds * 1000)
 
   return when.toDateString() === now.toDateString() ? timeFormat.format(when) : dayFormat.format(when)
-}
-
-function useCreatorName(): null | string {
-  const profiles = useStore($profiles)
-  const active = useStore($activeGatewayProfile)
-  const profile = profiles.find(entry => entry.name === active)
-
-  return profile && (!profile.is_default || profile.display_name?.trim()) ? profileLabel(profile) : null
-}
-
-function ProjectHead({ project }: { project: SidebarProjectTree }) {
-  const created = useCreatorName()
-  const color = project.color || undefined
-
-  const facts = [
-    created && H.createdBy(created),
-    project.lastActive && H.updated(dayFormat.format(project.lastActive * 1000))
-  ]
-
-  return (
-    <header className="flex items-center gap-3.5" data-project-head={project.id}>
-      <span
-        className="grid size-12 shrink-0 place-items-center rounded-xl bg-(--chrome-action-hover) text-(--ui-text-secondary)"
-        style={color ? { backgroundColor: `color-mix(in srgb, ${color} 18%, transparent)`, color } : undefined}
-      >
-        <Codicon name={project.icon || 'folder'} size="1.25rem" />
-      </span>
-      <div className="min-w-0">
-        <h1 className="truncate text-[1.25rem] font-semibold tracking-tight text-foreground">{project.label}</h1>
-        <p className="truncate text-[0.75rem] text-(--ui-text-tertiary)">{facts.filter(Boolean).join(' · ')}</p>
-      </div>
-    </header>
-  )
 }
 
 function RecentList({
@@ -139,25 +105,6 @@ function RecentList({
         </ul>
       )}
     </section>
-  )
-}
-
-/** The left of the page, over the empty thread and under the composer. */
-export function ProjectHome({ project }: { project: null | SidebarProjectTree }) {
-  if (!project) {
-    return null
-  }
-
-  return (
-    <div
-      className="absolute inset-0 z-10 overflow-y-auto bg-(--ui-chat-surface-background)"
-      data-project-home={project.id}
-      style={{ paddingBottom: 'calc(var(--composer-measured-height, 8rem) + 1rem)' }}
-    >
-      <div className="mx-auto w-full max-w-(--composer-width) px-6 pt-7">
-        <ProjectHead project={project} />
-      </div>
-    </div>
   )
 }
 
