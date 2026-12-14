@@ -277,7 +277,7 @@ function PortalSimpleFloatingToggle({ paneId }: { paneId: string }) {
 
 /** Chrome stays outside the chat host, so mode/theme changes cannot discard its draft.
  *  Engineer mode 48px chat bar trailing controls (Figma J1–J3 / M3): sidebar reveal (when folded),
- *  right side-panel toggle, and compact ⌄ View menu (bottom status bar stays intact). */
+ *  compact ⌄ View menu, notifications and, at the window's edge, the right side-panel toggle. */
 export function PortalConversationHeader({ paneId }: { paneId: string }) {
   const { pathname } = useLocation()
   const page = useStore($workspaceIsPage)
@@ -291,9 +291,9 @@ export function PortalConversationHeader({ paneId }: { paneId: string }) {
   return (
     <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools">
       <PortalSidebarToggle />
+      <PortalViewMenu />
       <ProNotificationsBell />
       <PortalSidePanelToggle />
-      <PortalViewMenu />
     </div>
   )
 }

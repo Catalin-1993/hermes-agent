@@ -3,8 +3,8 @@
    Figma (Overview 878:*, IA quick win 616:* / 623:*) draws them on the solid floating fill (#0d0d1e on
    dark, the theme's --ui-bg-elevated), a hairline stroke (menus none, review 2026-11-17), small radii
    and one soft drop shadow. No backdrop blur anywhere. Light has no Figma frame: the same stroke over a lighter shadow keeps the
-   surface separated from #f2f2f2 pages without looking heavy. Menus are r4 (row/filter menus 878:6044), popovers and dialogs r8
-   (616:1685); tokens in tokens/color.css and tokens/shape.css. */
+   surface separated from #f2f2f2 pages without looking heavy. Menus and popovers round like the writing bar
+   (--portal-radius-composer), dialogs stay r8 (616:1685); tokens in tokens/color.css and tokens/shape.css. */
 
 /* ── Surfaces ─────────────────────────────────────────────────────────────── */
 
@@ -16,6 +16,7 @@
     [data-slot='context-menu-sub-content'],
     [data-slot='select-content'],
     [data-slot='popover-content']:not([data-variant='accent']),
+    [data-slot='notification-tray'],
     .hermes-floating-surface
   ) {
   /* Menus wear the writing bar's colour (shell/shell-surfaces.css). */
@@ -38,7 +39,7 @@
   /* Menus draw no stroke (design review 2026-11-17): the solid floating fill and the drop shadow raise
      them. Popovers, dialogs and toasts hold content and keep their hairline. */
   border-width: 0;
-  border-radius: var(--portal-radius-card);
+  border-radius: var(--portal-radius-composer);
   padding: 4px;
 }
 
@@ -74,8 +75,9 @@
   inset-inline-end: 0.625rem;
 }
 
-:root[data-shell='portal'] :is([data-slot='popover-content'], .hermes-floating-surface) {
-  border-radius: var(--portal-radius-floating);
+:root[data-shell='portal']
+  :is([data-slot='popover-content'], [data-slot='notification-tray'], .hermes-floating-surface) {
+  border-radius: var(--portal-radius-composer);
 }
 
 /* ── Menu rows (Radix items take real focus; cmdk rows mark data-selected) ── */
@@ -94,7 +96,8 @@
   ) {
   min-height: 2rem;
   gap: 0.625rem;
-  border-radius: var(--portal-radius-control);
+  /* Concentric with the menu's corner, inside its 4px inset. */
+  border-radius: var(--portal-radius-panel);
   padding-inline: 0.625rem;
   color: var(--ui-text-primary);
   font-size: var(--portal-type-ui-size);
