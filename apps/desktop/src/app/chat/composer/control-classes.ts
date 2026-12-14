@@ -21,5 +21,13 @@ export const PRIMARY_ICON_BTN = cn(
   'disabled:bg-foreground/30 disabled:text-background disabled:opacity-100'
 )
 
+// Start-voice-conversation: same footprint as the primary, but no solid fill —
+// the bars glyph alone, with only a faint hover wash.
+export const VOICE_START_BTN = cn(
+  'size-(--composer-control-primary-size,var(--composer-control-size)) shrink-0 rounded-full p-0',
+  'bg-transparent text-foreground hover:bg-(--chrome-action-hover) hover:text-foreground',
+  'disabled:bg-transparent disabled:text-foreground/40 disabled:opacity-100'
+)
+
 /** A toggle that is currently ON — dictation, spoken replies, the wake word. */
 export const ACTIVE_ICON_BTN = 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'

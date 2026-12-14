@@ -7,7 +7,7 @@ import { ChevronDown, iconSize } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { recordAction } from '@/store/desktop-metrics'
 
-import { GHOST_ICON_BTN, PRIMARY_ICON_BTN } from './control-classes'
+import { GHOST_ICON_BTN, VOICE_START_BTN } from './control-classes'
 import { useVoiceEngineName, VoiceEngineRows } from './voice-engine-rows'
 
 /**
@@ -37,7 +37,7 @@ export function StartVoiceButton({
       <Tip label={engine ? `${label} — ${engine}` : label} placement="control">
         <Button
           aria-label={label}
-          className={PRIMARY_ICON_BTN}
+          className={VOICE_START_BTN}
           disabled={disabled}
           onClick={() => {
             triggerHaptic('open')
@@ -46,6 +46,7 @@ export function StartVoiceButton({
           }}
           size="icon"
           type="button"
+          variant="ghost"
         >
           <VoiceBars />
         </Button>

@@ -83,13 +83,43 @@ function AttachmentThumb({ attachment }: { attachment: ComposerAttachment }) {
   )
 }
 
-function AttachmentPill({
-  attachment,
-  onRemove
-}: {
-  attachment: ComposerAttachment
-  onRemove?: (id: string) => void
-}) {
+/** The chip's short name, its "PDF · Library" line and the tooltip that carries both with the full path. */
+function chipText(attachment: ComposerAttachment, typeName: string | undefined) {
+  const named = attachment.detail && attachment.detail !== attachment.label ? attachment.detail : undefined
+  const detail = typeName ? (named ? `${typeName} · ${named}` : typeName) : named
+  const shortLabel =
+    attachment.kind === 'url' ? attachment.label : (attachment.label.split(/[\\/]/).pop() ?? attachment.label)
+  const where = attachment.path || attachment.detail || attachment.label
+
+  return { detail, shortLabel, tip: detail && detail !== where ? `${detail} — ${where}` : where }
+}
+
+/** The first of the image's paths that reads: upload may swap `path` for a gateway-side staged one while `detail`
+ *  keeps the host path, so a chip that survived a failed send stays previewable on split filesystems. */
+async function readFirstImage(candidates: (string | undefined)[]): Promise<string> {
+  const paths = [...new Set(candidates.filter((path): path is string => Boolean(path)))]
+  let lastError: unknown
+
+  for (const path of paths) {
+    try {
+      const source = await readDesktopFileDataUrlLocalFirst(path)
+
+      if (source) {
+        return source
+      }
+    } catch (error) {
+      lastError = error
+    }
+  }
+
+  if (lastError) {
+    throw lastError
+  }
+
+  return ''
+}
+
+function AttachmentPill({ attachment, onRemove }: { attachment: ComposerAttachment; onRemove?: (id: string) => void }) {
   const { t } = useI18n()
   const c = t.composer
 
@@ -101,15 +131,10 @@ function AttachmentPill({
 
   const canPreview = attachment.kind !== 'folder' && attachment.kind !== 'terminal' && !isUploading
 
-  const named = attachment.detail && attachment.detail !== attachment.label ? attachment.detail : undefined
-  const isFile = attachment.kind === 'file'
   // A file says what it is: "PDF · Library", not just where it came from.
-  const typeName = isFile ? t.library.types[fileCategoryOf({ file_name: attachment.label, mime: '' })] : undefined
-  const detail = typeName ? (named ? `${typeName} · ${named}` : typeName) : named
-  // The chip carries the short name; the full path and the "PDF · Library" line wait in the tooltip.
-  const shortLabel = attachment.kind === 'url' ? attachment.label : (attachment.label.split(/[\\/]/).pop() ?? attachment.label)
-  const where = attachment.path || attachment.detail || attachment.label
-  const tip = detail && detail !== where ? `${detail} — ${where}` : where
+  const typeName =
+    attachment.kind === 'file' ? t.library.types[fileCategoryOf({ file_name: attachment.label, mime: '' })] : undefined
+  const { detail, shortLabel, tip } = chipText(attachment, typeName)
 
   // Keep full image bytes out of composer state. New chips read their path only
   // when clicked; previewUrl remains a compatibility fallback for older drafts.
@@ -131,27 +156,7 @@ function AttachmentPill({
         // `detail` still carries the original host path. If submit then fails,
         // keep the surviving chip previewable across split-filesystem setups.
         if (!source) {
-          const paths = [attachment.path, attachment.detail].filter(
-            (path, index, candidates): path is string => Boolean(path) && candidates.indexOf(path) === index
-          )
-
-          let lastError: unknown
-
-          for (const path of paths) {
-            try {
-              source = await readDesktopFileDataUrlLocalFirst(path)
-
-              if (source) {
-                break
-              }
-            } catch (error) {
-              lastError = error
-            }
-          }
-
-          if (!source && lastError) {
-            throw lastError
-          }
+          source = await readFirstImage([attachment.path, attachment.detail])
         }
 
         if (!source) {
