@@ -10,10 +10,10 @@
 import { cn, Codicon, Tip, useQuery, useValue } from '@hermes/plugin-sdk'
 import { useState } from 'react'
 
-import { AgentWizard, NewAgentButton } from './agent-wizard'
 import { AGENT_PALETTE, chartColors, MasterControl, SpendRing, statusOf } from './agents-view'
-import { $agentWizard, $boardSlug, $orgPlaced, activityKey, fetchActivity, useKanbanScope } from './api'
+import { $boardSlug, $orgPlaced, activityKey, fetchActivity, useKanbanScope } from './api'
 import { useControls } from './inbox'
+import { NewAgentButton } from './new-agent'
 import { clampZoom, MAX_ZOOM, MIN_ZOOM, OrgCanvas } from './org-canvas'
 import { agentWork, canReportTo, orgLevels, type OrgNode, orgTree } from './org-model'
 import { ChartMember, type ChartState, useDragState, useOrgMove, useRoster } from './org-view'
@@ -125,7 +125,6 @@ export function BoardTeam({ board }: { board: KanbanBoard; onOpen: (id: string) 
   const [scale, setScale] = useState(1)
   const placed = useValue($orgPlaced)
   const dense = !detailed
-  const wizard = useValue($agentWizard)
   const arranged = Object.keys(placed[dense ? 'dense' : 'detailed'] ?? {}).length > 0
 
   const { data: activity } = useQuery({
@@ -139,10 +138,6 @@ export function BoardTeam({ board }: { board: KanbanBoard; onOpen: (id: string) 
   }
 
   const profiles = roster.profiles
-
-  if (wizard) {
-    return <AgentWizard profiles={profiles} />
-  }
 
   const rows = new Map(teamRows(board).map(row => [row.name, row]))
   const agents = new Map(controls.agents.map(agent => [agent.profile, agent]))
@@ -188,7 +183,10 @@ export function BoardTeam({ board }: { board: KanbanBoard; onOpen: (id: string) 
       <div className="flex flex-col items-center gap-3 py-10 text-center">
         <p className="text-[0.8125rem] text-(--ui-text-tertiary)">{k.org.empty}</p>
         <div className="flex items-center gap-2">
-          <NewAgentButton cta />
+          <NewAgentButton size="sm">
+            <Codicon name="person-add" size="0.8rem" />
+            {TEAM.newAgent}
+          </NewAgentButton>
           <TeamGalleryButton />
         </div>
       </div>
@@ -222,7 +220,10 @@ export function BoardTeam({ board }: { board: KanbanBoard; onOpen: (id: string) 
             setZoom={setZoom}
             zoom={zoom}
           />
-          <NewAgentButton />
+          <NewAgentButton size="sm" variant="outline">
+            <Codicon name="person-add" size="0.8rem" />
+            {TEAM.newAgent}
+          </NewAgentButton>
           <TeamGalleryButton />
         </div>
       </div>

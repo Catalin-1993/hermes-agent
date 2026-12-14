@@ -1,13 +1,12 @@
 /**
  * The Team section of the project hub: the agents you have (the app's own profile list, the same everywhere, so an
  * agent made once is there in every project), a button that starts a chat in the project with one of them, and New
- * agent, the five-step New agent wizard.
+ * agent, the app's own New agent dialog.
  */
 
 import { useStore } from '@nanostores/react'
-import { useState } from 'react'
 
-import { NewAgentDialog } from '@/app/agent-wizard/wizard'
+import { useNewAgentDialog } from '@/app/agent-settings/use-new-agent-dialog'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
@@ -27,7 +26,7 @@ export const TEAM = {
 
 export function TeamSection({ folder, listOpen = true }: { folder: null | string; listOpen?: boolean }) {
   const profiles = useStore($profiles)
-  const [creating, setCreating] = useState(false)
+  const newAgent = useNewAgentDialog()
   const agents = profiles.filter(profile => !profile.is_default)
 
   return (
@@ -70,11 +69,11 @@ export function TeamSection({ folder, listOpen = true }: { folder: null | string
           })}
         </ul>
       )}
-      <Button className="self-start" onClick={() => setCreating(true)} size="sm" variant="outline">
+      <Button className="self-start" onClick={newAgent.open} size="sm" variant="outline">
         <Codicon name="person-add" size="0.8rem" />
         {TEAM.newAgent}
       </Button>
-      <NewAgentDialog onClose={() => setCreating(false)} open={creating} profiles={profiles} />
+      {newAgent.dialogs}
     </div>
   )
 }

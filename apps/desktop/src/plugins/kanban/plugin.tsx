@@ -1,17 +1,22 @@
 /**
  * Kanban — the founding plugin use case, now pure SDK-consumer work: a
- * first-class `/kanban` board page + sidebar nav row + a live statusbar count,
- * all reusing the existing `plugins/kanban/dashboard/plugin_api.py` REST router
+ * first-class `/kanban` board page, the project panel beside every chat of a
+ * project (each project tied to a board of its own: project-link.ts), a Team
+ * card on every agent's page and a live statusbar count, all
+ * reusing the existing `plugins/kanban/dashboard/plugin_api.py` REST router
  * through `ctx.rest` (namespace-scoped to `/api/plugins/kanban`). No new
  * backend, no core edits.
  *
- * Ships OFF by default (`defaultEnabled: false`): it inventories in
- * Capabilities ▸ Plugins and registers nothing until the user flips the switch.
+ * Ships ON by default and leaves the sidebar as it is: its Projects list is
+ * the way into a project, the panel beside its chats the way to run it.
  */
 
 import './kanban.css'
 
 import {
+  $focusedProject,
+  $namedProjects,
+  AGENT_PAGE_SECTIONS_AREA,
   cn,
   Codicon,
   type HermesPlugin,
@@ -20,13 +25,10 @@ import {
   KEYBINDS_AREA,
   PALETTE_AREA,
   type PaletteContribution,
+  PROJECT_PANEL_AREA,
   type RouteContribution,
   ROUTES_AREA,
   type SessionTitleContribution,
-  SIDEBAR_NAV_AREA,
-  SIDEBAR_ROUTE_SECTION_AREA,
-  type SidebarNavContribution,
-  type SidebarRouteSectionContribution,
   STATUSBAR_AREAS,
   Tip,
   useQuery,
@@ -34,14 +36,17 @@ import {
   WORKSPACE_SESSION_TITLE_AREA
 } from '@hermes/plugin-sdk'
 
+import { AgentTeamCard } from './agent-team-card'
 import { $boardSlug, $boardView, bindApi, boardKey, fetchBoard, useKanbanScope } from './api'
 import { KanbanBoardPage } from './board'
 import { KANBAN_LOCALES } from './i18n'
-import { $leadSessions, bindLeadSessions, leadBoardOf, openLeadFor } from './lead-session'
+import { $leadSessions, bindLeadSessions, leadBoardOf, openLeadFor, PROJECT_PANE_ID } from './lead-session'
 import { PANEL } from './panel-copy'
 import { ProjectLauncher } from './project-launcher'
+import { boardForProject, linkProjects } from './project-link'
 import { ProjectPanel } from './project-panel'
 import { ProjectPill } from './project-pill'
+import { TEAM } from './team-copy'
 import { $newTaskLane, useKanban } from './ui'
 
 // Live "N running / ready" pill — one glance at fleet activity from anywhere,
@@ -91,7 +96,7 @@ const plugin: HermesPlugin = {
   id: 'kanban',
   name: 'Kanban',
   description: 'Multi-agent task board — board page, sidebar entry, and a live in-flight count in the status bar.',
-  defaultEnabled: false,
+  defaultEnabled: true,
   register(ctx) {
     ctx.i18n.register(KANBAN_LOCALES)
     ctx.onDispose(bindApi(ctx.rest, ctx.storage, ctx.socket, { os: ctx.os, t: ctx.i18n.t }))
@@ -141,11 +146,16 @@ const plugin: HermesPlugin = {
         render: () => <KanbanBoardPage />
       },
       {
-        // Draws nothing: its presence says this plugin owns "projects" (they have their own page), so the sidebar
-        // shows no second Projects list of its own — neither this plugin's nor the folder one — only the chats.
-        id: 'sidebar-projects',
-        area: SIDEBAR_ROUTE_SECTION_AREA,
-        data: {} satisfies SidebarRouteSectionContribution
+        // The project's panel is this plugin's: core's Project hub steps aside.
+        id: 'project-panel',
+        area: PROJECT_PANEL_AREA,
+        data: {}
+      },
+      {
+        id: 'agent-team',
+        area: AGENT_PAGE_SECTIONS_AREA,
+        title: TEAM.card.title,
+        render: () => <AgentTeamCard />
       },
       {
         id: 'count',
@@ -157,12 +167,6 @@ const plugin: HermesPlugin = {
 
     const registerLabels = () =>
       ctx.registerMany([
-        {
-          id: 'nav',
-          area: SIDEBAR_NAV_AREA,
-          order: 50,
-          data: { codicon: 'project', label: ctx.i18n.t('nav'), path: '/kanban' } satisfies SidebarNavContribution
-        },
         {
           id: 'open',
           area: PALETTE_AREA,
@@ -197,25 +201,63 @@ const plugin: HermesPlugin = {
         }
       ])
 
-    // The project panel: the side panel's pane, there while the chat in front is a project's Lead. The open board
-    // follows that chat, so the panel, the line over the chat bar and every query read the Lead's project.
+    const report = (err: unknown) => host.notify({ kind: 'error', message: String((err as Error)?.message ?? err) })
+
+    // One way to run projects: every project has its board and every board a project. Re-checked whenever the
+    // list of projects or their boards changes.
+    let linked = ''
+
+    const syncProjects = () => {
+      const projects = $namedProjects.get()
+      const key = projects.map(project => `${project.id}:${project.boardSlug ?? ''}`).join('|')
+
+      if (key !== linked) {
+        linked = key
+        void linkProjects(projects).catch(report)
+      }
+    }
+
+    syncProjects()
+    ctx.onDispose($namedProjects.listen(syncProjects))
+
+    // The project panel: the side panel's pane, there while the chat in front works in a project (or is a
+    // project's Lead). The open board follows that chat, so the panel and every query read its project; a project
+    // opened for the first time gets its board here.
     let disposePane: (() => void) | null = null
 
-    const syncPane = () => {
+    /** The board of the chat in front: the Lead's, or its project's; '' while the project's board is being made. */
+    const focusedBoard = (): null | string => {
       const lead = leadBoardOf(host.state.focusedStoredSessionId.get())
+      const project = $focusedProject.get()
 
-      if (!lead) {
+      return lead ?? (project ? (project.boardSlug ?? '') : null)
+    }
+
+    const syncPane = () => {
+      const board = focusedBoard()
+
+      if (board === null) {
         disposePane?.()
         disposePane = null
 
         return
       }
 
-      if ($boardSlug.get() !== lead) {
-        $boardSlug.set(lead)
+      const project = $focusedProject.get()
+
+      if (!board && project) {
+        void boardForProject(project).catch(report)
       }
 
-      disposePane ??= ctx.registerMany([
+      if (board && $boardSlug.get() !== board) {
+        $boardSlug.set(board)
+      }
+
+      if (disposePane) {
+        return
+      }
+
+      disposePane = ctx.registerMany([
         {
           id: 'project',
           area: 'panes',
@@ -234,20 +276,23 @@ const plugin: HermesPlugin = {
           render: () => <ProjectPill />
         }
       ])
+      // Entering a project brings its panel to the front of the side panel.
+      host.revealPane(PROJECT_PANE_ID)
     }
 
     syncPane()
     ctx.onDispose(host.state.focusedStoredSessionId.listen(syncPane))
+    ctx.onDispose($focusedProject.listen(syncPane))
     ctx.onDispose($leadSessions.listen(syncPane))
     ctx.onDispose(() => disposePane?.())
 
     // A project picked (or made) from the panel's project menu opens that project's Lead.
     ctx.onDispose(
       $boardSlug.listen(slug => {
-        const lead = leadBoardOf(host.state.focusedStoredSessionId.get())
+        const current = focusedBoard()
 
-        if (lead && slug && slug !== lead) {
-          void openLeadFor(slug).catch(err => host.notify({ kind: 'error', message: String(err?.message ?? err) }))
+        if (current && slug && slug !== current) {
+          void openLeadFor(slug).catch(report)
         }
       })
     )

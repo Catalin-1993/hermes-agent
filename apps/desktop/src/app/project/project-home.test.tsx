@@ -10,7 +10,7 @@ import { $companionChats } from '@/store/side-chat'
 
 import { openSession } from '../open-session'
 
-import { ProjectHome, recentStamp, useProjectPage } from './project-home'
+import { ProjectHome, ProjectSidePanel, recentStamp, useProjectPage } from './project-home'
 
 vi.mock('../open-session', () => ({ openSession: vi.fn() }))
 
@@ -78,26 +78,36 @@ describe('useProjectPage', () => {
 })
 
 describe('ProjectHome', () => {
-  const show = () =>
+  it('names the project and leaves its conversations to the sidebar', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <ProjectHome project={project} storedSessionId="current" />
+          <ProjectHome project={project} />
         </MemoryRouter>
       </QueryClientProvider>
     )
 
-  it('names the project and lists its conversations, without this chat or chats never used', () => {
-    show()
-
     expect(screen.getByRole('heading', { name: 'Cafenea' })).toBeTruthy()
-    expect(screen.getByText('Menu prices')).toBeTruthy()
+    expect(screen.queryByText('Menu prices')).toBeNull()
+  })
+})
+
+describe('ProjectSidePanel', () => {
+  const show = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <ProjectSidePanel onDraft={() => {}} project={project} storedSessionId="current" />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+  it('lists the conversations on Overview, without this chat or chats never used, and opens one', () => {
+    show()
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
+
     expect(screen.queryByText('This chat')).toBeNull()
     expect(screen.queryByText('Never used')).toBeNull()
-  })
-
-  it('opens a conversation from the list', () => {
-    show()
     fireEvent.click(screen.getByText('Menu prices'))
 
     expect(openSession).toHaveBeenCalledWith('old', expect.any(Function))

@@ -1,5 +1,5 @@
 /**
- * The page's faces and the top bar that picks them: Home · Board · For you (with its count) · Chat; Agents, the
+ * The page's faces and the top bar that picks them: Home · Board · For you (with its count); Agents, the
  * Org chart, Goals, Journal and Rules open from Home's cards. The page asks `useTeamView()` which face to show instead of the
  * lanes (null = the lanes) and renders it through `TeamViewBody`, which also hosts the agent file opened
  * from the Agents and Org chart faces.
@@ -11,8 +11,6 @@ import type { ComponentType } from 'react'
 import { AgentFileDialog } from './agent-file'
 import { $boardView, type BoardView } from './api'
 import { BoardAutomations } from './automations-view'
-import { CHAT } from './chat-copy'
-import { BoardChat } from './chat-view'
 import { BoardContext } from './context-view'
 import { FaceBoundary } from './face-boundary'
 import { BoardGoals } from './goals-view'
@@ -32,7 +30,6 @@ type TeamFace = Exclude<BoardView, 'board'>
 export const FACES: Record<TeamFace, ComponentType<{ board: KanbanBoard; onOpen: (id: string) => void }>> = {
   agents: BoardTeam,
   automations: BoardAutomations,
-  chat: BoardChat,
   context: BoardContext,
   goals: BoardGoals,
   inbox: BoardInbox,
@@ -71,14 +68,13 @@ export function TeamViewBody({
   )
 }
 
-/** The page's four places: Home · Board · For you (with its count) · Chat. The deeper pages (Agents, the Org
+/** The page's three places: Home · Board · For you (with its count). The deeper pages (Agents, the Org
  *  chart, Goals, Journal, Rules) have no tab of their own: they open from Home's cards, and while one is open it
  *  stands beside the tabs as a closable pill that leads back Home. */
 const TABS: { icon: string; id: BoardView }[] = [
   { icon: 'home', id: 'overview' },
   { icon: 'project', id: 'board' },
-  { icon: 'inbox', id: 'inbox' },
-  { icon: 'comment-discussion', id: 'chat' }
+  { icon: 'inbox', id: 'inbox' }
 ]
 
 const DEEPER: Partial<Record<BoardView, string>> = {
@@ -154,7 +150,6 @@ export function TopNav({ board }: { board: KanbanBoard | null }) {
 /** Tab names this page adds to the Kanban words (English, like the rest). */
 const NAV_LABEL: Partial<Record<BoardView | 'nav', string>> = {
   automations: PANEL.menu.automations,
-  chat: CHAT.tab,
   context: PANEL.menu.context,
   journal: JOURNAL.tab,
   nav: 'Projects',

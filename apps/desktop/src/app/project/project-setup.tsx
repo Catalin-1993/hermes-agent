@@ -37,34 +37,38 @@ const TABS: ProjectPanelTab[] = ['overview', 'setup']
 /** The panel's two tabs, flat like the Library's: the open one in full ink over a hairline. */
 export function ProjectPanelTabs({
   onChange,
+  trailing,
   value
 }: {
   onChange: (tab: ProjectPanelTab) => void
+  /** A compact action at the row's end (Kanban's Board). */
+  trailing?: ReactNode
   value: ProjectPanelTab
 }) {
   return (
     <div
-      aria-label={S.tabsLabel}
-      className="flex h-9 shrink-0 items-stretch gap-4 border-b border-(--ui-stroke-tertiary) px-3"
+      className="flex h-9 shrink-0 items-center gap-2 border-b border-(--ui-stroke-tertiary) px-3"
       data-project-panel-tabs=""
-      role="tablist"
     >
-      {TABS.map(tab => (
-        <button
-          aria-selected={value === tab}
-          className={cn(
-            'relative cursor-pointer text-xs font-medium transition-colors',
-            value === tab ? 'text-foreground' : 'text-(--ui-text-tertiary) hover:text-(--ui-text-secondary)'
-          )}
-          key={tab}
-          onClick={() => onChange(tab)}
-          role="tab"
-          type="button"
-        >
-          {S.tabs[tab]}
-          {value === tab && <span aria-hidden className="absolute inset-x-0 -bottom-px h-px bg-foreground" />}
-        </button>
-      ))}
+      <div aria-label={S.tabsLabel} className="flex h-full items-stretch gap-4" role="tablist">
+        {TABS.map(tab => (
+          <button
+            aria-selected={value === tab}
+            className={cn(
+              'relative cursor-pointer text-xs font-medium transition-colors',
+              value === tab ? 'text-foreground' : 'text-(--ui-text-tertiary) hover:text-(--ui-text-secondary)'
+            )}
+            key={tab}
+            onClick={() => onChange(tab)}
+            role="tab"
+            type="button"
+          >
+            {S.tabs[tab]}
+            {value === tab && <span aria-hidden className="absolute inset-x-0 -bottom-px h-px bg-foreground" />}
+          </button>
+        ))}
+      </div>
+      {trailing && <div className="ml-auto flex items-center">{trailing}</div>}
     </div>
   )
 }

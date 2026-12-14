@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildInbox, countByKind, snooze } from './inbox-model'
+import { approvalKind, buildInbox, countByKind, snooze } from './inbox-model'
 import type { KanbanBoard, KanbanControls, KanbanTask, WatchFinding } from './types'
 
 const task = (id: string, status: string, extra: Partial<KanbanTask> = {}): KanbanTask => ({
@@ -57,6 +57,12 @@ const sample = board([
 ])
 
 describe('kanban inbox', () => {
+  it('names the decision a card waits on', () => {
+    expect(approvalKind({ id: 'x', status: 'review' } as KanbanTask)).toBe('review')
+    expect(approvalKind({ block_kind: 'needs_input', id: 'x', status: 'blocked' } as KanbanTask)).toBe('question')
+    expect(approvalKind({ id: 'x', status: 'running' } as KanbanTask)).toBeNull()
+  })
+
   it('orders questions first, then money, reviews, blocks and problems', () => {
     expect(buildInbox(sample, controls, {}).map(item => item.id)).toEqual([
       'question:ask',

@@ -149,7 +149,8 @@ function RunSplit({ file, k }: { file: AgentFile; k: KanbanText }) {
   )
 }
 
-function AboutField({ k, profile }: { k: KanbanText; profile: KanbanProfile }) {
+/** `label` replaces the file's own small-caps label (the agent page's Team card names it in the page's words). */
+export function AboutField({ k, label, profile }: { k: KanbanText; label?: string; profile: KanbanProfile }) {
   const qc = useQueryClient()
   const scope = useKanbanScope()
   const [draft, setDraft] = useState(profile.description)
@@ -167,7 +168,7 @@ function AboutField({ k, profile }: { k: KanbanText; profile: KanbanProfile }) {
 
   return (
     <section className="flex flex-col gap-1.5">
-      <div className={FIELD_LABEL}>{k.file.about}</div>
+      {label ? <span>{label}</span> : <div className={FIELD_LABEL}>{k.file.about}</div>}
       <Textarea
         className="min-h-16 text-[0.8125rem]"
         onChange={event => setDraft(event.target.value)}
@@ -365,7 +366,7 @@ function InstructionsTab({ file, k, name }: { file: AgentFile; k: KanbanText; na
   )
 }
 
-function TitleField({ k, profile }: { k: KanbanText; profile: KanbanProfile }) {
+export function TitleField({ k, profile }: { k: KanbanText; profile: KanbanProfile }) {
   const qc = useQueryClient()
   const scope = useKanbanScope()
   const [draft, setDraft] = useState(profile.title ?? '')
@@ -398,7 +399,15 @@ function TitleField({ k, profile }: { k: KanbanText; profile: KanbanProfile }) {
   )
 }
 
-function ManagerMenu({ k, profile, roster }: { k: KanbanText; profile: KanbanProfile; roster: KanbanProfile[] }) {
+export function ManagerMenu({
+  k,
+  profile,
+  roster
+}: {
+  k: KanbanText
+  profile: KanbanProfile
+  roster: KanbanProfile[]
+}) {
   const move = useOrgMove()
   const boss = profile.reports_to ?? ''
   const options = roster.filter(other => other.name !== boss && canReportTo(roster, profile.name, other.name))

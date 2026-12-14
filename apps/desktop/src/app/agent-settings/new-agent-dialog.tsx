@@ -5,12 +5,12 @@ import type { AgentSettingsOwner } from './data'
 import { newAgentTarget } from './new-agent-button'
 
 interface NewAgentDialogProps {
-  /** An agent of the machine the new one is made on. */
-  owner: AgentSettingsOwner
+  /** An agent of the machine the new one is made on; the window's own when omitted. */
+  owner?: AgentSettingsOwner
   onClose: () => void
 }
 
-/** The New agent dialog for a surface outside the Agents page (a machine's "+" in the chat sidebar):
+/** The New agent dialog for a surface outside the Agents page (a machine's "+" in the chat sidebar, a project's team):
  *  the same dialog and refresh, for that machine. A default export so that surface loads it only
  *  when it is first opened. */
 export default function NewAgentDialog({ owner, onClose }: NewAgentDialogProps) {

@@ -1,10 +1,10 @@
 /**
  * Home as it stands in the project panel beside the Lead chat. The headline answers (who works, what waits on you,
- * what it costs, the rules) keep the full page's tiles; then the objective, what waits on you, the team with its
+ * what it costs, the rules) keep the full page's tiles; then the board's four lanes in brief, the objective, what waits on you, the team with its
  * rhythm one switch away, and the latest work. Every block's title stands above its card and folds it away.
  */
 
-import { Button, cn, Codicon, SegmentedControl, Tip, useQuery, useValue } from '@hermes/plugin-sdk'
+import { Button, cn, Codicon, host, SegmentedControl, Tip, useQuery, useValue } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { $agentFile, $boardSlug, $boardView, activityKey, type BoardView, fetchActivity, useKanbanScope } from './api'
@@ -20,12 +20,47 @@ import type { InboxItem } from './inbox-model'
 import { teamRows } from './overview-model'
 import { PANEL } from './panel-copy'
 import { FoldId, useFold } from './panel-fold'
+import { STAGE_COPY, STAGE_TONE } from './stage-copy'
+import { stageColumns } from './stage-model'
 import type { AgentControl, KanbanActivity, KanbanBoard } from './types'
 import { ago, Avatar, type KanbanText, useKanban } from './ui'
 
 const p = PANEL.home
 
 const go = (view: BoardView) => () => $boardView.set(view)
+
+/** The whole project in the main window, on the board's four lanes. */
+export function openFullBoard() {
+  $boardView.set('board')
+  host.navigate('/kanban-board')
+}
+
+/** The board in brief: its four lanes with their cards counted; any of them opens the board in the main window. */
+function BoardBlock({ board }: { board: KanbanBoard }) {
+  return (
+    <Block action={{ label: p.openBoard, onClick: openFullBoard }} title={p.board}>
+      <div className="grid grid-cols-2 gap-1 @[22rem]:grid-cols-4" data-kanban-board-brief="">
+        {stageColumns(board.columns).map(({ name, tasks }) => (
+          <button
+            className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-(--chrome-action-hover)"
+            key={name}
+            onClick={openFullBoard}
+            title={p.boardHint}
+            type="button"
+          >
+            <span className="flex min-w-0 items-center gap-1.5 text-[0.75rem] text-(--ui-text-secondary)">
+              <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: STAGE_TONE[name] }} />
+              <span className="truncate">{STAGE_COPY[name].label}</span>
+            </span>
+            <span className="text-[1.0625rem] font-semibold text-foreground tabular-nums">
+              {tasks.filter(task => task.status !== 'archived').length}
+            </span>
+          </button>
+        ))}
+      </div>
+    </Block>
+  )
+}
 
 const ROW =
   'flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)'
@@ -330,6 +365,9 @@ export function PanelHome({
           <Block bare title={p.glance}>
             <HomeKpis activity={activity} agents={agents} board={board} items={items} />
           </Block>
+        </FoldId.Provider>
+        <FoldId.Provider value="board">
+          <BoardBlock board={board} />
         </FoldId.Provider>
         <FoldId.Provider value="objective">
           <Objective />

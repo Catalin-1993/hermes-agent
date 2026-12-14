@@ -14,6 +14,8 @@ import { latestProjectSessions } from '@/app/chat/sidebar/projects/model'
 import { sessionRecency, type SidebarProjectTree } from '@/app/chat/sidebar/projects/workspace-groups'
 import { useEnteredProjectSessions } from '@/app/chat/sidebar/use-entered-project-sessions'
 import { Codicon } from '@/components/ui/codicon'
+import { PROJECT_PANEL_AREA } from '@/contrib/project-panel'
+import { useContributions } from '@/contrib/react/use-contributions'
 import { sessionTitle } from '@/lib/chat-runtime'
 import { $activeGatewayProfile, $profiles, profileLabel } from '@/store/profile'
 import { $projectTree, projectIdForCwd, projectRootCwd } from '@/store/projects'
@@ -141,13 +143,7 @@ function RecentList({
 }
 
 /** The left of the page, over the empty thread and under the composer. */
-export function ProjectHome({
-  project,
-  storedSessionId
-}: {
-  project: null | SidebarProjectTree
-  storedSessionId: null | string
-}) {
+export function ProjectHome({ project }: { project: null | SidebarProjectTree }) {
   if (!project) {
     return null
   }
@@ -160,7 +156,6 @@ export function ProjectHome({
     >
       <div className="mx-auto w-full max-w-(--composer-width) px-6 pt-7">
         <ProjectHead project={project} />
-        <RecentList project={project} storedSessionId={storedSessionId} />
       </div>
     </div>
   )
@@ -177,10 +172,13 @@ export function ProjectPageFrame({
   composerTarget: ComposerTarget
   project: null | SidebarProjectTree
 }) {
+  // A plugin drawing the project's panel in the side panel takes the rail's place.
+  const rail = useContributions(PROJECT_PANEL_AREA).length === 0
+
   return (
     <div className="@container/project flex min-h-0 max-w-full flex-1">
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
-      {project && (
+      {project && rail && (
         <aside
           aria-label={PROJECT.hub}
           className="hidden w-84 shrink-0 overflow-y-auto pt-2 pr-4 pb-4 @[50rem]/project:block"

@@ -18,6 +18,9 @@ import { PathText } from '@/components/ui/path-text'
 import { RowButton } from '@/components/ui/row-button'
 import { CountSkeleton } from '@/components/ui/skeleton'
 import { OverflowTip } from '@/components/ui/tooltip'
+import { AGENT_PAGE_SECTIONS_AREA } from '@/contrib/agent-page'
+import { ContribBoundary, ContribRender } from '@/contrib/react/boundary'
+import { useContributions } from '@/contrib/react/use-contributions'
 import type { CronJob, MessagingPlatformsResponse } from '@/hermes'
 import { type Translations, useI18n } from '@/i18n'
 import { sessionTitle } from '@/lib/chat-runtime'
@@ -190,6 +193,23 @@ export function AgentSettingsView(props: AgentSettingsViewProps) {
       />
     </SettingsOwnerContext.Provider>
   )
+}
+
+/** The cards plugins add to the page (`AGENT_PAGE_SECTIONS_AREA`), each in the page's own frame. */
+function PluginSections() {
+  return useContributions(AGENT_PAGE_SECTIONS_AREA).map(card => {
+    const key = `${card.source ?? 'core'}:${card.id}`
+
+    return (
+      card.render && (
+        <Section key={key} title={card.title ?? card.id}>
+          <ContribBoundary id={key} variant="chip">
+            <ContribRender render={card.render} />
+          </ContribBoundary>
+        </Section>
+      )
+    )
+  })
 }
 
 function Section({ title, children, onOpen }: { title: string; children: ReactNode; onOpen?: () => void }) {
@@ -763,6 +783,7 @@ function AgentSettingsContent({
                     title={c.approvalMode}
                   />
                 </Section>
+                <PluginSections />
                 <Section onOpen={() => openPanel('history')} title={c.recent}>
                   {sessionRows.length ? sessionRows : emptySessions}
                   <div className="agent-overview-footer">

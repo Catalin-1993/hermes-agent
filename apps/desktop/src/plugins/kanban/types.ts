@@ -218,6 +218,7 @@ export interface BoardMeta {
   slug: string
   name?: null | string
   description?: null | string
+  color?: null | string
   is_current?: boolean
   total?: number
   /** Board-level project directory new tasks inherit (empty = none). */

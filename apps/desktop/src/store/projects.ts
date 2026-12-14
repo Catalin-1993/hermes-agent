@@ -1123,6 +1123,8 @@ export interface CreateProjectInput {
    *  edge / pane center). The completion side opens the created project's
    *  fresh session draft exactly there; absent = the plain-click behavior. */
   dropPlacement?: NewSessionPlacement
+  /** Made for the user by a plugin, not from the New project dialog: leaves the sidebar's grouping as it is. */
+  background?: boolean
 }
 
 // Generate a project idea via the stateless llm.oneshot RPC (inherits the live
@@ -1220,6 +1222,42 @@ function projectInfoToTreeNode(project: ProjectInfo): SidebarProjectTree {
   }
 }
 
+// Not optimistic (the create awaits the RPC first, so there's nothing to roll
+// back): apply the server's row into the cached list + tree at once, so it
+// (and an entered scope) shows without waiting on the background refreshes
+// that reconcile counts/repos.
+function showCreatedProject(created: ProjectInfo, input: CreateProjectInput): void {
+  if (input.idea) {
+    void writeProjectIdea(created.primary_path ?? created.folders?.[0]?.path ?? input.primaryPath, input.idea)
+  }
+
+  if (!$projects.get().some(proj => proj.id === created.id)) {
+    $projects.set([...$projects.get(), created])
+  }
+
+  if (!$projectTree.get().some(node => node.id === created.id)) {
+    $projectTree.set([projectInfoToTreeNode(created), ...$projectTree.get()])
+  }
+
+  if (input.use) {
+    $activeProjectId.set(created.id)
+  }
+
+  // A "New project" DRAG created this: hand the placement to the completion
+  // side so the project's fresh session draft opens exactly where it was
+  // dropped (tab-strip slot / pane edge / pane center). The plain click
+  // path has no placement and keeps its existing behavior.
+  const rootPath = created.primary_path ?? created.folders?.[0]?.path ?? input.primaryPath
+
+  if (input.dropPlacement && rootPath) {
+    $newProjectSessionRequest.set({ path: rootPath, placement: input.dropPlacement })
+  }
+
+  if (!input.background) {
+    setSidebarAgentsGrouped(true)
+  }
+}
+
 export async function createProject(input: CreateProjectInput): Promise<ProjectInfo | null> {
   if ($projectsRpcAvailable.get() === false) {
     throw projectsStaleBackendError()
@@ -1277,40 +1315,10 @@ export async function createProject(input: CreateProjectInput): Promise<ProjectI
 
   markProjectsRpcSuccess()
 
-  // Not optimistic (the create awaits the RPC first, so there's nothing to roll
-  // back): apply the server's row into the cached list + tree at once, so it
-  // (and an entered scope) shows without waiting on the background refreshes
-  // that reconcile counts/repos.
   const created = res.project
 
   if (created) {
-    if (input.idea) {
-      void writeProjectIdea(created.primary_path ?? created.folders?.[0]?.path ?? input.primaryPath, input.idea)
-    }
-
-    if (!$projects.get().some(proj => proj.id === created.id)) {
-      $projects.set([...$projects.get(), created])
-    }
-
-    if (!$projectTree.get().some(node => node.id === created.id)) {
-      $projectTree.set([projectInfoToTreeNode(created), ...$projectTree.get()])
-    }
-
-    if (input.use) {
-      $activeProjectId.set(created.id)
-    }
-
-    // A "New project" DRAG created this: hand the placement to the completion
-    // side so the project's fresh session draft opens exactly where it was
-    // dropped (tab-strip slot / pane edge / pane center). The plain click
-    // path has no placement and keeps its existing behavior.
-    const rootPath = created.primary_path ?? created.folders?.[0]?.path ?? input.primaryPath
-
-    if (input.dropPlacement && rootPath) {
-      $newProjectSessionRequest.set({ path: rootPath, placement: input.dropPlacement })
-    }
-
-    setSidebarAgentsGrouped(true)
+    showCreatedProject(created, input)
   }
 
   reconcileProjects()
@@ -1362,6 +1370,18 @@ export async function updateProject(
         context.profile
       )
     )
+  )
+}
+
+/** Tie a project to its Kanban board (`''` unties it): the project and the board are one thing from then on. */
+export async function setProjectBoard(id: string, boardSlug: string): Promise<void> {
+  const context = await activeProjectsContext(writableProjectProfile())
+  const snap = snapshotProjects()
+
+  $projects.set(snap.projects.map(proj => (proj.id === id ? { ...proj, board_slug: boardSlug || null } : proj)))
+
+  await persistOrRollback(snap, () =>
+    gatewayRequestOn(context.gateway, 'projects.update', projectParams({ board_slug: boardSlug, id }, context.profile))
   )
 }
 

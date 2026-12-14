@@ -872,7 +872,7 @@ const ChatViewContent = memo(function ChatViewContent({
               sessionId={activeSessionId}
               sessionKey={threadKey}
             />
-            <ProjectHome project={projectPage} storedSessionId={selectedSessionId} />
+            <ProjectHome project={projectPage} />
             {classicPrimary && <IntroCopy />}
             <ChatDiscovery primary={isPrimary} routedSessionId={routedSessionId} />
             {resumeExhausted && routedSessionId && (

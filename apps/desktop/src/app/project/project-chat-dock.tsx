@@ -1,15 +1,16 @@
 /**
- * What a chat in a project adds to the chat surface: the project's name and the one Project hub button, and the
- * hub panel it opens. Chats outside a named project show nothing, and neither does a chat still on the project's
- * page (`onPage`), which shows all of that itself. Also keeps the composer's "+" menu offering your agents.
+ * What a chat in a project adds to the chat surface: the one Project hub button and the hub panel it opens (unless
+ * a plugin draws the project's panel in the side panel: contrib/project-panel.ts). Brain names the project first in
+ * the column's tab row (project-tab-lead.tsx). Chats outside a named project show nothing, and neither does a chat
+ * still on the project's page (`onPage`), which shows all of that itself. Also keeps the composer's "+" menu
+ * offering your agents.
  *
- * The name and the button sit in the window's top row, over the chat's own column: the name just after its tabs,
- * the button at the row's right end, before the window's controls. They live in a portal placed from the live
- * layout (lib/tracked-spot.ts), so the shell's tab strip and titlebar stay untouched. Where the column has no top
- * row to share, they fall back to a slim bar at the top of the chat.
+ * The button sits at the right end of the window's top row, over the chat's own column, before the window's
+ * controls, in a portal placed from the live layout (lib/tracked-spot.ts), so the shell's tab strip and titlebar
+ * stay untouched. Where the column has no top row to share, it falls back to a slim bar at the top of the chat.
  *
- * In the community (Portal) interface they always take the slim bar: that top row carries Portal's own controls
- * (the right sidebar toggle among them), and Brain never draws over the community chrome.
+ * In the community (Portal) interface the name and button always take the slim bar: that top row carries Portal's
+ * own controls (the right sidebar toggle among them), and Brain never draws over the community chrome.
  */
 
 import { useStore } from '@nanostores/react'
@@ -18,7 +19,10 @@ import { createPortal } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
+import { PROJECT_PANEL_AREA } from '@/contrib/project-panel'
+import { useContributions } from '@/contrib/react/use-contributions'
 import { useTrackedSpot } from '@/lib/tracked-spot'
+import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $projectHubOpen, setProjectHubOpen } from '@/store/project-hub'
 import { $projectTree, projectIdForCwd } from '@/store/projects'
 import { $portalShell } from '@/store/shell-variant'
@@ -35,8 +39,6 @@ const GAP_PX = 12
 interface RowSpot {
   height: number
   hubRight: number
-  nameLeft: number
-  nameMax: number
   top: number
 }
 
@@ -66,8 +68,6 @@ function rowSpot(anchor: HTMLElement | null): null | RowSpot {
   return {
     height: Math.round(row.height),
     hubRight: Math.round(window.innerWidth - end),
-    nameLeft: Math.round(nameLeft),
-    nameMax: Math.max(0, Math.round(end - nameLeft - 140)),
     top: Math.round(row.top)
   }
 }
@@ -111,8 +111,23 @@ interface Named {
 }
 
 /** The name and the button: up in the column's top row, or a slim bar at the top of the chat where there is none. */
-function ProjectBar({ children, named, open }: { children?: ReactNode; named: Named; open: boolean }) {
+function ProjectBar({
+  children,
+  hub,
+  named,
+  open
+}: {
+  children?: ReactNode
+  hub: boolean
+  named: Named
+  open: boolean
+}) {
   const anchor = useRef<HTMLDivElement>(null)
+  // Portal's Engineer chat bar names the project first in its tab row (project-tab-lead.tsx); its Simple mode has
+  // no tab row, so the name stays in this bar there.
+  const portal = useStore($portalShell)
+  const advanced = useStore($showsAdvancedChrome)
+  const namedHere = portal && !advanced
   const color = named.color || 'var(--ui-text-secondary)'
 
   // Read live on each re-read (the hook keeps its first closure), so switching the interface moves the bar too.
@@ -125,28 +140,22 @@ function ProjectBar({ children, named, open }: { children?: ReactNode; named: Na
     // The hub drops from the top of the chat.
     <div className="relative z-10 shrink-0" data-project-bar={named.id} ref={anchor}>
       {spot
-        ? createPortal(
-            <>
-              <div
-                className="fixed z-40 flex items-center gap-2.5 [-webkit-app-region:no-drag]"
-                data-project-title=""
-                style={{ height: spot.height, left: spot.nameLeft, maxWidth: spot.nameMax, top: spot.top }}
-              >
-                <ProjectName color={color} icon={named.icon} label={named.label} />
-              </div>
-              <HubButton
-                className="fixed z-40 [-webkit-app-region:no-drag]"
-                open={open}
-                style={{ right: spot.hubRight, top: spot.top + (spot.height - HUB_PX) / 2 }}
-              />
-            </>,
+        ? // The name stands first in this row already (project-tab-lead.tsx): only the hub button joins it.
+          hub &&
+          createPortal(
+            <HubButton
+              className="fixed z-40 [-webkit-app-region:no-drag]"
+              open={open}
+              style={{ right: spot.hubRight, top: spot.top + (spot.height - HUB_PX) / 2 }}
+            />,
             document.body
           )
-        : spot === null && (
+        : spot === null &&
+          (namedHere || hub) && (
             <div className="flex h-11 items-center gap-2.5 px-4">
-              <ProjectName color={color} icon={named.icon} label={named.label} />
+              {namedHere && <ProjectName color={color} icon={named.icon} label={named.label} />}
               <span className="flex-1" />
-              <HubButton open={open} />
+              {hub && <HubButton open={open} />}
             </div>
           )}
       {children}
@@ -160,13 +169,15 @@ export function ProjectChatDock({ cwd, onPage = false }: { cwd: string; onPage?:
   const id = projectIdForCwd(cwd || '')
   const project = tree.find(node => node.id === id)
   const named = project && !project.isAuto && !project.isNoProject ? project : null
+  // A plugin drawing the project's panel in the side panel takes the hub's place.
+  const hub = useContributions(PROJECT_PANEL_AREA).length === 0
 
   return (
     <>
       <AgentMenuRows />
       {named && !onPage && (
-        <ProjectBar named={named} open={open}>
-          {open && <ProjectHub project={named} />}
+        <ProjectBar hub={hub} named={named} open={open}>
+          {hub && open && <ProjectHub project={named} />}
         </ProjectBar>
       )}
     </>

@@ -5,7 +5,9 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { COMPOSER_AREAS } from '@/app/chat/composer/contrib'
+import { PROJECT_PANEL_AREA } from '@/contrib/project-panel'
 import { registry } from '@/contrib/registry'
+import { setInterfaceMode } from '@/store/interface-mode'
 import { $proMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 import { $projectHubOpen, setProjectHubOpen } from '@/store/project-hub'
@@ -21,6 +23,8 @@ const tree = (extra: object = {}) =>
 
 beforeEach(() => {
   localStorage.clear()
+  // Simple mode: Portal has no chat tab row there, so the bar at the top of the chat names the project.
+  act(() => setInterfaceMode('simple'))
   act(() => setProjectHubOpen(false))
   act(() => $projectTree.set(tree()))
   act(() =>
@@ -71,6 +75,30 @@ describe('project chat dock', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Project hub' }))
     expect(screen.queryByLabelText('Project hub', { selector: 'aside' })).toBeNull()
+  })
+
+  it('leaves the hub out while a plugin draws the project panel in the side panel, keeping the name', async () => {
+    let dispose = () => {}
+    act(() => {
+      dispose = registry.register({ area: PROJECT_PANEL_AREA, data: {}, id: 'kanban:project-panel' })
+    })
+
+    try {
+      show('/cafe/menu')
+
+      expect(await screen.findByRole('heading', { name: 'Cafenea' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Project hub' })).toBeNull()
+    } finally {
+      act(() => dispose())
+    }
+  })
+
+  it("leaves the name to Portal's Engineer tab row, which names the project first", async () => {
+    act(() => setInterfaceMode('advanced'))
+    show('/cafe/menu')
+
+    expect(await screen.findByRole('button', { name: 'Project hub' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Cafenea' })).toBeNull()
   })
 
   it('shows nothing for a chat outside a named project, or in an auto-discovered one', () => {
@@ -169,12 +197,12 @@ describe('project chat dock', () => {
       window.document.body.innerHTML = ''
     })
 
-    it('lifts the name and the hub button into the row in classic', async () => {
+    it('lifts only the hub button into the row in classic: the row names the project first itself', async () => {
       act(() => $shellChoice.set(false))
       inColumn()
 
-      expect(await screen.findByRole('heading', { name: 'Cafenea' })).toBeTruthy()
-      expect(window.document.querySelector('[data-project-title]')).not.toBeNull()
+      expect(await screen.findByRole('button', { name: 'Project hub' })).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Cafenea' })).toBeNull()
     })
 
     // Brain over the community interface: Portal's top row holds its own controls (the right sidebar toggle),

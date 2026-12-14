@@ -1,15 +1,16 @@
 /**
  * The team as it stands in the project panel: this project's members only, one line each (what they do now, what
  * they finished, what they spent against their limit), the month's spend on top. A member opens their file (load,
- * budget, rhythm, pause); adding one and the whole organisation chart open in the full project view.
+ * budget, rhythm, pause); adding one opens the app's New agent dialog, the whole organisation chart the full project view.
  */
 
 import { Button, cn, Codicon, host } from '@hermes/plugin-sdk'
 
-import { $agentFile, $agentWizard, $boardView } from './api'
+import { $agentFile, $boardView } from './api'
 import { HOME } from './home-copy'
 import { summarizeBudget } from './home-model'
 import { useControls } from './inbox'
+import { NewAgentButton } from './new-agent'
 import { teamRows } from './overview-model'
 import { PANEL } from './panel-copy'
 import type { KanbanBoard } from './types'
@@ -17,8 +18,7 @@ import { Avatar, usd } from './ui'
 
 const t = PANEL.team
 
-const inFullView = (wizard: boolean) => () => {
-  $agentWizard.set(wizard)
+const inFullView = () => {
   $boardView.set('agents')
   host.navigate('/kanban-board')
 }
@@ -45,10 +45,10 @@ export function PanelTeam({ board }: { board: KanbanBoard; onOpen: (id: string) 
               {t.spend} · {budget.budget ? HOME.kpi.budgetOf(usd(budget.budget)) : HOME.kpi.budgetNoLimit}
             </span>
           </span>
-          <Button className="kanban-gold-button" onClick={inFullView(true)} size="xs">
+          <NewAgentButton className="kanban-gold-button" size="xs">
             <Codicon name="add" size="0.75rem" />
             {HOME.team.add}
-          </Button>
+          </NewAgentButton>
         </div>
 
         {rows.length ? (
@@ -102,7 +102,7 @@ export function PanelTeam({ board }: { board: KanbanBoard; onOpen: (id: string) 
         )}
 
         <p className="px-1 text-[0.6875rem] text-(--ui-text-tertiary)">{t.hint}</p>
-        <Button className="self-start" onClick={inFullView(false)} size="xs" variant="ghost">
+        <Button className="self-start" onClick={inFullView} size="xs" variant="ghost">
           <Codicon name="organization" size="0.75rem" />
           {t.org}
         </Button>

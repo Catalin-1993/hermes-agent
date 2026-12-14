@@ -46,6 +46,15 @@ export function taskKind(task: KanbanTask): InboxKind | null {
   return task.warnings && task.warnings.count > 0 && severity && SERIOUS.has(severity) ? 'problem' : null
 }
 
+/** The decision a card waits on, if any: the kinds that can be settled from a card's preview. */
+export type ApprovalKind = 'blocked' | 'question' | 'review'
+
+export function approvalKind(task: KanbanTask): ApprovalKind | null {
+  const kind = taskKind(task)
+
+  return kind === 'blocked' || kind === 'question' || kind === 'review' ? kind : null
+}
+
 /** Every decision on the board, minus the ones put off until later; oldest first within a kind. */
 export function buildInbox(
   board: KanbanBoard,

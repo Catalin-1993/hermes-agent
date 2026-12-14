@@ -97,19 +97,20 @@ export const $introDismissed = atom<boolean>(false)
 
 /** The page's face: the overview (the default), the lanes, the owner's inbox, the agents' controls, the
  *  org chart, the board's goals, or its approval rules. Persisted. */
-export type BoardView =
-  | 'agents'
-  | 'automations'
-  | 'board'
-  | 'chat'
-  | 'context'
-  | 'goals'
-  | 'inbox'
-  | 'journal'
-  | 'org'
-  | 'overview'
-  | 'rules'
-  | 'settings'
+export const BOARD_VIEWS = [
+  'agents',
+  'automations',
+  'board',
+  'context',
+  'goals',
+  'inbox',
+  'journal',
+  'org',
+  'overview',
+  'rules',
+  'settings'
+] as const
+export type BoardView = (typeof BOARD_VIEWS)[number]
 export const $boardView = atom<BoardView>('overview')
 
 /** The agent whose file is open (a profile name), or null. Not persisted: a file is opened, never restored. */
@@ -292,6 +293,11 @@ export function bindApi(
   persist($lanesByProfile, LANES_KEY, false)
   persist($collapsedLanes, COLLAPSED_KEY, {})
   persist($boardView, VIEW_KEY, 'overview')
+
+  // A stored page that no longer exists (the old Chat page) opens Home.
+  if (!(BOARD_VIEWS as readonly string[]).includes($boardView.get())) {
+    $boardView.set('overview')
+  }
   persist($inboxSnoozed, SNOOZE_KEY, {})
   persist($orgPlaced, ORG_PLACED_KEY, {})
 
@@ -496,9 +502,6 @@ export const setControl = (body: {
 
 export const stopAgentWork = (profile: string) =>
   call<{ stopped: string[] }>(withBoard('/controls/stop'), { body: { profile }, method: 'POST' })
-
-/** The New agent wizard is showing on the Agents page, in place of the team chart. */
-export const $agentWizard = atom(false)
 
 /** A journal entry (its path) the Journal should open on next, set from Home; cleared once the Journal reads it. */
 export const $journalFocus = atom<null | string>(null)

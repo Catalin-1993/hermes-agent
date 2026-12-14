@@ -1481,6 +1481,9 @@ export type { DesktopSettingKey, DesktopSettingValues } from './settings'
 // -- ui: the design language --------------------------------------------------
 
 export type { ViewportRect } from './viewport'
+/** New agent with a button of your own: `open()` shows the app's New agent dialog (name, Clone from, SOUL.md) for the
+ *  window's machine and profile, and the new agent's page opens once it is made; render `dialogs` beside the button. */
+export { useNewAgentDialog } from '@/app/agent-settings/use-new-agent-dialog'
 /** THE whole Capabilities surface (Skills / Tools / MCP tabs, installed
  *  lists, full-skill detail pane, embedded hub picker with one-click
  *  installs). For plugin dialogs pass `embedded` (tab state stays local —

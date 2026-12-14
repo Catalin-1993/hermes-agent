@@ -253,6 +253,25 @@ Like the dashboard, the desktop keeps its own
 selection (persisted locally) and does not move the CLI's `current`
 pointer.
 
+### Kanban in the Desktop app
+
+The Desktop app's Kanban plugin is on by default, and projects have one home:
+the sidebar's **Projects** list. Every project there has a board of its own.
+A project gets one the first time you open it, and a board with no project
+gets a project in its work folder, or in its Lead folder when it has none.
+A project's conversations are listed under it in the sidebar, and its name
+stands first in the chat's tab row. Every chat of a project shows the project
+panel on the right. The panel's **Overview** is the project's Home: its
+numbers, the board's four lanes in brief (a click opens the board), the
+objective, what needs you and the team. **Full Kanban**, beside the tabs,
+opens the board, For you and every page in the main window. **Setup** holds
+the project's files, abilities and team.
+
+**New agent** opens the app's own New agent dialog (name, Clone from,
+SOUL.md) and then the new agent's page. That page carries a **Team** card:
+the agent's role, who it reports to and its description, plus its
+invocations, budget and pause in the open project.
+
 
 ## File attachments
 

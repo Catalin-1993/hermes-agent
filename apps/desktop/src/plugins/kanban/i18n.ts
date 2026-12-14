@@ -11,7 +11,6 @@ import { useMemo } from 'react'
 import { TEAM_EN, TEAM_JA, TEAM_ZH, TEAM_ZH_HANT, type TeamMessages } from './i18n-team'
 
 type KanbanMessages = TeamMessages & {
-  nav: string
   openBoard: string
   /** Command label — shows in the ⌘K palette AND as the keybind panel row,
    *  so it carries the "Kanban: " prefix the palette convention wants. */
@@ -274,7 +273,6 @@ type KanbanMessages = TeamMessages & {
 
 export const en: KanbanMessages = {
   ...TEAM_EN,
-  nav: 'Projects',
   openBoard: 'Projects: Open projects',
   newTaskCommand: 'Projects: New task',
   countTip: (running, ready) => `Projects — ${running} running, ${ready} ready`,
@@ -555,7 +553,6 @@ export const en: KanbanMessages = {
 
 const ja: KanbanMessages = {
   ...TEAM_JA,
-  nav: 'カンバン',
   openBoard: 'カンバン: ボードを開く',
   newTaskCommand: 'カンバン: 新しいタスク',
   countTip: (running, ready) => `カンバン — 実行中 ${running}、待機 ${ready}`,
@@ -835,7 +832,6 @@ const ja: KanbanMessages = {
 
 const zh: KanbanMessages = {
   ...TEAM_ZH,
-  nav: '看板',
   openBoard: '看板：打开面板',
   newTaskCommand: '看板：新建任务',
   countTip: (running, ready) => `看板 — 运行中 ${running}、就绪 ${ready}`,
@@ -1112,7 +1108,6 @@ const zh: KanbanMessages = {
 
 const zhHant: KanbanMessages = {
   ...TEAM_ZH_HANT,
-  nav: '看板',
   openBoard: '看板：開啟面板',
   newTaskCommand: '看板：新增任務',
   countTip: (running, ready) => `看板 — 執行中 ${running}、就緒 ${ready}`,

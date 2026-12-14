@@ -1,6 +1,6 @@
 /**
- * The project panel: the side panel beside the project's Lead chat, in two tabs. Overview is Home in its compact panel
- * form (the numbers, the objective, what waits on you, the team, the week, the latest work, every task); Setup is the
+ * The project panel: the side panel beside every chat of a project, in two tabs. Overview is Home in its compact panel
+ * form (the numbers, the objective, what waits on you, the team, the week, the latest work), with Full Kanban beside the tabs for the whole project in the main window; Setup is the
  * project's cards, the same a plain project shows (panel-setup.tsx), whose rows open the rest of the project's pages;
  * every page opens in the panel itself and "‹" leads back. The page shown is the same `$boardView` the full project
  * view uses, so Home's links (all goals, the team, the rules, For you…) land in the panel as they do there.
@@ -10,36 +10,25 @@ import { Button, cn, Codicon, Loader, ProjectPanelTabs, useQuery, useValue } fro
 import { type ReactNode, useState } from 'react'
 
 import { AgentFileDialog } from './agent-file'
-import {
-  $boardSlug,
-  $boardView,
-  $inboxSnoozed,
-  boardKey,
-  type BoardView,
-  fetchBoard,
-  useKanbanScope
-} from './api'
+import { $boardSlug, $boardView, $inboxSnoozed, boardKey, type BoardView, fetchBoard, useKanbanScope } from './api'
 import { TaskDrawer } from './drawer'
 import { FaceBoundary } from './face-boundary'
 import { useControls, useInboxExtras } from './inbox'
 import { buildInbox } from './inbox-model'
 import { PANEL } from './panel-copy'
-import { PanelHome } from './panel-home'
+import { openFullBoard, PanelHome } from './panel-home'
 import { PanelMode } from './panel-mode'
 import { $panelTab, PanelSetup } from './panel-setup'
-import { PanelTasks } from './panel-tasks'
 import { PanelTeam } from './panel-team'
 import { FACES } from './team-views'
-import type { KanbanBoard } from './types'
 
-type PanelPage = Exclude<BoardView, 'chat' | 'org'>
+type PanelPage = Exclude<BoardView, 'board' | 'org'>
 
 const m = PANEL.menu
 
 const TITLES: Record<PanelPage, string> = {
   agents: m.agents,
   automations: m.automations,
-  board: m.tasks,
   context: m.context,
   goals: m.goals,
   inbox: 'For you',
@@ -49,9 +38,9 @@ const TITLES: Record<PanelPage, string> = {
   settings: m.settings
 }
 
-/** The page to show: the Lead chat IS the chat, so the Chat face (and the org chart, a wide canvas) fold into Home
- *  and the team. */
-const pageOf = (view: BoardView): PanelPage => (view === 'chat' ? 'overview' : view === 'org' ? 'agents' : view)
+/** The page to show: the wide ones live in the main window, so the board folds into Overview and the org chart into
+ *  the team. */
+const pageOf = (view: BoardView): PanelPage => (view === 'board' ? 'overview' : view === 'org' ? 'agents' : view)
 
 function MenuRow({
   icon,
@@ -80,9 +69,23 @@ function MenuRow({
   )
 }
 
-/** Overview's last lines: the work itself, every task and what was done. The rest of the project's pages are in Setup. */
-function ProjectMenu({ board }: { board: KanbanBoard }) {
-  const tasks = board.columns.reduce((sum, col) => sum + col.tasks.length, 0)
+/** The whole project in the main window: a quiet link beside the tabs, like the panel's other links. */
+function FullKanbanLink() {
+  return (
+    <button
+      className="flex cursor-pointer items-center gap-1 rounded px-1 text-[0.6875rem] text-(--ui-text-tertiary) transition-colors hover:text-foreground"
+      onClick={openFullBoard}
+      title={PANEL.fullKanbanHint}
+      type="button"
+    >
+      <Codicon name="screen-full" size="0.6875rem" />
+      {PANEL.fullKanban}
+    </button>
+  )
+}
+
+/** Overview's last line: what was decided and reported. The rest of the project's pages are in Setup. */
+function ProjectMenu() {
   const open = (view: BoardView) => () => $boardView.set(view)
 
   return (
@@ -91,7 +94,6 @@ function ProjectMenu({ board }: { board: KanbanBoard }) {
         {m.heading}
       </h3>
       <ul className="flex flex-col overflow-hidden rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) py-0.5">
-        <MenuRow icon="project" label={m.tasks} onClick={open('board')} value={PANEL.menuValue.tasks(tasks)} />
         <MenuRow icon="book" label={m.journal} onClick={open('journal')} />
       </ul>
     </section>
@@ -130,7 +132,7 @@ export function ProjectPanel() {
   const extras = useInboxExtras()
   const snoozed = useValue($inboxSnoozed)
   const items = board ? buildInbox(board, controls, snoozed, Date.now(), extras) : []
-  const Face = page === 'board' || page === 'overview' ? null : page === 'agents' ? PanelTeam : FACES[page]
+  const Face = page === 'overview' ? null : page === 'agents' ? PanelTeam : FACES[page]
 
   return (
     <PanelMode.Provider value>
@@ -139,7 +141,7 @@ export function ProjectPanel() {
         data-kanban-project-panel=""
       >
         {page === 'overview' ? (
-          <ProjectPanelTabs onChange={next => $panelTab.set(next)} value={tab} />
+          <ProjectPanelTabs onChange={next => $panelTab.set(next)} trailing={<FullKanbanLink />} value={tab} />
         ) : (
           <Header page={page} />
         )}
@@ -153,12 +155,10 @@ export function ProjectPanel() {
           <PanelHome
             agents={controls?.agents ?? []}
             board={board}
-            footer={<ProjectMenu board={board} />}
+            footer={<ProjectMenu />}
             items={items}
             onOpen={setOpenId}
           />
-        ) : page === 'board' ? (
-          <PanelTasks board={board} onOpen={setOpenId} />
         ) : (
           Face && (
             <FaceBoundary view={page}>

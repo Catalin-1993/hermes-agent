@@ -22,7 +22,7 @@ import { RenameProfileDialog } from '../profiles/rename-profile-dialog'
 import { PROFILES_ROUTE } from '../routes'
 
 import { type AgentRouteOwner, agentSettingsKey } from './data'
-import { agentMachine, forgetViewedAgent } from './landing'
+import { agentMachine, agentPageHref, forgetViewedAgent } from './landing'
 import { useOverviewActionsCopy } from './overview-actions-copy'
 const LazyCreateBotDialog = lazy(async () => ({
   default: (await import('@/plugins/hermes-bots/create-dialog')).CreateAgentDialog
@@ -147,7 +147,11 @@ export function AgentDialog({ target, onClose, onRenamed }: AgentDialogProps) {
       <CreateProfileDialog
         initialCloneFrom={target.kind === 'duplicate' ? owner.profile : undefined}
         onClose={onClose}
-        onCreated={refresh}
+        // A new agent is set up on its own page: its instructions, abilities and (with Kanban) its place in the team.
+        onCreated={async name => {
+          await refresh()
+          navigate(agentPageHref({ connectionId: owner.connectionId, profile: name }))
+        }}
         open
         profiles={profiles.data?.profiles}
         scope={owner}

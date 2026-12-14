@@ -11,9 +11,9 @@ import { type MouseEvent, useState } from 'react'
 
 import { $boardView } from './api'
 import { CHAT } from './chat-copy'
-import { approvalKind } from './chat-room-model'
 import { parseDecision } from './decision-model'
 import { $inboxFocus, KIND_META } from './inbox-card'
+import { approvalKind } from './inbox-model'
 import { useDecide } from './inbox-writes'
 import { BOARD_COPY } from './stage-copy'
 import { columnMeta, type KanbanTask } from './types'
@@ -57,7 +57,9 @@ export function NeedsPreview({ task }: { task: KanbanTask }) {
         </div>
       ) : (
         kind === 'blocked' &&
-        task.block_kind && <p className="text-[0.75rem] text-(--ui-text-tertiary)">{BOARD_COPY.blockedBy(task.block_kind)}</p>
+        task.block_kind && (
+          <p className="text-[0.75rem] text-(--ui-text-tertiary)">{BOARD_COPY.blockedBy(task.block_kind)}</p>
+        )
       )}
       <div className="flex flex-wrap items-center gap-1.5">
         {kind === 'review' && (

@@ -6,7 +6,7 @@
 
 import { Button, cn, Codicon } from '@hermes/plugin-sdk'
 
-import { $agentFile, $agentWizard, $boardView } from './api'
+import { $agentFile, $boardView } from './api'
 import { DueChip, ProgressRing } from './goals-view'
 import { HOME } from './home-copy'
 import { type Milestone, milestones } from './home-model'
@@ -14,6 +14,7 @@ import { MoreLink, Panel, Segments } from './home-ui'
 import { cardText } from './inbox'
 import { $inboxFocus, KIND_META } from './inbox-card'
 import type { InboxItem } from './inbox-model'
+import { NewAgentButton } from './new-agent'
 import { teamRows } from './overview-model'
 import { PROJECT } from './project-copy'
 import { primaryGoal } from './project-model'
@@ -215,11 +216,6 @@ const LOAD = [
 
 const ROWS = 5
 
-const addMember = () => {
-  $agentWizard.set(true)
-  $boardView.set('agents')
-}
-
 const showTeam = () => $boardView.set('agents')
 
 export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: KanbanBoard }) {
@@ -234,10 +230,10 @@ export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: Ka
     <Panel
       action={
         <>
-          <Button onClick={addMember} size="xs" variant="secondary">
+          <NewAgentButton size="xs" variant="secondary">
             <Codicon name="add" size="0.75rem" />
             {HOME.team.add}
-          </Button>
+          </NewAgentButton>
           <MoreLink label={HOME.team.all} onClick={showTeam} />
         </>
       }

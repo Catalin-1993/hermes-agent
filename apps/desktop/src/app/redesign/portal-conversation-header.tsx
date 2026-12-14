@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { hudTargetSessionId } from '@/app/hud/handoff'
+import { ProjectTabLead } from '@/app/project/project-tab-lead'
 import { $workspaceIsPage, appViewForPath, isOverlayView, SETTINGS_ROUTE } from '@/app/routes'
 import { $sidebarRevealSurface } from '@/app/shell/band-tools'
 import { $openSheet, toggleShellSheet } from '@/app/shell/shell-sheet'
@@ -168,7 +169,13 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
     return {
       conversationBar: true,
       conversationHeader: <PortalConversationHeader paneId={options.active} />,
-      headerLeading: compact ? <PortalCompactNavToggle paneId={options.active} /> : null,
+      // The project the chat works in stands first in the tab row (nothing outside a project).
+      headerLeading: (
+        <>
+          {compact && <PortalCompactNavToggle paneId={options.active} />}
+          <ProjectTabLead />
+        </>
+      ),
       hideNewTab: true,
       stripless: true,
       stripTrailing:
@@ -206,6 +213,8 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
   return {
     conversationBar: false,
     conversationHeader: null,
+    // Brain's chat column names its project first in the tab row (nothing outside a project).
+    headerLeading: !portal && strip && options.shown.some(isConversationPane) ? <ProjectTabLead /> : null,
     stripVisible: strip
   }
 }

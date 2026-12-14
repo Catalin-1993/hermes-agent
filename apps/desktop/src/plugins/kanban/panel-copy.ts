@@ -11,6 +11,9 @@ export const PANEL = {
   noProject: 'No project yet. Create one to start.',
   home: {
     glance: 'At a glance',
+    board: 'Board',
+    openBoard: 'Open',
+    boardHint: 'Open the board in the main window',
     members: 'Members',
     rhythm: 'Rhythm',
     addGoal: 'New goal',
@@ -27,7 +30,6 @@ export const PANEL = {
   menu: {
     heading: 'Work',
     context: 'Files & memory',
-    tasks: 'All tasks',
     agents: 'Team',
     rules: 'Rules',
     budget: 'Budget',
@@ -36,11 +38,12 @@ export const PANEL = {
     goals: 'Goals',
     settings: 'Project settings'
   },
+  fullKanban: 'Full Kanban',
+  fullKanbanHint: 'The board, For you and every page of the project, in the main window',
   menuValue: {
     files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
     agents: (n: number) => (n === 1 ? '1 agent' : `${n} agents`),
     rules: (n: number) => `${n} active`,
-    tasks: (n: number) => (n === 1 ? '1 task' : `${n} tasks`),
     automations: (n: number) => (n === 0 ? 'none yet' : `${n} running`)
   },
   /** The Setup tab: the plain project's cards, with this project's brief, task files and pages in them. */

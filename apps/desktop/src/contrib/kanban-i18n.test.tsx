@@ -2,9 +2,8 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { PALETTE_AREA, usePaletteContributions } from '@/app/command-palette/contrib'
-import { ROUTES_AREA, SIDEBAR_NAV_AREA, type SidebarNavContribution } from '@/app/routes'
+import { ROUTES_AREA, SIDEBAR_NAV_AREA, SIDEBAR_ROUTE_SECTION_AREA } from '@/app/routes'
 import { createPluginContext } from '@/contrib/plugin'
-import { useContributions } from '@/contrib/react/use-contributions'
 import { registry } from '@/contrib/registry'
 import type { HermesConfigRecord } from '@/hermes'
 import { I18nProvider, useI18n } from '@/i18n'
@@ -26,21 +25,13 @@ const disposers: Array<() => void> = []
 
 function Contributions() {
   i18n = useI18n()
-  const nav = useContributions(SIDEBAR_NAV_AREA)
   const palette = usePaletteContributions()
 
-  return (
-    <>
-      {nav.map(c => (
-        <a key={c.id}>{(c.data as SidebarNavContribution).label}</a>
-      ))}
-      {palette.map(c => (
-        <button key={c.id} type="button">
-          {c.label}
-        </button>
-      ))}
-    </>
-  )
+  return palette.map(c => (
+    <button key={c.id} type="button">
+      {c.label}
+    </button>
+  ))
 }
 
 function unload() {
@@ -73,7 +64,7 @@ it('relabels Kanban after delayed config load and locale switches without replac
       <Contributions />
     </I18nProvider>
   )
-  expect(screen.getByText(KANBAN_LOCALES.en!.nav as string)).toBeTruthy()
+  expect(screen.getByRole('button', { name: KANBAN_LOCALES.en!.openBoard as string })).toBeTruthy()
   await act(async () => {
     resolveConfig({ display: { language: 'zh' } })
     await config
@@ -85,24 +76,31 @@ it('relabels Kanban after delayed config load and locale switches without replac
     }
 
     const messages = KANBAN_LOCALES[locale]!
-    expect(screen.getByText(messages.nav as string)).toBeTruthy()
     expect(screen.getByRole('button', { name: messages.openBoard as string })).toBeTruthy()
     expect(screen.getByRole('button', { name: messages.newTaskCommand as string })).toBeTruthy()
     expect(keybindAction('kanban.newTask')?.label).toBe(messages.newTaskCommand)
     expect(contributedKeybindHandler('kanban.newTask')).toBe(handler)
     expect(bindingsFor('kanban.newTask')).toEqual(['mod+alt+k'])
     expect(registry.getArea(ROUTES_AREA).find(c => c.id === 'kanban:page')).toBe(route)
-    expect(registry.getArea(SIDEBAR_NAV_AREA).filter(c => c.id === 'kanban:nav')).toHaveLength(1)
   }
 
   await act(() => unload())
   await act(() => i18n.setLocale('zh'))
 
-  for (const area of [SIDEBAR_NAV_AREA, PALETTE_AREA, KEYBINDS_AREA, ROUTES_AREA]) {
+  for (const area of [PALETTE_AREA, KEYBINDS_AREA, ROUTES_AREA]) {
     expect(registry.getArea(area).some(c => c.source === 'plugin:kanban')).toBe(false)
   }
 
   await act(() => plugin.register(createPluginContext('kanban', dispose => disposers.push(dispose))))
-  expect(screen.getByText(KANBAN_LOCALES.zh!.nav as string)).toBeTruthy()
+  expect(screen.getByRole('button', { name: KANBAN_LOCALES.zh!.openBoard as string })).toBeTruthy()
   expect(bindingsFor('kanban.newTask')).toEqual(['mod+alt+k'])
+})
+
+it('leaves the sidebar classic: no Projects row and no projects section of its own', () => {
+  plugin.register(createPluginContext('kanban', dispose => disposers.push(dispose)))
+
+  for (const area of [SIDEBAR_NAV_AREA, SIDEBAR_ROUTE_SECTION_AREA]) {
+    expect(registry.getArea(area).some(c => c.source === 'plugin:kanban')).toBe(false)
+  }
+  expect(plugin.defaultEnabled).toBe(true)
 })

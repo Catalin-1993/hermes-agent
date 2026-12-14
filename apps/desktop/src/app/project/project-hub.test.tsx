@@ -239,12 +239,13 @@ describe('project cards', () => {
     expect(requestStartWorkSession).toHaveBeenCalledWith('/cafe', '@setter ', { openTab: true })
   })
 
-  it('opens the five-step New agent wizard from Team', () => {
+  it("opens the app's own New agent dialog from Team", async () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: 'New agent' }))
 
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    expect(screen.getByText('Tools & integrations')).toBeTruthy()
+    const dialog = await screen.findByRole('dialog')
+
+    expect(within(dialog).getByText('Clone from')).toBeTruthy()
   })
 
   it('closes a long list with the arrow in its card, keeps the way to add, and remembers it', async () => {

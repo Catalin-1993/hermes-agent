@@ -181,11 +181,13 @@ describe('kanban board switcher placement (#123597)', () => {
   })
 
   it('opens the project menu from the pill in the top bar, on any page, with New project first', async () => {
-    $boardView.set('chat')
+    $boardView.set('inbox')
     render(withQuery(tile()))
 
     const header = boardHeader(screen.getByTestId('tile'))
-    const pill = await within(header).findByRole('button', { name: /Switch, create, rename, export or import projects/ })
+    const pill = await within(header).findByRole('button', {
+      name: /Switch, create, rename, export or import projects/
+    })
 
     expect(pill.textContent).toContain('Shipping')
     // Radix opens its menu from the keyboard as well as the pointer.

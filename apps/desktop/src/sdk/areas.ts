@@ -13,6 +13,9 @@ export const TITLEBAR_AREAS = { center: 'titleBar.center', left: 'titleBar.left'
  *  main composer and every tile's answer for their own session, so a banner can tell whose
  *  chat it sits above. */
 export { type ComposerSessionInfo, useComposerSession } from '@/app/chat/composer/scope'
+/** Brain: a card of your own on an agent's page (its Overview), after the page's cards: register a UI contribution
+ *  with `title` and `render()` on `AGENT_PAGE_SECTIONS_AREA`; inside, `useAgentPageAgent()` names the agent. */
+export { AGENT_PAGE_SECTIONS_AREA, type AgentPageAgent, useAgentPageAgent } from '@/contrib/agent-page'
 /** Entries in a Kanban card's "…" menu: register a `KANBAN_CARD_AREAS.actions` data contribution
  *  `{ label, icon?, when?(card), run(card) }`. The card it runs on carries its title, description and board.
  *  Core draws the entries after its own and closes the card once one runs; `useKanbanCardActions(card)` lists
@@ -49,6 +52,13 @@ export {
   type ProfileIdentityContribution,
   type ProfileIdentityKind
 } from '@/contrib/profile-identity'
+export {
+  $focusedProject,
+  $namedProjects,
+  type NamedProject,
+  PROJECT_PANEL_AREA,
+  projectsApi
+} from '@/contrib/project-panel'
 /** Draw the `MEDIA:` files your package's OWN tools produced, in place of the
  *  built-in player (ownership is checked against the backend's tool registry). */
 export {

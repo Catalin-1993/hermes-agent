@@ -1,5 +1,17 @@
 /** The merged Agents page's words: the team on one page (English). */
 export const TEAM = {
+  newAgent: 'New agent',
+  /** The Team card on an agent's page. */
+  card: {
+    title: 'Team',
+    role: 'Role',
+    description: 'Description',
+    project: 'Project',
+    invocations: 'Invocations',
+    budget: 'Budget',
+    openTeam: 'Open the team',
+    elsewhere: 'This agent lives on another machine: its team is kept in that machine’s projects.'
+  },
   agents: (n: number) => (n === 1 ? '1 agent' : `${n} agents`),
   working: (n: number) => `${n} working`,
   paused: (n: number) => `${n} paused`,
