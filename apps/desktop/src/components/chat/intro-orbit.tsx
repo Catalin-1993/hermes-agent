@@ -641,7 +641,7 @@ interface Motion {
 }
 
 /** What a held zoom stays on: the whole galaxy or door under the press, else the light itself. */
-const HELD = '.intro-launcher, .intro-orbit-cluster, .intro-orbit-hit'
+const HELD = '.intro-launcher, .intro-orbit-cluster, .intro-orbit-cluster .intro-orbit-hit'
 /** How far past what it holds the pointer may stray before a kept zoom lets go, in pixels. */
 const HELD_MARGIN = 10
 
@@ -668,7 +668,7 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 
 /** The owner's own look at the figure. Hold a memory or a door to zoom in on it (it stays under the pointer);
  *  let go while still on it and the zoom stays, until the pointer leaves it — then the view springs back home at
- *  once. Only the memory layer zooms; the brain and the greeting hold still. Drag a memory, a door or an orbit to
+ *  once. Only the memories and doors zoom; the rings, the brain and the greeting hold still. Drag a memory, a door or an orbit to
  *  spin the orbits round the brain: a flick carries on as hard as it was thrown and slows by itself. Escape brings
  *  both home. A quick pass of the pointer leans the galaxies in depth. One spring loop drives it all, written
  *  straight to the elements'
@@ -779,14 +779,13 @@ function useFigureView(
     // Two-dimensional on purpose: a 3D transform keeps the layer's resting bitmap and stretches it, which blurs.
     view.style.transform = moved ? `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${k.toFixed(4)})` : ''
     // While the owner looks closer, the lines into the drawing step out: the drawing does not move with them.
-    view.toggleAttribute('data-looking', moved)
+    const orbit = view.closest<HTMLElement>('.intro-orbit')
+    orbit?.toggleAttribute('data-looking', moved)
 
     // The galaxies lean with the pointer's sway; up close they hold flat, so they stay sharp.
     const rotateY = m.sway.x * LEAN_DEG
     const rotateX = -m.sway.y * LEAN_DEG
     const leaning = !moved && (Math.abs(rotateX) > 0.02 || Math.abs(rotateY) > 0.02)
-    const orbit = view.querySelector<HTMLElement>('.intro-orbit')
-
     if (orbit) {
       orbit.style.transform = leaning
         ? `perspective(1200px) rotateX(${rotateX.toFixed(3)}deg) rotateY(${rotateY.toFixed(3)}deg)`
@@ -1384,253 +1383,255 @@ export function IntroOrbit({
   return (
     // The figure takes the memories' presses (the splash itself lets the pointer through).
     <div className="intro-figure" onPointerDown={onPointerDown} ref={figureRef}>
-      {/* The drawing stays put: a held press zooms only the memory laid over it. */}
       {children}
-      <div className="intro-view" ref={viewRef}>
-        <div className="intro-orbit" data-active={hover?.cluster.mode} data-dragging={dragging || undefined} ref={ref}>
-          {geometry && (
-            <>
-              <svg aria-hidden className="intro-orbit-rings" height={box?.height} width={box?.width}>
-                <defs>
+      <div className="intro-orbit" data-active={hover?.cluster.mode} data-dragging={dragging || undefined} ref={ref}>
+        {geometry && (
+          <>
+            <svg aria-hidden className="intro-orbit-rings" height={box?.height} width={box?.width}>
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="intro-orbit-ring-fade"
+                  x1={-geometry.centre.x}
+                  x2={(box?.width ?? 0) * 1.6}
+                  y1="0"
+                  y2="0"
+                >
+                  <stop offset="0" stopOpacity="0" style={{ stopColor: 'var(--intro-orbit-ring)' }} />
+                  <stop offset="0.38" stopOpacity="0.55" style={{ stopColor: 'var(--intro-orbit-ring)' }} />
+                  <stop offset="0.75" stopOpacity="1" style={{ stopColor: 'var(--intro-orbit-ring)' }} />
+                  <stop offset="1" stopOpacity="0.2" style={{ stopColor: 'var(--intro-orbit-ring)' }} />
+                </linearGradient>
+                {geometry.seats.map(({ at, cluster, synapse }) => (
                   <linearGradient
+                    data-mode={cluster.mode}
                     gradientUnits="userSpaceOnUse"
-                    id="intro-orbit-ring-fade"
-                    x1={-geometry.centre.x}
-                    x2={(box?.width ?? 0) * 1.6}
-                    y1="0"
-                    y2="0"
+                    id={`intro-orbit-tether-${cluster.mode}`}
+                    key={cluster.mode}
+                    x1={at.x}
+                    x2={synapse.x}
+                    y1={at.y}
+                    y2={synapse.y}
                   >
-                    <stop offset="0" stopOpacity="0" style={{ stopColor: 'var(--intro-orbit-ring)' }} />
-                    <stop offset="0.38" stopOpacity="0.55" style={{ stopColor: 'var(--intro-orbit-ring)' }} />
-                    <stop offset="0.75" stopOpacity="1" style={{ stopColor: 'var(--intro-orbit-ring)' }} />
-                    <stop offset="1" stopOpacity="0.2" style={{ stopColor: 'var(--intro-orbit-ring)' }} />
+                    <stop offset="0" stopOpacity="0.6" style={{ stopColor: 'var(--intro-orbit-tint)' }} />
+                    <stop offset="0.55" stopOpacity="0.22" style={{ stopColor: 'var(--intro-orbit-tint)' }} />
+                    <stop offset="1" stopOpacity="0.7" style={{ stopColor: 'var(--intro-orbit-tint)' }} />
                   </linearGradient>
-                  {geometry.seats.map(({ at, cluster, synapse }) => (
-                    <linearGradient
-                      data-mode={cluster.mode}
-                      gradientUnits="userSpaceOnUse"
-                      id={`intro-orbit-tether-${cluster.mode}`}
-                      key={cluster.mode}
-                      x1={at.x}
-                      x2={synapse.x}
-                      y1={at.y}
-                      y2={synapse.y}
-                    >
-                      <stop offset="0" stopOpacity="0.6" style={{ stopColor: 'var(--intro-orbit-tint)' }} />
-                      <stop offset="0.55" stopOpacity="0.22" style={{ stopColor: 'var(--intro-orbit-tint)' }} />
-                      <stop offset="1" stopOpacity="0.7" style={{ stopColor: 'var(--intro-orbit-tint)' }} />
-                    </linearGradient>
-                  ))}
-                  {/* The orbits pass behind the brain: hidden over its body, whole outside it. */}
-                  <radialGradient id="intro-orbit-behind-fade">
-                    <stop offset="0.55" stopColor="#000" />
-                    <stop offset="1" stopColor="#fff" />
-                  </radialGradient>
-                  <mask
+                ))}
+                {/* The orbits pass behind the brain: hidden over its body, whole outside it. */}
+                <radialGradient id="intro-orbit-behind-fade">
+                  <stop offset="0.55" stopColor="#000" />
+                  <stop offset="1" stopColor="#fff" />
+                </radialGradient>
+                <mask
+                  height={geometry.height * 3}
+                  id="intro-orbit-behind"
+                  maskUnits="userSpaceOnUse"
+                  width={geometry.width * 3}
+                  x={-geometry.width}
+                  y={-geometry.height}
+                >
+                  <rect
+                    fill="#fff"
                     height={geometry.height * 3}
-                    id="intro-orbit-behind"
-                    maskUnits="userSpaceOnUse"
                     width={geometry.width * 3}
                     x={-geometry.width}
                     y={-geometry.height}
-                  >
-                    <rect
-                      fill="#fff"
-                      height={geometry.height * 3}
-                      width={geometry.width * 3}
-                      x={-geometry.width}
-                      y={-geometry.height}
-                    />
-                    <ellipse
-                      cx={geometry.centre.x}
-                      cy={geometry.centre.y}
-                      fill="url(#intro-orbit-behind-fade)"
-                      rx={geometry.width * 0.47}
-                      ry={geometry.height * 0.5}
-                    />
-                  </mask>
-                </defs>
-                <g mask="url(#intro-orbit-behind)">
-                  {geometry.rings.map((ring, i) => (
-                    <g key={ring.rx}>
-                      <ellipse
-                        className="intro-orbit-ring"
-                        cx={geometry.centre.x}
-                        cy={geometry.centre.y}
-                        rx={ring.rx}
-                        ry={ring.rx * FLATTEN}
-                        style={{ '--intro-orbit-i': i } as CSSProperties}
-                        transform={`rotate(${TILT_DEG} ${geometry.centre.x} ${geometry.centre.y})`}
-                      />
-                      {ring.dust.map(dust => (
-                        <OrbitMote
-                          angle={dust.angle}
-                          centre={geometry.centre}
-                          className="intro-orbit-dust"
-                          key={dust.seed}
-                          r={dust.r}
-                          rx={ring.rx}
-                          spin={spinner.spin}
-                        />
-                      ))}
-                      <OrbitMote
-                        angle={ring.satellite}
-                        centre={geometry.centre}
-                        className="intro-orbit-satellite"
-                        r={4.5}
-                        rx={ring.rx}
-                        spin={spinner.spin}
-                      />
-                    </g>
-                  ))}
-                </g>
-                {/* A wide, unseen band along each orbit: take hold of it anywhere to spin them. */}
-                {geometry.rings.map(ring => (
+                  />
                   <ellipse
-                    className="intro-orbit-grab"
                     cx={geometry.centre.x}
                     cy={geometry.centre.y}
-                    key={`grab-${ring.rx}`}
-                    rx={ring.rx}
-                    ry={ring.rx * FLATTEN}
-                    transform={`rotate(${TILT_DEG} ${geometry.centre.x} ${geometry.centre.y})`}
+                    fill="url(#intro-orbit-behind-fade)"
+                    rx={geometry.width * 0.47}
+                    ry={geometry.height * 0.5}
                   />
-                ))}
-                {geometry.seats.map(({ cluster, synapse, web }, i) => {
-                  return (
-                    <g
-                      className="intro-orbit-tether-group"
-                      data-mode={cluster.mode}
-                      key={cluster.mode}
+                </mask>
+              </defs>
+              <g mask="url(#intro-orbit-behind)">
+                {geometry.rings.map((ring, i) => (
+                  <g key={ring.rx}>
+                    <ellipse
+                      className="intro-orbit-ring"
+                      cx={geometry.centre.x}
+                      cy={geometry.centre.y}
+                      rx={ring.rx}
+                      ry={ring.rx * FLATTEN}
                       style={{ '--intro-orbit-i': i } as CSSProperties}
-                    >
-                      <Tether
+                      transform={`rotate(${TILT_DEG} ${geometry.centre.x} ${geometry.centre.y})`}
+                    />
+                    {ring.dust.map(dust => (
+                      <OrbitMote
+                        angle={dust.angle}
                         centre={geometry.centre}
-                        mode={cluster.mode}
-                        seat={liveSeats[cluster.mode]}
-                        span={geometry.span}
+                        className="intro-orbit-dust"
+                        key={dust.seed}
+                        r={dust.r}
+                        rx={ring.rx}
                         spin={spinner.spin}
-                        synapse={synapse}
                       />
-                      {web.map(glint =>
-                        glint.parent ? (
-                          <g
-                            key={`edge-${glint.key}`}
-                            style={
-                              {
-                                '--intro-orbit-depth': glint.depth - 1,
-                                '--intro-orbit-w': (
-                                  glint.node.weight / Math.max(1, ...cluster.nodes.map(node => node.weight))
-                                ).toFixed(3)
-                              } as CSSProperties
-                            }
-                          >
-                            <path className="intro-orbit-axon" d={glint.path} />
-                            <path className="intro-orbit-axon-pulse" d={glint.path} pathLength={100} />
-                            <circle className="intro-orbit-spark" cx={glint.x} cy={glint.y} r={2} />
-                          </g>
-                        ) : null
-                      )}
-                      <circle className="intro-orbit-flare" cx={synapse.x} cy={synapse.y} r={10} />
-                      <circle className="intro-orbit-synapse" cx={synapse.x} cy={synapse.y} r={2.4} />
-                      {web.map(glint => (
-                        <Fragment key={glint.key}>
-                          <circle
-                            className="intro-orbit-glint"
-                            cx={glint.x}
-                            cy={glint.y}
-                            r={2.6}
-                            style={
-                              { '--intro-orbit-glint-delay': `${(hash(glint.key) * -9).toFixed(2)}s` } as CSSProperties
-                            }
-                          />
-                          <circle
-                            className="intro-orbit-hit"
-                            cx={glint.x}
-                            cy={glint.y}
-                            onPointerEnter={event =>
-                              setHover({
-                                cluster,
-                                key: glint.key,
-                                node: glint.node,
-                                rect: event.currentTarget.getBoundingClientRect()
-                              })
-                            }
-                            onPointerLeave={() => setHover(null)}
-                            r={7}
-                          />
-                        </Fragment>
-                      ))}
-                      {web.map(glint =>
-                        glint.key === hover?.key ? (
-                          <KindBadge key={`badge-${glint.key}`} mode={cluster.mode} size={7} x={glint.x} y={glint.y} />
-                        ) : null
-                      )}
-                    </g>
-                  )
-                })}
-              </svg>
-              {geometry.seats.map(({ cluster }, i) => (
-                <OrbitBody
-                  centre={geometry.centre}
-                  key={cluster.mode}
-                  seat={liveSeats[cluster.mode]}
-                  seatKey={cluster.mode}
-                  spin={spinner.spin}
-                  width={geometry.width}
-                >
-                  <div aria-hidden className="intro-orbit-cluster" data-mode={cluster.mode}>
-                    <ClusterBurst
-                      cluster={cluster}
-                      held={hover?.cluster.mode === cluster.mode ? hover.key : undefined}
-                      index={i}
-                      onHover={setHover}
+                    ))}
+                    <OrbitMote
+                      angle={ring.satellite}
+                      centre={geometry.centre}
+                      className="intro-orbit-satellite"
+                      r={4.5}
+                      rx={ring.rx}
+                      spin={spinner.spin}
+                    />
+                  </g>
+                ))}
+              </g>
+              {/* A wide, unseen band along each orbit: take hold of it anywhere to spin them. */}
+              {geometry.rings.map(ring => (
+                <ellipse
+                  className="intro-orbit-grab"
+                  cx={geometry.centre.x}
+                  cy={geometry.centre.y}
+                  key={`grab-${ring.rx}`}
+                  rx={ring.rx}
+                  ry={ring.rx * FLATTEN}
+                  transform={`rotate(${TILT_DEG} ${geometry.centre.x} ${geometry.centre.y})`}
+                />
+              ))}
+              {geometry.seats.map(({ cluster, synapse, web }, i) => {
+                return (
+                  <g
+                    className="intro-orbit-tether-group"
+                    data-mode={cluster.mode}
+                    key={cluster.mode}
+                    style={{ '--intro-orbit-i': i } as CSSProperties}
+                  >
+                    <Tether
+                      centre={geometry.centre}
+                      mode={cluster.mode}
+                      seat={liveSeats[cluster.mode]}
                       span={geometry.span}
+                      spin={spinner.spin}
+                      synapse={synapse}
                     />
-                  </div>
-                </OrbitBody>
-              ))}
-              {LAUNCHER_KINDS.map((kind, i) => (
-                <OrbitBody
-                  centre={geometry.centre}
-                  key={kind}
-                  seat={liveSeats[kind]}
-                  seatKey={kind}
-                  spin={spinner.spin}
-                  width={geometry.width}
-                >
-                  <div className="intro-launcher-seat" style={{ '--intro-orbit-i': i } as CSSProperties}>
-                    <IntroLauncher
-                      isGestureClick={isGestureClick}
-                      kind={kind}
-                      span={Math.round(geometry.width * LAUNCHER_SPAN)}
-                    />
-                  </div>
-                </OrbitBody>
-              ))}
-            </>
-          )}
-          {hover && (
-            <MemoryCard anchor={hover.rect} kind={hover.cluster.mode}>
-              {hover.node ? (
-                <MemoryRecord
-                  date={hover.node.date}
-                  kind={hover.cluster.mode}
-                  label={hover.node.label}
-                  strength={hover.node.weight / Math.max(1, ...hover.cluster.nodes.map(node => node.weight))}
-                  text={hover.node.text}
-                  weight={hover.node.weight}
-                />
-              ) : (
-                <MemorySummary
-                  chips={hover.cluster.nodes.slice(0, 3).map(node => node.label)}
-                  kind={hover.cluster.mode}
-                  total={hover.cluster.total}
-                />
-              )}
-            </MemoryCard>
-          )}
+                    {web.map(glint =>
+                      glint.parent ? (
+                        <g
+                          key={`edge-${glint.key}`}
+                          style={
+                            {
+                              '--intro-orbit-depth': glint.depth - 1,
+                              '--intro-orbit-w': (
+                                glint.node.weight / Math.max(1, ...cluster.nodes.map(node => node.weight))
+                              ).toFixed(3)
+                            } as CSSProperties
+                          }
+                        >
+                          <path className="intro-orbit-axon" d={glint.path} />
+                          <path className="intro-orbit-axon-pulse" d={glint.path} pathLength={100} />
+                          <circle className="intro-orbit-spark" cx={glint.x} cy={glint.y} r={2} />
+                        </g>
+                      ) : null
+                    )}
+                    <circle className="intro-orbit-flare" cx={synapse.x} cy={synapse.y} r={10} />
+                    <circle className="intro-orbit-synapse" cx={synapse.x} cy={synapse.y} r={2.4} />
+                    {web.map(glint => (
+                      <Fragment key={glint.key}>
+                        <circle
+                          className="intro-orbit-glint"
+                          cx={glint.x}
+                          cy={glint.y}
+                          r={2.6}
+                          style={
+                            { '--intro-orbit-glint-delay': `${(hash(glint.key) * -9).toFixed(2)}s` } as CSSProperties
+                          }
+                        />
+                        <circle
+                          className="intro-orbit-hit"
+                          cx={glint.x}
+                          cy={glint.y}
+                          onPointerEnter={event =>
+                            setHover({
+                              cluster,
+                              key: glint.key,
+                              node: glint.node,
+                              rect: event.currentTarget.getBoundingClientRect()
+                            })
+                          }
+                          onPointerLeave={() => setHover(null)}
+                          r={7}
+                        />
+                      </Fragment>
+                    ))}
+                    {web.map(glint =>
+                      glint.key === hover?.key ? (
+                        <KindBadge key={`badge-${glint.key}`} mode={cluster.mode} size={7} x={glint.x} y={glint.y} />
+                      ) : null
+                    )}
+                  </g>
+                )
+              })}
+            </svg>
+          </>
+        )}
+        {/* A held press zooms only the memories and the doors; the rings, the brain and the greeting hold still. */}
+        <div className="intro-view" ref={viewRef}>
+          {geometry &&
+            geometry.seats.map(({ cluster }, i) => (
+              <OrbitBody
+                centre={geometry.centre}
+                key={cluster.mode}
+                seat={liveSeats[cluster.mode]}
+                seatKey={cluster.mode}
+                spin={spinner.spin}
+                width={geometry.width}
+              >
+                <div aria-hidden className="intro-orbit-cluster" data-mode={cluster.mode}>
+                  <ClusterBurst
+                    cluster={cluster}
+                    held={hover?.cluster.mode === cluster.mode ? hover.key : undefined}
+                    index={i}
+                    onHover={setHover}
+                    span={geometry.span}
+                  />
+                </div>
+              </OrbitBody>
+            ))}
+          {geometry &&
+            LAUNCHER_KINDS.map((kind, i) => (
+              <OrbitBody
+                centre={geometry.centre}
+                key={kind}
+                seat={liveSeats[kind]}
+                seatKey={kind}
+                spin={spinner.spin}
+                width={geometry.width}
+              >
+                <div className="intro-launcher-seat" style={{ '--intro-orbit-i': i } as CSSProperties}>
+                  <IntroLauncher
+                    isGestureClick={isGestureClick}
+                    kind={kind}
+                    span={Math.round(geometry.width * LAUNCHER_SPAN)}
+                  />
+                </div>
+              </OrbitBody>
+            ))}
         </div>
+        {hover && (
+          <MemoryCard anchor={hover.rect} kind={hover.cluster.mode}>
+            {hover.node ? (
+              <MemoryRecord
+                date={hover.node.date}
+                kind={hover.cluster.mode}
+                label={hover.node.label}
+                strength={hover.node.weight / Math.max(1, ...hover.cluster.nodes.map(node => node.weight))}
+                text={hover.node.text}
+                weight={hover.node.weight}
+              />
+            ) : (
+              <MemorySummary
+                chips={hover.cluster.nodes.slice(0, 3).map(node => node.label)}
+                kind={hover.cluster.mode}
+                total={hover.cluster.total}
+              />
+            )}
+          </MemoryCard>
+        )}
       </div>
     </div>
   )

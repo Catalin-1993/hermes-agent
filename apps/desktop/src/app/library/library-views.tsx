@@ -421,7 +421,7 @@ function SortHeader({ children, model, sort }: { children: ReactNode; model: Lib
   )
 }
 
-const LIST_COLUMNS = 'grid-cols-[1.25rem_minmax(0,1fr)_9rem_7.5rem_4.5rem]'
+const LIST_COLUMNS = 'grid-cols-[minmax(0,1fr)_9rem_7.5rem_4.5rem]'
 
 // Long folders render in steps as they scroll into view, so thousands of items stay smooth.
 const RENDER_STEP = 200
@@ -459,18 +459,16 @@ export function LibraryListView({ model }: { model: LibraryViewModel }) {
   const { t } = useI18n()
   const copy = t.library
   const meta = useItemMeta()
-  const selecting = model.selected.size > 0
   const { sentinel, shown } = useProgressive(model.items)
 
   return (
     <div className="flex flex-col" role="list">
       <div
         className={cn(
-          'grid items-center gap-3 border-b border-(--ui-stroke-quaternary) px-3 pb-2 text-[0.6875rem] font-medium text-(--ui-text-tertiary)',
+          'grid items-center gap-3 border-b border-(--ui-stroke-quaternary) pb-2 text-[0.6875rem] font-medium text-(--ui-text-tertiary)',
           LIST_COLUMNS
         )}
       >
-        <span />
         <SortHeader model={model} sort="name">
           {copy.columns.name}
         </SortHeader>
@@ -486,7 +484,8 @@ export function LibraryListView({ model }: { model: LibraryViewModel }) {
         return (
           <div
             className={cn(
-              'group grid cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-(--ui-row-hover-background)',
+              // The row's tint reaches past the column, so its icon stands under the tabs' first letter.
+              'group -mx-3 grid cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-(--ui-row-hover-background)',
               'data-[drop-target]:bg-[color-mix(in_srgb,var(--ui-accent)_10%,transparent)] data-[drop-target]:ring-1 data-[drop-target]:ring-(--ui-accent)',
               selected &&
                 'bg-[color-mix(in_srgb,var(--ui-accent)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--ui-accent)_11%,transparent)]',
@@ -494,26 +493,12 @@ export function LibraryListView({ model }: { model: LibraryViewModel }) {
               LIST_COLUMNS
             )}
             data-library-row={item.id}
+            data-selected={selected || undefined}
             key={item.id}
             onClick={event => model.onActivate(item, event)}
             role="listitem"
             {...dragProps(item, model)}
           >
-            <button
-              aria-label={t.library.workspace.selection.select}
-              aria-pressed={selected}
-              className={cn(
-                'grid cursor-pointer place-items-center opacity-0 transition-opacity group-hover:opacity-100',
-                (selected || selecting) && 'opacity-100'
-              )}
-              onClick={event => {
-                event.stopPropagation()
-                model.onToggleSelect(item, event)
-              }}
-              type="button"
-            >
-              <CheckboxMark checked={selected} />
-            </button>
             <span className="flex min-w-0 items-center gap-3">
               <LibraryThumb item={item} size="row" />
               <span className="flex min-w-0 flex-1 flex-col">

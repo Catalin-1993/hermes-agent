@@ -571,7 +571,7 @@
 }
 
 /* Zoomed in, the lines and beads into the drawing would point at places that have moved: they step out. */
-.intro-view[data-looking] :is(.intro-orbit-tether, .intro-orbit-pulse) {
+.intro-orbit[data-looking] :is(.intro-orbit-tether, .intro-orbit-pulse) {
   visibility: hidden;
 }
 
