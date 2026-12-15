@@ -270,7 +270,8 @@ function OrbitBody({
 
   return (
     <motion.div className="intro-orbit-body" data-seat={seatKey} style={{ opacity, scale, x, y, zIndex }}>
-      {children}
+      {/* What a held press enlarges (useFigureView), about the point the orbit carries. */}
+      <div className="intro-orbit-zoom">{children}</div>
     </motion.div>
   )
 }
@@ -597,16 +598,18 @@ function ClusterBurst({
   )
 }
 
-const MAX_ZOOM = 5
 /** How long a press is held before it starts zooming instead of counting as a click. */
 const HOLD_MS = 220
 /** How far the pointer may wander and still be a click, in pixels. */
 const SLOP = 4
 /** How far a held press must move to pick up what it holds, rather than keep zooming on it, in pixels. */
 const CARRY_SLOP = 10
-/** The hold's top zoom speed (natural log of the factor per second) and how fast it gets there. */
-const HOLD_RATE = 1.5
-const HOLD_RAMP_MS = 380
+/** A held group blooms to about this many pixels across, within these factors. */
+const ZOOM_SPAN = 340
+const ZOOM_MIN = 1.8
+const ZOOM_MAX = 2.8
+/** The room a bloomed group keeps from the window's edges, in pixels. */
+const ZOOM_MARGIN = 28
 /** The memory's lean: degrees per unit of sway, and the most a quick pass may ask. */
 const LEAN_DEG = 0.595
 const KICK_MAX = 12
@@ -617,31 +620,32 @@ interface Spring {
   stiffness: number
 }
 
-const FOLLOW: Spring = { damping: 1, stiffness: 260 }
-const SETTLE: Spring = { damping: 0.82, stiffness: 150 }
-// Letting go of a hold or a drag: back home with a small recoil.
-const SPRING_BACK: Spring = { damping: 0.7, stiffness: 120 }
+// Out with a lively overshoot, back without one.
+const BLOOM: Spring = { damping: 0.6, stiffness: 170 }
+const SPRING_BACK: Spring = { damping: 0.85, stiffness: 190 }
 
-/** Where the owner looks: the zoom, and the figure point shown in the middle of the figure. */
-interface Camera {
-  ax: number
-  ay: number
-  k: number
+/** One group's zoom: `p` runs from 0 (at rest) to 1 (bloomed), and past it on the overshoot. */
+interface Zoom {
+  body: HTMLElement
+  /** The nudge, in the group's own units, that keeps the bloomed group inside the window. */
+  dx: number
+  dy: number
+  goal: 0 | 1
+  p: number
+  to: number
+  velocity: number
+  wrapper: HTMLElement
 }
 
 interface Motion {
-  /** Where the camera is now, and how fast each part of it is moving. */
-  camera: Camera
-  /** Where it is headed. */
-  goal: Camera
   kick: Point
-  spring: Spring
   sway: Point
-  velocity: Camera
+  /** The group being held and any still springing back. */
+  zooms: Zoom[]
 }
 
-/** What a held zoom stays on: the whole galaxy or door under the press, else the light itself. */
-const HELD = '.intro-launcher, .intro-orbit-cluster, .intro-orbit-cluster .intro-orbit-hit'
+/** What a held press zooms: the whole group of the seat pressed. */
+const HELD = '.intro-launcher, .intro-orbit-cluster'
 /** How far past what it holds the pointer may stray before a kept zoom lets go, in pixels. */
 const HELD_MARGIN = 10
 
@@ -664,6 +668,17 @@ interface Carrier {
   pick: (seat: string) => void
 }
 
+/** The screen box that cuts off what the figure draws: its nearest clipping ancestor, else the window. */
+function clipOf(element: HTMLElement | null): { bottom: number; left: number; right: number; top: number } {
+  for (let at = element?.parentElement; at; at = at.parentElement) {
+    if (!['', 'visible'].includes(getComputedStyle(at).overflowX)) {
+      return at.getBoundingClientRect()
+    }
+  }
+
+  return { bottom: window.innerHeight, left: 0, right: window.innerWidth, top: 0 }
+}
+
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /** The owner's own look at the figure. Hold a memory or a door to zoom in on it (it stays under the pointer);
@@ -678,7 +693,7 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  *  that loses focus, or a pressed element that re-renders must still end it — otherwise a hold keeps zooming. */
 function useFigureView(
   figureRef: React.RefObject<HTMLDivElement | null>,
-  viewRef: React.RefObject<HTMLDivElement | null>,
+  orbitRef: React.RefObject<HTMLDivElement | null>,
   setHover: (hover: Hover | null) => void,
   setDragging: (dragging: boolean) => void,
   spinner: OrbitSpin,
@@ -693,7 +708,7 @@ function useFigureView(
     carrying: boolean
     /** Whether the press has been held long enough to zoom or to pick up what it pressed. */
     long: boolean
-    /** What a hold zooms in on, if the press landed on something that can be held. */
+    /** The group a hold zooms in on, if the press landed on one. */
     held: Element | null
     hold: number
     /** The pointer's last x on screen. */
@@ -703,8 +718,6 @@ function useFigureView(
     /** The turn so far and when, for the hand's speed at release. */
     trail: Array<{ at: number; turned: number }>
     moved: boolean
-    point: Point
-    rate: number
     startX: number
     startY: number
     zooming: boolean
@@ -717,117 +730,70 @@ function useFigureView(
   /** The window listeners of the gesture under way. */
   const detach = useRef<(() => void) | null>(null)
 
-  /** The figure's middle, in its own unzoomed units: where the camera's look point is shown. */
-  const middle = (): Point => {
-    const figure = figureRef.current
-
-    return { x: (figure?.offsetWidth ?? 0) / 2, y: (figure?.offsetHeight ?? 0) / 2 }
-  }
-
-  const home = (): Camera => {
-    const { x, y } = middle()
-
-    return { ax: x, ay: y, k: 1 }
-  }
-
   const state = (): Motion => {
-    if (!motion.current) {
-      const camera = home()
-
-      motion.current = {
-        camera,
-        goal: { ...camera },
-        kick: { x: 0, y: 0 },
-        spring: SETTLE,
-        sway: { x: 0, y: 0 },
-        velocity: { ax: 0, ay: 0, k: 0 }
-      }
-    }
+    motion.current ??= { kick: { x: 0, y: 0 }, sway: { x: 0, y: 0 }, zooms: [] }
 
     return motion.current
   }
 
-  /** The figure point under `at` (figure units) for a camera. */
-  const worldAt = (at: Point, camera: Camera): Point => {
-    const c = middle()
-
-    return { x: camera.ax + (at.x - c.x) / camera.k, y: camera.ay + (at.y - c.y) / camera.k }
-  }
-
-  /** The camera zoomed to `k`, keeping the figure point under `at` where it is. */
-  const zoomedAt = (at: Point, k: number, from: Camera): Camera => {
-    const world = worldAt(at, from)
-    const c = middle()
-
-    return { ax: world.x - (at.x - c.x) / k, ay: world.y - (at.y - c.y) / k, k }
-  }
-
   const paint = (m: Motion) => {
-    const view = viewRef.current
-    const figure = figureRef.current
+    const orbit = orbitRef.current
 
-    if (!view || !figure) {
+    if (!orbit) {
       return
     }
 
-    const { ax, ay, k } = m.camera
-    const c = middle()
-    const x = c.x - ax * k
-    const y = c.y - ay * k
-    const moved = Math.abs(k - 1) > 0.01 || Math.abs(x) > 0.5 || Math.abs(y) > 0.5
+    for (const { dx, dy, p, to, wrapper } of m.zooms) {
+      // Two-dimensional on purpose: a 3D transform keeps the layer's resting bitmap and stretches it, which blurs.
+      wrapper.style.transform =
+        p === 0
+          ? ''
+          : `translate(${(dx * p).toFixed(2)}px, ${(dy * p).toFixed(2)}px) scale(${(1 + (to - 1) * p).toFixed(4)})`
+    }
 
-    // Two-dimensional on purpose: a 3D transform keeps the layer's resting bitmap and stretches it, which blurs.
-    view.style.transform = moved ? `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${k.toFixed(4)})` : ''
-    // While the owner looks closer, the lines into the drawing step out: the drawing does not move with them.
-    const orbit = view.closest<HTMLElement>('.intro-orbit')
-    orbit?.toggleAttribute('data-looking', moved)
-
-    // The galaxies lean with the pointer's sway; up close they hold flat, so they stay sharp.
+    // The galaxies lean with the pointer's sway; with one of them up close they hold flat, so it stays sharp.
     const rotateY = m.sway.x * LEAN_DEG
     const rotateX = -m.sway.y * LEAN_DEG
-    const leaning = !moved && (Math.abs(rotateX) > 0.02 || Math.abs(rotateY) > 0.02)
-    if (orbit) {
-      orbit.style.transform = leaning
-        ? `perspective(1200px) rotateX(${rotateX.toFixed(3)}deg) rotateY(${rotateY.toFixed(3)}deg)`
-        : ''
-    }
+    const leaning = !m.zooms.length && (Math.abs(rotateX) > 0.02 || Math.abs(rotateY) > 0.02)
+
+    orbit.style.transform = leaning
+      ? `perspective(1200px) rotateX(${rotateX.toFixed(3)}deg) rotateY(${rotateY.toFixed(3)}deg)`
+      : ''
+  }
+
+  /** A group that has sprung all the way back gives up its place in front. */
+  const rest = (zoom: Zoom) => {
+    zoom.wrapper.style.transform = ''
+    zoom.body.removeAttribute('data-focus')
   }
 
   const step = (m: Motion, dt: number): boolean => {
-    const g = gesture.current
-
-    // A held press zooms in on the memory it pressed, which stays exactly under the pointer; the speed
-    // builds from nothing.
-    if (g?.zooming) {
-      g.rate += (HOLD_RATE - g.rate) * (1 - Math.exp(-dt / (HOLD_RAMP_MS / 1000)))
-      m.goal = zoomedAt(g.point, Math.min(MAX_ZOOM, m.goal.k * Math.exp(g.rate * dt)), m.goal)
-    }
-
-    // The camera follows its goal on a spring: zoom in log space, so near and far ease alike.
-    const { damping, stiffness } = m.spring
-    const friction = 2 * Math.sqrt(stiffness) * damping
-    const scale = m.camera.k
     let busy = false
 
-    const parts: Array<[keyof Camera, number, number]> = [
-      ['k', Math.log(m.camera.k), Math.log(m.goal.k)],
-      ['ax', m.camera.ax * scale, m.goal.ax * scale],
-      ['ay', m.camera.ay * scale, m.goal.ay * scale]
-    ]
+    m.zooms = m.zooms.filter(zoom => {
+      const { damping, stiffness } = zoom.goal ? BLOOM : SPRING_BACK
+      const friction = 2 * Math.sqrt(stiffness) * damping
 
-    for (const [key, now, goal] of parts) {
-      const velocity = m.velocity[key] + (-stiffness * (now - goal) - friction * m.velocity[key]) * dt
-      const next = now + velocity * dt
+      zoom.velocity += (-stiffness * (zoom.p - zoom.goal) - friction * zoom.velocity) * dt
+      zoom.p += zoom.velocity * dt
 
-      m.velocity[key] = velocity
-      m.camera[key] = key === 'k' ? Math.exp(next) : next / scale
-      busy ||= Math.abs(next - goal) > (key === 'k' ? 0.0005 : 0.05) || Math.abs(velocity) > (key === 'k' ? 0.002 : 0.2)
-    }
+      const moving = Math.abs(zoom.p - zoom.goal) > 0.001 || Math.abs(zoom.velocity) > 0.005
 
-    if (!busy) {
-      m.camera = { ...m.goal }
-      m.velocity = { ax: 0, ay: 0, k: 0 }
-    }
+      if (!moving) {
+        zoom.p = zoom.goal
+        zoom.velocity = 0
+      }
+
+      busy ||= moving
+
+      if (moving || zoom.goal) {
+        return true
+      }
+
+      rest(zoom)
+
+      return false
+    })
 
     // The sway settles back by itself.
     const settle = 1 - Math.exp(-dt * 9)
@@ -839,7 +805,7 @@ function useFigureView(
 
     const swaying = Math.abs(m.sway.x) + Math.abs(m.sway.y) + Math.abs(m.kick.x) + Math.abs(m.kick.y) > 0.02
 
-    return busy || swaying || Boolean(g?.zooming)
+    return busy || swaying
   }
 
   const tick = (now: number) => {
@@ -860,31 +826,68 @@ function useFigureView(
     }
   }
 
-  /** Head for `goal` on `spring`; with reduced motion, be there at once. */
-  const glide = (goal: Camera, spring: Spring) => {
+  /** Bloom the group `held` out of its place on the orbit; the rest of the figure only steps back. */
+  const zoomIn = (held: Element) => {
+    const body = held.closest<HTMLElement>('[data-seat]')
+    const wrapper = body?.querySelector<HTMLElement>('.intro-orbit-zoom')
+
+    if (!body || !wrapper) {
+      return
+    }
+
+    const m = state()
+    const box = held.getBoundingClientRect()
+    // Screen pixels per unit of the wrapper (the theme's scale and the group's depth on its orbit).
+    const unit = box.width / ((held as HTMLElement).offsetWidth || box.width || 1) || 1
+    const to = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, ZOOM_SPAN / (Math.max(box.width, box.height) || ZOOM_SPAN)))
+
+    const room = clipOf(orbitRef.current)
+
+    const nudge = (start: number, size: number, low: number, high: number) => {
+      const reach = (size * to) / 2 + ZOOM_MARGIN
+      const centre = start + size / 2
+
+      return (Math.max(low + reach, Math.min(high - reach, centre)) - centre) / unit
+    }
+
+    let zoom = m.zooms.find(other => other.wrapper === wrapper)
+
+    if (!zoom) {
+      zoom = { body, dx: 0, dy: 0, goal: 1, p: 0, to, velocity: 0, wrapper }
+      zoom.dx = nudge(box.left, box.width, room.left, room.right)
+      zoom.dy = nudge(box.top, box.height, room.top, room.bottom)
+      m.zooms.push(zoom)
+    }
+
+    zoom.goal = 1
+    body.setAttribute('data-focus', '')
+    orbitRef.current?.setAttribute('data-zooming', '')
+    run()
+  }
+
+  /** Send every bloomed group back to its place; with reduced motion, be there at once. */
+  const zoomOut = () => {
     const m = state()
 
-    m.goal = goal
-    m.spring = spring
+    orbitRef.current?.removeAttribute('data-zooming')
+
+    for (const zoom of m.zooms) {
+      zoom.goal = 0
+    }
 
     if (reducedMotion()) {
-      m.camera = { ...goal }
-      m.velocity = { ax: 0, ay: 0, k: 0 }
-      paint(m)
-
-      return
+      m.zooms.forEach(rest)
+      m.zooms = []
     }
 
     run()
   }
 
-  const reset = () => glide(home(), SETTLE)
-
   /** Let go of a kept zoom: back home at once. */
   const unkeep = () => {
     if (kept.current) {
       kept.current = null
-      glide(home(), SETTLE)
+      zoomOut()
     }
   }
 
@@ -895,11 +898,8 @@ function useFigureView(
       }
 
       spinner.home()
-      unkeep()
-
-      if (motion.current && motion.current.goal.k !== 1) {
-        reset()
-      }
+      kept.current = null
+      zoomOut()
     }
 
     // A quick pass of the pointer over the figure leans it the way the pointer went; a slow one barely moves
@@ -958,7 +958,7 @@ function useFigureView(
       window.clearTimeout(gesture.current?.hold)
       detach.current?.()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only reads refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the handlers only read refs
   }, [])
 
   /** A pointer in the figure's own, unzoomed units (the figure itself is scaled by the theme). */
@@ -993,13 +993,13 @@ function useFigureView(
       g.carrying = true
       g.zooming = false
       kept.current = null
-      glide(home(), SPRING_BACK)
+      zoomOut()
       setDragging(true)
       carrier.pick(g.seat)
     }
 
     if (g.carrying) {
-      carrier.move(worldAt(local(event.clientX, event.clientY), state().camera))
+      carrier.move(local(event.clientX, event.clientY))
 
       return
     }
@@ -1021,7 +1021,7 @@ function useFigureView(
       // Degrees per screen pixel, from the figure's size on screen (the theme and the zoom scale it). One way
       // everywhere: the near side of the orbits always goes the way the hand goes, wherever the press landed.
       const width = figureRef.current?.getBoundingClientRect().width || 1
-      const degrees = (-(event.clientX - g.lastX) * SPIN_PER_WIDTH) / (width * state().camera.k)
+      const degrees = (-(event.clientX - g.lastX) * SPIN_PER_WIDTH) / width
       const now = performance.now()
 
       spinner.turn(degrees)
@@ -1060,12 +1060,9 @@ function useFigureView(
     if (g.zooming) {
       if (at && g.held && overHeld(g.held, at.x, at.y)) {
         kept.current = g.held
-        state().spring = SETTLE
-        state().goal = { ...state().camera }
-        run()
       } else {
         kept.current = null
-        glide(home(), SPRING_BACK)
+        zoomOut()
       }
     } else if (kept.current && (!at || !overHeld(kept.current, at.x, at.y))) {
       unkeep()
@@ -1104,10 +1101,10 @@ function useFigureView(
     consumed.current = false
     spinner.hold()
 
-    const m = state()
-    const point = local(event.clientX, event.clientY)
     // A memory or a door zooms when held; an orbit only spins. A galaxy or a door can be picked up and moved.
-    const held = target.closest('.intro-orbit-grab') ? null : target.closest(HELD)
+    const held = target.closest('.intro-orbit-grab')
+      ? null
+      : (target.closest('[data-seat]')?.querySelector(HELD) ?? null)
     const seat = held?.closest('[data-seat]')?.getAttribute('data-seat') ?? null
 
     const g = {
@@ -1117,8 +1114,6 @@ function useFigureView(
       lastX: event.clientX,
       long: false,
       moved: false,
-      point,
-      rate: 0,
       seat,
       startX: event.clientX,
       startY: event.clientY,
@@ -1134,8 +1129,7 @@ function useFigureView(
 
         if (!reducedMotion()) {
           g.zooming = true
-          m.spring = FOLLOW
-          run()
+          zoomIn(held)
         }
       }
     }, HOLD_MS)
@@ -1267,14 +1261,13 @@ export function IntroOrbit({
   const [hover, setHover] = useState<Hover | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   const figureRef = useRef<HTMLDivElement>(null)
-  const viewRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
   const spinner = useOrbitSpin()
   const field = useBrainField(art)
   const [box, setBox] = useState<{ height: number; width: number } | null>(null)
   const { carrier, seatOf, seats: liveSeats } = useSeats(box, spinner)
 
-  const { isGestureClick, onPointerDown } = useFigureView(figureRef, viewRef, setHover, setDragging, spinner, carrier)
+  const { isGestureClick, onPointerDown } = useFigureView(figureRef, ref, setHover, setDragging, spinner, carrier)
 
   useLayoutEffect(() => {
     const element = ref.current
@@ -1569,49 +1562,46 @@ export function IntroOrbit({
             </svg>
           </>
         )}
-        {/* A held press zooms only the memories and the doors; the rings, the brain and the greeting hold still. */}
-        <div className="intro-view" ref={viewRef}>
-          {geometry &&
-            geometry.seats.map(({ cluster }, i) => (
-              <OrbitBody
-                centre={geometry.centre}
-                key={cluster.mode}
-                seat={liveSeats[cluster.mode]}
-                seatKey={cluster.mode}
-                spin={spinner.spin}
-                width={geometry.width}
-              >
-                <div aria-hidden className="intro-orbit-cluster" data-mode={cluster.mode}>
-                  <ClusterBurst
-                    cluster={cluster}
-                    held={hover?.cluster.mode === cluster.mode ? hover.key : undefined}
-                    index={i}
-                    onHover={setHover}
-                    span={geometry.span}
-                  />
-                </div>
-              </OrbitBody>
-            ))}
-          {geometry &&
-            LAUNCHER_KINDS.map((kind, i) => (
-              <OrbitBody
-                centre={geometry.centre}
-                key={kind}
-                seat={liveSeats[kind]}
-                seatKey={kind}
-                spin={spinner.spin}
-                width={geometry.width}
-              >
-                <div className="intro-launcher-seat" style={{ '--intro-orbit-i': i } as CSSProperties}>
-                  <IntroLauncher
-                    isGestureClick={isGestureClick}
-                    kind={kind}
-                    span={Math.round(geometry.width * LAUNCHER_SPAN)}
-                  />
-                </div>
-              </OrbitBody>
-            ))}
-        </div>
+        {geometry &&
+          geometry.seats.map(({ cluster }, i) => (
+            <OrbitBody
+              centre={geometry.centre}
+              key={cluster.mode}
+              seat={liveSeats[cluster.mode]}
+              seatKey={cluster.mode}
+              spin={spinner.spin}
+              width={geometry.width}
+            >
+              <div aria-hidden className="intro-orbit-cluster" data-mode={cluster.mode}>
+                <ClusterBurst
+                  cluster={cluster}
+                  held={hover?.cluster.mode === cluster.mode ? hover.key : undefined}
+                  index={i}
+                  onHover={setHover}
+                  span={geometry.span}
+                />
+              </div>
+            </OrbitBody>
+          ))}
+        {geometry &&
+          LAUNCHER_KINDS.map((kind, i) => (
+            <OrbitBody
+              centre={geometry.centre}
+              key={kind}
+              seat={liveSeats[kind]}
+              seatKey={kind}
+              spin={spinner.spin}
+              width={geometry.width}
+            >
+              <div className="intro-launcher-seat" style={{ '--intro-orbit-i': i } as CSSProperties}>
+                <IntroLauncher
+                  isGestureClick={isGestureClick}
+                  kind={kind}
+                  span={Math.round(geometry.width * LAUNCHER_SPAN)}
+                />
+              </div>
+            </OrbitBody>
+          ))}
         {hover && (
           <MemoryCard anchor={hover.rect} kind={hover.cluster.mode}>
             {hover.node ? (

@@ -89,12 +89,6 @@
 }
 
 /* What the owner zooms (intro-orbit.tsx writes its transform): the memory only, over a drawing that holds still. */
-.intro-view {
-  position: absolute;
-  inset: 0;
-  transform-origin: 0 0;
-}
-
 .intro-brain {
   position: absolute;
   inset: 0;
@@ -570,11 +564,6 @@
   animation-play-state: paused;
 }
 
-/* Zoomed in, the lines and beads into the drawing would point at places that have moved: they step out. */
-.intro-orbit[data-looking] :is(.intro-orbit-tether, .intro-orbit-pulse) {
-  visibility: hidden;
-}
-
 /* A narrow column stacks figure over copy: no room for orbits there. */
 @container (max-width: 30rem) {
   .intro-orbit {
@@ -875,6 +864,83 @@
   left: 0;
   width: 0;
   height: 0;
+}
+
+/* A held group blooms where it sits (useFigureView scales this); everything else steps back. */
+.intro-orbit-zoom {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transition:
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    scale 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.intro-orbit[data-zooming] .intro-orbit-body:not([data-focus]) > .intro-orbit-zoom {
+  opacity: 0.22;
+  scale: 0.94;
+}
+
+/* In front of the others and the brain, whole, in its own colour: over the orbit's depth styles. */
+.intro-orbit-body[data-focus] {
+  z-index: 40 !important;
+  opacity: 1 !important;
+}
+
+.intro-orbit[data-zooming] [data-focus] :is(.intro-orbit-cluster, .intro-launcher-seat) {
+  opacity: 1;
+  filter: none;
+}
+
+/* The bloom: a soft glow in the group's colour and one ring of light that runs out from it. */
+.intro-orbit-zoom::before,
+.intro-orbit-zoom::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9rem;
+  height: 9rem;
+  border-radius: 999px;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-orbit-zoom::before {
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ui-text-primary) 14%, transparent), transparent);
+  transition: opacity 420ms ease;
+}
+
+.intro-orbit[data-zooming] [data-focus] > .intro-orbit-zoom::before {
+  opacity: 1;
+}
+
+.intro-orbit[data-zooming] [data-focus] > .intro-orbit-zoom::after {
+  border: 1px solid color-mix(in srgb, var(--ui-text-primary) 55%, transparent);
+  animation: intro-orbit-ripple 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes intro-orbit-ripple {
+  from {
+    opacity: 0.8;
+    scale: 0.25;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-orbit-zoom,
+  .intro-orbit-zoom::after {
+    transition: none;
+    animation: none !important;
+  }
 }
 
 /* Picked up and carried along the orbits: lit and a touch larger, under a closed hand. */
