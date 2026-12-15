@@ -29,7 +29,7 @@ export const OUTCOME_TONE: Record<string, string> = {
 export const outcomeLabel = (outcome: string) =>
   JOURNAL.outcomes[outcome as keyof typeof JOURNAL.outcomes] ?? outcome.replace(/_/g, ' ')
 
-const LABEL = 'text-[0.625rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase'
+const LABEL = 'kanban-eyebrow'
 
 function Markdown({ text }: { text: string }) {
   return (
@@ -57,7 +57,7 @@ function Tile({
   value: number | string
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-2 py-1.5">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-lg kanban-surface px-2 py-1.5">
       <span className="flex items-center gap-1 text-[0.625rem] text-(--ui-text-tertiary)">
         <Codicon name={icon} size="0.7rem" style={{ color: tone }} />
         <span className="truncate">{label}</span>
@@ -132,7 +132,7 @@ function OutcomeBar({ outcomes }: { outcomes: ReturnType<typeof journalSummary>[
 /** A chart box of the summary row: its label above, the chart below. */
 function ChartBox({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <div className="flex min-w-0 flex-col justify-between gap-1 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-2.5 py-2">
+    <div className="flex min-w-0 flex-col justify-between gap-1 rounded-lg kanban-surface px-2.5 py-2">
       <span className="truncate text-[0.625rem] text-(--ui-text-tertiary)">{label}</span>
       {children}
     </div>

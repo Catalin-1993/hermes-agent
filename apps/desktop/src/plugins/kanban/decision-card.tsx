@@ -18,7 +18,7 @@ import type { KanbanAttachment } from './types'
 /** The kinds that are a task waiting on the owner's word; the rest keep their one-line body. */
 export const DECISION_KINDS = new Set(['blocked', 'question', 'review'])
 
-const LABEL = 'text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase'
+const LABEL = 'kanban-eyebrow'
 
 /** A titled part of the decision, below the strip. */
 function Block({ children, title }: { children: ReactNode; title: string }) {
@@ -41,10 +41,7 @@ export interface GlanceCell {
 export function Glance({ cells }: { cells: GlanceCell[] }) {
   return (
     <div className="@container">
-      <dl
-        className={cn('grid gap-2', cells.length > 1 && '@md:grid-cols-2')}
-        data-foryou-glance=""
-      >
+      <dl className={cn('grid gap-2', cells.length > 1 && '@md:grid-cols-2')} data-foryou-glance="">
         {cells.map(cell => (
           <div
             className={cn(
@@ -197,11 +194,16 @@ function Outcomes({ cells }: { cells: GlanceCell[] }) {
     <div className="@container">
       <dl className="grid gap-2 @md:grid-cols-2">
         {cells.map((cell, index) => (
-          <div className="flex min-w-0 gap-3 rounded-xl border border-(--ui-stroke-tertiary) px-4 py-3" key={cell.label}>
+          <div
+            className="flex min-w-0 gap-3 rounded-xl border border-(--ui-stroke-tertiary) px-4 py-3"
+            key={cell.label}
+          >
             <span
               className={cn(
                 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full',
-                index === 0 ? 'bg-(--ui-green)/14 text-(--ui-green)' : 'bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)'
+                index === 0
+                  ? 'bg-(--ui-green)/14 text-(--ui-green)'
+                  : 'bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)'
               )}
             >
               <Codicon name={index === 0 ? 'check' : 'history'} size="0.75rem" />

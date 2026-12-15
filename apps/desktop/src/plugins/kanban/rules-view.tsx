@@ -110,10 +110,7 @@ function RuleCard({ k, onEdit, rule }: { k: KanbanText; onEdit: () => void; rule
 
   return (
     <article
-      className={cn(
-        'flex flex-col gap-2.5 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3.5',
-        !rule.enabled && 'opacity-60'
-      )}
+      className={cn('flex flex-col gap-2.5 rounded-lg kanban-surface p-3.5', !rule.enabled && 'opacity-60')}
       data-rule={rule.name}
     >
       <header className="flex items-center gap-2.5">
@@ -385,9 +382,7 @@ export function BoardRules(_props: { board: KanbanBoard; onOpen: (id: string) =>
       )}
       {presets.length > 0 && (
         <section className="flex flex-col gap-2">
-          <div className="text-[0.6875rem] font-semibold uppercase tracking-wide text-(--ui-text-tertiary)">
-            {k.rules.quickStart}
-          </div>
+          <div className="kanban-eyebrow">{k.rules.quickStart}</div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {presets.map(id => (
               <button

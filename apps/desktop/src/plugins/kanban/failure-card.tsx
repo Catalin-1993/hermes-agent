@@ -7,7 +7,7 @@ import { Codicon } from '@hermes/plugin-sdk'
 
 import type { Failure } from './failure-model'
 
-const LABEL = 'text-[0.625rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase'
+const LABEL = 'kanban-eyebrow'
 
 /** The original text, folded: it is long, technical and mostly for whoever fixes it. */
 export function RawOutput({ summary = 'Technical details', text }: { summary?: string; text: string }) {

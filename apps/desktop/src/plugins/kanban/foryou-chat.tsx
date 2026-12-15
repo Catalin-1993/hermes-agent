@@ -254,7 +254,7 @@ export function AgentChat({ item }: { item: InboxItem }) {
 
   return (
     <aside
-      className="flex h-full min-h-[34rem] min-w-0 flex-col overflow-hidden rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)"
+      className="flex h-full min-h-[34rem] min-w-0 flex-col overflow-hidden rounded-xl kanban-surface"
       data-foryou-chat=""
     >
       <header className="flex shrink-0 items-center gap-2.5 border-b border-(--ui-stroke-tertiary) px-4 py-2.5">

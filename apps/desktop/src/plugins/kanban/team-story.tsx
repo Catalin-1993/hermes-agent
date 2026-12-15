@@ -124,7 +124,7 @@ function SideTab({ toggle }: { toggle: () => void }) {
     <button
       aria-expanded={false}
       aria-label={STORY.title}
-      className="hidden h-full w-full cursor-pointer flex-col items-center gap-3 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) py-3 text-(--ui-text-tertiary) transition-colors hover:text-foreground xl:flex"
+      className="hidden h-full w-full cursor-pointer flex-col items-center gap-3 rounded-xl kanban-surface py-3 text-(--ui-text-tertiary) transition-colors hover:text-foreground xl:flex"
       onClick={toggle}
       type="button"
     >
@@ -148,7 +148,7 @@ export function TeamStory({ loose, onToggle, open: controlled, side = false, tre
       {side && !open && <SideTab toggle={toggle} />}
       <section
         className={cn(
-          'flex max-h-full shrink-0 flex-col gap-2.5 overflow-y-auto rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-3.5 py-3',
+          'flex max-h-full shrink-0 flex-col gap-2.5 overflow-y-auto rounded-xl kanban-surface px-3.5 py-3',
           side && !open && 'xl:hidden'
         )}
         data-team-story=""
@@ -167,9 +167,7 @@ export function TeamStory({ loose, onToggle, open: controlled, side = false, tre
               ))}
             </ol>
             <div className="flex flex-col gap-0.5 border-t border-(--ui-stroke-tertiary) pt-2.5">
-              <span className="text-[0.625rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase">
-                {STORY.team}
-              </span>
+              <span className="kanban-eyebrow">{STORY.team}</span>
               <ul className="flex flex-col">
                 <li className="flex items-center gap-2 py-1 text-[0.8125rem]">
                   <span className="grid size-5 place-items-center rounded-full bg-(--ui-control-active-background) text-foreground">
@@ -185,9 +183,7 @@ export function TeamStory({ loose, onToggle, open: controlled, side = false, tre
             </div>
             {loose.length > 0 && (
               <div className={cn('flex flex-col gap-1 border-t border-(--ui-stroke-tertiary) pt-2.5')}>
-                <span className="text-[0.625rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase">
-                  {STORY.loose}
-                </span>
+                <span className="kanban-eyebrow">{STORY.loose}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {loose.map(profile => (
                     <span

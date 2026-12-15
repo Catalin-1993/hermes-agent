@@ -160,7 +160,7 @@ function CardCounts({ task }: { task: KanbanTask }) {
   const links = task.link_counts ? task.link_counts.parents + task.link_counts.children : 0
 
   return (
-  <div className="ml-auto flex min-w-0 shrink items-center gap-2">
+    <div className="ml-auto flex min-w-0 shrink items-center gap-2">
       {typeof task.priority === 'number' && task.priority > 0 && <PriorityGlyph priority={task.priority} />}
       {task.progress && task.progress.total > 0 && task.status !== 'running' && (
         <Meta icon="checklist">
@@ -289,7 +289,7 @@ function Card({
       <ContextMenuTrigger asChild>
         <div
           className={cn(
-            'group relative flex cursor-grab flex-col gap-2.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.18)]',
+            'group relative flex cursor-grab flex-col gap-2.5 kanban-surface kanban-lift rounded-xl p-3.5',
             // A quiet lift under the pointer; selected = the theme's focus color (same as a focused input).
             'transition-colors hover:border-(--ui-stroke-secondary) hover:bg-primary/[0.04] active:cursor-grabbing',
             selected && 'border-(--dt-composer-ring) bg-[color-mix(in_srgb,var(--dt-composer-ring)_7%,transparent)]',
@@ -541,7 +541,7 @@ function Column({
     <div
       {...dragHandlers}
       className={cn(
-        'group/col flex h-full shrink-0 flex-col rounded-lg p-2 transition-colors',
+        'group/col flex h-full shrink-0 flex-col rounded-xl p-2.5 transition-colors',
         // Four stages share the width; a lane per status keeps its fixed width.
         stage ? (stage.id === 'needs' ? 'w-72 min-w-72 flex-[1.35]' : 'w-64 min-w-64 flex-1') : 'w-64',
         wash,
@@ -554,9 +554,7 @@ function Column({
         <Tip label={help}>
           <span className="cursor-help text-[0.8125rem] font-semibold text-foreground">{label}</span>
         </Tip>
-        <span className="rounded-md bg-(--ui-bg-quaternary) px-1.5 text-[0.6875rem] font-medium tabular-nums text-(--ui-text-secondary)">
-          {column.tasks.length}
-        </span>
+        <span className="kanban-chip h-5 px-1.5 font-medium tabular-nums">{column.tasks.length}</span>
         <button
           aria-label={k.collapse(label)}
           className="ml-auto grid size-5 place-items-center rounded text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-(--chrome-action-hover) hover:text-foreground focus-visible:opacity-100 group-hover/col:opacity-100"

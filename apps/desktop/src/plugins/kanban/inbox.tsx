@@ -416,7 +416,7 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
       >
         {/* Three across, each part scrolls on its own; narrower, the conversation goes under the item and the page
           scrolls. A min-height of 0 while stacked let a row shrink under its text, which then ran over the next part. */}
-        <aside className="flex flex-col gap-3 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3 @5xl:min-h-0 @5xl:overflow-y-auto">
+        <aside className="flex flex-col gap-3 rounded-xl kanban-surface p-3 @5xl:min-h-0 @5xl:overflow-y-auto">
           <header className="flex flex-col gap-0.5 px-1">
             <h2 className="text-[0.9375rem] font-semibold text-foreground">{k.inbox.title}</h2>
             <p className="text-[0.75rem] text-(--ui-text-tertiary)">{FOR_YOU.queue(items.length)}</p>

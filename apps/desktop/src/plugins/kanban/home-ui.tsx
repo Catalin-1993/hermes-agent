@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 
 import { type Fold, useFold } from './panel-fold'
 
-export const PANEL = 'flex min-w-0 flex-col rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)'
+export const PANEL = 'flex min-w-0 flex-col rounded-xl kanban-surface'
 
 /** The small square that names a panel at a glance, ahead of its title. */
 export function PanelIcon({ name }: { name: string }) {

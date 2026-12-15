@@ -59,7 +59,9 @@ function Row({ project, routine }: { project: ProjectRef; routine: RoutineEntry 
           <Codicon name="clock" size="0.85rem" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[0.8125rem] font-medium text-foreground">{shortName(project, routine.name)}</span>
+          <span className="truncate text-[0.8125rem] font-medium text-foreground">
+            {shortName(project, routine.name)}
+          </span>
           <span className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">
             {[routine.frequency, routine.lastRunAt && ago(routine.lastRunAt / 1000)].filter(Boolean).join(' · ')}
           </span>
@@ -74,7 +76,7 @@ function Row({ project, routine }: { project: ProjectRef; routine: RoutineEntry 
 
 function Section({ children, title }: { children: ReactNode; title?: string }) {
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-4 py-3.5">
+    <section className="flex flex-col gap-2 rounded-xl kanban-surface px-4 py-3.5">
       {title && <h3 className="text-[0.75rem] font-semibold text-(--ui-text-secondary)">{title}</h3>}
       {children}
     </section>
@@ -132,7 +134,13 @@ function Body({ project }: { project: ProjectRef }) {
   const [adding, setAdding] = useState(false)
 
   if (shown || creating) {
-    return <>{editor(shown, view => <Editor routine={shown} view={view} />)}</>
+    return (
+      <>
+        {editor(shown, view => (
+          <Editor routine={shown} view={view} />
+        ))}
+      </>
+    )
   }
 
   const start = () => {

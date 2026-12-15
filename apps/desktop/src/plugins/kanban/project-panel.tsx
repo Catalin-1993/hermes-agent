@@ -57,11 +57,13 @@ function MenuRow({
   return (
     <li>
       <button
-        className="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
+        className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
         onClick={onClick}
         type="button"
       >
-        <Codicon className="shrink-0 text-(--ui-text-tertiary)" name={icon} size="0.85rem" />
+        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
+          <Codicon name={icon} size="0.8rem" />
+        </span>
         <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-foreground">{label}</span>
         {value !== undefined && <span className="shrink-0 text-xs text-(--ui-text-tertiary)">{value}</span>}
         <Codicon className="shrink-0 text-(--ui-text-quaternary)" name="chevron-right" size="0.75rem" />
@@ -74,13 +76,14 @@ function MenuRow({
 function FullKanbanLink() {
   return (
     <button
-      className="flex cursor-pointer items-center gap-1 rounded px-1 text-[0.6875rem] text-(--ui-text-tertiary) transition-colors hover:text-foreground"
+      className="kanban-chip h-7 cursor-pointer gap-1.5 px-2.5 font-medium transition-colors hover:border-(--ui-stroke-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground"
       onClick={openFullBoard}
       title={PANEL.fullKanbanHint}
       type="button"
     >
-      <Codicon name="screen-full" size="0.6875rem" />
+      <Codicon name="layout" size="0.75rem" />
       {PANEL.fullKanban}
+      <Codicon className="text-(--ui-text-quaternary)" name="arrow-right" size="0.6875rem" />
     </button>
   )
 }
@@ -106,12 +109,22 @@ function ProjectMenu() {
 function Header({ page }: { page: PanelPage }) {
   return (
     <header
-      className="flex h-9 shrink-0 items-center gap-1 border-b border-(--ui-stroke-tertiary) px-2"
+      className="flex h-11 shrink-0 items-center gap-1.5 border-b border-(--ui-stroke-tertiary) px-2.5"
       data-kanban-panel-header=""
     >
-      <Button aria-label={PANEL.back} onClick={() => $boardView.set('overview')} size="icon-xs" variant="ghost">
-        <Codicon name="chevron-left" size="0.85rem" />
+      <Button
+        aria-label={PANEL.back}
+        className="gap-1 px-1.5 text-(--ui-text-tertiary) hover:text-foreground"
+        onClick={() => $boardView.set('overview')}
+        size="xs"
+        variant="ghost"
+      >
+        <Codicon name="chevron-left" size="0.8rem" />
+        {PANEL.back}
       </Button>
+      <span aria-hidden className="text-(--ui-text-quaternary)">
+        /
+      </span>
       <span className="min-w-0 truncate text-[0.8125rem] font-semibold text-foreground">{TITLES[page]}</span>
     </header>
   )

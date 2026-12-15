@@ -49,7 +49,7 @@ export function NeedsPreview({ task }: { task: KanbanTask }) {
     <div className="flex flex-col gap-2.5" data-board-preview={kind} onClick={stop} onMouseDown={stop}>
       {ask ? (
         <div className="flex flex-col gap-1 rounded-lg bg-(--ui-bg-quinary) px-3 py-2.5">
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
+          <span className="flex items-center gap-1.5 kanban-eyebrow">
             <Codicon name={KIND_META[kind].icon} size="0.7rem" style={{ color: KIND_META[kind].tone }} />
             {BOARD_COPY.askLabel[kind]}
           </span>

@@ -35,7 +35,7 @@ export const chartColors = (agents: AgentControl[]) =>
       .map((name, index) => [name, AGENT_PALETTE[index % AGENT_PALETTE.length]])
   )
 
-const CARD = 'flex min-w-0 flex-col gap-3 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-3.5'
+const CARD = 'flex min-w-0 flex-col gap-3 rounded-lg kanban-surface p-3.5'
 
 export type Status = 'boardPaused' | 'budget' | 'idle' | 'paused' | 'working'
 
@@ -211,9 +211,7 @@ export function SpendRing({
         })}
       </svg>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="text-[0.6875rem] font-semibold uppercase tracking-wide text-(--ui-text-tertiary)">
-          {k.agents.spendTitle}
-        </div>
+        <div className="kanban-eyebrow">{k.agents.spendTitle}</div>
         <div className="text-xl font-semibold tabular-nums tracking-tight text-foreground">{usd(total)}</div>
         <div className="text-[0.6875rem] text-(--ui-text-quaternary)">
           {budgets > 0 ? k.agents.spendTotal(usd(total), usd(budgets)) : k.agents.spendNoBudgets(usd(total))}

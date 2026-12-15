@@ -206,9 +206,7 @@ export function BoardJournal({ board: _board }: { board: KanbanBoard; onOpen: (i
                 {months.length === 0 && <p className="text-[0.8125rem] text-(--ui-text-tertiary)">{JOURNAL.noMatch}</p>}
                 {months.map(month => (
                   <section className="flex flex-col gap-1" key={month}>
-                    <h3 className="px-2.5 text-[0.625rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase">
-                      {monthLabel(month)}
-                    </h3>
+                    <h3 className="px-2.5 kanban-eyebrow">{monthLabel(month)}</h3>
                     <ul className="flex flex-col gap-0.5">
                       {shown
                         .filter(entry => monthOf(entry) === month)
@@ -224,12 +222,7 @@ export function BoardJournal({ board: _board }: { board: KanbanBoard; onOpen: (i
                   </section>
                 ))}
               </nav>
-              <main
-                className={cn(
-                  'min-w-0 rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-6 py-5',
-                  panel && 'hidden'
-                )}
-              >
+              <main className={cn('min-w-0 rounded-2xl kanban-surface px-6 py-5', panel && 'hidden')}>
                 {current ? (
                   <EntryPanel entry={current} key={current.path} />
                 ) : (

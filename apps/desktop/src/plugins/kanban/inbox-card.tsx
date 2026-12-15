@@ -50,13 +50,18 @@ export function ListRow({
         aria-current={active ? 'true' : undefined}
         className={cn(
           'relative flex w-full cursor-pointer items-start gap-3 rounded-[0.625rem] border px-3 py-2.5 text-left transition-colors',
-          active
-            ? 'border-(--kanban-gold)/45 bg-(--kanban-gold)/[0.07]'
-            : 'border-transparent hover:bg-(--chrome-action-hover)'
+          active ? 'kanban-surface' : 'border-transparent hover:bg-(--chrome-action-hover)'
         )}
         onClick={onSelect}
         type="button"
       >
+        {active && (
+          <span
+            aria-hidden
+            className="absolute inset-y-2.5 left-0 w-[3px] rounded-full"
+            style={{ backgroundColor: meta.tone }}
+          />
+        )}
         <span
           className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg"
           style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 14%, transparent)`, color: meta.tone }}
@@ -114,10 +119,7 @@ export function DetailPanel({
   const meta = KIND_META[item.kind]
 
   return (
-    <article
-      className="flex min-h-full flex-col gap-6 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-6"
-      data-inbox-detail={item.id}
-    >
+    <article className="flex min-h-full flex-col gap-6 rounded-xl kanban-surface p-6" data-inbox-detail={item.id}>
       <header className="flex flex-col gap-3">
         <span className="text-[0.6875rem] font-semibold tracking-[0.08em] text-(--kanban-gold) uppercase tabular-nums">
           {INBOX.step(position.index + 1, position.total)}
@@ -131,12 +133,17 @@ export function DetailPanel({
             {k.inbox.badge[item.kind]}
           </span>
           {item.agent && (
-            <span className="inline-flex items-center gap-1.5 text-(--ui-text-secondary)">
-              <Avatar name={item.agent} size="1rem" />
+            <span className="kanban-chip">
+              <Avatar name={item.agent} size="0.875rem" />
               {item.agent}
             </span>
           )}
-          {item.since > 0 && <span className="text-(--ui-text-quaternary)">· {ago(item.since)}</span>}
+          {item.since > 0 && (
+            <span className="kanban-chip text-(--ui-text-tertiary)">
+              <Codicon name="history" size="0.7rem" />
+              {ago(item.since)}
+            </span>
+          )}
           <Button className="ml-auto" onClick={later} size="xs" variant="ghost">
             <Codicon name="watch" size="0.75rem" />
             {k.inbox.later}
@@ -184,11 +191,12 @@ export function DecisionBox({ children, item }: { children: ReactNode; item: Inb
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-xl border border-(--kanban-gold)/30 bg-(--kanban-gold)/[0.04] px-5 py-4"
+      className="kanban-surface relative flex flex-col gap-3 overflow-hidden rounded-xl py-4 pr-5 pl-6"
       data-foryou-decision={item.kind}
     >
+      <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-(--kanban-gold)" />
       <div className="flex flex-col gap-1">
-        <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase">
+        <span className="kanban-eyebrow flex items-center gap-1.5">
           <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.tone }} />
           {INBOX.whatToDo}
         </span>

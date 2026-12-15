@@ -72,10 +72,7 @@ interface ToolbarProps {
 /** One quiet bar: the zoom, auto-arrange, and how much each card shows. */
 function Toolbar({ arranged, detailed, onArrange, scale, setDetailed, setZoom, zoom }: ToolbarProps) {
   return (
-    <div
-      className="flex h-8 items-center gap-0.5 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) px-1"
-      data-team-toolbar=""
-    >
+    <div className="flex h-8 items-center gap-0.5 rounded-lg kanban-surface px-1" data-team-toolbar="">
       <IconButton
         disabled={scale <= MIN_ZOOM}
         icon="remove"

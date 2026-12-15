@@ -31,7 +31,7 @@ const C = PROJECT.cards
 const P = PROJECT.panel
 
 export const CARD =
-  'flex flex-col divide-y divide-(--ui-stroke-tertiary) rounded-xl border border-(--ui-stroke-tertiary)'
+  'flex flex-col divide-y divide-(--ui-stroke-tertiary) overflow-hidden rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) shadow-[inset_0_1px_0_var(--portal-raw-highlight-5,transparent),0_14px_34px_-22px_var(--portal-raw-shadow-50,transparent)]'
 
 export const Block = ({ children }: { children: ReactNode }) => (
   <section className="relative flex flex-col items-start gap-1.5 overflow-hidden px-4 py-3.5">{children}</section>

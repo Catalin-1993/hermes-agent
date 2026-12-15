@@ -353,10 +353,7 @@ function GoalCardView({
 
   return (
     <article
-      className={cn(
-        'flex flex-col gap-3.5 rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated) p-5',
-        goal.status === 'dropped' && 'opacity-60'
-      )}
+      className={cn('flex flex-col gap-3.5 rounded-2xl kanban-surface p-5', goal.status === 'dropped' && 'opacity-60')}
       data-goal={goal.title}
       style={{
         backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${STATUS_TONE[goal.status]} 7%, transparent), transparent 45%)`
@@ -391,9 +388,7 @@ function GoalCardView({
         </div>
       </header>
       {goal.total > 0 && <SplitBar goal={goal} k={k} />}
-      <div className="text-[0.6875rem] font-semibold tracking-[0.08em] text-(--ui-text-tertiary) uppercase">
-        {GOALS.steps}
-      </div>
+      <div className="kanban-eyebrow">{GOALS.steps}</div>
       {goal.cards.length ? (
         <ul className="-mx-1.5 -mt-2 flex max-h-56 flex-col overflow-y-auto">
           {goal.cards.map(card => (

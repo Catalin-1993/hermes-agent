@@ -37,7 +37,9 @@ export type ProjectPanelTab = 'overview' | 'setup'
 
 const TABS: ProjectPanelTab[] = ['overview', 'setup']
 
-/** The panel's two tabs, flat like the Library's: the open one in full ink over a hairline. */
+const TAB_ICON: Record<ProjectPanelTab, string> = { overview: 'dashboard', setup: 'settings' }
+
+/** The panel's two tabs as one segmented switch, each with its icon: the open one raised on the track. */
 export function ProjectPanelTabs({
   onChange,
   trailing,
@@ -50,24 +52,30 @@ export function ProjectPanelTabs({
 }) {
   return (
     <div
-      className="flex h-9 shrink-0 items-center gap-2 border-b border-(--ui-stroke-tertiary) px-3"
+      className="flex h-11 shrink-0 items-center gap-2 border-b border-(--ui-stroke-tertiary) px-3"
       data-project-panel-tabs=""
     >
-      <div aria-label={S.tabsLabel} className="flex h-full items-stretch gap-4" role="tablist">
+      <div
+        aria-label={S.tabsLabel}
+        className="inline-flex items-center gap-0.5 rounded-lg bg-(--ui-bg-tertiary) p-0.5"
+        role="tablist"
+      >
         {TABS.map(tab => (
           <button
             aria-selected={value === tab}
             className={cn(
-              'relative cursor-pointer text-xs font-medium transition-colors',
-              value === tab ? 'text-foreground' : 'text-(--ui-text-tertiary) hover:text-(--ui-text-secondary)'
+              'flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors',
+              value === tab
+                ? 'bg-(--ui-bg-elevated) text-foreground shadow-sm'
+                : 'text-(--ui-text-tertiary) hover:text-(--ui-text-secondary)'
             )}
             key={tab}
             onClick={() => onChange(tab)}
             role="tab"
             type="button"
           >
+            <Codicon name={TAB_ICON[tab]} size="0.8rem" />
             {S.tabs[tab]}
-            {value === tab && <span aria-hidden className="absolute inset-x-0 -bottom-px h-px bg-foreground" />}
           </button>
         ))}
       </div>
@@ -90,13 +98,19 @@ export function ProjectSetupRow({
 }) {
   return (
     <button
-      className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
+      className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
       onClick={onClick}
       type="button"
     >
-      <Codicon className="shrink-0 text-(--ui-text-tertiary)" name={icon} size="0.875rem" />
+      <span className="grid size-6 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
+        <Codicon name={icon} size="0.8rem" />
+      </span>
       <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-foreground">{label}</span>
-      {value !== undefined && <span className="shrink-0 text-xs text-(--ui-text-tertiary)">{value}</span>}
+      {value !== undefined && (
+        <span className="shrink-0 rounded-md bg-(--ui-bg-quaternary) px-1.5 py-0.5 text-[0.6875rem] text-(--ui-text-secondary) tabular-nums">
+          {value}
+        </span>
+      )}
       <Codicon className="shrink-0 text-(--ui-text-quaternary)" name="chevron-right" size="0.75rem" />
     </button>
   )
@@ -114,7 +128,7 @@ function Section({ children, id }: { children: ReactNode; id: SectionId }) {
   return (
     <section className="mt-2 flex flex-col first:mt-0">
       {/* The same measures as the Overview tab's titles, so the two tabs' names stand in one column. */}
-      <h3 className="flex h-6 items-center px-0.5 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
+      <h3 className="flex h-6 items-center px-0.5 text-[0.625rem] font-semibold tracking-[0.12em] text-(--ui-text-tertiary) uppercase">
         <button
           aria-expanded={!folded}
           className="-ml-1 flex min-w-0 cursor-pointer items-center gap-1.5 rounded tracking-[inherit] uppercase transition-colors hover:text-foreground"

@@ -97,9 +97,7 @@ export function Block({
     <section className="flex flex-col gap-1.5">
       <header className="flex h-6 items-center gap-1.5 px-0.5">
         {fold && <FoldButton fold={fold} title={title} />}
-        <h3 className="text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
-          {title}
-        </h3>
+        <h3 className="kanban-eyebrow">{title}</h3>
         {typeof count === 'number' && count > 0 && (
           <span className="rounded bg-(--kanban-gold)/15 px-1 text-[0.625rem] font-semibold text-(--kanban-gold) tabular-nums">
             {count}
@@ -124,12 +122,7 @@ export function Block({
         (bare ? (
           children
         ) : (
-          <div
-            className={cn(
-              'flex flex-col rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)',
-              padded ? 'gap-3 px-3.5 py-3' : 'p-1'
-            )}
-          >
+          <div className={cn('flex flex-col rounded-xl kanban-surface', padded ? 'gap-3 px-3.5 py-3' : 'p-1')}>
             {children}
           </div>
         ))}
