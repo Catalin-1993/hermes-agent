@@ -137,3 +137,18 @@ export function rhythmStats(days: readonly RhythmDay[]): RhythmStats {
     rate: finished ? Math.round((completed / finished) * 100) : null
   }
 }
+
+/** The feed's events gathered into runs of consecutive events about the same card, so its title shows once. */
+export function activityRuns<T extends { task_id: string }>(events: T[]): T[][] {
+  return events.reduce<T[][]>((runs, event) => {
+    const last = runs.at(-1)
+
+    if (last?.[0].task_id === event.task_id) {
+      last.push(event)
+    } else {
+      runs.push([event])
+    }
+
+    return runs
+  }, [])
+}

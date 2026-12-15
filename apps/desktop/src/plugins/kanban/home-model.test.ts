@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { compareWeeks, milestones, oldestSince, rhythmDays, rhythmStats, summarizeBudget } from './home-model'
+import {
+  activityRuns,
+  compareWeeks,
+  milestones,
+  oldestSince,
+  rhythmDays,
+  rhythmStats,
+  summarizeBudget
+} from './home-model'
 import type { InboxItem } from './inbox-model'
 import type { ActivityDay, AgentControl, BoardGoal, KanbanActivity } from './types'
 
@@ -121,5 +129,13 @@ describe('Home numbers', () => {
     })
     expect(days[1]!.agents).toEqual([{ count: 1, name: 'leo' }])
     expect(rhythmStats(days)).toMatchObject({ average: 3, blocked: 1, completed: 6, failed: 1, rate: 86 })
+  })
+})
+
+describe('activityRuns', () => {
+  it('gathers only consecutive events about the same card', () => {
+    const events = ['a', 'a', 'b', 'a'].map((task_id, id) => ({ id, task_id }))
+
+    expect(activityRuns(events).map(run => run.map(event => event.id))).toEqual([[0, 1], [2], [3]])
   })
 })

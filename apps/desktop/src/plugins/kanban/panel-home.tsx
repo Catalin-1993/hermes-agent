@@ -12,6 +12,7 @@ import { GoalEditor } from './goals-view'
 import { ObjectiveBody, openInInbox } from './home-blocks'
 import { HOME } from './home-copy'
 import { HomeKpis } from './home-kpis'
+import { activityRuns } from './home-model'
 import { RhythmBody, type Span, SPANS } from './home-rhythm'
 import { FoldButton } from './home-ui'
 import { cardText } from './inbox'
@@ -64,6 +65,10 @@ function BoardBlock({ board }: { board: KanbanBoard }) {
 
 const ROW =
   'flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)'
+
+/** A list line inside a card: the hairlines between lines do the separating, so it only tints on hover. */
+const LINE =
+  'flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-(--chrome-action-hover)'
 
 const MORE = cn(ROW, 'justify-center text-[0.75rem] text-(--ui-text-tertiary) hover:text-foreground')
 
@@ -230,19 +235,22 @@ function Members({ board }: { board: KanbanBoard }) {
     running.find(task => task.assignee === name)?.title || (blocked ? HOME.team.stuck : HOME.team.free)
 
   return (
-    <ul className="flex flex-col">
+    <ul className="flex flex-col divide-y divide-(--ui-stroke-tertiary)">
       {rows.slice(0, TEAM_ROWS).map(row => (
         <li key={row.name}>
-          <button className={ROW} onClick={() => $agentFile.set(row.name)} type="button">
-            <Avatar name={row.name} size="1.5rem" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-[0.8125rem] font-medium text-foreground">{row.name}</span>
+          <button className={LINE} onClick={() => $agentFile.set(row.name)} type="button">
+            <span className="relative shrink-0">
+              <Avatar name={row.name} size="1.75rem" />
               <span
                 className={cn(
-                  'truncate text-[0.6875rem]',
-                  row.running ? 'text-(--ui-blue)' : row.blocked ? 'text-(--ui-red)' : 'text-(--ui-text-tertiary)'
+                  'absolute -right-px -bottom-px size-2 rounded-full ring-2 ring-(--ui-bg-elevated)',
+                  row.running ? 'bg-(--ui-blue)' : row.blocked ? 'bg-(--ui-red)' : 'bg-(--ui-green)'
                 )}
-              >
+              />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[0.8125rem] font-medium text-foreground">{row.name}</span>
+              <span className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">
                 {doing(row.name, row.blocked)}
               </span>
             </span>
@@ -282,20 +290,28 @@ function Team({ activity, board, failed }: { activity?: KanbanActivity; board: K
       {face === 'members' ? (
         <Members board={board} />
       ) : (
-        <>
-          <div className="flex justify-end">
-            <SegmentedControl onChange={setSpan} options={SPANS} value={span} />
-          </div>
-          <RhythmBody activity={activity} failed={failed} span={span} />
-        </>
+        <RhythmBody
+          activity={activity}
+          compact
+          failed={failed}
+          span={span}
+          tools={
+            <SegmentedControl
+              className="shrink-0 whitespace-nowrap [&_button]:px-1.5"
+              onChange={setSpan}
+              options={SPANS}
+              value={span}
+            />
+          }
+        />
       )}
     </Block>
   )
 }
 
-const RECENT_ROWS = 5
+const RECENT_ROWS = 6
 
-/** The latest work, a row per event: who, what they did and to which card, and when. */
+/** The latest work: who did what and when, then the card they did it to, once per run of events on it. */
 function Recent({ activity, onOpen }: { activity?: KanbanActivity; onOpen: (id: string) => void }) {
   const k = useKanban()
   const events = activity?.events ?? []
@@ -307,27 +323,31 @@ function Recent({ activity, onOpen }: { activity?: KanbanActivity; onOpen: (id: 
 
   return (
     <Block action={{ label: HOME.journal.title, onClick: go('journal') }} title={HOME.recent.title}>
-      <ul className="flex flex-col">
-        {events.slice(0, RECENT_ROWS).map(event => (
-          <li key={event.id}>
-            <button className={cn(ROW, 'items-start')} onClick={() => onOpen(event.task_id)} type="button">
-              {event.actor ? (
-                <Avatar name={event.actor} size="1.5rem" />
-              ) : (
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)">
-                  <Codicon name="pulse" size="0.75rem" />
-                </span>
-              )}
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="flex min-w-0 items-baseline gap-1.5 text-[0.6875rem] text-(--ui-text-tertiary)">
-                  {event.actor && (
-                    <span className="truncate font-medium text-(--ui-text-secondary)">{event.actor}</span>
+      <ul className="flex flex-col divide-y divide-(--ui-stroke-tertiary)">
+        {activityRuns(events.slice(0, RECENT_ROWS)).map(run => (
+          <li key={run[0].id}>
+            <button
+              className={cn(LINE, 'flex-col items-stretch gap-1')}
+              onClick={() => onOpen(run[0].task_id)}
+              type="button"
+            >
+              {run.map(event => (
+                <span className="flex min-w-0 items-center gap-2 text-[0.6875rem]" key={event.id}>
+                  {event.actor ? (
+                    <Avatar name={event.actor} size="1.125rem" />
+                  ) : (
+                    <span className="grid size-[1.125rem] shrink-0 place-items-center rounded-full bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)">
+                      <Codicon name="pulse" size="0.625rem" />
+                    </span>
                   )}
-                  <span className="shrink-0">{verb(event.kind)}</span>
+                  <span className="min-w-0 truncate text-(--ui-text-tertiary)">
+                    {event.actor && <span className="font-medium text-(--ui-text-secondary)">{event.actor} </span>}
+                    {verb(event.kind)}
+                  </span>
                   <span className="ml-auto shrink-0 text-(--ui-text-quaternary)">{ago(event.created_at)}</span>
                 </span>
-                <span className="truncate text-[0.8125rem] text-foreground">{event.task_title}</span>
-              </span>
+              ))}
+              <span className="truncate pl-[1.625rem] text-[0.8125rem] text-foreground">{run[0].task_title}</span>
             </button>
           </li>
         ))}
