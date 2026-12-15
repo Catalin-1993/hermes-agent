@@ -19,9 +19,11 @@ import os
 import sys
 import threading
 import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, UTC
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterator, Optional
+from typing import Any, Awaitable, Callable, Dict, Iterator, Optional
 
 # Top-level, not lazy: at fire time the host may be thrashing, and a first import reads disk.
 from gateway.lifecycle_ledger import sample_memory, sample_oom_kills, sample_pressure_stall
@@ -443,6 +445,34 @@ def _format_loop_thread_section(loop_thread_id: int) -> str:
     except Exception as exc:  # health: allow BLE001 -- a hard-exit diagnostic path must never raise
         stack = f"(monitored loop thread stack unavailable: {type(exc).__name__})\n"
     return "--- monitored gateway loop thread stack ---\n" + stack
+
+
+async def run_with_bounded_executor(main: Awaitable[Any], *, grace_s: float = 10.0) -> Any:
+    """Await *main* on our own default executor and give its busy threads only *grace_s* to finish.
+
+    ``asyncio.run`` otherwise joins the default executor for up to 300s after teardown, past the
+    watchdog's disarm: one blocked worker kept the old process alive, so ``hermes gateway restart``
+    timed out and the desktop app failed to start. The caller ``os._exit``s, which drops stragglers.
+    """
+    loop = asyncio.get_running_loop()
+    pool = ThreadPoolExecutor(thread_name_prefix="gateway-asyncio")
+    loop.set_default_executor(pool)
+    try:
+        return await main
+    finally:
+        # asyncio.run joins whatever is the default executor on close: hand it an idle one.
+        loop.set_default_executor(ThreadPoolExecutor(max_workers=1))
+        joiner = threading.Thread(target=pool.shutdown, daemon=True)  # health: allow HX012 -- reads no profile state
+        joiner.start()
+        await asyncio.to_thread(joiner.join, grace_s)
+        if joiner.is_alive():
+            frames = sys._current_frames()
+            stacks = "".join(
+                f"--- {thread.name} ---\n" + "".join(traceback.format_stack(frames[thread.ident]))
+                for thread in threading.enumerate()
+                if thread.name.startswith("gateway-asyncio") and thread.ident in frames
+            )
+            logger.warning("Exiting without worker threads still busy after %.0fs:\n%s", grace_s, stacks)
 
 
 def arm_shutdown_watchdog(
