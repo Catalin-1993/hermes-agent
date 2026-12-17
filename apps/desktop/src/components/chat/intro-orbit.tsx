@@ -883,11 +883,16 @@ function useFigureView(
     run()
   }
 
+  /** Forget any kept zoom and send every group home. */
+  const letGo = () => {
+    kept.current = null
+    zoomOut()
+  }
+
   /** Let go of a kept zoom: back home at once. */
   const unkeep = () => {
     if (kept.current) {
-      kept.current = null
-      zoomOut()
+      letGo()
     }
   }
 
@@ -898,8 +903,7 @@ function useFigureView(
       }
 
       spinner.home()
-      kept.current = null
-      zoomOut()
+      letGo()
     }
 
     // A quick pass of the pointer over the figure leans it the way the pointer went; a slow one barely moves
@@ -992,8 +996,7 @@ function useFigureView(
     ) {
       g.carrying = true
       g.zooming = false
-      kept.current = null
-      zoomOut()
+      letGo()
       setDragging(true)
       carrier.pick(g.seat)
     }

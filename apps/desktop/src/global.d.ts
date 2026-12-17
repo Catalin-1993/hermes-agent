@@ -5,6 +5,7 @@ import type { TranslucencyState } from '@hermes/shared/translucency'
 import type { BrainScreenApi } from '../electron/brain-screen-types'
 import type { ChallengeOutcome } from '../electron/challenge-window'
 import type { ScreenshotApi } from '../electron/command-screenshot-types'
+import type { HudAgentStatus, HudEdgeDragPhase, HudLayoutView } from '../electron/hud-layout-types'
 import type { HudModifierApi } from '../electron/hud-modifier-types'
 import type { MachineProfile } from '../electron/machine-profile'
 import type { HermesNotification } from '../electron/notification-types'
@@ -187,13 +188,13 @@ declare global {
         setFrost: (showing: boolean) => Promise<{ ok: boolean }>
         setSession: (sessionId: null | string) => void
         layout?: {
-          get: () => import('../electron/hud-layout-types').HudLayoutView
-          onChange: (callback: (view: import('../electron/hud-layout-types').HudLayoutView) => void) => () => void
+          get: () => HudLayoutView
+          onChange: (callback: (view: HudLayoutView) => void) => () => void
           openMenu: () => void
           expand: () => void
           collapse: () => void
-          edgeDrag: (phase: import('../electron/hud-layout-types').HudEdgeDragPhase) => void
-          setStatus: (status: import('../electron/hud-layout-types').HudAgentStatus) => void
+          edgeDrag: (phase: HudEdgeDragPhase) => void
+          setStatus: (status: HudAgentStatus) => void
         }
         onGoto: (callback: (sessionId: string) => void) => () => void
         onPark?: (callback: () => void) => () => void

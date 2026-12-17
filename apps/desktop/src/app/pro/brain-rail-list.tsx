@@ -153,8 +153,12 @@ export function BrainRailList<T extends BrainRailItem>({
 }
 
 /** Projects in the icon rail: its list needs the room, so the icon opens the sidebar. */
-export function BrainRailProjects() {
+export function BrainRailProjects({ shown }: { shown: boolean }) {
   const label = useI18n().t.sidebar.projects.sectionLabel
+
+  if (!shown) {
+    return null
+  }
 
   return (
     <Tip label={label} placement="left-rail">

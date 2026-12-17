@@ -67,6 +67,27 @@ export function SidebarBlankState({ onNewProject }: { onNewProject: () => void }
   )
 }
 
+/** What an empty chats list says: nothing in this project, nothing matching the filters, every chat pinned
+ *  above, or no chats at all. */
+export function SidebarEmptyMessage({
+  filtered,
+  inProject,
+  pinned
+}: {
+  filtered: boolean
+  inProject: boolean
+  pinned: boolean
+}) {
+  const s = useI18n().t.sidebar
+  const message = inProject ? s.projectEmpty : filtered ? s.noFilterMatches : pinned ? s.allPinned : s.noSessions
+
+  return (
+    <div className="grid min-h-16 place-items-center rounded-lg px-2 text-center text-xs text-(--ui-text-tertiary)">
+      {message}
+    </div>
+  )
+}
+
 // A failed drill-in load must not share the "no sessions yet" copy — that
 // reads as data loss. Borrows the row chrome so it resolves into the rows it
 // replaces without the list stepping sideways.

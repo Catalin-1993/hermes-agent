@@ -1215,7 +1215,7 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
           onOpen={openItem}
           renderRow={renderRailItem}
         >
-          {collapsed && <BrainRailProjects />}
+          <BrainRailProjects shown={collapsed} />
         </BrainRailList>
       ) : (
         <CommunityRailRows

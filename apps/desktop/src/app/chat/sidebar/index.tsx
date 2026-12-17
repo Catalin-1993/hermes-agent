@@ -59,7 +59,6 @@ import {
   $sidebarProfileFilter,
   $sidebarProjectFilter,
   $sidebarProjectOrderIds,
-  $sidebarRecentsOpen,
   $sidebarSessionOrderIds,
   $sidebarSessionOrderManual,
   $sidebarShowAllSessions,
@@ -73,7 +72,6 @@ import {
   setPinnedSessionOrder,
   setSidebarCronOpen,
   setSidebarProjectOrderIds,
-  setSidebarRecentsOpen,
   setSidebarSessionOrderIds,
   setSidebarSessionOrderManual,
   setSidebarWorkspaceOrderIds,
@@ -158,7 +156,7 @@ import type { SidebarNavItem } from '../../types'
 import { type NewSessionSplitHandler, startNewSessionDrag } from '../new-session-drag'
 
 import { SidebarAccountRow } from './account-row'
-import { useBriefSection } from './brief-section'
+import { useRecentsSection } from './brief-section'
 import { SidebarSectionAddButton } from './chrome'
 import { SidebarCronJobsSection } from './cron-jobs-section'
 import { SidebarFilterMenu } from './filter-menu'
@@ -197,6 +195,7 @@ import { searchResultToSession } from './search-result-to-session'
 import {
   hasSessionArea,
   SidebarBlankState,
+  SidebarEmptyMessage,
   SidebarLoadErrorState,
   SidebarSessionSkeletons,
   SidebarStorageCorruptNotice
@@ -481,10 +480,7 @@ export function ChatSidebar({
   const showAllSessions = useStore($sidebarShowAllSessions)
   const pinnedSessionIds = useStore($pinnedSessionIds)
   const unconfirmedPinWrites = useStore($unconfirmedPinWrites)
-  const recentsOpen = useStore($sidebarRecentsOpen)
-  // Brain's rail keeps the chat list closed until asked for; the chat sidebar proper remembers its own.
-  const briefRecents = useBriefSection()
-  const agentsOpen = embedded ? briefRecents.open : recentsOpen
+  const recents = useRecentsSection(embedded)
   const cronOpen = useStore($sidebarCronOpen)
   // The sidebar highlight tracks the FOCUSED session — the interacted tile's
   // tab, else the main selection — so it stays 1:1 with whatever tab is active.
@@ -1982,7 +1978,7 @@ export function ChatSidebar({
               />
             )}
             {!trimmedQuery && (
-              <div className="contents" {...(embedded ? briefRecents.hold : {})}>
+              <div className="contents" {...recents.hold}>
                 <SidebarSessionsSection
                   activeProjectId={activeProjectId}
                   activeSessionId={activeSidebarSessionId}
@@ -2012,15 +2008,11 @@ export function ChatSidebar({
                     ) : !inProject && sessionsLoadError ? (
                       <SidebarLoadErrorState onRetry={() => void onRetrySessions()} />
                     ) : (
-                      <div className="grid min-h-16 place-items-center rounded-lg px-2 text-center text-xs text-(--ui-text-tertiary)">
-                        {inProject
-                          ? s.projectEmpty
-                          : filtersActive
-                            ? s.noFilterMatches
-                            : pinnedSessions.length > 0
-                              ? s.allPinned
-                              : s.noSessions}
-                      </div>
+                      <SidebarEmptyMessage
+                        filtered={filtersActive}
+                        inProject={inProject}
+                        pinned={pinnedSessions.length > 0}
+                      />
                     )
                   }
                   footer={
@@ -2125,10 +2117,10 @@ export function ChatSidebar({
                   onNewSessionSplit={onNewSessionSplit}
                   onReorderSessions={showAllProfiles ? undefined : reorderSessions}
                   onResumeSession={onResumeSession}
-                  onToggle={embedded ? briefRecents.toggle : () => setSidebarRecentsOpen(!agentsOpen)}
+                  onToggle={recents.toggle}
                   onTogglePin={pinSession}
                   onToggleUnread={toggleUnread}
-                  open={agentsOpen}
+                  open={recents.open}
                   pinned={false}
                   projectBackRow={
                     inProject ? <ProjectBackRow label={s.projects.back} onClick={exitProjectScope} /> : undefined

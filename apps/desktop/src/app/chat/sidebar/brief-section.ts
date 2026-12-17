@@ -2,6 +2,8 @@ import { useStore } from '@nanostores/react'
 import { atom, type WritableAtom } from 'nanostores'
 import { type FocusEvent, useEffect, useRef, useState } from 'react'
 
+import { $sidebarRecentsOpen, setSidebarRecentsOpen } from '@/store/layout'
+
 export const BRIEF_SECTION_MS = 5000
 
 /** Set by the icon rail's folder: the Projects list is wanted open the next time it is drawn. */
@@ -57,4 +59,13 @@ export function useBriefSection(wanted: WritableAtom<boolean> = NEVER_WANTED) {
       }
     }
   }
+}
+
+/** The chats list's fold: Brain's rail keeps it brief (closed until asked for), the chat sidebar proper
+ *  remembers its own. `hold` is empty where the list is not brief. */
+export function useRecentsSection(brief: boolean) {
+  const remembered = useStore($sidebarRecentsOpen)
+  const briefSection = useBriefSection()
+
+  return brief ? briefSection : { hold: {}, open: remembered, toggle: () => setSidebarRecentsOpen(!remembered) }
 }
