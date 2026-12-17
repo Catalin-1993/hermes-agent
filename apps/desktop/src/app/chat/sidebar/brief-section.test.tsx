@@ -34,7 +34,7 @@ it('starts closed, stays open under the pointer and closes itself once left', ()
   wait()
   expect(open()).toBe('true')
 
-  fireEvent.pointerOut(screen.getByRole('button'), { relatedTarget: document.body })
+  fireEvent.pointerOut(screen.getByRole('button'), { relatedTarget: globalThis.document.body })
   wait()
   expect(open()).toBe('false')
 })

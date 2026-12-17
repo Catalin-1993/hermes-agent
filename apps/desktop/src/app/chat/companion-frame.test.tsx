@@ -85,7 +85,7 @@ function handlesRight(chat: DOMRect, controls: DOMRect) {
   return handles?.style.right
 }
 
-const controlsInset = () => document.documentElement.style.getPropertyValue('--companion-handles-inset')
+const controlsInset = () => globalThis.document.documentElement.style.getPropertyValue('--companion-handles-inset')
 
 it('keeps the corner when the chat is docked at the right edge, and moves the window controls left for it', () => {
   // The chat ends at the window's edge; the controls (sidebar button, bell, settings) fill the last 160px of the strip.

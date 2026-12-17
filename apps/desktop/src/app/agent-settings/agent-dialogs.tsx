@@ -150,7 +150,7 @@ export function AgentDialog({ target, onClose, onRenamed }: AgentDialogProps) {
         // A new agent is set up on its own page: its instructions, abilities and (with Kanban) its place in the team.
         onCreated={async name => {
           await refresh()
-          navigate(agentPageHref({ connectionId: owner.connectionId, profile: name }))
+          void navigate(agentPageHref({ connectionId: owner.connectionId, profile: name }))
         }}
         open
         profiles={profiles.data?.profiles}
