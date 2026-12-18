@@ -5,6 +5,9 @@ import { useEffect } from 'react'
    push fades to nothing at `radius` and is at most `push`. Heard on the window, since the splash lets the pointer
    through; one loop per galaxy runs only while something is still moving, and writes straight to the elements. */
 
+/** Set on a group's seat while it is fully zoomed in (intro-orbit.tsx): its points hold still for the pointer. */
+export const ZOOM_FULL_ATTR = 'data-zoom-full'
+
 export interface DriftPoint {
   x: number
   y: number

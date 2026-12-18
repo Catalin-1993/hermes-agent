@@ -13,7 +13,7 @@ import { useI18n } from '@/i18n'
 import { $interfaceMode, shownInMode } from '@/store/interface-mode'
 import { $projectTree, goToProject, openProjectCreate } from '@/store/projects'
 
-import { type DriftPoint, useDrift } from './intro-drift'
+import { type DriftPoint, useDrift, ZOOM_FULL_ATTR } from './intro-drift'
 
 /* The two doors that ride the outer orbit, drawn like the memory clusters: the apps the owner has (every plugin that
    pairs a page with a sidebar row) and their projects. Each is a small galaxy whose stars are the items themselves:
@@ -214,7 +214,8 @@ export function IntroLauncher({ isGestureClick, kind, span }: LauncherProps) {
     (clientX: number, clientY: number) => {
       const box = ref.current?.getBoundingClientRect()
 
-      if (!box) {
+      // Up close the items hold still, so the pointer can reach the one it wants.
+      if (!box || ref.current?.closest(`[${ZOOM_FULL_ATTR}]`)) {
         return null
       }
 

@@ -82,7 +82,13 @@ function WindowNavButtons() {
   useFoldedRailCorner(folded)
 
   return (
-    <div aria-label={t.shell.windowControls} className="brain-window-nav" data-slot="brain-window-nav" role="toolbar">
+    <div
+      aria-label={t.shell.windowControls}
+      className="brain-window-nav"
+      data-menu={hidden ? 'hidden' : folded ? 'folded' : 'open'}
+      data-slot="brain-window-nav"
+      role="toolbar"
+    >
       {tools.map(({ action, enabled, icon, id, label, run }) => (
         <Tip key={id} label={action ? <TipKeybindLabel actionId={action} text={label} /> : label} placement="toolbar">
           <button

@@ -65,7 +65,10 @@
   align-items: center;
   /* Wide enough for the copy's measure and the figure, minus the overlap: the two meet instead of
      drifting to opposite edges of the column. */
-  --intro-hero-width: min(100cqi, calc(var(--intro-copy-width) + var(--intro-brain-size) * (1 - var(--intro-brain-overlap))));
+  --intro-hero-width: min(
+    100cqi,
+    calc(var(--intro-copy-width) + var(--intro-brain-size) * (1 - var(--intro-brain-overlap)))
+  );
   width: var(--intro-hero-width);
   text-align: left;
   /* Held up, clear of the roomier bar below. */
@@ -93,6 +96,8 @@
   position: absolute;
   inset: 0;
   transform-origin: 50% 46%;
+  /* The drawing alone sits about a centimetre right of the orbits (the figure is scaled, so undo it here). */
+  translate: calc(1cm / var(--intro-brain-scale)) 0;
 }
 
 .intro-brain-art {

@@ -119,6 +119,16 @@
   outline-offset: -1px;
 }
 
+/* With the menu open, back / forward stand at its right edge, over its Search, while its button stays beside the
+   macOS buttons. Put away or folded, they keep their place by the button. */
+:root[data-shell='portal'][data-pro-mode] .brain-window-nav[data-menu='open'] {
+  inline-size: calc(var(--global-nav-width) - var(--brain-window-nav-start) - 0.75rem);
+
+  & [data-window-nav='back'] {
+    margin-inline-start: auto;
+  }
+}
+
 /* Folded to its icons, the menu owns the window's corner (window-nav.tsx hides the macOS buttons): its button stands
    centred over the icons below it, and back / forward begin just past the menu's edge, on the page's ground. */
 :root[data-shell='portal'][data-pro-mode][data-brain-rail-folded] {

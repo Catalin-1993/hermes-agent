@@ -8,7 +8,7 @@ import { GlyphPath, MemoryCard, MemoryGlyph, MemoryRecord, MemorySummary } from 
 import { $introSeats, type IntroSeat, setIntroSeat } from '@/store/intro-seats'
 
 import { brainChannel, useBrainField } from './intro-brain-channels'
-import { type DriftPoint, useDrift } from './intro-drift'
+import { type DriftPoint, useDrift, ZOOM_FULL_ATTR } from './intro-drift'
 import { IntroLauncher, LAUNCHER_KINDS, type LauncherKind } from './intro-launchers'
 import type { MemoryCluster } from './intro-memory'
 
@@ -455,6 +455,11 @@ function ClusterBurst({
       return null
     }
 
+    // Up close the stars hold still, so the pointer can reach the one it wants.
+    if (spinRef.current?.closest(`[${ZOOM_FULL_ATTR}]`)) {
+      return null
+    }
+
     // The spin group turns slowly, so the pointer is read in its own (turned) frame, where the stars are.
     const point = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse())
 
@@ -605,9 +610,11 @@ const SLOP = 4
 /** How far a held press must move to pick up what it holds, rather than keep zooming on it, in pixels. */
 const CARRY_SLOP = 10
 /** A held group blooms to about this many pixels across, within these factors. */
-const ZOOM_SPAN = 340
-const ZOOM_MIN = 1.8
-const ZOOM_MAX = 2.8
+const ZOOM_SPAN = 440
+const ZOOM_MIN = 2.3
+const ZOOM_MAX = 3.6
+/** How far into its bloom a group counts as fully up close: from there it holds still and its items take clicks. */
+const ZOOM_FULL = 0.97
 /** The room a bloomed group keeps from the window's edges, in pixels. */
 const ZOOM_MARGIN = 28
 /** The memory's lean: degrees per unit of sway, and the most a quick pass may ask. */
@@ -765,6 +772,7 @@ function useFigureView(
   const rest = (zoom: Zoom) => {
     zoom.wrapper.style.transform = ''
     zoom.body.removeAttribute('data-focus')
+    zoom.body.removeAttribute(ZOOM_FULL_ATTR)
   }
 
   const step = (m: Motion, dt: number): boolean => {
@@ -776,6 +784,10 @@ function useFigureView(
 
       zoom.velocity += (-stiffness * (zoom.p - zoom.goal) - friction * zoom.velocity) * dt
       zoom.p += zoom.velocity * dt
+
+      if (zoom.goal && zoom.p >= ZOOM_FULL) {
+        zoom.body.setAttribute(ZOOM_FULL_ATTR, '')
+      }
 
       const moving = Math.abs(zoom.p - zoom.goal) > 0.001 || Math.abs(zoom.velocity) > 0.005
 
@@ -873,6 +885,7 @@ function useFigureView(
 
     for (const zoom of m.zooms) {
       zoom.goal = 0
+      zoom.body.removeAttribute(ZOOM_FULL_ATTR)
     }
 
     if (reducedMotion()) {
@@ -988,10 +1001,12 @@ function useFigureView(
 
     // A long press that then moves picks up what it pressed: the zoom lets go, and it follows the hand along the
     // orbits, onto whichever one is nearest.
+    // Once the zoom is all the way in, what it holds stays put: the hand moves over its items to pick one.
     if (
       g.long &&
       g.seat &&
       !g.carrying &&
+      !g.held?.closest(`[${ZOOM_FULL_ATTR}]`) &&
       Math.hypot(event.clientX - g.startX, event.clientY - g.startY) > CARRY_SLOP
     ) {
       g.carrying = true
@@ -1089,6 +1104,13 @@ function useFigureView(
       event.button !== 0 ||
       !target.closest('.intro-orbit-hit, .intro-orbit-hub, .intro-orbit-grab, .intro-launcher')
     ) {
+      return
+    }
+
+    // A press on a group kept up close is a plain click on one of its items: it neither spins nor zooms again.
+    if (kept.current?.closest(`[${ZOOM_FULL_ATTR}]`) && overHeld(kept.current, event.clientX, event.clientY)) {
+      consumed.current = false
+
       return
     }
 
