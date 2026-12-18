@@ -1,7 +1,10 @@
 'use client'
 
+import type { KeyboardEvent } from 'react'
+
 import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from '@/i18n'
+import { isSubmitEnter } from '@/lib/ime'
 import { cn } from '@/lib/utils'
 import type { ClarifyQuestion } from '@/store/clarify'
 
@@ -20,10 +23,13 @@ interface QuestionBlockProps {
   disabled: boolean
   onActivate: () => void
   onDraft: (value: string) => void
+  /** Focus moved into the question's own answer field (Other, or an open-ended question's). */
   onOtherFocus: () => void
+  /** Plain Enter in the Other field: answer it like Enter on a staged row. */
+  onOtherSubmit: () => void
   onPick: (index: number) => void
   question: ClarifyQuestion
-  staged: { choices: string[]; draft: string }
+  staged: ClarifyStage
 }
 
 /** One question's interactive block inside the live batch card. */
@@ -33,6 +39,7 @@ export function QuestionBlock({
   onActivate,
   onDraft,
   onOtherFocus,
+  onOtherSubmit,
   onPick,
   question,
   staged
@@ -41,6 +48,8 @@ export function QuestionBlock({
   const copy = t.assistant.clarify
   const choices = question.choices ?? []
   const otherActive = cursor === choices.length
+  // A single-select's kept draft only counts once Other is the pick again.
+  const otherSelected = Boolean(staged.draft.trim()) && (question.multiSelect || staged.other)
 
   return (
     <div
@@ -84,14 +93,16 @@ export function QuestionBlock({
               'items-center focus-within:border-[color-mix(in_srgb,var(--ui-accent)_45%,transparent)]',
               otherActive && OPTION_ACTIVE_CLASS
             )}
+            data-clarify-other-row={question.qid}
             data-highlighted={otherActive || undefined}
           >
             <KeyBadge
               char={letterFor(choices.length)}
               disabled={disabled}
               preview={otherActive}
-              selected={Boolean(staged.draft.trim())}
+              selected={otherSelected}
             />
+            {/* The answer is typed here, in the card: the main composer stays the user's own. */}
             <Textarea
               aria-current={otherActive || undefined}
               aria-keyshortcuts={cursor === null ? undefined : `${letterFor(choices.length)} ${choices.length + 1}`}
@@ -99,6 +110,7 @@ export function QuestionBlock({
               disabled={disabled}
               onChange={event => onDraft(event.target.value)}
               onFocus={onOtherFocus}
+              onKeyDown={event => otherFieldKeyDown(event, onOtherSubmit)}
               placeholder={copy.other}
               rows={1}
               size="sm"
@@ -126,4 +138,28 @@ export function QuestionBlock({
 const OTHER_TEXTAREA_CLASS =
   'border-transparent! bg-transparent! px-0! py-0.5! shadow-none! hover:border-transparent! focus:border-transparent!'
 
-export const emptyStage = { choices: [] as string[], draft: '' }
+/** Enter (not Shift+Enter, not an IME commit) answers; Esc gives the keyboard back to the choice rows.
+ *  Enter in an empty field sends nothing: it must never submit a different, earlier pick. */
+function otherFieldKeyDown(event: KeyboardEvent<HTMLTextAreaElement>, submit: () => void) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.currentTarget.blur()
+  } else if (isSubmitEnter(event) && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    event.preventDefault()
+
+    if (event.currentTarget.value.trim()) {
+      submit()
+    }
+  }
+}
+
+/** A question's staged picks and typed text. `other` says whether a single-select's answer is the
+ *  typed text: picking a choice or moving the cursor turns it off but keeps the text, so choosing
+ *  Other again brings the draft back. A multi-select always counts its text. */
+export interface ClarifyStage {
+  choices: string[]
+  draft: string
+  other: boolean
+}
+
+export const emptyStage: ClarifyStage = { choices: [], draft: '', other: false }

@@ -27,10 +27,9 @@ import { useI18n } from '@/i18n'
 import { canUseHud, toggleHud } from '@/store/hud'
 import { $rightRailActiveTabId, setFileBrowserOpen } from '@/store/layout'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
-import { $visiblePreviewTabs, browserTabFor, openBrowserTab } from '@/store/preview'
+import { $visiblePreviewTabs, browserTabFor, newBrowserTab, openBrowserTab } from '@/store/preview'
 import { PREVIEW_TILE_PREFIX } from '@/store/preview-explicit'
-import { openReview } from '@/store/review'
-import { $focusedWorkspaceCwd } from '@/store/session-states'
+import { focusedReviewOrigin, openReview } from '@/store/review'
 
 import { $widthClass } from './breakpoints'
 import { prepareDeveloperToolPanel } from './developer-tool-panel'
@@ -211,7 +210,70 @@ function showSheet(paneId: string) {
   }
 }
 
-/** Engineer-mode `+` button at the far right of the side panel tab row (Figma J4: "Open in this panel"). */
+/** Show a Browser in the side panel and reveal its pane: a NEW tab when
+ *  `fresh` (the panel's "+" asks for another page, the way a browser's does),
+ *  else the Browser you had. */
+function showBrowserInPanel(fresh: boolean) {
+  if (fresh) {
+    newBrowserTab()
+  } else {
+    openBrowserTab()
+  }
+
+  const latest = browserTabFor($visiblePreviewTabs.get(), $rightRailActiveTabId.get())
+
+  if (latest) {
+    const paneId = `${PREVIEW_TILE_PREFIX}:${latest.id}`
+    prepareDeveloperToolPanel(paneId)
+    revealTreePane(paneId)
+    showSheet(paneId)
+  }
+}
+
+/** Simple mode's `+` in the side panel tab row: Simple has no developer tools to
+ *  pick from, so it is the Browser's new tab straight away. `floating` is the
+ *  same `+` over a panel whose strip is hidden, drawn like Simple's other
+ *  floating corner control (the chat column's side panel toggle). */
+export function PortalPanelNewTabButton({ floating = false }: { floating?: boolean }) {
+  const { t } = useI18n()
+
+  if (floating) {
+    return (
+      <Tip label={t.zones.newTab} placement="toolbar">
+        <button
+          aria-label={t.zones.newTab}
+          className="portal-simple-panel-toggle"
+          data-slot="portal-panel-new-tab"
+          onClick={() => showBrowserInPanel(true)}
+          onPointerDown={event => event.stopPropagation()}
+          type="button"
+        >
+          <Codicon name="add" size="0.875rem" />
+        </button>
+      </Tip>
+    )
+  }
+
+  return (
+    <Tip label={t.zones.newTab} placement="toolbar">
+      <Button
+        aria-label={t.zones.newTab}
+        className="portal-panel-add-tool [-webkit-app-region:no-drag]"
+        data-slot="portal-panel-new-tab"
+        onClick={() => showBrowserInPanel(true)}
+        onPointerDown={event => event.stopPropagation()}
+        size="icon-xs"
+        type="button"
+        variant="ghost"
+      >
+        <Codicon name="add" size="0.8125rem" />
+      </Button>
+    </Tip>
+  )
+}
+
+/** Engineer-mode `+` button at the far right of the side panel tab row (Figma J4: "Open in this panel").
+ *  `shownPanes` are the panel's tabs: whether one is a Browser decides what "Browser" means here. */
 export function PortalPanelAddToolMenu({
   groupId,
   shownPanes = []
@@ -232,6 +294,10 @@ export function PortalPanelAddToolMenu({
   const browserTab = browserTabFor(previewTabs, activeTabId)
   const browserPaneId = browserTab ? `${PREVIEW_TILE_PREFIX}:${browserTab.id}` : null
   const browserOpen = useStore($paneVisible(browserPaneId ?? ''))
+  const browserPanes = new Set(
+    previewTabs.filter(tab => tab.target.kind === 'url').map(tab => `${PREVIEW_TILE_PREFIX}:${tab.id}`)
+  )
+  const panelHasBrowser = shownPanes.some(id => browserPanes.has(id))
 
   const openOrFocus = (paneId: string, alreadyOpen: boolean, openFn: () => void) => {
     if (alreadyOpen && groupId) {
@@ -261,24 +327,10 @@ export function PortalPanelAddToolMenu({
       id: 'browser',
       label: 'Browser',
       open: browserOpen,
-      onSelect: () => {
-        if (groupId && browserPaneId && browserOpen) {
-          activateTreePane(groupId, browserPaneId)
-          showSheet(browserPaneId)
-
-          return
-        }
-
-        openBrowserTab()
-        const latest = browserTabFor($visiblePreviewTabs.get(), $rightRailActiveTabId.get())
-
-        if (latest) {
-          const paneId = `${PREVIEW_TILE_PREFIX}:${latest.id}`
-          prepareDeveloperToolPanel(paneId)
-          revealTreePane(paneId)
-          showSheet(paneId)
-        }
-      }
+      // With a Browser already a tab in this panel, in front or behind
+      // Overview, this is the panel's way to a SECOND page (fronting the one
+      // you have is its tab's job); else it brings the Browser back.
+      onSelect: () => showBrowserInPanel(panelHasBrowser)
     },
     {
       icon: 'terminal',
@@ -292,7 +344,12 @@ export function PortalPanelAddToolMenu({
       id: 'review',
       label: t.sidebar.review,
       open: reviewOpen,
-      onSelect: () => openOrFocus('review', reviewOpen, () => openReview($focusedWorkspaceCwd.get() ?? undefined))
+      onSelect: () =>
+        openOrFocus('review', reviewOpen, () => {
+          const origin = focusedReviewOrigin()
+
+          openReview(origin.cwd, origin.target)
+        })
     }
   ]
 

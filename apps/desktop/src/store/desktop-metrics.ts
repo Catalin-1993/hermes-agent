@@ -44,8 +44,25 @@ import { $workspaceMode } from '@/components/pane-shell/workspace-scope'
 import { KEYBIND_ACTION_IDS, KEYBIND_READONLY } from '@/lib/keybinds/actions'
 import { readJson, writeJson } from '@/lib/storage'
 
+import {
+  activateConnectionScope,
+  flushConnectionDays,
+  noteConnectionInUse,
+  purgeConnectionMetrics,
+  releaseConnectionScope,
+  renameConnectionMetricsScope,
+  setConnectionMetricsPermit
+} from './desktop-connection-metrics'
 import { sendDesktopDaily } from './desktop-metrics-daily'
 import { type DesktopFrameConsent, DesktopFrameMetrics } from './desktop-metrics-frames'
+import {
+  cloneOnboarding,
+  firstMessageStep,
+  mergeOnboarding,
+  type OnboardingMeta,
+  onboardingSettled,
+  sanitizeOnboarding
+} from './desktop-metrics-onboarding'
 import { IA_ACTION_IDS } from './ia-metrics-contract'
 import type { SharedMetricsRequester } from './shared-metrics'
 
@@ -79,6 +96,12 @@ const SETTINGS_AREAS: Record<string, DesktopFeatureArea> = {
 
 export type DesktopFeatureArea =
   | 'agents'
+  | 'appearance_art_custom'
+  | 'appearance_art_default'
+  | 'appearance_art_none'
+  | 'appearance_mode_auto'
+  | 'appearance_mode_dark'
+  | 'appearance_mode_light'
   | 'artifacts'
   | 'bot_mode'
   | 'browser_pane'
@@ -90,6 +113,8 @@ export type DesktopFeatureArea =
   | 'extension_page'
   | 'file_pane'
   | 'find_in_page'
+  | 'interface_mode_advanced'
+  | 'interface_mode_simple'
   | 'kanban'
   | 'messaging'
   | 'model_picker'
@@ -120,6 +145,9 @@ export type DesktopFeatureArea =
   | 'settings_providers'
   | 'settings_sessions'
   | 'settings_vault'
+  | 'sidebar_messaging_eligible'
+  | 'sidebar_messaging_hidden'
+  | 'sidebar_messaging_tooltip_shown'
   | 'simplified_sidebar'
   | 'skins'
   | 'starmap'
@@ -268,6 +296,20 @@ export function slowFrameBucket(durationMs: number): SlowFrameBucket | null {
         : 'gte_5s'
 }
 
+/** The color mode in effect (themes/context.tsx `ThemeMode`) → its daily-unique state area. */
+export type AppearanceModeState = 'appearance_mode_auto' | 'appearance_mode_dark' | 'appearance_mode_light'
+
+export function appearanceModeState(mode: string): AppearanceModeState {
+  return mode === 'light' ? 'appearance_mode_light' : mode === 'dark' ? 'appearance_mode_dark' : 'appearance_mode_auto'
+}
+
+/** The interface mode this window shows (store/interface-mode.ts) → its daily-unique state area. */
+export type InterfaceModeState = 'interface_mode_advanced' | 'interface_mode_simple'
+
+export function interfaceModeState(mode: string): InterfaceModeState {
+  return mode === 'simple' ? 'interface_mode_simple' : 'interface_mode_advanced'
+}
+
 /** Long-animation-frame histogram buckets: the browser reports frames of 50 ms and up, so the first
  *  band sits below the 100 ms slow_frame threshold; the rest match slowFrameBucket. */
 export type LongFrameBucket = '50ms_to_100ms' | SlowFrameBucket
@@ -288,6 +330,7 @@ export type DesktopOnboardingStep =
   | 'choose_later'
   | 'consent'
   | 'first_message'
+  | 'first_message_unattributed'
   | 'free_tier_ready'
   | 'guide'
   | 'guide_skip'
@@ -418,14 +461,14 @@ interface MetricsMeta {
   areas: string[]
   caps: Record<string, number>
   day: string
-  onboarding: { open: Record<string, string>; sent: string[] }
+  onboarding: OnboardingMeta
   v: 1
 }
 
 interface MetricsState {
   areas: string[]
   caps: Record<string, number>
-  onboarding: { open: Record<string, string>; sent: string[] }
+  onboarding: OnboardingMeta
   today: DayAggregate
   v: 1
 }
@@ -456,6 +499,9 @@ let queue: [string, Record<string, unknown>][] = []
 let flushingDays = false
 /** Onboarding transitions before the consent answer (memory only); null once the answer is known. */
 let preConsent: (() => void)[] | null = []
+/** `<scope>|<step>:<event>` onboarding sends awaiting a reply, per collector (= consent period):
+ *  one in flight per period, scope and key, so an old period's send never blocks a new one. */
+let onboardingInFlight = new WeakMap<DesktopFrameMetrics, Set<string>>()
 let botCount = 0
 let lastInteractionAt = 0
 const areaOpenedAt = new Map<string, number>()
@@ -612,25 +658,18 @@ interface MetaSource {
   areas?: unknown
   caps?: unknown
   day?: unknown
-  onboarding?: { open?: unknown; sent?: unknown }
+  onboarding?: unknown
 }
 
 function sanitizeMeta(raw: MetaSource | null): MetricsMeta {
   const day = utcDay()
   const current = raw?.day === day
-  const onboarding = raw?.onboarding
 
   return {
     areas: current && Array.isArray(raw?.areas) ? raw.areas.filter(area => typeof area === 'string') : [],
     caps: current && raw?.caps && typeof raw.caps === 'object' ? { ...(raw.caps as Record<string, number>) } : {},
     day,
-    onboarding: {
-      open:
-        onboarding?.open && typeof onboarding.open === 'object'
-          ? { ...(onboarding.open as Record<string, string>) }
-          : {},
-      sent: Array.isArray(onboarding?.sent) ? onboarding.sent.filter(key => typeof key === 'string') : []
-    },
+    onboarding: sanitizeOnboarding(raw?.onboarding),
     v: 1
   }
 }
@@ -639,7 +678,7 @@ function emptyState(day: string, observedBotCount: number): MetricsState {
   return {
     areas: [],
     caps: {},
-    onboarding: { open: {}, sent: [] },
+    onboarding: sanitizeOnboarding(null),
     today: emptyDay(day, observedBotCount),
     v: 1
   }
@@ -670,7 +709,7 @@ function cloneState(state: MetricsState): MetricsState {
   return {
     areas: [...state.areas],
     caps: { ...state.caps },
-    onboarding: { open: { ...state.onboarding.open }, sent: [...state.onboarding.sent] },
+    onboarding: cloneOnboarding(state.onboarding),
     today: cloneDay(state.today),
     v: 1
   }
@@ -713,8 +752,7 @@ function mergeDay(stored: DayAggregate, view: DayAggregate, base: DayAggregate):
   }
 }
 
-/** Dedupe sets union, caps take the larger peer count, and an onboarding step this window closed
- *  stays closed even when a peer still has it open. */
+/** Dedupe sets union, caps take the larger peer count; onboarding merges per `mergeOnboarding`. */
 function mergeMeta(stored: MetricsMeta, view: MetricsMeta, base: MetricsMeta): MetricsMeta {
   const caps = { ...stored.caps }
 
@@ -722,28 +760,11 @@ function mergeMeta(stored: MetricsMeta, view: MetricsMeta, base: MetricsMeta): M
     caps[key] = Math.max(caps[key] ?? 0, used)
   }
 
-  const open = { ...stored.onboarding.open }
-
-  for (const step of Object.keys(base.onboarding.open)) {
-    if (!(step in view.onboarding.open)) {
-      delete open[step]
-    }
-  }
-
-  for (const [step, launch] of Object.entries(view.onboarding.open)) {
-    if (base.onboarding.open[step] !== launch) {
-      open[step] = launch
-    }
-  }
-
   return {
     areas: [...new Set([...stored.areas, ...view.areas])],
     caps,
     day: view.day,
-    onboarding: {
-      open,
-      sent: [...new Set([...stored.onboarding.sent, ...view.onboarding.sent])]
-    },
+    onboarding: mergeOnboarding(stored.onboarding, view.onboarding, base.onboarding),
     v: 1
   }
 }
@@ -784,7 +805,7 @@ function writeMeta(target: MetricsBuffer): void {
   // Only the metadata settled: a pending day delta still belongs to `base.today`.
   target.base.areas = [...merged.areas]
   target.base.caps = { ...merged.caps }
-  target.base.onboarding = { open: { ...merged.onboarding.open }, sent: [...merged.onboarding.sent] }
+  target.base.onboarding = cloneOnboarding(merged.onboarding)
 }
 
 /** Peer windows of one profile share `metaKey`: adopt its latest dedupe sets and caps under the
@@ -797,7 +818,7 @@ function adoptStoredMeta(target: MetricsBuffer): void {
   target.state.onboarding = stored.onboarding
   target.base.areas = [...stored.areas]
   target.base.caps = { ...stored.caps }
-  target.base.onboarding = { open: { ...stored.onboarding.open }, sent: [...stored.onboarding.sent] }
+  target.base.onboarding = cloneOnboarding(stored.onboarding)
 }
 
 interface LegacyState {
@@ -859,7 +880,7 @@ function ensureBuffer(collector: DesktopFrameMetrics): MetricsBuffer {
   const state: MetricsState = {
     areas: [...meta.areas],
     caps: { ...meta.caps },
-    onboarding: { open: { ...meta.onboarding.open }, sent: [...meta.onboarding.sent] },
+    onboarding: cloneOnboarding(meta.onboarding),
     today,
     v: 1
   }
@@ -885,7 +906,7 @@ function rollBuffer(target: MetricsBuffer): void {
   target.state = emptyState(day, botCount)
   target.state.onboarding = onboarding
   target.base = emptyState(day, botCount)
-  target.base.onboarding = { open: { ...reported.open }, sent: [...reported.sent] }
+  target.base.onboarding = cloneOnboarding(reported)
   target.dirty = true
 }
 
@@ -1293,6 +1314,7 @@ export function noteInteraction(now = Date.now(), mode: DesktopMode = $workspace
   const gap = lastInteractionAt ? now - lastInteractionAt : 0
 
   lastInteractionAt = now
+  noteBoundConnection(now)
 
   void withState(current => {
     const entry = (current.today.modes[mode] ??= { activeMs: 0, messages: 0 })
@@ -1305,23 +1327,19 @@ export function noteInteraction(now = Date.now(), mode: DesktopMode = $workspace
 
 /** The user sent a message from a session in `mode` (a bot-owned tile is `bots`). */
 export function noteMessageSent(mode: DesktopMode = $workspaceMode.get()): void {
-  void withState(
+  void withState(current => {
+    const entry = (current.today.modes[mode] ??= { activeMs: 0, messages: 0 })
+
+    entry.messages += 1
+  })
+  // Decided under the metadata lock: a peer window's steps count as evidence, and only one window reports.
+  void withMetaState(
     current => {
-      const entry = (current.today.modes[mode] ??= { activeMs: 0, messages: 0 })
+      const step = firstMessageStep(current.onboarding.sent)
 
-      entry.messages += 1
-
-      const storedSent = sanitizeMeta(readJson<MetaSource>(metaKey())).onboarding.sent
-      const sent =
-        storedSent.length > 0 ? [...new Set([...storedSent, ...current.onboarding.sent])] : current.onboarding.sent
-
-      return !sent.includes('first_message:completed') && sent.some(key => !key.startsWith('first_message:'))
+      return step && updateOnboarding(current, step, 'completed') ? step : null
     },
-    onboarded => {
-      if (onboarded) {
-        recordOnboarding('first_message', 'completed')
-      }
-    }
+    step => step && sendOnboarding(step, 'completed')
   )
 }
 
@@ -1381,10 +1399,63 @@ function updateOnboarding(current: MetricsState, step: DesktopOnboardingStep, ev
   const fresh = !current.onboarding.sent.includes(key)
 
   if (fresh) {
+    // Claim and retry entry land in the same metadata write: neither can survive without the other.
     current.onboarding.sent.push(key)
+    current.onboarding.pending.push(key)
   }
 
   return fresh
+}
+
+/** Send one claimed transition; it stays pending (resent by flush/tick) until the backend says
+ *  its row committed. The reply is checked against the scope and the collector (consent period)
+ *  that sent it, so a late reply from before an off/on cannot acknowledge the new period's copy. */
+function sendOnboarding(step: string, event: string): void {
+  const owner = scope
+  const requester = request
+  const collector = frameMetrics
+  const key = `${step}:${event}`
+  const flight = `${owner}|${key}`
+
+  if (!desktopMetricsEnabled() || !requester || !collector) {
+    return
+  }
+
+  let inFlight = onboardingInFlight.get(collector)
+
+  if (inFlight?.has(flight)) {
+    return
+  }
+
+  if (!inFlight) {
+    inFlight = new Set()
+    onboardingInFlight.set(collector, inFlight)
+  }
+
+  const sending = inFlight
+
+  sending.add(flight)
+  void requester('shared_metrics.desktop_onboarding', { event, step })
+    .then(result => {
+      if (onboardingSettled(result) && scope === owner && frameMetrics === collector) {
+        void withMetaState(
+          current => {
+            current.onboarding.pending = current.onboarding.pending.filter(entry => entry !== key)
+          },
+          undefined,
+          collector
+        )
+      }
+    })
+    .catch(() => undefined)
+    .finally(() => sending.delete(flight))
+}
+
+function resendUnackedOnboarding(): void {
+  // Every claim writes its pending entry into the shared metadata record in the same write.
+  for (const key of sanitizeMeta(readJson<MetaSource>(metaKey())).onboarding.pending) {
+    sendOnboarding(key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1))
+  }
 }
 
 /** One first-run step transition, once per (step, event) per profile. A step
@@ -1397,11 +1468,7 @@ export function recordOnboarding(step: DesktopOnboardingStep, event: DesktopOnbo
 
   void withMetaState(
     current => updateOnboarding(current, step, event),
-    fresh => {
-      if (fresh) {
-        send('shared_metrics.desktop_onboarding', { event, step })
-      }
-    }
+    fresh => fresh && sendOnboarding(step, event)
   )
 }
 
@@ -1437,7 +1504,7 @@ function reportAbandonedSteps(): void {
     },
     abandoned => {
       for (const step of abandoned) {
-        send('shared_metrics.desktop_onboarding', { event: 'abandoned', step })
+        sendOnboarding(step, 'abandoned')
       }
     }
   )
@@ -1664,7 +1731,9 @@ export function flushDesktopMetrics(): void {
     send(method, params)
   }
 
+  resendUnackedOnboarding()
   void flushPendingDays()
+  void flushConnectionDays(request, scope)
   void drainRendererCrashes()
 }
 
@@ -1696,11 +1765,22 @@ function forgetInMemory(): void {
   frameMetrics = null
 }
 
+// Connection counts ride the same consent permit as the frame collector.
+setConnectionMetricsPermit(() => desktopMetricsEnabled() && frameMetrics?.isCurrent() === true)
+
+/** The user worked in the bound scope today (only while its collection is on). */
+function noteBoundConnection(now?: number): void {
+  if (boundOwner !== null) {
+    void noteConnectionInUse(scope, boundOwner.slice(0, boundOwner.lastIndexOf('|')) || null, now)
+  }
+}
+
 function closeDesktopMetricsGate(decided: boolean): void {
   if (decided) {
     preConsent = null
   }
 
+  releaseConnectionScope('drop')
   $desktopMetricsGate.set('off')
   forgetInMemory()
   tellMain(false)
@@ -1722,6 +1802,8 @@ export async function captureDesktopMetricsGate(
 
   async function withdrawCapturedConsent(decided: boolean): Promise<boolean> {
     const currentOwner = ownsView() && sameCohort(DesktopFrameMetrics.capture(key))
+
+    void purgeConnectionMetrics(ownerScope)
 
     if (currentOwner) {
       closeDesktopMetricsGate(decided)
@@ -1802,6 +1884,7 @@ function setDesktopMetricsGate(next: Exclude<DesktopMetricsGate, 'off'>, capture
   $desktopMetricsGate.set(next)
 
   if (next !== 'on') {
+    releaseConnectionScope('drop')
     frameMetrics?.stop()
     frameMetrics = null
   }
@@ -1814,6 +1897,7 @@ function setDesktopMetricsGate(next: Exclude<DesktopMetricsGate, 'off'>, capture
     frameMetrics = new DesktopFrameMetrics(stateKey(), captured)
     frameMetrics.track(visibleMaxSpanMs)
     tellMain(true)
+    void activateConnectionScope(scope)
     flushDesktopMetrics()
     held.forEach(replay => replay())
   }
@@ -1854,6 +1938,7 @@ $apiRequestScope.listen((next, previous) => {
 
   // Publication revokes this owner's authority immediately; keep its counters under its own key.
   void persistBufferedMetrics(true)
+  releaseConnectionScope('hold')
   boundOwner = null
   request = null
   preConsent = null
@@ -1876,6 +1961,7 @@ export function dropDesktopMetricsForProfile(profile: string, connectionId = 'lo
       $desktopMetricsGate.set(null)
     }
 
+    void purgeConnectionMetrics(scopeKey(`${connection}|${profile}`))
     void DesktopFrameMetrics.purge(key)
   }
 }
@@ -1897,6 +1983,7 @@ export async function migrateDesktopMetricsForProfile(from: string, to: string):
       $desktopMetricsGate.set(null)
     }
 
+    void renameConnectionMetricsScope(scopeKey(`${connection}|${from}`), scopeKey(`${connection}|${to}`))
     await DesktopFrameMetrics.migrate(oldKey, newKey)
   }
 }
@@ -1913,6 +2000,11 @@ export function tickDesktopMetrics(): void {
 
   void persistBufferedMetrics(false)
   void flushPendingDays()
+
+  if (desktopMetricsEnabled() && request && frameMetrics?.isCurrent()) {
+    resendUnackedOnboarding()
+    void flushConnectionDays(request, scope)
+  }
 }
 /** Test-only: write buffered counters locally without draining the outbox. */
 export function persistDesktopMetricsForTests(): void {
@@ -1926,6 +2018,7 @@ export function resetDesktopMetricsForTests(): void {
   preConsent = []
   request = null
   queue = []
+  onboardingInFlight = new WeakMap()
   flushingDays = false
   botCount = 0
   lastInteractionAt = 0

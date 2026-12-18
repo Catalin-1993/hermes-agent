@@ -44,6 +44,7 @@ import {
 import { CreateProfileDialog } from './create-profile-dialog'
 import { DeleteProfileDialog } from './delete-profile-dialog'
 import { RenameProfileDialog } from './rename-profile-dialog'
+import { UnfinishedDeletesNotice } from './unfinished-deletes'
 
 interface ProfilesViewProps {
   onClose: () => void
@@ -144,9 +145,13 @@ function ProfileManager({ onClose }: ProfilesViewProps) {
       ) : profiles.length === 0 ? (
         <PanelEmpty
           action={
-            <Button onClick={() => setCreateOpen(true)} size="sm">
-              {p.newProfile}
-            </Button>
+            // An isolated backend can list no profiles yet still hold an unfinished delete.
+            <div className="grid justify-items-center gap-3">
+              <UnfinishedDeletesNotice className="max-w-sm text-left" />
+              <Button onClick={() => setCreateOpen(true)} size="sm">
+                {p.newProfile}
+              </Button>
+            </div>
           }
           description={p.createDesc}
           icon="organization"
@@ -185,6 +190,7 @@ function ProfileManager({ onClose }: ProfilesViewProps) {
                   profile={profile}
                 />
               ))}
+              <UnfinishedDeletesNotice className="my-1" />
               <PanelAddButton label={p.newProfile} onClick={() => setCreateOpen(true)} />
             </PanelList>
 

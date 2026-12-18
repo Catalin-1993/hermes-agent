@@ -19,7 +19,18 @@ beforeEach(() => {
   vi.clearAllMocks()
   $voicePlayback.set({ audioElement: null, messageId: null, sequence: 0, source: null, status: 'idle' })
   $wakeDetectedCount.set(0)
-  $wakeWord.set({ available: true, enabled: false, listening: false, notice: '', pending: false, phrase: 'hey hermes' })
+  $wakeWord.set({
+    available: true,
+    enabled: false,
+    engineFailing: false,
+    listening: false,
+    notice: '',
+    pending: false,
+    phrase: 'hey hermes',
+    unheard: [],
+    unsaved: '',
+    unsavedIf: ''
+  })
 })
 
 afterEach(cleanup)
@@ -64,10 +75,14 @@ describe('usePortalVoiceMetrics', () => {
     $wakeWord.set({
       available: true,
       enabled: true,
+      engineFailing: false,
       listening: false,
       notice: '',
       pending: false,
-      phrase: 'hey hermes'
+      phrase: 'hey hermes',
+      unheard: [],
+      unsaved: '',
+      unsavedIf: ''
     })
 
     renderHook(() => usePortalVoiceMetrics({ autoSpeak: false }))

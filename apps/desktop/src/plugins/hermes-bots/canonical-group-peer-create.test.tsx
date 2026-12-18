@@ -487,6 +487,10 @@ function lifecycleGateway(
         {
           'groups.create': { room: state.room },
           'groups.list': { rooms: state.ended ? [] : [...older, state.room], next_offset: null },
+          'groups.list_all': {
+            rooms: state.ended ? [] : [...older, state.room].map(room => ({ ...room, profile: 'default' })),
+            next_offset: null
+          },
           'groups.state': { room: { ...state.room, room_id: params.room_id, latest_seq: 0 }, driver_status: {} },
           'groups.log': { events: [] },
           'groups.send': { event: {}, client_event_id: params.event_id, accepted: true, driver_started: true },
@@ -545,9 +549,10 @@ it.each(
   const view = entry === 'header' ? render(<GroupChatWorkspace group="Team" members={roster} />) : renderGatewayRooms()
 
   if (entry === 'header') {
-    const disband = (await screen.findByRole('button', { name: 'Disband' })) as HTMLButtonElement
-    await waitFor(() => expect(disband.disabled).toBe(false))
-    fireEvent.click(disband)
+    const more = (await screen.findByRole('button', { name: words.moreActions })) as HTMLButtonElement
+    await waitFor(() => expect(more.disabled).toBe(false))
+    fireEvent.keyDown(more, { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: words.deleteGroupChat }))
   } else {
     fireEvent.contextMenu(await screen.findByRole('button', { name: 'Team' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Disband' }))

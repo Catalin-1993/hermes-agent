@@ -191,4 +191,17 @@ describe('notifyBotOpenFailure', () => {
       detail: raw
     })
   })
+
+  it("a Cloud machine's refused Nous login adds no toast: the host's Sign in again prompt is the one notice", async () => {
+    const { notifyBotOpenFailure } = await load()
+    const refusal = Object.assign(new Error('This sign-in predates Hermes Cloud access.'), {
+      name: 'CloudSignInRequiredError'
+    })
+
+    notifyBotOpenFailure(new Error("Could not check ops's Bot Chat registry", { cause: refusal }), BOT, 'open', {
+      explain: true
+    })
+
+    expect(hostMock.notify).not.toHaveBeenCalled()
+  })
 })

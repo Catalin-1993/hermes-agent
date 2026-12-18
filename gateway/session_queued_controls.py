@@ -32,8 +32,10 @@ _UNREAD = object()
 
 
 def handlers(connection):
+    from gateway.session_queue_hold import resume_queue
     return {'prompt.steer_queued': partial(steer_queued, connection),
-            'prompt.replace_queued': partial(replace_queued, connection)}
+            'prompt.replace_queued': partial(replace_queued, connection),
+            'prompt.resume_queue': partial(resume_queue, connection)}
 
 
 def _interactive(authority, session_id):
@@ -82,7 +84,8 @@ def pending_rows(authority, ref):
         row = authority_persistence(authority).admissions.get(admission_id=admission_id)
         if row is not None and row.status == 'terminal' and row.outcome == STEERING:
             rows[admission_id] = admission_row(row)
-    return sorted(rows.values(), key=lambda row: row['seq'])
+    from gateway.session_queue_hold import queue_order
+    return sorted(rows.values(), key=queue_order)
 
 
 async def _queued(connection, ref, admission_id):
@@ -226,7 +229,12 @@ async def replace_queued(connection, ref, params):
     same new ``submission_id``) answers the same new admission; any other old admission under that
     ``submission_id`` is ``admission_conflict``, decided inside the admission's own transaction."""
     authority, actor, old_id = connection.authority, connection.actor, params['admission_id']
-    request = connection.submission(ref, {key: value for key, value in params.items() if key != 'admission_id'})
+    # Editing a text-only queued prompt must not sweep in or consume unrelated composer-staged images.
+    request = connection.submission(
+        ref,
+        {key: value for key, value in params.items() if key != 'admission_id'},
+        use_staged_images=False,
+    )
     receipt, row = await _queued(connection, ref, old_id)
     store = authority_persistence(authority)
     replacement = await asyncio.to_thread(store.admissions.find, principal_id=actor.subject,
@@ -237,6 +245,8 @@ async def replace_queued(connection, ref, params):
         if 'replace' not in queued_controls(authority, row):
             raise AuthorityRefusal('unsupported_control')
         authority.cancel_obligations.add(old_id)  # owed from before the write, like prompt.cancel
+        from gateway.session_queue_hold import inherit
+        inherit(authority, ref, row['request_id'], request.request_id)  # an edit of a held row stays held
     elif (receipt.status, receipt.outcome) != ('terminal', 'cancelled'):
         raise AuthorityRefusal('admission_conflict')  # that request id names other work
     try:

@@ -234,11 +234,14 @@ export function CanonicalGroupAttachments({
         <>
           <input
             hidden
+            multiple
             onChange={e => {
-              const file = e.target.files?.[0]
+              // Snapshot before clearing the input: resetting `value` empties the live
+              // FileList that the async upload still reads.
+              const files = Array.from(e.target.files || [])
 
-              if (file) {
-                void upload([file])
+              if (files.length) {
+                void upload(files)
               }
               e.currentTarget.value = ''
             }}

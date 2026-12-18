@@ -42,21 +42,21 @@ function BoardBlock({ board }: { board: KanbanBoard }) {
     <Block action={{ label: p.openBoard, onClick: openFullBoard }} title={p.board}>
       <div className="grid grid-cols-2 gap-1 @[22rem]:grid-cols-4" data-kanban-board-brief="">
         {stageColumns(board.columns).map(({ name, tasks }) => (
-          <button
-            className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg px-2 py-2 text-left transition-colors hover:bg-(--chrome-action-hover)"
-            key={name}
-            onClick={openFullBoard}
-            title={p.boardHint}
-            type="button"
-          >
-            <span className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-(--ui-text-secondary)">
-              <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: STAGE_TONE[name] }} />
-              <span className="truncate">{STAGE_COPY[name].label}</span>
-            </span>
-            <span className="text-[1.0625rem] font-semibold text-foreground tabular-nums">
-              {tasks.filter(task => task.status !== 'archived').length}
-            </span>
-          </button>
+          <Tip key={name} label={p.boardHint}>
+            <button
+              className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg px-2 py-2 text-left transition-colors hover:bg-(--chrome-action-hover)"
+              onClick={openFullBoard}
+              type="button"
+            >
+              <span className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-(--ui-text-secondary)">
+                <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: STAGE_TONE[name] }} />
+                <span className="truncate">{STAGE_COPY[name].label}</span>
+              </span>
+              <span className="text-[1.0625rem] font-semibold text-foreground tabular-nums">
+                {tasks.filter(task => task.status !== 'archived').length}
+              </span>
+            </button>
+          </Tip>
         ))}
       </div>
     </Block>

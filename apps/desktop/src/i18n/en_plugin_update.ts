@@ -2,6 +2,9 @@ import type { PluginUpdateTranslations } from './types_plugin_update'
 
 /** Copy for updating an installed plugin (Plugins tab): catalog re-pin consent and the security-scan override. */
 export const enPluginUpdate: PluginUpdateTranslations = {
+  capabilitiesTitle: 'Host capabilities',
+  pinInspectionFailed: (pin, reason) => `Could not inspect commit ${pin}: ${reason}`,
+  pinInspectionMismatch: pin => `Commit ${pin} has not been inspected. Retry the review before installing.`,
   folderAccess: {
     title: 'Folder access',
     hint: (name: string) => `${name} can read and change files in these folders. Revoking takes effect at once.`,

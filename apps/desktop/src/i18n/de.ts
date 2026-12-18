@@ -1,14 +1,17 @@
 // health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
+import { deApproval } from './de_approval'
 import { deBoot } from './de_boot'
 import { deFloatingVideo, deInlineWidget, deLibraryConsent } from './de_chat_visuals'
 import { deClarify } from './de_clarify'
+import { deCloudSignIn } from './de_cloud_sign_in'
 import { deConnectorAccounts } from './de_connector_accounts'
 import { deConnectorCard } from './de_connector_card'
 import { deCronControl } from './de_cron_control'
+import { deDesktopHalf } from './de_desktop_half'
+import { deErrorCard } from './de_error_card'
 import { deErrorCodes } from './de_error_codes'
-import { deErrorLayers } from './de_error_layers'
 import { deFirstRun } from './de_first_run'
 import { deGatewayHost } from './de_gateway_host'
 import { deInbox } from './de_inbox'
@@ -19,20 +22,53 @@ import { deModelSettings } from './de_model_settings'
 import { deNotices } from './de_notices'
 import { deNotifications } from './de_notifications'
 import { deOnboarding } from './de_onboarding'
+import { dePersonalities } from './de_personalities'
 import { dePluginPreviewAccess } from './de_plugin_preview_access'
 import { dePluginUpdate } from './de_plugin_update'
 import { dePluginUpdateAll } from './de_plugin_update_all'
 import { dePreviewWeb } from './de_preview_web'
 import { deProjects } from './de_projects'
+import { deReportExport } from './de_report_export'
 import { deSharedMetrics } from './de_shared_metrics'
 import { deThemePicker } from './de_theme_picker'
 import { deUpdateChannel } from './de_update_channel'
+import { deUpdateWait } from './de_update_wait'
 import { defineLocale, type TranslationOverrides } from './define-locale'
 import { introDe } from './intro-de'
 import { portalComposerCopy } from './portal-composer-copy'
 import { simplifiedAgentsCopy } from './simplified-agents'
 
 export const deOverrides = {
+  catalog: {
+    searchCategories: 'Kategorien suchen',
+    noCategoryMatches: (query: string) => `Keine Kategorien entsprechen „${query}“.`,
+    clearSearch: 'Suche löschen',
+    showAllCategories: (count: number) => `Alle ${count} anzeigen`,
+    relevance: 'Relevanz'
+  },
+  githubPrLink: {
+    stateMerged: 'Gemergt',
+    stateOpen: 'Offen',
+    stateDraft: 'Entwurf',
+    stateClosed: 'Geschlossen',
+    branch: 'Branch',
+    privateRepo: 'Privates Repository'
+  },
+  linearIssueLink: {
+    stateTriage: 'Triage',
+    stateBacklog: 'Backlog',
+    stateUnstarted: 'Zu erledigen',
+    stateStarted: 'In Bearbeitung',
+    stateCompleted: 'Erledigt',
+    stateCanceled: 'Abgebrochen',
+    priorityUrgent: 'Dringend',
+    priorityHigh: 'Hoch',
+    priorityMedium: 'Mittel',
+    priorityLow: 'Niedrig',
+    priority: 'Priorität',
+    assignee: 'Zuständig',
+    labels: 'Labels'
+  },
   simplifiedAgents: simplifiedAgentsCopy['de'],
   gatewayGroupOpen: {
     opening: 'Gruppenchat wird geöffnet…',
@@ -380,6 +416,11 @@ export const deOverrides = {
     on: 'An',
     off: 'Aus'
   },
+  chatAgentChip: {
+    hideAgentName: 'Agentennamen ausblenden',
+    showAgentName: 'Agentennamen einblenden'
+  },
+
   fileMenu: {
     revealFinder: 'Im Finder anzeigen',
     revealExplorer: 'Im Datei-Explorer anzeigen',
@@ -437,8 +478,15 @@ export const deOverrides = {
         `${name} MCP deaktiviert. Sie können es jederzeit unter Fähigkeiten → MCP wieder aktivieren.`,
       disableFailed: name => `${name} MCP konnte nicht deaktiviert werden.`
     },
+    configIssues: {
+      title: 'Probleme in config.yaml',
+      message: (count: number) =>
+        `Hermes hat ${count} ${count === 1 ? 'Problem' : 'Probleme'} in config.yaml gefunden. Diese Einstellungen werden bis zur Korrektur eventuell ignoriert.`
+    },
     errors: {
       elevenLabsNeedsKey: 'ElevenLabs-STT braucht ELEVENLABS_API_KEY.',
+      noSttProvider:
+        'Für diesen Agenten ist kein Speech-to-Text-Anbieter bereit. Wählen Sie einen unter Einstellungen → Stimme.',
       elevenLabsRejectedKey: 'ElevenLabs hat den API-Key abgelehnt (401).',
       diskFull: 'Festplatte voll – geben Sie Speicherplatz frei und versuchen Sie es dann erneut.',
       storageFailure:
@@ -457,17 +505,41 @@ export const deOverrides = {
       codeSkewRestartRequired:
         'Dieses Backend läuft nach einem Update mit altem Code. Starten Sie es neu, um den neuen Code zu laden.',
       rpcOutOfSync: 'App und Backend laufen in unterschiedlichen Versionen. Aktualisieren Sie beide.',
-      restartHermesFailed: 'Brain konnte nicht neu gestartet werden'
+      restartHermesFailed: 'Brain konnte nicht neu gestartet werden',
+      gatewayNoReply:
+        'Brain braucht zu lange für eine Antwort. Vielleicht ist es ausgelastet; versuchen Sie es gleich noch einmal.',
+      gatewayDisconnected:
+        'Die Verbindung zu Brain ist abgebrochen. Sie wird automatisch wiederhergestellt; versuchen Sie es gleich noch einmal.',
+      gatewayConnectionChanged: 'Brain hat sich währenddessen neu verbunden. Versuchen Sie es erneut.',
+      gatewayNotConnected: 'Brain ist noch nicht verbunden. Versuchen Sie es gleich noch einmal.',
+      gatewayUnreachable: 'Brain ist nicht erreichbar. Prüfen Sie, ob es läuft, und versuchen Sie es dann erneut.',
+      gatewayRestarting: 'Brain startet neu. Versuchen Sie es gleich noch einmal.'
     },
     actions: {
       restartHermes: 'Brain neu starten',
       openKeys: 'Schlüssel öffnen',
       openGateways: 'Gateways öffnen',
-      openMaintenance: 'Wartung öffnen'
+      openMaintenance: 'Wartung öffnen',
+      undoArchive: 'Rückgängig'
     },
     voice: {
       configureSpeechToText: 'Richten Sie Speech-to-Text ein, um den Sprachmodus zu verwenden.',
       couldNotStartSession: 'Sprachsession konnte nicht gestartet werden',
+      autoFallback: (engine, vendor, next) =>
+        `${engine} ist mit deinem ${vendor}-Konto nicht gestartet, daher nutzt Auto für diesen Anruf ${next}.`,
+      authFallbackQuota: (engine, account, vendor) =>
+        `Dein ${account}-Sprachkontingent ist aufgebraucht, daher läuft dieser ${engine}-Anruf über deinen ${vendor}-API-Schlüssel (minutengenau abgerechnet).`,
+      authFallbackRefused: (engine, account, vendor) =>
+        `Dein ${account}-Abo hat ${engine} abgelehnt, daher läuft dieser Anruf über deinen ${vendor}-API-Schlüssel (minutengenau abgerechnet).`,
+      authFallbackToNous: (engine, account, vendor, fromKey) =>
+        fromKey
+          ? `Dein ${vendor}-API-Schlüssel konnte diesen ${engine}-Anruf nicht übernehmen, daher läuft er über deine Nous-Credits (sekundengenau abgerechnet).`
+          : `Dein ${account}-Abo konnte diesen ${engine}-Anruf nicht übernehmen, daher läuft er über deine Nous-Credits (sekundengenau abgerechnet).`,
+      subscriptionRefused: (engine, account, vendor, hasKey) =>
+        hasKey
+          ? `${engine} konnte mit deinem ${account}-Abo nicht starten: Das Sprachkontingent ist aufgebraucht oder Sprache ist nicht enthalten. Stelle ${engine} auf deinen ${vendor}-API-Schlüssel um, um weiterzusprechen.`
+          : `${engine} konnte mit deinem ${account}-Abo nicht starten: Das Sprachkontingent ist aufgebraucht oder Sprache ist nicht enthalten. Füge einen ${vendor}-API-Schlüssel hinzu, um weiterzusprechen.`,
+      useApiKey: vendor => `${vendor}-API-Schlüssel nutzen`,
       microphoneAccessDenied: 'Mikrofonzugriff verweigert.',
       microphoneConstraintsUnsupported: 'Mikrofon-Einschränkungen werden von diesem Gerät nicht unterstützt.',
       microphoneFailed: 'Mikrofon fehlgeschlagen',
@@ -480,6 +552,28 @@ export const deOverrides = {
       noMicrophone: 'Es wurde kein Mikrofon gefunden.',
       noSpeechDetected: 'Keine Sprache erkannt',
       playbackFailed: 'Sprachwiedergabe fehlgeschlagen',
+      ackCode: 'Ich bin dran.',
+      ackDefault: 'Einen Moment.',
+      ackSteer: 'Alles klar, nehme ich mit auf.',
+      ackWeb: 'Ich sehe gleich nach.',
+      promptApproval: what => `Hermes möchte ${what}. Soll es weitermachen? Sag ja oder nein.`,
+      promptChoices: list => `Deine Optionen: ${list}.`,
+      fullAnswerInChat: 'Die vollständige Antwort steht im Chat.',
+      progressCode: 'Ich bin noch dran und gehe die Details durch.',
+      progressCodeLater: 'Ich arbeite noch und setze alles zusammen.',
+      progressDefault: 'Ich arbeite noch daran.',
+      progressDefaultLater: 'Ich bin noch dran, das dauert ein bisschen.',
+      progressRead: 'Ich recherchiere noch und lese die Details.',
+      progressReadLater: 'Ich lese noch und ziehe das Wichtigste heraus.',
+      progressSearch: 'Ich recherchiere noch und gehe die Quellen durch.',
+      progressSearchLater: 'Ich recherchiere noch und vergleiche, was ich gefunden habe.',
+      speechFailed: p =>
+        `Antworten können nicht gesprochen werden: ${p} ist fehlgeschlagen. Antworten bleiben im Chat; prüfe Einstellungen > Stimme.`,
+      speechKeyRejected: p =>
+        `Antworten können nicht gesprochen werden: ${p} hat den Schlüssel abgelehnt. Behebe das unter Einstellungen > Stimme.`,
+      speechProviderUnknown: 'der Sprachanbieter',
+      speechUnavailable:
+        'Antworten können nicht gesprochen werden: Für diesen Agenten ist keine Stimme eingerichtet. Antworten bleiben im Chat.',
       recordingFailed: 'Sprachaufnahme fehlgeschlagen',
       sayStopToEnd: phrase => `Sagen Sie „${phrase}“, um den Sprachchat zu beenden.`,
       transcriptionFailed: 'Sprachtranskription fehlgeschlagen',
@@ -489,10 +583,12 @@ export const deOverrides = {
       liveEnded: 'Live-Sprach-Session beendet',
       liveEndedConnectionLost: 'Die Live-Sprach-Session hat die Verbindung verloren.',
       liveEndedClosed: 'Die Live-Sprach-Session wurde vom Dienst geschlossen.',
+      liveEndedSessionLimit: 'Der Live-Sprachanruf hat das 10-Minuten-Limit des Dienstes erreicht.',
+      liveCallAgain: 'Erneut anrufen',
       liveError: 'Live-Sprache',
       liveDelegationFailed: 'Anfrage konnte nicht an Brain übergeben werden',
       liveUnavailable: reason =>
-        `GPT-Live-Sprachchat ist nicht verfügbar: ${reason}. Stattdessen wird Sprache-zu-Text verwendet.`
+        `Live-Sprachchat ist nicht verfügbar: ${reason}. Stattdessen wird Sprache-zu-Text verwendet.`
     },
     native: {
       approvalTitle: 'Genehmigung erforderlich',
@@ -612,11 +708,13 @@ export const deOverrides = {
       'session.focusSearch': 'Sessions durchsuchen',
       'session.togglePin': 'Aktuelle Session anheften / lösen',
       'session.archive': 'Aktuelle Session archivieren',
+      'session.undoArchive': 'Archivierung rückgängig machen',
       'workspace.newWorktree': 'Neues Worktree',
       'workspace.openFolder': 'Ordner als Projekt öffnen',
       'composer.focus': 'Composer fokussieren',
       'composer.modelPicker': 'Modellauswahl öffnen',
       'composer.voice': 'Sprachkonversation starten / stoppen',
+      'composer.dictate': 'Diktat starten / stoppen',
       'composer.reasoningUp': 'Reasoning-Stufe erhöhen',
       'composer.reasoningDown': 'Reasoning-Stufe senken',
       'view.toggleSidebar': 'Session-Sidebar umschalten',
@@ -706,6 +804,7 @@ export const deOverrides = {
   },
   settings: {
     memoryLayers: deMemoryLayers,
+    personalities: dePersonalities,
     subpages: {
       appearanceTheme: 'Design',
       appearanceTypography: 'Typografie',
@@ -787,6 +886,7 @@ export const deOverrides = {
       keybinds: 'Tastaturkürzel',
       keysTools: 'Tools',
       keysSettings: 'Einstellungen',
+      keysCustom: 'Eigene',
       mcp: 'MCP',
       archivedChats: 'Archivierte Chats',
       sessions: 'Sessions',
@@ -938,6 +1038,18 @@ export const deOverrides = {
       optional: '(optional)',
       createdOn: date => `Hinzugefügt am ${date}`,
       deleteAction: 'Gespeicherten Eintrag entfernen',
+      editAction: 'Gespeicherten Eintrag bearbeiten',
+      editTitle: 'Gespeicherten Eintrag bearbeiten',
+      editDescription:
+        'Gespeicherte Geheimnisse werden nie wieder angezeigt. Lassen Sie ein geheimes Feld leer, um den gespeicherten Wert zu behalten.',
+      editConfirm: 'Änderungen speichern',
+      saving: 'Wird gespeichert…',
+      updated: 'Gespeicherter Eintrag aktualisiert',
+      keepSecretPlaceholder: 'Leer lassen zum Beibehalten',
+      editOutdated:
+        'Dieser Eintrag wurde geändert. Schließe ihn und öffne ihn erneut, um die aktuelle Version zu bearbeiten.',
+      editUnsupported:
+        'Diese Hermes-Version kann gespeicherte Einträge noch nicht bearbeiten. Aktualisieren Sie Hermes oder löschen Sie den Eintrag und fügen Sie ihn neu hinzu.',
       otpField: 'Authentifizierungsschlüssel',
       otpPlaceholder: 'Base32-Geheimnis oder otpauth://-Link',
       otpHint:
@@ -1088,6 +1200,9 @@ export const deOverrides = {
       },
       backdropTitle: 'Chat-Hintergrund',
       backdropDesc: 'Das zarte Statuenbild hinter der Konversation.',
+      edgeHoverRevealTitle: 'Versteckte Seitenleisten beim Hover am Rand einblenden',
+      edgeHoverRevealDesc:
+        'Beim Zeigen auf einen Fensterrand gleitet eine ausgeblendete Seitenleiste oder Dateien-Leiste ein. Ausgeschaltet bleiben sie zu, bis du die Schaltfläche oder Tastenkombination verwendest.',
       userBubbleTitle: 'Nachrichten-Blase',
       userBubbleDesc:
         'Wie durchsichtig Ihre eigenen Nachrichten sind. Bei 0 deckend; bei 100 bleibt nur die Kontur übrig.',
@@ -1186,6 +1301,11 @@ export const deOverrides = {
       }
     },
     fieldLabels: defineFieldCopy({
+      'voice.clientDirect': 'Sprachanbieter direkt aufrufen',
+      'stt.streaming': 'Live-Transkription',
+      'stt.openai.streamingModel': 'OpenAI-Modell für Live-Transkription',
+      'stt.xai.model': 'xAI-STT-Modell',
+      'stt.deepinfra.model': 'DeepInfra-STT-Modell',
       model: 'Standardmodell',
       modelContextLength: 'Kontextfenster',
       fallbackProviders: 'Fallback-Modelle',
@@ -1245,15 +1365,36 @@ export const deOverrides = {
         maxSnapshots: 'Checkpoint-Limit'
       },
       voice: {
+        instructions: 'Sprachanweisungen',
+        conciseResponses: 'Kurze gesprochene Antworten',
         maxRecordingSeconds: 'Maximale Aufnahmelänge',
         autoTts: 'Antworten vorlesen',
-        voiceChatMode: 'Sprachchat-Modus',
+        voiceChatMode: 'Anrufart',
         gptLive: {
           voice: 'GPT-Live-Stimme',
           instructions: 'GPT-Live-Persona'
+        },
+        greeting: 'Beim Verbinden begrüßen',
+        grokLive: {
+          model: 'Grok Voice-Modell',
+          voice: 'Grok Voice-Stimme',
+          instructions: 'Grok Voice-Persona'
+        },
+        elevenlabsLive: {
+          model: 'ElevenLabs Realtime-Modell',
+          voice: 'ElevenLabs Realtime-Stimme',
+          instructions: 'ElevenLabs Realtime-Persona'
+        },
+        geminiLive: {
+          model: 'Gemini-Live-Modell',
+          voice: 'Gemini-Live-Stimme',
+          instructions: 'Gemini-Live-Persona',
+          googleSearch: 'Gemini-Live Google-Suche',
+          turnDetection: 'Gemini-Live Sprecherkennung'
         }
       },
       stt: {
+        language: 'Gesprochene Sprache',
         enabled: 'Spracherkennung',
         echoTranscripts: 'Transkripte wiedergeben',
         provider: 'Spracherkennungs-Anbieter',
@@ -1372,6 +1513,10 @@ export const deOverrides = {
       }
     }),
     fieldDescriptions: defineFieldCopy({
+      'voice.clientDirect':
+        'Ist die App mit einem entfernten Rechner verbunden, ruft sie die Sprache-zu-Text- und Text-zu-Sprache-Anbieter selbst mit dessen Einstellungen und Schlüssel auf, statt das Audio über den Rechner zu leiten. Aus: Alles Audio läuft über den Rechner.',
+      'stt.streaming':
+        'Zeigt Text, während du sprichst (OpenAI, xAI, ElevenLabs). Bei einem Fehler wird die Aufnahme verwendet.',
       model: 'Wird für neue Chats verwendet, sofern Sie im Composer kein anderes Modell wählen.',
       modelContextLength: 'Auf 0 lassen, um das erkannte Kontextfenster des gewählten Modells zu verwenden.',
       fallbackProviders: 'Backup-Anbieter:Modell-Einträge, die versucht werden, wenn das Standardmodell fehlschlägt.',
@@ -1446,13 +1591,38 @@ export const deOverrides = {
         }
       },
       voice: {
+        instructions:
+          'Wie Hermes in jedem Sprachgespräch mit Ihnen reden soll, in Ihren eigenen Worten (Sprache, Detailgrad, Aussprache). Wird mit jedem gesprochenen Zug gesendet und der GPT-Live-Persona hinzugefügt; getippte Nachrichten sehen sie nie.',
+        conciseResponses:
+          'Bittet um wenige kurze, sprechbare Sätze (keine Tabellen oder Codeblöcke), wenn die Antwort vorgelesen wird. Ausschalten, um Diktat wie getippte Eingabe zu behandeln.',
         autoTts: 'Assistentenantworten automatisch vorlesen.',
         voiceChatMode:
-          'chained: Sprache zu Text → Brain → Text zu Sprache mit den Anbietern unten. gpt-live: Ein Vollduplex-Sprachmodell von OpenAI (gpt-live-1) hört zu und spricht und übergibt jede echte Anfrage an Brain – das von Ihnen gewählte Modell antwortet mit allen Tools. Erfordert einen OpenAI-API-Schlüssel; die Sprachschicht kostet 0,05 $ pro Minute.',
+          'chained: Sprache zu Text → Brain → Text zu Sprache mit den Anbietern unten. gpt-live: Ein Vollduplex-Sprachmodell von OpenAI (gpt-live-1.1) hört zu und spricht und übergibt jede echte Anfrage an Brain – das von Ihnen gewählte Modell antwortet mit allen Tools. Läuft über deine ChatGPT-Anmeldung oder einen OpenAI-API-Schlüssel (die Sprachschicht kostet dann 0,05 $ pro Minute); die Konten unten legen fest, was genutzt wird. Unter Auto läuft gpt-live zuerst über die Anmeldung, dann über den Schlüssel und zuletzt über dein Nous-Guthaben (Nous-Konto mit bezahltem Zugang, sekundengenau abgerechnet), auch wenn die anderen den Anruf nicht übernehmen können.',
         gptLive: {
           voice: 'Stimme für den GPT-Live-Modus. Eigene Stimm-IDs werden akzeptiert.',
           instructions:
             'Zusätzliche Sätze für die Live-Sprachpersona (Ton, Tempo, Sprache). Brain behält seinen eigenen System-Prompt.'
+        },
+        greeting: 'Die Live-Stimme sagt ein kurzes Hallo („Hey, was kann ich tun?“), sobald ein Anruf verbunden ist.',
+        grokLive: {
+          model: 'xAI-Echtzeit-Sprachmodell für Vollduplex-Sprachchat.',
+          voice: 'Stimme für den Grok Voice-Modus.',
+          instructions:
+            'Zusätzliche Sätze für die Grok Voice-Persona (Ton, Tempo, Sprache). Hermes behält seinen eigenen Systemprompt.'
+        },
+        elevenlabsLive: {
+          model: 'ElevenLabs-Realtime-Modell: Mini ist am schnellsten und günstigsten, Max denkt vor der Antwort nach.',
+          voice: 'Stimme für den ElevenLabs-Realtime-Modus (ein ElevenLabs-Realtime-Stimmenname).',
+          instructions:
+            'Zusätzliche Sätze für die ElevenLabs-Persona (Ton, Tempo, Sprache). Hermes behält seinen eigenen Systemprompt.'
+        },
+        geminiLive: {
+          model: 'Natives Gemini-Live-Audiomodell für den Vollduplex-Sprachchat.',
+          voice: 'Stimme für den Gemini-Live-Modus.',
+          instructions:
+            'Zusätzliche Sätze für die Gemini-Live-Sprachpersona (Ton, Tempo, Sprache). Hermes behält seinen eigenen System-Prompt.',
+          googleSearch: 'Erlaubt Gemini Live, schnelle gesprochene Antworten mit der Google-Suche zu fundieren.',
+          turnDetection: 'Empfindlichkeit der Sprachaktivitätserkennung für Gemini-Live-Beiträge.'
         }
       },
       tts: {
@@ -1471,6 +1641,8 @@ export const deOverrides = {
         }
       },
       stt: {
+        language:
+          'Die Sprache, die Sie sprechen; wird jedem Transkriptionsanbieter als Hinweis gesendet (en, es, …). Leer lassen für automatische Erkennung.',
         enabled: 'Lokale oder anbieterbasierte Sprachtranskription aktivieren.',
         echoTranscripts: 'Das rohe 🎙️-Transkript von Sprachnachrichten zurück in den Chat posten.',
         elevenlabs: {
@@ -1578,6 +1750,7 @@ export const deOverrides = {
         'Der Infobereich ist nicht verfügbar. Fenster werden normal minimiert und geschlossen. Schalten Sie die Option aus und wieder ein, um es erneut zu versuchen.',
       none: 'Keine',
       noneParen: '(keine)',
+      builtinEngine: 'Eingebaut',
       builtinOnly: 'Nur eingebaut',
       notSet: 'Nicht festgelegt',
       commaSeparated: 'durch Komma getrennte Werte',
@@ -1607,6 +1780,9 @@ export const deOverrides = {
         'Wie groß eine lokale Datei sein darf, die Desktop für Vorschauen und Bildanhänge lädt, in MB. Standard ist 16. Remote-Anhänge ohne Bild verwenden ein eigenes Limit von 256 MB. Ein sehr hoher Wert lädt die gesamte Datei in den Speicher, was die App einfrieren oder abstürzen lassen kann.',
       attachmentSizeUnit: 'MB',
       attachmentSizeLabel: 'Maximale Vorschau-/Bildladegröße in Megabyte',
+      voiceShortcutHintTitle: 'Tastenkürzel für Sprachaufnahme',
+      voiceShortcutHintDesc:
+        'Lege das Tastenkürzel für die Sprachaufnahme unter Einstellungen → Tastaturkürzel fest („Sprachkonversation starten / stoppen“). Der Konfigurationswert voice.record_key gilt nur für CLI und TUI.',
       desktopReadAloudTitle: 'Antworten in dieser App vorlesen',
       desktopReadAloudDesc:
         'Liest jede fertige Antwort in Desktop vor. Derselbe Schalter wie im Eingabefeld; er gilt für alle offenen Fenster, und Ausschalten stoppt eine Antwort mitten im Satz. „Antworten vorlesen“ unten gilt für Messaging und die CLI.',
@@ -1661,7 +1837,34 @@ export const deOverrides = {
       shortcutDesc: 'Benötigt mindestens eine Zusatztaste, z. B. CommandOrControl+Shift+Leertaste.',
       active: 'Das Tastaturkürzel ist aktiv.',
       takenBy: 'Eine andere App verwendet dieses Tastaturkürzel bereits — wählen Sie ein anderes.',
-      invalidShortcut: 'Kein gültiges Tastaturkürzel. Fügen Sie mindestens eine Zusatztaste hinzu.'
+      invalidShortcut: 'Kein gültiges Tastaturkürzel. Fügen Sie mindestens eine Zusatztaste hinzu.',
+      ask: 'Hermes fragen…',
+      disconnected: 'Nicht verbunden – öffne Hermes zum erneuten Verbinden',
+      sendTo: 'Senden an',
+      targetSession: 'Zielsitzung',
+      currentChat: 'Aktueller Chat',
+      newSession: 'Neue Sitzung',
+      captureExpired: 'Die Fensteraufnahme ist abgelaufen.',
+      unconfirmed: 'Versand unbestätigt. Prüfe vor dem erneuten Senden den Chat. Esc zum Schließen.',
+      sendFailed: 'Die Nachricht konnte nicht gesendet werden.',
+      wrongChat:
+        'Die Nachricht ist möglicherweise in einem anderen Chat angekommen. Prüfe das vor dem erneuten Senden.',
+      attachWindow: 'Fenster…',
+      windowSearch: 'Fenster nach Namen suchen',
+      windowNone: 'Kein offenes Fenster passt.',
+      windowRemove: 'Fenster entfernen',
+      windowCaptureFailed:
+        'Dieses Fenster ist geschlossen oder konnte nicht aufgenommen werden. Nichts wurde angehängt.',
+      windowExpired: 'Diese Fensterliste ist veraltet. Suchen Sie erneut.',
+      windowPermission: 'Erlauben Sie Hermes die Bildschirmaufnahme, um das Fenster einer anderen App aufzunehmen.',
+      windowOwnerUnavailable:
+        'Die zugehörige App konnte nicht ermittelt werden. Versuche es mit einem Fenster einer anderen App.',
+      windowX11FrameUnavailable:
+        'X11-Fensterrahmen nicht überprüfbar. Verwende einen Fenstermanager mit eigenem Rahmen pro Fenster oder sende nur Text.',
+      windowX11Unavailable:
+        'Fenster können nicht aufgelistet werden. Prüfe, ob X11 oder XWayland läuft und xprop und xwininfo installiert sind.',
+      windowListFailed: 'Offene Fenster konnten nicht aufgelistet werden.',
+      windowReattach: 'Das Fensterbild wurde nicht gesendet. Hänge das Fenster erneut an, um es mitzuschicken.'
     },
     credentials: {
       pasteKey: 'Schlüssel einfügen',
@@ -1713,14 +1916,23 @@ export const deOverrides = {
       updateAllRunning: 'Alle Instanzen werden aktualisiert…',
       updateAllDone: 'Updates versendet',
       updateAllFailed: 'Update-Verteilung fehlgeschlagen',
+      updateAllConfirmTitle: 'Hermes überall aktualisieren?',
+      updateAllConfirmDesc:
+        'Hermes wird auf jedem dieser Systeme aktualisiert und neu gestartet. Laufende Turns stoppen, bis es wieder da ist.',
       updateSkippedCloud: 'Wird von Brain Cloud verwaltet',
+      updateSkippedTargetChanged:
+        'Nicht aktualisiert: Die Verbindung zeigt jetzt auf eine andere Adresse als die bestätigte',
+      updateUpToDate: 'Aktuell',
+      updateAvailableShort: 'Update verfügbar',
+      updateAllNothing: 'Alle Instanzen sind aktuell.',
+      updateAllUnknown: 'Konnte nicht geprüft werden, bleibt unverändert',
       kindLocal: 'Lokal',
       kindRemote: 'Remote-Gateway',
       kindCloud: 'Brain Cloud',
       kindSsh: 'SSH',
       kindLocalDesc: 'Die Brain-Laufzeitumgebung, die von dieser App verwaltet wird.',
       kindRemoteDesc: 'Ein Brain Gateway, das über HTTP(S) erreichbar ist – LAN, Tailscale oder das Internet.',
-      kindCloudDesc: 'Eine gehostete Instanz, die über Ihr Brain-Cloud-Konto gefunden wurde.',
+      kindCloudDesc: 'Eine Brain-Cloud-Maschine, die nach der Anmeldung automatisch gespeichert wird.',
       kindSshDesc: 'Eine Brain-Installation, die über SSH erreicht wird.',
       labelTitle: 'Name',
       labelDesc:
@@ -1741,7 +1953,7 @@ export const deOverrides = {
       sameBackendHint: (label: string) => `Gleiches Backend wie „${label}“`,
       localAddHint: 'Lokal ist nicht verfügbar: Die verwaltete lokale Verbindung existiert bereits (es gibt nur eine).',
       cloudAddHint:
-        'Tipp: Die Anmeldung unter Brain Cloud oben erkennt Ihre Agents automatisch – verwenden Sie dieses Formular nur, um eine bekannte Instanz-URL manuell zu registrieren.',
+        'Tipp: Die Anmeldung unter Brain Cloud oben fügt Ihre Maschinen automatisch hinzu – verwenden Sie dieses Formular nur, um eine bekannte Maschinen-URL manuell zu registrieren.',
       save: 'Verbindung speichern',
       saving: 'Wird gespeichert…',
       cancel: 'Abbrechen',
@@ -1786,41 +1998,9 @@ export const deOverrides = {
       cloudTitle: 'Brain Cloud',
       cloudDesc:
         'Melden Sie sich einmal bei Brain Cloud an und wählen Sie aus den Agents in Ihrem Konto – ohne eine URL einzufügen.',
-      cloudSignInTitle: 'Brain Cloud',
-      cloudSignIn: 'Bei Brain Cloud anmelden',
-      cloudSignedIn: 'Bei Brain Cloud angemeldet',
-      cloudNeedsSignIn: 'Melden Sie sich bei Brain Cloud an, um die Agents in Ihrem Konto zu finden.',
-      cloudSignedInDesc:
-        'Sie sind angemeldet. Wählen Sie unten einen Agent; die Session wird automatisch aktualisiert.',
-      cloudAgentsTitle: 'Ihre Agents',
-      cloudOrgPickerTitle: 'Organisation auswählen',
-      cloudOrgSelect: 'Auswählen',
-      cloudOrgChange: 'Organisation ändern',
-      cloudOrgRole: role => `Rolle: ${role}`,
-      cloudLoadingAgents: 'Ihre Agents werden geladen…',
-      cloudNoAgents: {
-        before: 'Keine Agents in diesem Konto gefunden. Legen Sie einen im ',
-        linkText: 'Nous-Portal',
-        after: ' an und aktualisieren Sie dann.'
-      },
-      cloudRefresh: 'Aktualisieren',
-      cloudConnect: 'Verbinden',
-      cloudSavedTitle: 'Gespeicherte Cloud-Gateways',
-      cloudSavedDesc:
-        'Verwenden Sie ein gespeichertes Gateway, ohne Ihren Standard zu ändern. Melden Sie sich unten an, um Instanzen hinzuzufügen. Namen und Anmeldung verwalten Sie in der Liste der gespeicherten Verbindungen.',
-      cloudUseSaved: 'Gateway verwenden',
-      cloudActive: 'In diesem Fenster aktiv',
-      cloudConnecting: 'Verbindung wird hergestellt…',
-      cloudDiscoverFailed: 'Ihre Brain-Cloud-Agents konnten nicht geladen werden',
+      ...deCloudSignIn,
       cloudConnectFailed: 'Keine Verbindung zu diesem Agent möglich',
       cloudSignInFailed: 'Anmeldung bei Brain Cloud fehlgeschlagen',
-      cloudSignedOutTitle: 'Von Brain Cloud abgemeldet',
-      cloudSignedOutMessage: 'Die Brain-Cloud-Session wurde geleert.',
-      cloudConnectedTitle: 'Verbunden',
-      cloudConnectedPill: 'Verbunden',
-      cloudConnectedTo: name => `Mit ${name} verbunden.`,
-      cloudAgentProvisioning: 'Provisionierung…',
-      cloudStatusLabel: status => `Status: ${status}`,
       remoteUrlTitle: 'Remote-URL',
       remoteUrlDesc: 'Basis-URL für das Remote-Dashboard-Backend. Pfad-Präfixe werden unterstützt, z. B. /hermes.',
       probing: 'Authentifizierungsmethode dieses Gateways wird geprüft…',
@@ -1926,7 +2106,16 @@ export const deOverrides = {
     keys: {
       loading: 'API-Schlüssel und Anmeldedaten werden geladen…',
       failedLoad: 'API-Schlüssel konnten nicht geladen werden',
-      empty: 'In dieser Kategorie ist noch nichts konfiguriert.'
+      empty: 'In dieser Kategorie ist noch nichts konfiguriert.',
+      customTitle: 'Eigene Schlüssel',
+      customHint:
+        'Umgebungsvariablen in der .env, die Hermes nicht selbst definiert. Nutze sie für Skills, Skripte, MCP-Server oder eigene Tools.',
+      addCustomKey: 'Eigenen Schlüssel hinzufügen',
+      customKeyName: 'Variablenname',
+      customKeyNamePlaceholder: 'z. B. MY_SERVICE_API_KEY',
+      customKeyExists: 'Eine Variable mit diesem Namen existiert bereits.',
+      invalidKeyName: 'Nur Buchstaben, Ziffern und Unterstriche (muss mit einem Buchstaben oder Unterstrich beginnen).',
+      add: 'Hinzufügen'
     },
     search: {
       placeholder: 'Alle Einstellungen durchsuchen…',
@@ -2373,6 +2562,10 @@ export const deOverrides = {
       clearDirFailed: 'Standardordner konnte nicht geleert werden'
     },
     backup: {
+      restoreUnknown:
+        'Es ist unklar, ob die Wiederherstellung abgeschlossen ist. Der Agent bleibt reserviert. „Erneut prüfen“ ruft nur den Status ab und startet die Wiederherstellung nicht neu.',
+      sourceChanged:
+        'Die Quelladresse hat sich geändert oder konnte nicht geprüft werden. Beginne von vorn, um die Quelle vor der Übertragung zu bestätigen.',
       unavailableHere:
         'Für diesen Agenten nicht verfügbar: Seine Einstellungen liegen in einer Remote-Konfiguration statt in einer Einstellungsdatei auf seinem Rechner, und Sicherung und Übertragung kopieren diese Datei.'
     },
@@ -2411,6 +2604,9 @@ export const deOverrides = {
       nousAuthFailed: 'Die Nous-Portal-Anmeldung wurde nicht abgeschlossen',
       nousAuthFailedMessage: 'Versuchen Sie es erneut.',
       nousAuthTryAgain: 'Erneut versuchen',
+      oauthAuthDoneTitle: provider => `${provider} verbunden`,
+      oauthAuthDoneMessage: 'Anmeldung abgeschlossen. Dieses Backend ist einsatzbereit.',
+      oauthAuthFailed: provider => `Anmeldung bei ${provider} wurde nicht abgeschlossen`,
       noApiKeyRequired: 'Kein API-Key erforderlich.',
       postSetupHint: step =>
         `Dieses Backend braucht eine einmalige Installation (${step}). Läuft auf diesem Rechner – kann ein paar Minuten dauern.`,
@@ -2639,6 +2835,7 @@ export const deOverrides = {
       pinnedBadge: sha => `gepinnt @ ${sha}`,
       ...dePluginUpdate,
       ...dePluginUpdateAll,
+      ...deDesktopHalf,
       ...dePluginPreviewAccess,
       uninstall: 'Deinstallieren',
       uninstallTip: (name: string, profile: string) => `${name} aus ${profile} deinstallieren`,
@@ -2782,7 +2979,7 @@ export const deOverrides = {
     agentsCount: count => `${count} ${count === 1 ? 'Agent' : 'Agents'}`,
     activeCount: count => `${count} aktiv`,
     failedCount: count => `${count} fehlgeschlagen`,
-    toolsCount: count => `${count} Tools`,
+    toolsCount: count => `${count} ${count === 1 ? 'Tool' : 'Tools'}`,
     filesCount: count => `${count} Dateien`,
     updatedAgo: age => `vor ${age} aktualisiert`,
     ageNow: 'jetzt',
@@ -2985,15 +3182,24 @@ export const deOverrides = {
       backupDesc: 'Konfiguration, Memories, Skills und Sessions als ZIP packen',
       debugShare: 'Debug-Freigabe',
       debugShareDesc:
-        'Eine Zusammenfassung hochladen (Versionen, Konfigurationsschlüssel, Fehlerzähler; kein Logtext), teilbaren Link erhalten (wird nach 6h automatisch gelöscht)',
-      debugShareConfirm: 'Debug-Bericht in ein öffentliches Paste hochladen?',
+        'Ein Debug-Paket mit vollständigen Logs privat an das Nous-Team senden (kein öffentliches Paste; wird nach 14 Tagen automatisch gelöscht)',
+      debugShareConfirm: 'Debug-Bericht privat an das Nous-Team senden?',
       debugShareConfirmDesc:
-        'Lädt eine Zusammenfassung zu einem öffentlichen Paste-Dienst hoch: Hermes-, Python- und OS-Versionen, Namen verbundener Plattformen und Toolsets, Konfigurationsschlüssel (ohne Werte) und Warnungs-/Fehlerzähler. Sie enthält keine Logzeilen und keinen Nachrichtentext. Pastes werden nach 6 Stunden automatisch gelöscht; ist paste.rs nicht erreichbar, bleiben sie beim Ausweichdienst dpaste.com 1 Tag öffentlich und lassen sich nicht vorzeitig löschen.',
-      debugShareRunning: 'Debug-Bericht wird hochgeladen...',
-      debugShareLinks: 'Freigabelinks',
+        'Lädt ein Debug-Paket in den internen Speicher von Nous hoch, nicht in ein öffentliches Paste. Es enthält Systeminformationen (Betriebssystem, Python- und Hermes-Version, Anbieter, welche API-Schlüssel konfiguriert sind, nie die Schlüssel selbst) sowie die vollständigen Logs des Agenten, des Hermes-Dienstes und der Desktop-App (je bis zu 512 KB, dazu Update-Logs, falls vorhanden), die wahrscheinlich Gesprächsinhalte, Tool-Ausgaben und Dateipfade enthalten. Geheimnisse werden vor dem Hochladen geschwärzt. Nur Nous-Mitarbeitende und freigeschaltete Discord-Moderatoren können es ansehen; es wird nach 14 Tagen automatisch gelöscht.',
+      debugShareSend: 'An Nous senden',
+      debugShareRunning: 'Wird an Nous gesendet...',
+      debugShareSent: 'Privat an das Nous-Team gesendet',
+      debugShareSentDesc:
+        'Nur Nous-Mitarbeitende können diesen Link öffnen. Teilen Sie ihn oder die Referenz-ID in Ihrem Support-Thread. Das Paket wird nach 14 Tagen automatisch gelöscht.',
+      debugShareViewLink: 'Link für Mitarbeitende',
+      debugShareReference: 'Referenz-ID',
       debugShareFailed: 'Debug-Freigabe fehlgeschlagen',
+      debugShareBackendTooOld:
+        'Nicht gesendet: Das verbundene Hermes ist zu alt für die private Debug-Freigabe. Aktualisieren Sie Hermes auf diesem Rechner und versuchen Sie es erneut.',
       copyLink: 'Link kopieren',
       linkCopied: 'Link kopiert',
+      copyId: 'ID kopieren',
+      idCopied: 'Referenz-ID kopiert',
       curator: 'Skill-Curator',
       curatorDesc: 'Hintergrundprüfung, die veraltete, von Agenten erstellte Skills archiviert',
       curatorPaused: 'Pausiert',
@@ -3022,6 +3228,18 @@ export const deOverrides = {
     }
   },
   messaging: {
+    sections: { setUp: 'Eingerichtet', notSetUp: 'Nicht eingerichtet' },
+    manage: 'Verwalten',
+    setUp: 'Einrichten',
+    filter: 'Filter',
+    filterShow: 'Anzeigen',
+    clearSearch: 'Suche löschen',
+    waitingChip: count => `${count} wartend`,
+    turnOn: name => `${name} einschalten`,
+    noChanges: 'Keine Änderungen zum Speichern',
+    emptyTitle: 'Keine Messaging-Plattformen gefunden',
+    emptyQuery: query => `Keine Plattformen passen zu „${query}“.`,
+    emptyBody: 'Versuche eine andere Suche oder einen anderen Filter.',
     catalog: {
       sectionTitle: 'Zum Installieren verfügbar',
       badges: { official: 'Offiziell', verified: 'Geprüft' },
@@ -3082,6 +3300,9 @@ export const deOverrides = {
     replaceValue: 'Aktuellen Wert ersetzen',
     openDocs: 'Dokumentation öffnen',
     clearField: key => `${key} löschen`,
+    clearConfirmTitle: key => `${key} löschen?`,
+    clearConfirmDesc: platform =>
+      `${platform} verliert diesen gespeicherten Wert. Füge ihn erneut ein, um ihn wiederherzustellen.`,
     addListEntry: 'Weitere hinzufügen',
     removeListEntry: 'Entfernen',
     listEntryPlaceholder: 'ID eingeben',
@@ -3137,6 +3358,9 @@ export const deOverrides = {
       linkedAccounts: 'Verknüpfte Konten',
       unlink: 'Trennen',
       unlinkFailed: 'Konto konnte nicht getrennt werden',
+      unlinkConfirmTitle: 'Dieses Konto trennen?',
+      unlinkConfirmDesc: (account, platform) =>
+        `${account} kann Hermes auf ${platform} erst wieder schreiben, nachdem es erneut verknüpft wurde.`,
       stepOpen: (platform: string) => `1. Scanne den Code mit dem Handy oder öffne den Bot in ${platform}.`,
       stepSend: '2. Sende dem Bot diese Nachricht von dem Konto, das du verknüpfen willst:',
       open: (platform: string) => `${platform} öffnen`,
@@ -3549,6 +3773,7 @@ export const deOverrides = {
     failedDelete: 'Profil konnte nicht gelöscht werden',
     failedCopy: 'Setup-Befehl konnte nicht kopiert werden',
     failedLoadSoul: 'SOUL.md konnte nicht geladen werden',
+    unfinishedDelete: 'Löschen nicht abgeschlossen',
     failedSaveSoul: 'SOUL.md konnte nicht gespeichert werden',
     failedCreate: 'Profil konnte nicht erstellt werden',
     failedRename: 'Profil konnte nicht umbenannt werden'
@@ -3796,6 +4021,9 @@ export const deOverrides = {
       profile: 'Profil',
       project: 'Projekt',
       archived: 'Archiviert',
+      source: 'Quelle',
+      hideMessagingChats: 'Messaging-Chats ausblenden',
+      messagingChatsHidden: 'Messaging-Chats ausgeblendet',
       resetToDefaults: 'Auf Standard zurücksetzen',
       expandAll: 'Alle ausklappen',
       collapseAll: 'Alle einklappen',
@@ -3851,6 +4079,9 @@ export const deOverrides = {
     noMatch: query => `Keine Sessions passen zu “${query}”.`,
     results: 'Ergebnisse',
     pinned: 'Angepinnt',
+    resizePinned: 'Größe von Angepinnt ändern (Doppelklick zum Zurücksetzen)',
+    hidePinnedDetails: 'Profil und Gateway ausblenden',
+    showPinnedDetails: 'Profil und Gateway einblenden',
     sessions: 'Sessions',
     terminal: 'Terminal',
     files: 'Dateien',
@@ -3896,6 +4127,7 @@ export const deOverrides = {
       copyId: 'ID kopieren',
       export: 'Exportieren',
       branchFrom: 'Branch',
+      branchTag: branch => `Branch ${branch}`,
       rename: 'Umbenennen…',
       archive: 'Archivieren',
       unarchive: 'Archivierung aufheben',
@@ -3904,6 +4136,8 @@ export const deOverrides = {
       hideTabBar: 'Tab-Leiste ausblenden',
       openInNewTab: 'In neuem Tab öffnen',
       openInSplit: 'Im Split öffnen',
+      alreadyOpen: 'Bereits geöffnet',
+      openInNewTabAlreadyOpen: 'In neuem Tab öffnen, nicht verfügbar, bereits geöffnet',
       copyIdFailed: 'Session-ID konnte nicht kopiert werden',
       sessionActions: 'Session-Aktionen',
       sessionRunning: 'Session läuft',
@@ -3990,6 +4224,7 @@ export const deOverrides = {
     switchProfileFailed: profile => `Wechsel zu ${profile} fehlgeschlagen`,
     willSendTo: profile => `Wird an ${profile} gesendet`,
     placeholderFollowUp: 'Folge senden',
+    useSuggestion: 'Vorschlag übernehmen',
     browseAllSessions: 'Alle Sessions durchsuchen…',
     newSessionPlaceholders: [
       'Was bauen wir?',
@@ -4034,10 +4269,56 @@ export const deOverrides = {
     voiceEngine: 'Sprachchat-Engine',
     voiceEngineChained: 'Sprache-zu-Text + Brain-Stimme',
     voiceEngineLive: 'GPT-Live (Vollduplex, delegiert an Brain)',
-    voiceEngineLiveNeedsKey: 'Benötigt einen OpenAI-API-Schlüssel',
+    voiceEngineLiveNeedsKey: 'GPT-Live: bei Nous oder ChatGPT anmelden oder einen OpenAI-API-Schlüssel hinzufügen',
+    voiceEngineGeminiLive: 'Gemini Live (Vollduplex, delegiert an Hermes)',
+    voiceEngineGeminiLiveNeedsKey: 'Gemini Live: einen Gemini-API-Schlüssel hinzufügen',
+    voiceEngineNotInNous:
+      'GPT-Live läuft über dein Nous-Konto (bezahlter Zugang), deine ChatGPT-Anmeldung oder einen OpenAI-Schlüssel; die anderen Live-Stimmen laufen über dein eigenes xAI-, Google- oder ElevenLabs-Konto. Spracherkennung + Hermes-Stimme funktioniert mit Nous.',
+    voiceAccessDescription:
+      'Live-Stimmen laufen über deine Abo-Anmeldung, deinen eigenen API-Schlüssel oder (GPT-Live) dein Nous-Konto. Unter Auto kommt zuerst deine eigene Anmeldung, dann dein API-Schlüssel, dann das Nous-Guthaben – jeweils, wenn das vorherige den Anruf nicht übernehmen kann.',
+    voiceAccessUse: engine => `${engine} läuft über`,
+    voiceAccessAuto: 'Erst Abo, dann API-Schlüssel',
+    voiceAccessAutoNous: 'Erst Abo, dann API-Schlüssel, dann Nous',
+    voiceAccessSubscriptionOnly: 'Nur Abo',
+    voiceAccessApiKeyOnly: vendor => `Nur ${vendor}-API-Schlüssel`,
+    voiceAccessNousOnly: 'Nur Nous-Guthaben',
+    voiceAccessSignedIn: account => `${account}-Anmeldung: verbunden`,
+    voiceAccessNotSignedIn: account => `${account}-Anmeldung: nicht verbunden`,
+    voiceAccessNoSubscription: (engine, vendor) =>
+      `${engine} bietet keine Anmeldung: Es läuft mit deinem ${vendor}-API-Schlüssel.`,
+    voiceAccessKeyAdded: vendor => `${vendor}-API-Schlüssel: hinzugefügt`,
+    voiceAccessKeyMissing: vendor => `${vendor}-API-Schlüssel: nicht hinzugefügt`,
+    voiceAccessNous: held =>
+      held
+        ? 'Nous-Guthaben: verfügbar (bezahltes Nous-Konto)'
+        : 'Nous-Guthaben: nicht verfügbar (braucht ein bezahltes Nous-Konto)',
+    voiceAccessNousRefresh: 'Nous-Guthaben: deine Nous-Anmeldung wird beim Start eines Anrufs erneuert',
+    voiceAccessAddKey: 'API-Schlüssel hinzufügen',
+    voiceAccessNextSubscription: account => `Nächster Anruf: dein ${account}-Abo`,
+    voiceAccessNextChain: steps =>
+      `Nächster Anruf: ${steps} – jeweils, wenn das vorherige den Anruf nicht übernehmen kann`,
+    voiceAccessThen: (before, after) => `${before}, dann ${after}`,
+    voiceAccessStepPlan: account => `dein ${account}-Abo`,
+    voiceAccessStepApiKey: vendor => `dein ${vendor}-API-Schlüssel`,
+    voiceAccessStepNous: 'dein Nous-Guthaben',
+    voiceAccessNextApiKey: vendor => `Nächster Anruf: dein ${vendor}-API-Schlüssel (minutengenau abgerechnet)`,
+    voiceAccessNextNous: 'Nächster Anruf: dein Nous-Guthaben (sekundengenau abgerechnet)',
+    voiceAccessNextNone: 'Nächster Anruf: noch nicht verfügbar.',
+    voiceAccessNextPinned:
+      'Nächster Anruf: mit dieser Auswahl nicht verfügbar. Melde dich an oder wähle oben eine andere Option.',
     voiceEngineChangeFailed: 'Sprachchat-Engine konnte nicht geändert werden',
     voiceEngineChainedShort: 'Sprache-zu-Text',
     voiceEngineLiveShort: 'GPT-Live',
+    voiceEngineGeminiLiveShort: 'Gemini Live',
+    voiceEngineAuto: 'Automatisch (beste Live-Stimme mit Schlüssel)',
+    voiceEngineAutoPicked: name => `Automatisch — ${name}`,
+    voiceEngineGrokLive: 'Grok Voice (Vollduplex, delegiert an Hermes)',
+    voiceEngineGrokLiveNeedsKey: 'Grok Voice: anmelden oder einen xAI-API-Schlüssel hinzufügen',
+    voiceEngineElevenLabsLive: 'ElevenLabs Realtime (Vollduplex, delegiert an Hermes)',
+    voiceEngineElevenLabsLiveNeedsKey: 'ElevenLabs Realtime: einen ElevenLabs-API-Schlüssel hinzufügen',
+    voiceEngineElevenLabsLiveShort: 'ElevenLabs',
+    voiceEngineGrokLiveShort: 'Grok Voice',
+    voiceEngineSignIn: account => `Mit ${account} anmelden`,
     voiceDictation: 'Sprachdiktat',
     speakReplies: 'Antworten vorlesen',
     stopSpeakingReplies: 'Antworten nicht mehr vorlesen',
@@ -4218,8 +4499,11 @@ export const deOverrides = {
     showStack: 'Statusstapel anzeigen',
     agents: 'Agents',
     background: count => `${count} Hintergrund`,
+    backgroundTask: 'Hintergrundaufgabe',
+    subagent: 'Subagent',
     goalActive: 'Ziel aktiv',
     goalBlocked: 'Ziel blockiert',
+    goalNeedsYou: 'Ziel wartet auf dich',
     goalDone: 'Ziel erledigt',
     goalPaused: 'Ziel pausiert',
     goalWaiting: 'Ziel wartet',
@@ -4227,6 +4511,7 @@ export const deOverrides = {
     todos: (done, total) => `Aufgaben ${done}/${total}`,
     previousTodos: (done, total) => `Frühere Aufgaben ${done}/${total}`,
     running: 'Läuft',
+    tasksRunning: count => (count === 1 ? '1 Aufgabe läuft' : `${count} Aufgaben laufen`),
     stop: 'Stopp',
     dismiss: 'Verwerfen',
     exit: code => `exit ${code}`,
@@ -4242,6 +4527,7 @@ export const deOverrides = {
       criterionLabel: 'Kriterium',
       pauseGoal: 'Ziel pausieren',
       resumeGoal: 'Ziel fortsetzen',
+      continueGoal: turns => `Für ${turns} weitere Runden fortsetzen`,
       resumeNow: 'Jetzt fortsetzen',
       clearGoal: 'Ziel löschen',
       clearGoalConfirmTitle: 'Ziel löschen?',
@@ -4289,6 +4575,9 @@ export const deOverrides = {
       stopLoopConfirmTitle: 'Loop stoppen?',
       stopLoopConfirmBody: 'Möchten Sie diesen Loop wirklich stoppen?',
       dismissLoop: 'Loop verwerfen',
+      dismissGoal: 'Ziel verwerfen',
+      goalIdleHours: hours => `seit ${hours} Std. inaktiv`,
+      goalIdleDays: days => `seit ${days} T. inaktiv`,
       loopPromptLabel: 'Prompt',
       loopCadenceLabel: 'Takt',
       loopUntilLabel: 'Bis-Bedingung',
@@ -4350,6 +4639,8 @@ export const deOverrides = {
       scopeUncommitted: 'Nicht committet',
       scopeBranch: 'Branch',
       scopeLastTurn: 'Letzte Runde',
+      pinnedTo: title => `Angeheftet an ${title}`,
+      pinnedToOtherChat: 'An einen anderen Chat angeheftet',
       commit: 'Commit',
       commitAndPush: 'Commit & Push',
       commitPlaceholder: shortcut => `Nachricht (${shortcut} zum Committen)`,
@@ -4367,6 +4658,9 @@ export const deOverrides = {
       switchTo: branch => `Zu ${branch} wechseln`,
       switchFailed: branch => `Zu ${branch} konnte nicht gewechselt werden`,
       branchInFolder: (branch, folder) => `${branch}, ausgecheckt in ${folder}`,
+      sessionBranches: count => (count === 1 ? '1 Branch' : `${count} Branches`),
+      sessionBranchesTitle: 'Branches, an denen dieser Chat arbeitet',
+      mainLane: 'Dieser Chat',
       worktrees: 'Worktrees'
     }
   },
@@ -4528,6 +4822,7 @@ export const deOverrides = {
     changeLogOther: 'Weitere Verbesserungen',
     changeLogFallbackLabel: 'In diesem Update',
     changeLogFallbackItem: 'Verbesserungen und Fehlerbehebungen',
+    wait: deUpdateWait,
     applyStatus: {
       preparing: 'Aktualisiert Backend…',
       pulling: 'Backend wird aktualisiert…',
@@ -4721,6 +5016,7 @@ export const deOverrides = {
     customModel: 'Eigenes Modell',
     addCustomModelAction: 'Eigenes Modell hinzufügen…',
     customModelPlaceholder: 'Modell-ID eingeben, z. B. openai/gpt-5',
+    customModelUse: (model, provider) => `„${model}“ als eigenes Modell bei ${provider} verwenden`,
     today: 'Heute',
     week: 'Woche',
     month: 'Monat',
@@ -4784,6 +5080,7 @@ export const deOverrides = {
       xhigh: 'Extra hoch',
       max: 'Max',
       ultra: 'Ultra',
+      persistent: 'Dauerhaft',
       sendsOnRoute: (level: string) => `sendet ${level} auf dieser Route`,
       updateFailed: 'Aktualisierung der Modelloptie schlug fehl',
       fastFailed: 'Aktualisierung des Schnell-Modus schlug fehl',
@@ -4809,6 +5106,17 @@ export const deOverrides = {
       viewAllLogs: 'Alle Logs ansehen →',
       messagingPlatforms: 'Messaging-Plattformen',
       machineStatus: (machine, status) => `Status von ${machine}: ${status}`,
+
+      address: 'Adresse',
+      cloudMachine: 'Hermes-Cloud-Maschine',
+      deviceActions: device => `Gerätedetails und Aktionen: ${device}`,
+      expandAgentsFor: device => `Agenten von ${device} ausklappen`,
+      collapseAgentsFor: device => `Agenten von ${device} einklappen`,
+      openInSettings: 'In Einstellungen öffnen',
+      ordering: 'Reihenfolge',
+      troubleshootConnection: 'Verbindungsprobleme beheben',
+      viewActivity: 'Aktivität anzeigen',
+      reconnectDevice: 'Dieses Gerät neu verbinden',
       checkAgain: 'Erneut prüfen',
       switchToMachine: 'Zu diesem Gateway wechseln',
       machineSettings: 'Gateways',
@@ -4827,7 +5135,10 @@ export const deOverrides = {
       smart: 'Smart',
       smartDescription: 'Aktionen automatisch beurteilen und bei Bedarf nachfragen',
       off: 'Aus',
-      offDescription: 'Ohne Genehmigungs-Abfragen ausführen'
+      offDescription: 'Ohne Genehmigungs-Abfragen ausführen',
+      unread: 'Unbekannt',
+      unreadDescription:
+        'Dieser Agent ist gerade nicht verbunden, daher lässt sich sein Genehmigungsmodus noch nicht lesen.'
     },
     statusbar: {
       unknown: 'unbekannt',
@@ -4880,6 +5191,7 @@ export const deOverrides = {
       toggleTokensPerSecond: 'Tokens pro Sekunde',
       toggleVersion: 'Version & Updates',
       toggleFreeTier: 'Gratis-Tarif',
+      moreProjects: 'Weitere Projekte',
       cacheHitRateTitle:
         'Prompt-Cache-Trefferquote dieser Session — gecachte Tokens kosten weniger, also ist höher günstiger',
       tokensPerSecondTitle: 'Ausgabe-Tokens pro Sekunde, gemittelt über die letzten 10 Modell-Aufrufe',
@@ -4907,6 +5219,16 @@ export const deOverrides = {
         toggle: 'Systemressourcen'
       },
       contextUsagePanel: {
+        allowance: {
+          failed: when => `Verbrauch konnte nicht aktualisiert werden (nächster Versuch ${when})`,
+          freshChat: 'Alle Chats dieses Tarifs teilen es. Ein neuer Chat schafft Kontextplatz, aber kein Kontingent.',
+          lastRead: ago => `Zuletzt gelesen ${ago}, nicht live.`,
+          resetsIn: when => `setzt in ${when} zurück`,
+          throttled: when => `Verbrauchsabfragen sind gedrosselt (nächster Versuch ${when})`,
+          title: 'Tarif-Kontingent',
+          unavailable: 'Verbrauch gerade nicht abrufbar',
+          used: percent => `${percent} verbraucht`
+        },
         categories: {
           conversation: 'Konversation',
           mcp: 'MCP',
@@ -4994,6 +5316,10 @@ export const deOverrides = {
       'Der Gateway, auf dem dieses Terminal lief, wurde entfernt; es kann nicht wieder geöffnet werden. Schließe diesen Tab.',
     terminalGatewayNoShellBody:
       'Dieser Gateway bietet keinen Shell-Zugang; dieses Terminal kann nicht wieder geöffnet werden. Schließe diesen Tab.',
+    terminalGatewayTooOldBody:
+      'Das Hermes auf diesem Gateway ist zu alt für Remote-Terminals. Aktualisiere Hermes dort und öffne dann ein neues Terminal.',
+    terminalGatewayUnresolvedBody:
+      'Desktop konnte seine gespeicherten Gateways nicht laden, daher kann dieses Terminal noch nicht öffnen. Es öffnet sich, sobald sie geladen sind.',
     terminalDisconnectedBody:
       'Terminal getrennt. Drücke Enter, um eine neue Shell zu starten; der Verlauf bleibt erhalten.',
     addToChat: 'Zum Chat hinzufügen'
@@ -5021,9 +5347,9 @@ export const deOverrides = {
     binaryTitle: 'Das sieht wie eine Binärdatei aus',
     binaryBody: label => `Die Vorschau von ${label} könnte unlesbaren Text zeigen.`,
     largeTitle: 'Diese Datei ist groß',
-    largeBody: (label, size) => `${label} ist ${size}. Brain zeigt nur die ersten 512 KB an.`,
+    largeBody: (label, size) => `${label} ist ${size}. Große Dateien brauchen beim Laden eventuell einen Moment.`,
     previewAnyway: 'Trotzdem anzeigen',
-    truncated: 'Die ersten 512 KB werden angezeigt.',
+    truncated: 'Vorschau am Größenlimit gekürzt.',
     noInlineTitle: 'Keine Inline-Vorschau',
     noInlineBody: mimeType => `${mimeType || 'Dieser Dateityp'} kann trotzdem als Kontext angehängt werden.`,
     edit: 'Bearbeiten',
@@ -5057,7 +5383,8 @@ export const deOverrides = {
       sentTitle: 'An Chat gesendet',
       sentMessage: count => `Einträge aus dem Log (${count}) wurden zum Composer hinzugefügt`
     },
-    web: dePreviewWeb
+    web: dePreviewWeb,
+    reportExport: deReportExport
   },
   interfaceMode: {
     title: 'Oberflächenmodus',
@@ -5071,6 +5398,12 @@ export const deOverrides = {
     advanced: {
       label: 'Erweitert',
       description: 'Für Entwickler. Terminal, Dateien, Diffs, Statusleiste und Layouts – so, wie Sie sie einrichten.'
+    },
+    actions: {
+      switchToAdvanced: 'Zum erweiterten Modus wechseln',
+      switchToSimple: 'Zum einfachen Modus wechseln',
+      currentlySimple: 'Derzeit einfach',
+      currentlyAdvanced: 'Derzeit erweitert'
     }
   },
   zones: {
@@ -5156,6 +5489,14 @@ export const deOverrides = {
       showNewer: 'Neuere Nachrichten anzeigen',
       loadingLocalModel: model => `${model} wird in den Speicher geladen`,
       processingPrompt: 'Verarbeite Prompt',
+      waitingForModel: model => `Warte auf ${model}`,
+      waitingForResponse: 'Warte auf Antwort',
+      waitingFirstToken: model => `Warte auf ${model} · erstes Token`,
+      waitingSlowModel: model => `Warte auf ${model} · dauert länger als üblich`,
+      waitingSlowResponse: 'Dauert länger als üblich',
+      stillThinking: 'Denkt weiter nach',
+      reviewingToolOutput: 'Tool-Ausgabe wird geprüft',
+      continuingWithModel: model => `Weiter mit ${model}`,
       resumeWhenBackgroundDone: count =>
         count === 1
           ? 'Wird fortgesetzt, wenn die Hintergrundaufgabe endet'
@@ -5164,7 +5505,10 @@ export const deOverrides = {
       thought: 'Gedanke',
       thoughtBriefly: 'Kurz nachgedacht',
       thoughtFor: duration => `${duration} nachgedacht`,
+      worked: 'Gearbeitet',
+      workedFor: duration => `${duration} gearbeitet`,
       turnDuration: duration => `Dieser Turn dauerte ${duration}`,
+      reviewGroup: count => `${count} Selbstverbesserungs-Überprüfungen`,
       today: time => `Heute, ${time}`,
       yesterday: time => `Gestern, ${time}`,
       copy: 'Kopieren',
@@ -5175,7 +5519,7 @@ export const deOverrides = {
       dismissError: 'Fehler schließen',
       responseContinuing: 'Wird fortgesetzt…',
       responseStopped: 'Antwort gestoppt',
-      ...deErrorLayers,
+      ...deErrorCard,
       errorCodes: {
         ...deErrorCodes,
         auth: {
@@ -5301,7 +5645,7 @@ export const deOverrides = {
         },
         free_tier_rate_limited: {
           title: 'Kostenloses Kontingent aufgebraucht',
-          body: 'Es wird bald wieder aufgefüllt. Melden Sie sich mit einem Nous-Konto an, um ein größeres Kontingent zu erhalten – es ist kostenlos.'
+          body: 'Melden Sie sich bei Nous Portal an oder registrieren Sie sich, um weiterzumachen, oder verbinden Sie einen anderen Anbieter.'
         },
         free_tier_at_capacity: {
           title: 'Kostenloser Zugang ist ausgelastet',
@@ -5352,6 +5696,10 @@ export const deOverrides = {
       errorRetryAtResetShort: time => `Um ${time} erneut versuchen`,
       errorRateLimitResetBody: (provider, time) =>
         `Sie haben das Anfragelimit von ${provider} erreicht. Es wird um ${time} zurückgesetzt.`,
+      errorRateLimitQuotaTitle: provider => `${provider}-Nutzungslimit erreicht`,
+      errorRateLimitQuotaResetBody: provider =>
+        `Ihr ${provider}-Nutzungslimit wurde zurückgesetzt. Versuchen Sie es erneut, um die Nachricht zu senden.`,
+      errorResolvedNote: title => `${title} · Behoben, eine spätere Antwort kam durch.`,
       errorGenericProvider: 'Der KI-Dienst',
       errorToastTitle: 'Brain konnte die Antwort nicht fertigstellen',
       errorRetry: 'Erneut versuchen',
@@ -5365,6 +5713,7 @@ export const deOverrides = {
       errorRetryScheduledCancel: 'Abbrechen',
       errorStartNewSession: 'Neue Session starten',
       errorSwitchProvider: 'Anbieter wechseln',
+      errorConnectProvider: 'Anderen Anbieter verwenden',
       errorChooseModel: 'Modell wählen',
       errorCompressConversation: 'Gespräch komprimieren',
       errorCompressFailed: 'Das Gespräch konnte nicht komprimiert werden',
@@ -5372,7 +5721,7 @@ export const deOverrides = {
       errorOpenHermesFolderFailed: 'Der Brain-Ordner konnte nicht geöffnet werden',
       errorUpdateApiKey: 'API-Key aktualisieren',
       errorSignInAgain: provider => `Erneut bei ${provider} anmelden`,
-      errorSignInFreeTier: 'Mit einem Nous-Konto anmelden',
+      errorSignInFreeTier: 'Bei Nous Portal anmelden oder registrieren',
       errorOauthExpired: provider =>
         `Ihre Anmeldung bei ${provider} ist abgelaufen oder wurde widerrufen. Melden Sie sich erneut an, um weiterzuchatten.`,
       errorOpenLogs: 'Logs öffnen',
@@ -5382,6 +5731,8 @@ export const deOverrides = {
       filesChanged: count => (count === 1 ? '1 Datei geändert' : `${count} Dateien geändert`),
       reviewChanges: 'Prüfen',
       readAloudFailed: 'Vorlesen fehlgeschlagen',
+      saidAloud: 'Laut gesagt',
+      youSaid: 'Du hast gesagt:',
       preparingAudio: 'Bereitet Audio vor...',
       stopReading: 'Vorlesen stoppen',
       readAloud: 'Vorlesen',
@@ -5389,6 +5740,11 @@ export const deOverrides = {
       readAloudFullResponseHint: 'Umschalt-Klick: vollständige Antwort vorlesen',
       contentRefusedNotice:
         'Diese Nachricht wurde vom Sicherheitsfilter des Modells abgelehnt – versuche eine andere Anfrage.',
+      failedTurnRetry: {
+        before: 'Ihre Anfrage wurde nicht verarbeitet. ',
+        action: 'Senden Sie sie erneut',
+        after: ', wenn ich sie noch ausführen soll.'
+      },
       editMessage: 'Nachricht bearbeiten',
       expandMessage: 'Nachricht aufklappen',
       pinPrompts: 'Prompts anheften',
@@ -5407,6 +5763,7 @@ export const deOverrides = {
       attachingFile: 'Hängt an…'
     },
     approval: {
+      device: deApproval.device,
       gatewayDisconnected: 'Brain-Gateway ist nicht verbunden',
       sendFailed: 'Genehmigungsantwort konnte nicht gesendet werden',
       reconnect: 'Neu verbinden',
@@ -5473,6 +5830,16 @@ export const deOverrides = {
       toolCount: count => (count === 1 ? '1 Tool' : `${count} Tools`),
       launchCommand: target => `Führt aus: ${target}`,
       launchRemote: target => `Verbindet mit: ${target}`,
+      updateTitle: 'MCP-Server aktualisieren',
+      updated: server => `${server} aktualisiert`,
+      disableTitle: 'MCP-Server deaktivieren',
+      removeTitle: 'MCP-Server entfernen',
+      updateAction: 'Aktualisieren',
+      disableAction: 'Deaktivieren',
+      removeAction: 'Entfernen',
+      disabled: server => `${server} deaktiviert`,
+      removed: server => `${server} entfernt`,
+      launchPrevious: target => `Vorher: ${target}`,
       launchEnv: keys => `Umgebung: ${keys}`,
       launchCwd: dir => `Arbeitsverzeichnis: ${dir}`,
       envRequired: 'Füllen Sie zuerst die erforderlichen Anmeldedaten aus',
@@ -5744,7 +6111,9 @@ export const deOverrides = {
     newChatsProfile: name => `Neue Chats verwenden Profil ${name}.`,
     setProfileFailed: 'Profil konnte nicht gesetzt werden',
     sttDisabled: 'Sprach-zu-Text ist in den Einstellungen deaktiviert.',
+    sttCheckFailed: 'Konnte nicht prüfen, ob Sprach-zu-Text für diesen Agenten aktiviert ist. Versuche es erneut.',
     stopFailed: 'Stopp fehlgeschlagen',
+    stopRetry: 'Erneut versuchen',
     regenerateFailed: 'Regenerieren fehlgeschlagen',
     editFailed: 'Bearbeiten fehlgeschlagen',
     editTurnUnavailable: 'Dieser Turn ist nicht mehr in der Server-Historie (er wurde möglicherweise komprimiert).',
@@ -5766,6 +6135,12 @@ export const deOverrides = {
     sessionBusy: 'Session beschäftigt',
     branchStopCurrent: 'Stoppen Sie den laufenden Turn, bevor Sie von diesem Chat abzweigen.',
     branchNoText: 'Diese Nachricht hat keinen Text zum Abzweigen.',
+    branchHistoryMissing:
+      'Dieser Beitrag ist nicht mehr im gespeicherten Verlauf des Chats, daher gibt es nichts zum Abzweigen.',
+    branchHistoryTooLarge:
+      'Dieser Chat ist zu groß, um vollständig geladen zu werden, daher kann ein Beitrag aus dem früheren Verlauf nicht abgezweigt werden. Zweige stattdessen einen neueren Beitrag ab.',
+    branchHistoryUnreadable:
+      'Der gespeicherte Verlauf des Chats konnte nicht gelesen werden, daher wurde dieser Beitrag nicht abgezweigt. Versuche es erneut.',
     branchTitle: n => `Entwurf: Branch #${n}`,
     branchFailed: 'Abzweigen fehlgeschlagen',
     deleteFailed: 'Löschen fehlgeschlagen',
@@ -5794,6 +6169,8 @@ export const deOverrides = {
     openImage: 'Bild öffnen',
     downloadImage: 'Bild herunterladen',
     savingImage: 'Speichert Bild',
+    previousImage: 'Vorheriges Bild',
+    nextImage: 'Nächstes Bild',
     imagePreviewFailed: 'Bildvorschau fehlgeschlagen',
     imageAttach: 'Bild anhängen',
     imageWriteFailed: 'Bild konnte nicht auf die Festplatte geschrieben werden.',

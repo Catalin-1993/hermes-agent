@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { requestComposerSubmit } from '@/app/chat/composer/focus'
+import { useComposerScope } from '@/app/chat/composer/scope'
 import { useThemeEpoch } from '@/hooks/use-theme-epoch'
 import { sealedHtml } from '@/lib/frame-policy'
 import { cn } from '@/lib/utils'
@@ -129,6 +130,8 @@ export function WidgetFrame({
   // document THIS mount injected, so two widgets in one transcript (or a
   // hostile page inventing messages) can't move each other's frames.
   const token = useMemo(() => Math.random().toString(36).slice(2), [])
+  // The widget belongs to THIS transcript's chat: a tile's widget sends to its own composer.
+  const composerTarget = useComposerScope().target
   const network = useWidgetNetwork(doc, approvalKey)
 
   useEffect(() => {
@@ -137,6 +140,13 @@ export function WidgetFrame({
     let lastIntentAt = 0
 
     const onMessage = (event: MessageEvent) => {
+      // Sandboxed origins all serialize as "null", so identify the sender by its window (CodeQL #2447).
+      const source = frame.current?.contentWindow
+
+      if (!source || event.source !== source) {
+        return
+      }
+
       const decision = evaluateIntent(event.data, token, Date.now(), lastIntentAt)
 
       if (decision !== null) {
@@ -151,7 +161,7 @@ export function WidgetFrame({
           // but the row is typed hidden — no bubble, no UI space. The widget
           // updating IS the visible response. `false` means no visible
           // composer surface took it; the widget is told instead of assuming.
-          ack = requestComposerSubmit(decision.prompt, { target: 'active', displayKind: 'hidden' })
+          ack = requestComposerSubmit(decision.prompt, { displayKind: 'hidden', target: composerTarget })
             ? { ok: true }
             : { error: 'undelivered', ok: false }
         }
@@ -159,9 +169,7 @@ export function WidgetFrame({
         // Reply only to the sender that proved it holds this mount's token.
         // The ack carries status, never app data; '*' because the sandboxed
         // frame's origin is opaque.
-        const source = event.source as Window | null
-
-        if (decision.id !== null && source) {
+        if (decision.id !== null) {
           source.postMessage(intentAckMessage(token, decision.id, ack), '*')
         }
 
@@ -196,7 +204,7 @@ export function WidgetFrame({
     window.addEventListener('message', onMessage)
 
     return () => window.removeEventListener('message', onMessage)
-  }, [initialHeight, token])
+  }, [composerTarget, initialHeight, token])
 
   const { vars, font, colorScheme } = bridge
 

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { recordAction } from '@/store/desktop-metrics'
 
 import { GHOST_ICON_BTN, VOICE_START_BTN } from './control-classes'
+import { useVoiceLivePrewarm } from './hooks/use-voice-live-prewarm'
 import { useVoiceEngineName, VoiceEngineRows } from './voice-engine-rows'
 
 /**
@@ -31,6 +32,8 @@ export function StartVoiceButton({
 }) {
   const { t } = useI18n()
   const engine = useVoiceEngineName()
+  // Mint the live engine's session grant while the user reaches for the button.
+  const prewarm = useVoiceLivePrewarm(!disabled)
 
   return (
     <span className="group/voice relative flex items-center">
@@ -44,6 +47,8 @@ export function StartVoiceButton({
             recordAction('composer.voice', 'click')
             onStart()
           }}
+          onFocus={prewarm}
+          onPointerEnter={prewarm}
           size="icon"
           type="button"
           variant="ghost"
@@ -66,7 +71,7 @@ export function StartVoiceButton({
                 <ChevronDown
                   className={cn(
                     iconSize.xs,
-                    'opacity-0 transition-opacity duration-200 group-hover/voice:opacity-100 group-hover/voice:delay-1200 group-has-data-[state=open]/voice:opacity-100'
+                    'opacity-0 transition-opacity duration-200 group-hover/voice:opacity-100 group-hover/voice:delay-1200 [[data-state=open]>&]:opacity-100'
                   )}
                 />
               </Button>

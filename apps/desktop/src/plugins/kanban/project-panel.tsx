@@ -6,7 +6,7 @@
  * view uses, so Home's links (all goals, the team, the rules, For you…) land in the panel as they do there.
  */
 
-import { Button, cn, Codicon, Loader, ProjectPanelTabs, useQuery, useValue } from '@hermes/plugin-sdk'
+import { Button, cn, Codicon, Loader, ProjectPanelTabs, Tip, useQuery, useValue } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { AgentFileDialog } from './agent-file'
@@ -75,16 +75,17 @@ function MenuRow({
 /** The whole project in the main window: a quiet link beside the tabs, like the panel's other links. */
 function FullKanbanLink() {
   return (
-    <button
-      className="kanban-chip h-7 cursor-pointer gap-1.5 px-2.5 font-medium transition-colors hover:border-(--ui-stroke-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground"
-      onClick={openFullBoard}
-      title={PANEL.fullKanbanHint}
-      type="button"
-    >
-      <Codicon name="layout" size="0.75rem" />
-      {PANEL.fullKanban}
-      <Codicon className="text-(--ui-text-quaternary)" name="arrow-right" size="0.6875rem" />
-    </button>
+    <Tip label={PANEL.fullKanbanHint}>
+      <button
+        className="kanban-chip h-7 cursor-pointer gap-1.5 px-2.5 font-medium transition-colors hover:border-(--ui-stroke-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground"
+        onClick={openFullBoard}
+        type="button"
+      >
+        <Codicon name="layout" size="0.75rem" />
+        {PANEL.fullKanban}
+        <Codicon className="text-(--ui-text-quaternary)" name="arrow-right" size="0.6875rem" />
+      </button>
+    </Tip>
   )
 }
 

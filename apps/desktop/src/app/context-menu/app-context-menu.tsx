@@ -30,7 +30,7 @@ import { reachablePreviewUrl } from '@/lib/preview-reach'
 import { isBrowserOwnedTouch } from '@/lib/touch-interaction'
 import { $hudMode } from '@/store/hud'
 import { openHudLayoutMenu } from '@/store/hud-layout'
-import { openPreview } from '@/store/preview'
+import { openUrlInNewBrowserTab } from '@/store/preview'
 
 import { type ComposerMenuRow, type ComposerMenuTarget, resolveComposerMenuSections } from './composer-menu'
 import { ShellMenuItems } from './shell-menu-items'
@@ -257,14 +257,7 @@ function domImageSection(
         icon="globe"
         key="image-open-app"
         label={copy.link.openInApp}
-        onSelect={() =>
-          openPreview({
-            kind: 'url',
-            label: hostPathLabel(target.imageUrl),
-            source: target.imageUrl,
-            url: target.imageUrl
-          })
-        }
+        onSelect={() => openUrlInNewBrowserTab(target.imageUrl, hostPathLabel(target.imageUrl))}
       />
     ) : null,
     imageIsWeb ? (
@@ -375,7 +368,7 @@ function domSections(
             icon="globe"
             key="link-open-app"
             label={copy.link.openInApp}
-            onSelect={() => openPreview({ kind: 'url', label: hostPathLabel(linkUrl), source: linkUrl, url: linkUrl })}
+            onSelect={() => openUrlInNewBrowserTab(linkUrl, hostPathLabel(linkUrl))}
           />
         ) : null,
         <Item
@@ -531,7 +524,7 @@ function guestSections(open: Extract<OpenContextMenu, { kind: 'guest' }>, t: Tra
             icon="globe"
             key="guest-link-open-app"
             label={copy.link.openInApp}
-            onSelect={() => openPreview({ kind: 'url', label: hostPathLabel(linkUrl), source: linkUrl, url: linkUrl })}
+            onSelect={() => openUrlInNewBrowserTab(linkUrl, hostPathLabel(linkUrl))}
           />
         ) : null,
         <Item

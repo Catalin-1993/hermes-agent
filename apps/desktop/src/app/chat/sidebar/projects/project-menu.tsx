@@ -1,4 +1,3 @@
-import { LOCAL_CONNECTION_ID } from '@hermes/shared'
 import { useStore } from '@nanostores/react'
 import type * as React from 'react'
 import { useState } from 'react'
@@ -22,7 +21,7 @@ import {
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { isDesktopFsRemoteMode } from '@/lib/desktop-fs'
+import { isDesktopFsRemoteMode, shouldOfferLocalReveal } from '@/lib/desktop-fs'
 import { cn } from '@/lib/utils'
 import { openWorktreeDialog } from '@/store/coding-status'
 import { $panesFlipped, dismissAutoProject, restoreAutoProject } from '@/store/layout'
@@ -120,7 +119,7 @@ function useProjectActions({
   // Another gateway's project names its own machine: one on This device opens
   // even from a remote window; one elsewhere stays listed but disabled, as no
   // file manager here can show it.
-  const onThisComputer = project.connectionId ? project.connectionId === LOCAL_CONNECTION_ID : !isDesktopFsRemoteMode()
+  const onThisComputer = shouldOfferLocalReveal(project.connectionId)
 
   const pathItems: ActionItemSpec[] = [
     // A new git work tree for the project's folder lives here, in the ⋯ menu, rather than as a button of its own.

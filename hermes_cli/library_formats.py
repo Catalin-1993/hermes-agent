@@ -38,7 +38,7 @@ def _xml(data: bytes) -> ElementTree.Element | None:
     if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
         return None
     try:
-        return ElementTree.fromstring(data)
+        return ElementTree.fromstring(data)  # noqa: S314 -- a DTD is refused above, so no entity can expand
     except ElementTree.ParseError:
         return None
 

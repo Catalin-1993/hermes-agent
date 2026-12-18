@@ -49,7 +49,7 @@ beforeEach(() => {
   rooms = [room]
   refuse = ''
   requestProfile.mockImplementation(async (_route: unknown, method: string, params: { room_id?: string }) => {
-    if (method === 'groups.list') {
+    if (method === 'groups.list_all') {
       return { rooms, next_offset: null }
     }
 
@@ -96,7 +96,7 @@ it('disbands a group chat from its row menu: confirm, disband on its gateway, go
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Launch crew' })).toBeNull())
   // The re-read after the disband no longer lists it.
   await waitFor(() =>
-    expect(requestProfile.mock.calls.filter(([, method]) => method === 'groups.list').length).toBeGreaterThan(1)
+    expect(requestProfile.mock.calls.filter(([, method]) => method === 'groups.list_all').length).toBeGreaterThan(1)
   )
   const disband = requestProfile.mock.calls.filter(([, method]) => method === 'groups.disband')
   expect(disband).toHaveLength(1)
@@ -136,7 +136,7 @@ it('closes the tab and selection opened under the room name, and leaves another 
 
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Launch crew' })).toBeNull())
   await waitFor(() =>
-    expect(requestProfile.mock.calls.filter(([, method]) => method === 'groups.list').length).toBeGreaterThan(1)
+    expect(requestProfile.mock.calls.filter(([, method]) => method === 'groups.list_all').length).toBeGreaterThan(1)
   )
   expect(closeAlias).toHaveBeenCalledTimes(1)
   expect($groupChatWorkspace.get()).toBeNull()

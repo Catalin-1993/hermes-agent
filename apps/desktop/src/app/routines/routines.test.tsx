@@ -5,12 +5,20 @@ import { StrictMode } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { $apiRequestScope } from '@/api/client'
 import type * as HermesApi from '@/hermes'
 import type { AutomationBlueprint, CronJob, ProfileInfo } from '@/hermes'
 import { en } from '@/i18n/en'
 import { queryClient } from '@/lib/query-client'
 import { agentSidebarKey } from '@/store/agent-sidebar-preferences'
 import { $cronJobs, setCronFocusJobId, setCronJobs } from '@/store/cron'
+import { bindDesktopMetrics, captureDesktopMetricsGate, resetDesktopMetricsForTests } from '@/store/desktop-metrics'
+import {
+  immediateMetricsLocks,
+  setMetricsGate,
+  settleMetrics,
+  storedMetricsRecords
+} from '@/store/desktop-metrics-test-locks'
 import { setInterfaceMode } from '@/store/interface-mode'
 import { notify } from '@/store/notifications'
 import { $profiles } from '@/store/profile'
@@ -27,12 +35,14 @@ import { $routineSelection, $routineSheet, closeRoutineSheet, openRoutineSheet, 
 
 const api = vi.hoisted(() => ({
   createCronJob: vi.fn(),
+  createPausedCronJob: vi.fn(),
   deleteCronJob: vi.fn(),
   getAutomationBlueprints: vi.fn(),
   getCronJobConversation: vi.fn(),
   getCronJobRuns: vi.fn(),
   getCronJobs: vi.fn(),
   getOwnerCronDeliveryTargets: vi.fn(),
+  getPausedCronTarget: vi.fn(),
   pauseCronJob: vi.fn(),
   resumeCronJob: vi.fn(),
   triggerCronJob: vi.fn(),
@@ -189,6 +199,81 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+describe('the first routine saved', () => {
+  const realNavigator = globalThis.navigator
+
+  beforeEach(() => {
+    immediateMetricsLocks()
+    resetDesktopMetricsForTests()
+    $apiRequestScope.set({ connectionId: 'gateway', profile: 'default' })
+    bindDesktopMetrics(null, 'gateway|default')
+    api.createCronJob.mockResolvedValue({ ...brief, id: 'job-new', name: 'Inbox sweep' })
+  })
+
+  afterEach(() => {
+    resetDesktopMetricsForTests()
+    // Only the metrics lock stub: the page's IntersectionObserver stub stays for the other tests.
+    vi.stubGlobal('navigator', realNavigator)
+  })
+
+  async function createOne() {
+    const created = await openNewRoutine()
+    fireEvent.click(within(created).getByRole('radio', { name: new RegExp(copy.blank) }))
+    fireEvent.change(within(created).getByLabelText(new RegExp(`^${copy.name}`)), { target: { value: 'Inbox sweep' } })
+    fireEvent.change(within(created).getByLabelText(copy.instruction), { target: { value: 'Summarize my inbox' } })
+    fireEvent.click(within(created).getByRole('combobox', { name: copy.frequency }))
+    fireEvent.click(await screen.findByRole('option', { name: copy.frequencies.daily }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: en.cron.createAction })))
+    await waitFor(() => expect(api.createCronJob).toHaveBeenCalled())
+    await settleMetrics()
+  }
+
+  const sticking = () =>
+    Object.fromEntries(
+      storedMetricsRecords()
+        .flatMap(record => Object.entries(record.today?.actions ?? {}))
+        .filter(([key]) => key.startsWith('ia.sticking.'))
+    )
+
+  it('is not the first when routines already exist', async () => {
+    await setMetricsGate(captureDesktopMetricsGate, 'on')
+    renderPage()
+    await createOne()
+
+    expect(sticking()).toEqual({})
+  })
+
+  it('does not count a save started while consent was off that lands after opt-in', async () => {
+    await setMetricsGate(captureDesktopMetricsGate, 'off')
+    setCronJobs([])
+    api.getCronJobs.mockResolvedValue([])
+
+    let land: (job: CronJob) => void = () => undefined
+
+    api.createCronJob.mockImplementationOnce(() => new Promise<CronJob>(resolve => (land = resolve)))
+    renderPage()
+    await screen.findByText(en.cron.emptyTitleNew)
+    await createOne()
+
+    await setMetricsGate(captureDesktopMetricsGate, 'on')
+    await act(async () => land({ ...brief, id: 'job-new', name: 'Inbox sweep' }))
+    await settleMetrics()
+
+    expect(sticking()).toEqual({})
+  })
+
+  it('records nothing while consent is off', async () => {
+    await setMetricsGate(captureDesktopMetricsGate, 'off')
+    setCronJobs([])
+    api.getCronJobs.mockResolvedValue([])
+    renderPage()
+    await screen.findByText(en.cron.emptyTitleNew)
+    await createOne()
+
+    expect(storedMetricsRecords()).toEqual([])
+  })
+})
+
 describe('the Routines page', () => {
   it('lands on the full-page Routines list by state, and opens detail with a Routines breadcrumb', async () => {
     renderPage()
@@ -315,6 +400,18 @@ describe('the Routines page', () => {
     expect(within(summary).getByText(copy.notRunYet)).toBeTruthy()
     expect(within(summary).getByText(copy.keptInRuns)).toBeTruthy()
   })
+
+  it('keeps the status chip beside the H1, out of the heading’s own name', () => {
+    selectRoutine({ id: brief.id, profile: 'default' })
+    renderPage()
+
+    // PageHeader's badge (DESIGN.md §Page header): the chip shares the H1's row, never its name.
+    const name = heading().parentElement as HTMLElement
+
+    expect(name.className).toContain('portal-page-header-name')
+    expect(heading().textContent).toBe('Daily brief')
+    expect(within(name).getByText(copy.status.on)).toBeTruthy()
+  })
 })
 
 describe('a routine that keeps one conversation', () => {
@@ -372,6 +469,18 @@ describe('the run history', () => {
     expect(within(second).getByText(copy.runChips.failed)).toBeTruthy()
     fireEvent.click(within(second).getByRole('button', { name: copy.actions.viewError }))
     expect(screen.getByText('Script exited 1')).toBeTruthy()
+  })
+
+  it('draws the history on the shared card-table hook, so its rows fill the card', async () => {
+    api.getCronJobRuns.mockResolvedValue([run('cron_job-brief_1')])
+    selectRoutine({ id: brief.id, profile: 'default' })
+    renderPage()
+
+    const table = await screen.findByRole('table')
+
+    // The card gives its whole bleed to the rows (page-section.css card-table): a row's fill and the
+    // hairline above it run to the card's edges, never an inset box inside it.
+    expect(table.parentElement?.getAttribute('data-card')).toBe('table')
   })
 
   it('loads the next batch as the end of the history scrolls into view', async () => {
@@ -511,11 +620,12 @@ describe('creating a routine', () => {
   })
 
   it('closes the sheet when the page goes away, so coming back starts clean', async () => {
-    const { unmount } = renderPage()
+    const { unmount } = renderPage('/cron', { strict: true })
     await openNewRoutine()
     expect($routineSheet.get()).toEqual({ mode: 'create', profile: null })
 
     unmount()
+    await act(() => new Promise(resolve => setTimeout(resolve)))
 
     expect($routineSheet.get()).toEqual({ mode: 'closed' })
   })

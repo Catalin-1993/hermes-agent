@@ -131,6 +131,7 @@ describe('durable submit acknowledgement', () => {
     // The private-file journal accepts the preparation write, then the disk fills before retirement.
     window.hermesDesktop = {
       ...previous,
+      notify: vi.fn(async () => true),
       preparedSubmissions: {
         read: async () =>
           JSON.stringify(Object.fromEntries([...entries].map(([key, entry]) => [key, JSON.parse(entry)]))),

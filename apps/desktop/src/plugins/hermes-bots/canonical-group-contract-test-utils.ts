@@ -91,6 +91,7 @@ export const CANONICAL_GROUP_CAPABILITIES = declaredCapabilities({
   methods: [
     'groups.capabilities',
     'groups.list',
+    'groups.list_all',
     'groups.state',
     'groups.log',
     'groups.create',

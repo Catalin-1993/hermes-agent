@@ -87,12 +87,15 @@ it.each(cases)(
           } as Record<string, unknown>
         )[method]
     })
-    render(<CanonicalGroupWorkspace binding={binding} />)
+    const { container } = render(<CanonicalGroupWorkspace binding={binding} />)
     const text = (state === 'offline' ? labels.peerAway : labels.peerNotJoined).replace('{name}', 'reviewer')
     const row = (await screen.findByText(text)).closest('[role="status"]') as HTMLElement
-    const roster = within(screen.getByRole('list', { name: labels.members }))
-    expect(roster.getByText(state === 'offline' ? labels.peerOfflineBadge : labels.peerNotJoinedBadge)).toBeTruthy()
-    expect(roster.queryByText(state === 'offline' ? labels.peerNotJoinedBadge : labels.peerOfflineBadge)).toBeNull()
+    const statusPill = container.querySelector('[data-group-header-status]') as HTMLElement
+    expect(statusPill).not.toBeNull()
+    expect(statusPill.textContent).toContain(state === 'offline' ? labels.peerOfflineBadge : labels.peerNotJoinedBadge)
+    expect(statusPill.textContent).not.toContain(
+      state === 'offline' ? labels.peerNotJoinedBadge : labels.peerOfflineBadge
+    )
     expect(Boolean(within(row).queryByRole('button', { name: 'Retry' }))).toBe(
       state === 'notJoined' || connection === 'matching'
     )

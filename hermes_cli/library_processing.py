@@ -163,7 +163,7 @@ def pptx_text(path: Path) -> str:
             # OOXML parts never declare a DTD; one that does is an entity trick, not a slide.
             if b"<!DOCTYPE" in data[:4096].upper() or b"<!ENTITY" in data.upper():
                 continue
-            root = ET.fromstring(data)
+            root = ET.fromstring(data)  # noqa: S314 -- a DTD is refused above, so no entity can expand
             texts = [t.text for t in root.iter() if t.tag.endswith("}t") and t.text]
             out.append(f"Slide {index}\n" + "\n".join(texts))
     return "\n\n".join(out)

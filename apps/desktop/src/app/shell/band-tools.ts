@@ -6,7 +6,7 @@ import { $narrowViewport } from '@/components/pane-shell/tree/store'
 import { $chromiumAppWindow } from '@/lib/keybinds/app-window'
 import { canUseHud } from '@/store/hud'
 import { $interfaceMode, type InterfaceMode } from '@/store/interface-mode'
-import { $leftSideOpen, $sidebarOpen } from '@/store/layout'
+import { $leftSideOpen } from '@/store/layout'
 import { $proMode } from '@/store/pro-mode'
 import { $rightSideOpen } from '@/store/right-side'
 import { $portalShell } from '@/store/shell-variant'
@@ -16,20 +16,16 @@ import { $workspaceIsPage } from '../routes'
 
 import { bandOffersHistory } from './history-position'
 
-/** Where a wide redesigned window offers the way back to a hidden chat sidebar: Advanced in the band,
- *  Simple as the floating button at the stage's corner (PanelRevealButton). The open Chats rail button
- *  folds it (Figma 1054:20985); pages have no sidebar to bring back. The floating button names the
- *  chats, so it follows the sidebar itself; the band's is positional. */
+/** Where a wide redesigned window still offers the band's positional sidebar tool: only Advanced
+ *  when the column left of main is folded. Simple's conversation header carries its own chats
+ *  toggle, and pages have no sidebar to bring back. The open Chats rail button folds the same list
+ *  (Figma 1054:20985). */
 export const $sidebarRevealSurface = computed(
-  [$portalShell, $narrowViewport, $workspaceIsPage, $interfaceMode, $sidebarOpen, $leftSideOpen, $proMode],
-  (portal, narrow, workspacePage, mode, sidebarOpen, leftSideOpen, brain): 'band' | 'floating' | null => {
+  [$portalShell, $narrowViewport, $workspaceIsPage, $interfaceMode, $leftSideOpen, $proMode],
+  (portal, narrow, workspacePage, mode, leftSideOpen, brain): 'band' | null => {
     // Brain (Pro Mode) keeps its chats in the rail and holds that column folded, so there is nothing to bring back.
-    if (!portal || narrow || workspacePage || brain) {
+    if (!portal || narrow || workspacePage || mode === 'simple' || brain) {
       return null
-    }
-
-    if (mode === 'simple') {
-      return sidebarOpen ? null : 'floating'
     }
 
     return leftSideOpen ? null : 'band'

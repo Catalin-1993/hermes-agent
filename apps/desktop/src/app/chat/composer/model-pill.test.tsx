@@ -16,6 +16,7 @@ import {
   setCurrentModelSource,
   setCurrentServiceTier
 } from '@/store/session'
+import { $shellChoice } from '@/store/shell-variant'
 
 import { COMPOSER_AREAS, type ComposerModelPillContext, type ComposerModelPillProvider } from './contrib'
 import { requestModelMenuToggle } from './focus'
@@ -36,6 +37,7 @@ afterEach(() => {
   setCurrentModel('')
   setCurrentModelSource('')
   setCurrentServiceTier('')
+  $shellChoice.set(null)
 })
 
 // #62055: a manual composer pick is sticky and silently overrides the

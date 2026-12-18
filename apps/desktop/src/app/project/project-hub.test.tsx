@@ -239,11 +239,12 @@ describe('project cards', () => {
     expect(requestStartWorkSession).toHaveBeenCalledWith('/cafe', '@setter ', { openTab: true })
   })
 
-  it("opens the app's own New agent dialog from Team", async () => {
+  it("opens the app's own New agent dialog from Team", { timeout: 60_000 }, async () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: 'New agent' }))
 
-    const dialog = await screen.findByRole('dialog')
+    // The dialog module loads on first use; a cold test transform of it takes several seconds.
+    const dialog = await screen.findByRole('dialog', {}, { timeout: 45_000 })
 
     expect(within(dialog).getByText('Clone from')).toBeTruthy()
   })

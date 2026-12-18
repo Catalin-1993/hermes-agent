@@ -57,12 +57,14 @@ const statusOf = (statuses: Map<string, MemberStatus>, member: CanonicalRoomMemb
   statuses.get(member.member_id) ?? { kind: 'idle' }
 
 export function CanonicalGroupRoster({
+  connectionId,
   members = [],
   label,
   labels,
   statuses,
   peerBadges
 }: {
+  connectionId?: string
   members?: CanonicalRoomMember[]
   label: string
   labels: RoomStatusLabels & { lead: string }
@@ -80,7 +82,7 @@ export function CanonicalGroupRoster({
 
         return (
           <MemberStatusChip
-            avatar={<RoomBotAvatar name={avatarName(member)} size={18} />}
+            avatar={<RoomBotAvatar connectionId={connectionId} member={member} name={avatarName(member)} size={18} />}
             badge={
               [(member as { lead?: unknown }).lead && labels.lead, peerBadges?.get(member.member_id)]
                 .filter(Boolean)
@@ -100,10 +102,12 @@ export function CanonicalGroupRoster({
 
 /** A typing-style row per working member at the end of the transcript. */
 export function CanonicalGroupTyping({
+  connectionId,
   members = [],
   labels,
   statuses
 }: {
+  connectionId?: string
   members?: CanonicalRoomMember[]
   labels: RoomStatusLabels
   statuses: Map<string, MemberStatus>
@@ -115,7 +119,14 @@ export function CanonicalGroupTyping({
 
         return isBusyStatus(status) ? (
           <RoomTypingRow
-            avatar={<RoomBotAvatar name={avatarName(member)} size={ROOM_AVATAR_SIZE} />}
+            avatar={
+              <RoomBotAvatar
+                connectionId={connectionId}
+                member={member}
+                name={avatarName(member)}
+                size={ROOM_AVATAR_SIZE}
+              />
+            }
             key={member.member_id}
             labels={labels}
             name={canonicalMemberName(member)}

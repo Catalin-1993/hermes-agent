@@ -14,9 +14,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
+import { shouldOfferLocalReveal } from '@/lib/desktop-fs'
 import { displayPath, pathLeaf } from '@/lib/display-path'
 import { useStoreSelector } from '@/lib/use-session-slice'
-import { copyFilePath, revealFile, shouldOfferLocalReveal } from '@/store/file-actions'
+import { copyFilePath, revealFile } from '@/store/file-actions'
 import { revealFileInTree } from '@/store/layout'
 import {
   $projectTree,

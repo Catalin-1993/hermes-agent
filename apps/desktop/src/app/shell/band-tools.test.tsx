@@ -87,9 +87,8 @@ it('keeps the layout editor in the band in Simple mode, where the way back to Ad
 
 // Brain keeps its chats in the rail and holds the chat column folded: a button to bring it back would do nothing.
 it('offers no way back to the chat column under Brain (Pro Mode)', () => {
-  setInterfaceMode('simple')
   setSidebarOpen(false)
-  expect($sidebarRevealSurface.get()).toBe('floating')
+  expect($sidebarRevealSurface.get()).toBe('band')
 
   act(() => $proMode.set(true))
   expect($sidebarRevealSurface.get()).toBeNull()

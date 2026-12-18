@@ -7,7 +7,6 @@ import { currentModelCapabilities } from '@/lib/model-options'
 import { isThinkingEnabled, reasoningEffortClamp, resolveReasoningEffort } from '@/lib/reasoning-effort'
 
 import { type ModelMenuHostProps, useModelMenuController } from './use-model-menu-controller'
-
 /**
  * The thinking level of the ACTIVE model as one slider, at the head of the
  * composer's model menu. Same controller as the model menu, so a level set

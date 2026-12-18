@@ -171,9 +171,10 @@ it.each(disbandCases)(
     )
     const view = render(<CanonicalGroupWorkspace binding={binding} onBack={onBack} />)
     const disband = translateBotsIn(language)('group.disbandAction') as string
-    const disbandButton = (await screen.findByRole('button', { name: disband })) as HTMLButtonElement
-    await waitFor(() => expect(disbandButton.disabled).toBe(false))
-    fireEvent.click(disbandButton)
+    const moreButton = (await screen.findByRole('button', { name: labels.moreActions })) as HTMLButtonElement
+    await waitFor(() => expect(moreButton.disabled).toBe(false))
+    fireEvent.keyDown(moreButton, { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: labels.deleteGroupChat }))
     const dialog = within(await screen.findByRole('dialog'))
     fireEvent.click(dialog.getByRole('button', { name: disband }))
     expect(await dialog.findByText(labels.disbandKept.replace('{reason}', labels[detail]))).toBeTruthy()

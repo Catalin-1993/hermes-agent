@@ -32,6 +32,7 @@ import { $fleetRoster } from '@/store/fleet-roster'
 import { $freeTierSignInOpen } from '@/store/free-tier'
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $globalNavCollapsed } from '@/store/global-nav'
+import { useMachineRowFactsOf } from '@/store/machine-status'
 import { notifyError } from '@/store/notifications'
 import {
   $activeGatewayProfile,
@@ -96,7 +97,7 @@ export function ProfileSwitcher() {
   const [editAnchor, setEditAnchor] = useState<DOMRect | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [pendingRoute, setPendingRoute] = useState<null | string>(null)
-  const { dialog: localDeviceDialog, request: requestLocalDevice } = useLocalDeviceSwitch()
+  const { request: requestLocalDevice } = useLocalDeviceSwitch()
 
   useFleetRoster(multipleConnections)
   const unserved = useUnservedProfiles(profiles)
@@ -122,11 +123,14 @@ export function ProfileSwitcher() {
   }, [createRequest])
 
   const connections = registry?.connections
+  const rowFacts = useMachineRowFactsOf()
 
   const restGroups = useMemo(
     () =>
-      multipleConnections ? buildRestGroups({ activeConnectionId, connections: connections ?? [], order, roster }) : [],
-    [activeConnectionId, connections, multipleConnections, order, roster]
+      multipleConnections
+        ? buildRestGroups({ activeConnectionId, connections: connections ?? [], order, roster, rowFacts })
+        : [],
+    [activeConnectionId, connections, multipleConnections, order, roster, rowFacts]
   )
 
   // Launch actions name the route a pick would dial, as the rail's squares do:
@@ -427,7 +431,6 @@ export function ProfileSwitcher() {
         open={createOpen}
         profiles={profiles}
       />
-      {localDeviceDialog}
     </div>
   )
 }

@@ -161,7 +161,10 @@ export function pausedDiscussions(
   const moved = movedOnPauses(ordered)
   // A Stop, or a newer user message in its thread, after the discussion's own message fences it for
   // good, even one older than the cap notice (the gateway refuses that Continue).
-  const lastStop = ordered.reduce((seq, event) => (event.kind === 'room.stop_requested' ? event.seq : seq), 0)
+  const lastStop = ordered.reduce(
+    (seq, event) => (['room.stop_requested', 'room.members_changed'].includes(event.kind) ? event.seq : seq),
+    0
+  )
   const sourceSeq = new Map(
     ordered.flatMap(event =>
       event.kind === 'message.user' && event.event_id ? [[event.event_id, event.seq] as const] : []

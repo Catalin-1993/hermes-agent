@@ -25,6 +25,7 @@ import type { GroupReasonMessages } from './group-reason-locales'
 import { groupReasonText } from './group-reason-text'
 import { type RoomHandoff, roomHandoffs, type RoomLogEvent } from './group-room-status'
 import { fill, ROOM_AVATAR_SIZE, RoomActivityRow, RoomMessage, RoomNoticeRow } from './group-room-ui'
+import { botsText } from './i18n'
 
 const MessageTextContent = typeof sdk === 'undefined' ? undefined : sdk.MessageTextContent
 // Feature-detected like the renderer above: an embedding without the shared tool rows keeps today's history.
@@ -87,7 +88,7 @@ interface CanonicalGroupHistoryProps {
   /** Hover Reply on a member's message: address the composer to that member. */
   onReply?: (member: CanonicalRoomMember | undefined, text: string, thread: string | undefined, author: string) => void
   /** A member's face; the workspace passes the Bot Mode avatar. */
-  avatarFor?: (name: string, size: number) => ReactNode
+  avatarFor?: (name: string, size: number, member?: CanonicalRoomMember) => ReactNode
   /** Continue/Stop for a paused discussion; absent `maxContinues` (older runtime) keeps the plain limit notice. */
   pause?: Pick<CanonicalGroupPausedRowProps, 'busy' | 'stopping' | 'onContinue' | 'onStop'> & { maxContinues?: number }
 }
@@ -337,7 +338,15 @@ export function CanonicalGroupHistory({
   pause
 }: CanonicalGroupHistoryProps) {
   const labels = useCanonicalGroupLabels()
-  const roster = new Map(members.map(member => [member.member_id, member]))
+  const b = botsText()
+  const historical = events.flatMap(event =>
+    event.kind === 'room.members_changed' && Array.isArray(event.payload.previous_members)
+      ? (event.payload.previous_members as CanonicalRoomMember[])
+      : []
+  )
+
+  const roster = new Map([...historical, ...members].map(member => [member.member_id, member]))
+  const attributedMembers = [...roster.values()]
   const mentionText = useMemo(() => {
     if (!members.length) {
       return undefined
@@ -345,9 +354,9 @@ export function CanonicalGroupHistory({
 
     return groupMentionText(
       members.map(member => ({ name: member.handle || member.profile || member.member_id })),
-      { mentionBot: 'Bot', mentionEveryone: 'Everyone', mentionUser: labels.you }
+      { mentionBot: b.group.mentionBot, mentionEveryone: b.group.mentionEveryone, mentionUser: labels.you }
     )
-  }, [labels.you, members])
+  }, [b.group.mentionBot, b.group.mentionEveryone, labels.you, members])
   const maxContinues = pause?.maxContinues
   const pauses = useMemo(
     () => (typeof maxContinues === 'number' ? pausedDiscussions(events, maxContinues) : undefined),
@@ -393,9 +402,9 @@ export function CanonicalGroupHistory({
       {events.map(event => (
         <Fragment key={event.seq}>
           {event.kind === ASSIGNMENT_EVENT_KIND ? (
-            <CanonicalGroupAssignmentRow event={event} members={members} />
+            <CanonicalGroupAssignmentRow event={event} members={attributedMembers} />
           ) : event.kind === ROUTED_EVENT_KIND ? (
-            <CanonicalGroupRoutedRow event={event} members={members} />
+            <CanonicalGroupRoutedRow event={event} members={attributedMembers} />
           ) : event.kind === CONTINUED_EVENT_KIND ? (
             <CanonicalGroupContinuedRow />
           ) : pause && pauses && isBoundedActivity(event) ? (
@@ -453,6 +462,34 @@ function HistoryRow({
   tools
 }: HistoryRowProps) {
   const labels = useCanonicalGroupLabels()
+
+  if (event.kind === 'room.members_changed') {
+    const { previous_members: previous, members: next } = event.payload
+
+    if (!Array.isArray(previous) || !Array.isArray(next)) {
+      return null
+    }
+    const before = new Map((previous as CanonicalRoomMember[]).map(member => [member.member_id, member]))
+    const after = new Map((next as CanonicalRoomMember[]).map(member => [member.member_id, member]))
+    const removed = [...before.values()].filter(member => !after.has(member.member_id))
+    const added = [...after.values()].filter(member => !before.has(member.member_id))
+
+    return (
+      <>
+        {removed.map(member => (
+          <RoomActivityRow icon="sign-out" key={member.member_id}>
+            {fill(labels.memberRemoved, { name: member.display_name || member.handle || member.member_id })}
+          </RoomActivityRow>
+        ))}
+        {added.map(member => (
+          <RoomActivityRow icon="person-add" key={member.member_id}>
+            {fill(labels.memberAdded, { name: member.display_name || member.handle || member.member_id })}
+          </RoomActivityRow>
+        ))}
+      </>
+    )
+  }
+
   const notice =
     event.kind === 'room.activity' && event.payload.status === 'bounded'
       ? labels.workLimitReached
@@ -468,7 +505,7 @@ function HistoryRow({
 
   if (notice) {
     return (
-      <RoomNoticeRow avatar={member && avatarFor?.(member.profile || member.handle, 16)} kind={event.kind}>
+      <RoomNoticeRow avatar={member && avatarFor?.(member.profile || member.handle, 16, member)} kind={event.kind}>
         {author && <span className="shrink-0 font-medium text-(--ui-text-secondary)">{author}</span>}
         <EventBody event={event} labels={labels} notice={notice} />
       </RoomNoticeRow>
@@ -515,7 +552,7 @@ function MessageRow({
   const canReply = !!onReply && !!text && (!!member || typeof event.payload.thread_id === 'string')
   const face = isUser
     ? undefined
-    : avatarFor?.(member?.profile || member?.handle || memberId || author || 'bot', ROOM_AVATAR_SIZE)
+    : avatarFor?.(member?.profile || member?.handle || memberId || author || 'bot', ROOM_AVATAR_SIZE, member)
 
   const badge = isScheduledPost(event) ? (
     <span className="shrink-0 rounded bg-(--ui-surface-2) px-1 text-[length:calc(0.625rem*var(--conversation-meta-scale,1))] text-(--ui-text-secondary)">

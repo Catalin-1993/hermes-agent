@@ -10,7 +10,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { useImageDownload } from '@/hooks/use-image-download'
 import { useI18n } from '@/i18n'
 import { readDesktopFileDataUrlLocalFirst } from '@/lib/desktop-fs'
-import { AlertCircle, FileText, FolderOpen, ImageIcon, Link, Loader2, Terminal } from '@/lib/icons'
+import { AlertCircle, AudioLines, FileText, FolderOpen, ImageIcon, Link, Loader2, Play, Terminal } from '@/lib/icons'
 import { normalizeOrLocalPreviewTarget } from '@/lib/local-preview'
 import { cn } from '@/lib/utils'
 import type { ComposerAttachment } from '@/store/composer'
@@ -42,11 +42,13 @@ export function AttachmentList({
 }
 
 const KIND_ICONS = {
+  audio: AudioLines,
   file: FileText,
   folder: FolderOpen,
   image: ImageIcon,
   terminal: Terminal,
-  url: Link
+  url: Link,
+  video: Play
 } as const
 
 /** The pill's square: the image itself when one is cached, a file's type glyph, else the kind's icon, under the upload state. */

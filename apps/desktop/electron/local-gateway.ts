@@ -376,6 +376,18 @@ const STALE_CONTROL_ERRORS = new Set([
   'Noncanonical gateway profile'
 ])
 
+// The live owner refusing a profile it does not serve (`gateway.standalone: true`, a parked profile)
+// is an answer, not a stale owner: re-ensuring cannot make it serve that profile, and forgetting the
+// shared descriptor on every refused request re-ensures it in a loop and fails the requests of every
+// profile it does serve. gateway/runtime_bootstrap.py `TicketStore.mint`.
+const TICKET_BINDING_REJECTED = 'PermissionError: bootstrap binding rejected'
+// The same refusal as the runtime ticket client (Windows, a group-writable home) names it:
+// hermes_cli/gateway_client.py `_session_ticket`.
+const PYTHON_TICKET_BINDING_REJECTED = 'ticket_binding_rejected'
+
+const unservedProfileError = (home: string) =>
+  new Error(`The gateway does not serve profile '${path.basename(home)}' (${home})`)
+
 export function isStaleLocalGatewayError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '')
 
@@ -883,6 +895,22 @@ export function configurePythonGatewayTicketClient(client: NonNullable<typeof py
   pythonTicketClient = client
 }
 
+/** A Python-minted ticket, with the owner's refusal of an unserved profile named as the socket path names it. */
+async function mintThroughPython(
+  client: NonNullable<typeof pythonTicketClient>,
+  endpoint: GatewayEndpoint,
+  purpose: GatewayTicketPurpose
+) {
+  try {
+    return await client(endpoint, purpose)
+  } catch (error) {
+    if ((error as { reason?: string })?.reason === PYTHON_TICKET_BINDING_REJECTED) {
+      throw unservedProfileError(endpoint.profile_id)
+    }
+    throw error
+  }
+}
+
 async function mintGroupWritableHome(endpoint: GatewayEndpoint, purpose: GatewayTicketPurpose, homes: string[]) {
   if (!pythonTicketClient) {
     throw new Error(
@@ -891,7 +919,7 @@ async function mintGroupWritableHome(endpoint: GatewayEndpoint, purpose: Gateway
   }
 
   try {
-    return await pythonTicketClient(endpoint, purpose)
+    return await mintThroughPython(pythonTicketClient, endpoint, purpose)
   } catch (error) {
     if ((error as { reason?: string })?.reason !== 'unsafe_control_permissions') {
       throw error
@@ -1007,7 +1035,7 @@ export async function mintLocalGatewayTicket(
       throw new Error('Gateway ticket client is not configured')
     }
 
-    return pythonTicketClient(endpoint, purpose)
+    return mintThroughPython(pythonTicketClient, endpoint, purpose)
   }
 
   const home = endpoint.profile_id
@@ -1080,7 +1108,9 @@ export async function mintLocalGatewayTicket(
         const reply = JSON.parse(buffer.split('\n')[0])
         const grant = reply.result
 
-        if (
+        if (reply.ok === false && reply.error === TICKET_BINDING_REJECTED) {
+          reject(unservedProfileError(home))
+        } else if (
           !reply.ok ||
           reply.protocol !== 1 ||
           reply.id !== 1 ||
@@ -1089,8 +1119,9 @@ export async function mintLocalGatewayTicket(
           typeof grant?.ticket !== 'string'
         ) {
           throw new Error('Invalid gateway ticket')
+        } else {
+          resolve(grant.ticket)
         }
-        resolve(grant.ticket)
       } catch {
         reject(new Error('Invalid gateway ticket response'))
       }

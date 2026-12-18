@@ -41,6 +41,7 @@ import { Slot } from '@/contrib/react/slot'
 import { useContributions } from '@/contrib/react/use-contributions'
 import { registry } from '@/contrib/registry'
 import { useI18n } from '@/i18n'
+import { handleExternalAnchorAuxClick, handleExternalAnchorClick } from '@/lib/external-open'
 import { triggerHaptic } from '@/lib/haptics'
 import { hostHas } from '@/lib/host-capabilities'
 import { formatModifierToken } from '@/lib/keybinds/combo'
@@ -58,10 +59,10 @@ import {
   FILE_BROWSER_PANE_ID,
   toggleLeftSide,
   togglePanesFlipped,
-  toggleRightSide,
-  toggleSidebarOpen
+  toggleRightSide
 } from '@/store/layout'
 import { $notificationFeedUnread } from '@/store/notification-feed'
+import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { useProMode } from '@/store/pro-mode'
 import { $rightSideOpen } from '@/store/right-side'
 import { $unreadSessionCount } from '@/store/session-dot-state'
@@ -84,7 +85,7 @@ import {
 import { foldProTools, PRO_MORE_ID, ProMoreMenu } from '../pro/titlebar-more'
 import { $workspaceIsPage, type AppView, appViewForPath, hidesFixedTitlebarClusters, isOverlayView } from '../routes'
 
-import { $sidebarRevealSurface, useBandHiddenTools } from './band-tools'
+import { useBandHiddenTools } from './band-tools'
 import {
   $historyPosition,
   canGoBack,
@@ -94,7 +95,6 @@ import {
   useMouseHistoryButtons,
   useTrackHistoryPosition
 } from './history-position'
-import { PanelRevealButton } from './panel-reveal'
 import { $openSheet, toggleShellSheet } from './shell-sheet'
 import { ShellSheetScrim } from './shell-sheet-view'
 import { SidebarModeSwitch } from './sidebar-mode-switch'
@@ -303,11 +303,13 @@ export function useSidebarEdges(): { left: SidebarEdge; right: SidebarEdge } {
   // The right side's sheet. The set is one side at a time (the revealed pane plus its zone mates
   // and aliases), so the chat sidebar's id means the LEFT sheet is up and any other id names the
   // right one — whatever tool stands in it (Files, Review, Terminal, the chat's items). The band's
-  // one right button then names what Hide closes, instead of switching the panel to Files. Files
-  // stands in while the right side is clear: the tool a Show reveals.
-  const [shownOverlayId = FILE_BROWSER_PANE_ID] = overlayPanes
+  // one right button then names what Hide closes, instead of switching the panel to Files. Overview
+  // stands in while the right side is clear: the tool a Show reveals in the redesign, since its one
+  // tool panel is the pinned Overview and Files is a pane only a workspace folder supplies.
+  const defaultRightId = portal ? OVERVIEW_PANE_ID : FILE_BROWSER_PANE_ID
+  const [shownOverlayId = defaultRightId] = overlayPanes
   const leftOverlayId = overlayPanes.has(CHAT_SIDEBAR_PANE_ID) ? shownOverlayId : CHAT_SIDEBAR_PANE_ID
-  const rightOverlayId = overlayPanes.has(CHAT_SIDEBAR_PANE_ID) ? FILE_BROWSER_PANE_ID : shownOverlayId
+  const rightOverlayId = overlayPanes.has(CHAT_SIDEBAR_PANE_ID) ? defaultRightId : shownOverlayId
   const edge = (id: string, dockedOpen: boolean, toggleDocked: () => void): SidebarEdge => {
     const open = overlayChrome ? overlayPanes.has(id) : dockedOpen
     const revealMode = open ? 'close' : 'open'
@@ -386,15 +388,6 @@ function PageRailCorner({
       <span aria-hidden className="w-2 shrink-0" />
     </div>
   )
-}
-
-/** Simple mode's floating way back to the hidden chat sidebar, when that is the reveal surface. */
-function FloatingSidebarReveal() {
-  const { t } = useI18n()
-
-  return useStore($sidebarRevealSurface) === 'floating' ? (
-    <PanelRevealButton label={t.simplifiedAgents.showChats} onReveal={toggleSidebarOpen} />
-  ) : null
 }
 
 /** The band's sidebar button: the docked toggle, below wide the menu that opens the chat sidebar
@@ -508,13 +501,7 @@ function PortalParkedBand({ leftTools = [], tools = [] }: Pick<TitlebarControlsP
         <Slot area="titleBar.left" />
         <Slot area="titleBar.center" />
       </div>
-      <BandOverlays
-        clusterStyle={undefined}
-        navigate={navigate}
-        paneTools={visiblePaneTools}
-        portal
-        showFloatingReveal={posture !== 'parked'}
-      />
+      <BandOverlays clusterStyle={undefined} navigate={navigate} paneTools={visiblePaneTools} portal />
       <div aria-label={t.shell.appControls} data-titlebar-cluster="right" {...PARKED_CLUSTER}>
         {visiblePaneTools.map(tool => (
           <TitlebarToolButton key={tool.id} navigate={navigate} portal tool={tool} />
@@ -739,7 +726,10 @@ function ClassicTitlebarControls({ leftTools = [], tools = [] }: TitlebarControl
           <Slot area="titleBar.left" />
         </div>
         <div
-          className={cn(titlebarToolClusterClass, 'right-[calc(var(--titlebar-tools-right)+var(--companion-handles-inset,0px))] top-(--titlebar-controls-top)')}
+          className={cn(
+            titlebarToolClusterClass,
+            'right-[calc(var(--titlebar-tools-right)+var(--companion-handles-inset,0px))] top-(--titlebar-controls-top)'
+          )}
           data-titlebar-cluster="right"
           style={clusterStyle}
         >
@@ -839,7 +829,10 @@ function ClassicTitlebarControls({ leftTools = [], tools = [] }: TitlebarControl
 
       <div
         aria-label={t.shell.appControls}
-        className={cn(titlebarToolClusterClass, 'right-[calc(var(--titlebar-tools-right)+var(--companion-handles-inset,0px))] top-(--titlebar-controls-top)')}
+        className={cn(
+          titlebarToolClusterClass,
+          'right-[calc(var(--titlebar-tools-right)+var(--companion-handles-inset,0px))] top-(--titlebar-controls-top)'
+        )}
         data-titlebar-cluster="right"
         style={clusterStyle}
       >
@@ -895,19 +888,16 @@ interface BandOverlaysProps {
   navigate: ReturnType<typeof useNavigate>
   paneTools: TitlebarTool[]
   portal: boolean
-  showFloatingReveal: boolean
 }
 
-/** The band's chrome besides its two clusters: the redesign's sheet scrim, the floating sidebar
- *  reveal, and the pane tools. None of it holds a plugin mount, so a parked band
- *  drops it outright. */
-function BandOverlays({ clusterStyle, navigate, paneTools, portal, showFloatingReveal }: BandOverlaysProps) {
+/** The band's chrome besides its two clusters: the redesign's sheet scrim and the pane tools. None
+ *  of it holds a plugin mount, so a parked band drops it outright. */
+function BandOverlays({ clusterStyle, navigate, paneTools, portal }: BandOverlaysProps) {
   const { t } = useI18n()
 
   return (
     <>
       {portal && <ShellSheetScrim />}
-      {showFloatingReveal && <FloatingSidebarReveal />}
       {!portal && paneTools.length > 0 && (
         <div
           aria-label={t.shell.appControls}
@@ -955,7 +945,9 @@ export function ProNotificationsBell({ floating = false }: { floating?: boolean 
       button={unseen => (
         <Button
           aria-label={
-            unseen > 0 ? `${t.sidebar.notifications} · ${t.titlebar.unreadNotifications(unseen)}` : t.sidebar.notifications
+            unseen > 0
+              ? `${t.sidebar.notifications} · ${t.titlebar.unreadNotifications(unseen)}`
+              : t.sidebar.notifications
           }
           className={cn(floating ? 'portal-simple-panel-toggle me-2' : 'portal-chrome-button', 'select-none')}
           data-nav-spot="notifications"
@@ -1041,6 +1033,8 @@ function TitlebarToolButton({ navigate, portal, tool }: TitlebarToolButtonProps)
             aria-label={tool.label}
             data-tour={tool.tour}
             href={tool.href}
+            onAuxClick={event => handleExternalAnchorAuxClick(event, tool.href)}
+            onClick={event => handleExternalAnchorClick(event, tool.href)}
             onPointerDown={event => event.stopPropagation()}
             rel="noreferrer"
             target="_blank"

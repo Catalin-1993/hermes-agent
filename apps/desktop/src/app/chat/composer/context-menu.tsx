@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -30,6 +30,7 @@ import type { ChatBarState } from './types'
 const SNIPPET_KEYS = ['codeReview', 'implementationPlan', 'explainThis']
 
 export function ContextMenu({
+  sessionKey,
   state,
   onAttachImageBlob,
   onInsertText,
@@ -44,6 +45,10 @@ export function ContextMenu({
   // window (composer "+" anchor), so we promoted it to a real Dialog —
   // easier to grow with search / descriptions, and no positioning math.
   const [snippetsOpen, setSnippetsOpen] = useState(false)
+
+  useEffect(() => {
+    setSnippetsOpen(false)
+  }, [sessionKey])
   // Brain: the Camera tile's dialog (Pro Mode); Pro off renders the community menu unchanged.
   const [cameraOpen, setCameraOpen] = useState(false)
   const pro = useProMode()
@@ -68,7 +73,7 @@ export function ContextMenu({
               aria-label={state.tools.label}
               className={cn(
                 GHOST_ICON_BTN,
-                'data-[state=open]:bg-(--chrome-action-hover) data-[state=open]:text-foreground'
+                'data-[state=open]:bg-(--chrome-action-hover) data-[state=open]:text-foreground aria-[expanded=true]:bg-(--chrome-action-hover) aria-[expanded=true]:text-foreground'
               )}
               disabled={!state.tools.enabled}
               size="icon"
@@ -312,6 +317,7 @@ interface ContextMenuProps {
   onPickFiles?: () => void
   onPickFolders?: () => void
   onPickImages?: () => void
+  sessionKey?: null | string
   state: ChatBarState
 }
 

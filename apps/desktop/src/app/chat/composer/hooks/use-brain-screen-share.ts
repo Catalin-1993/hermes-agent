@@ -35,7 +35,7 @@ export function useBrainScreenShare({
       if (
         detail.taken ||
         !attach.current ||
-        getActiveComposer() !== target ||
+        getActiveComposer('screenshot') !== target ||
         getVisibleComposerSurfaceId(target) !== surfaceId
       ) {
         return

@@ -200,3 +200,6 @@ it('keeps an unlisted tile’s explicit owner alias when opening its settings', 
   fireEvent.click(screen.getByRole('button', { name: 'Agent settings' }))
   expect(screen.getByRole('status').textContent).toBe('?agentProfile=research&connection=remote')
 })
+
+// A medium window (a half-screen Desktop window) is not a phone: opening the terminal there keeps
+// the user's layout as saved, its preset and its pins, with the terminal in the side panel.

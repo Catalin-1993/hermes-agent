@@ -56,6 +56,9 @@ export const jaPluginSettings = {
 
 /** Japanese copy for the Capabilities ▸ Plugins tab: the page blurb and a plugin's folder access. */
 export const jaPluginsTab = {
+  capabilitiesTitle: 'ホストの権限',
+  pinInspectionFailed: (pin, reason) => `コミット ${pin} を検査できませんでした: ${reason}`,
+  pinInspectionMismatch: pin => `コミット ${pin} は未検査です。インストール前に再確認してください。`,
   pageBlurb: 'プラグインはこのアプリ、エージェント、または両方を拡張できます。それぞれに独立したスイッチがあります。',
   restartRequired: '再起動が必要',
   restartRequiredTip: 'このプラグインを有効にするには Hermes を再起動してください。',

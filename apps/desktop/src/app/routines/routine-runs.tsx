@@ -114,7 +114,7 @@ export function RoutineRuns(props: RoutineRunsProps) {
           <p className="routines-runs-empty">{copy.noRuns}</p>
         </PageCard>
       ) : (
-        <PageCard className="routines-runs-table-card">
+        <PageCard className="routines-runs-table-card" data-card="table">
           <table className="routines-runs-table">
             <thead>
               <tr>

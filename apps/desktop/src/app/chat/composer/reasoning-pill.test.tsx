@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -6,6 +6,7 @@ import type { ChatBarState } from '@/app/chat/composer/types'
 import { PRIMARY_SESSION_VIEW, type SessionView, SessionViewProvider } from '@/app/chat/session-view'
 import { applySessionInfoStatePatch, sessionInfoStatePatch } from '@/app/session/hooks/use-message-stream/utils'
 import { createClientSessionState } from '@/lib/chat-runtime'
+import { queryClient } from '@/lib/query-client'
 import {
   $activeSessionId,
   $defaultReasoningEffort,
@@ -13,9 +14,9 @@ import {
   setCurrentReasoningEffort
 } from '@/store/session'
 import { $sessionStates, publishSessionState } from '@/store/session-states'
+import { $shellChoice } from '@/store/shell-variant'
 
 import { ReasoningPill } from './reasoning-pill'
-
 const modelState = (over: Partial<ChatBarState['model']> = {}): ChatBarState['model'] => ({
   canSwitch: true,
   model: 'gpt-6',
@@ -50,6 +51,8 @@ afterEach(() => {
   $activeSessionId.set(null)
   $selectedStoredSessionId.set(null)
   $sessionStates.set({})
+  $shellChoice.set(null)
+  queryClient.clear()
 })
 
 describe('ReasoningPill', () => {
@@ -212,5 +215,25 @@ describe('ReasoningPill', () => {
     )
 
     expect(screen.getByTestId('reasoning-pill')).toBeTruthy()
+  })
+
+  it('keeps the disclosure caret on ReasoningPill and opens a scoped floating surface in Portal', () => {
+    $shellChoice.set(true)
+
+    render(
+      <SessionViewProvider value={tileView('high', 'high')}>
+        <ReasoningPill disabled={false} model={modelState({ reasoningMenuContent: <div>Direct effort menu</div> })} />
+      </SessionViewProvider>
+    )
+
+    const pill = screen.getByTestId('reasoning-pill')
+
+    expect(pill.querySelector('.portal-composer-pill-caret')).toBeTruthy()
+    fireEvent.pointerDown(pill)
+    fireEvent.click(pill)
+
+    const content = pill.ownerDocument.querySelector('[data-slot="dropdown-menu-content"]')
+
+    expect(content?.getAttribute('data-model-picker-surface')).toBe('true')
   })
 })
