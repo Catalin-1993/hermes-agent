@@ -370,8 +370,8 @@ interface ChatSidebarProps extends React.ComponentProps<typeof Sidebar> {
   onManageCronJob: (jobId: string) => void
   onTriggerCronJob: (jobId: string) => Promise<void>
   /**
-   * Brain (Pro Mode) inside the community rail (app/pro/pro-nav-sections.tsx): only the projects and the chat history,
-   * with every control they have here. The rail keeps its own name, destinations and foot, and the community's
+   * Brain (Pro Mode) inside the community rail (app/pro/pro-nav-sections.tsx): only the projects, with every control
+   * they have here (and a project entered from elsewhere); the chats are the community's sections beside them. The rail keeps its own name, destinations and foot, and the community's
    * sessions column (still mounted, folded) owns the app's one project and worktree dialogs.
    */
   embedded?: boolean
@@ -1989,7 +1989,7 @@ export function ChatSidebar({
                 }
               />
             )}
-            {!trimmedQuery && (
+            {!trimmedQuery && (!embedded || inProject) && (
               <div className="contents" {...recents.hold}>
                 <SidebarSessionsSection
                   activeProjectId={activeProjectId}
@@ -2166,7 +2166,7 @@ export function ChatSidebar({
           </div>
         )}
 
-        {!showSessionSections && !trimmedQuery && <SidebarBlankState onNewProject={openProjectCreate} />}
+        {!embedded && !showSessionSections && !trimmedQuery && <SidebarBlankState onNewProject={openProjectCreate} />}
 
         {/* The account: your photo or initial, your name, Settings. The name opens one menu for
             everything about who you are here — profiles, gateways, Settings. The colored profile

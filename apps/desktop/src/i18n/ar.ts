@@ -840,6 +840,7 @@ export const arOverrides = {
     afternoon: 'طاب يومك',
     evening: 'مساء الخير'
   },
+  introAgentAsk: name => `ما الذي تريد أن يعمل عليه ${name}؟`,
   dayDashboard: {
     title: 'أهم ثلاثة اليوم',
     progress: (done, total) => `أُنجز ${done} من ${total}`,
@@ -854,7 +855,7 @@ export const arOverrides = {
     remove: 'إزالة',
     edit: 'تعديل المهمة',
     reorder: task => `إعادة الترتيب: ${task}`,
-    live: 'يجري الآن',
+    live: 'نظرة مباشرة',
     quiet: 'كل شيء هادئ. لا شيء قيد التشغيل.',
     next: 'التالي',
     more: count => `${count} أخرى`

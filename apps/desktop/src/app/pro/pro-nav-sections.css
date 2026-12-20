@@ -77,3 +77,181 @@
 :root[data-shell='portal'] .brain-projects > [data-slot='sidebar-section-header'] .portal-nav-row-icon .codicon {
   font-size: var(--nav-glyph-size);
 }
+
+/* ── Pinned, Group chats, Agents ── The community's sections on the menu's own edges and ground. The projects above
+   them are as tall as they need, up to a part of the room; the sections take the rest and scroll inside. */
+.brain-nav-sections > [data-slot='sidebar']:not(.brain-agents) {
+  flex: 0 1 auto;
+  block-size: auto;
+  max-block-size: 40%;
+}
+
+.portal-sidebar:is(.brain-agents, .brain-new-chat) {
+  --portal-sidebar-gutter: 0px;
+  --portal-sidebar-bleed: 0.5rem;
+
+  background: none;
+}
+
+.portal-sidebar.brain-agents {
+  flex: 1 1 0;
+  block-size: auto;
+  min-block-size: 0;
+}
+
+.brain-agents .portal-sidebar-sections {
+  min-height: 0;
+}
+
+/* No name heads the sections here. Their controls stand at the end of Pinned's caption, which carries nothing else;
+   without pins, with mark all read among them, or with the search field or a filter's note out, they keep a line of
+   their own, so they never crowd a caption or meet another section's count and buttons. */
+:root[data-shell='portal']:not([data-portal-sheet='sessions']) .brain-agents .portal-sidebar-head {
+  position: relative;
+  z-index: 2;
+  justify-content: flex-end;
+  block-size: 1.5rem;
+  min-block-size: 0;
+  margin: 0.5rem 0 var(--brain-head-tuck, 0);
+  padding: 0;
+  -webkit-app-region: no-drag;
+}
+
+.brain-agents .portal-sidebar-content {
+  gap: 0.25rem;
+}
+
+.brain-agents
+  .portal-sidebar-content:has([data-slot='pinned-section']):not(
+    :has(
+      > .portal-sidebar-search-row,
+      > .portal-sidebar-filter-bar,
+      > .portal-sidebar-head [data-slot='portal-sidebar-head-actions'] > :nth-child(3)
+    )
+  ) {
+  gap: 0;
+
+  & > .portal-sidebar-head {
+    --brain-head-tuck: -2rem;
+
+    pointer-events: none;
+
+    & > * {
+      pointer-events: auto;
+    }
+  }
+
+  & [data-slot='pinned-section'] > .portal-section-header {
+    padding-inline-end: 3.375rem;
+  }
+}
+
+.portal-sidebar.brain-agents .portal-sidebar-search-toggle {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  background: none;
+  color: var(--portal-nav-ink);
+}
+
+.portal-sidebar.brain-agents .portal-sidebar-search-toggle svg,
+.portal-sidebar.brain-agents .portal-sidebar-search-toggle .codicon {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  font-size: 0.875rem;
+}
+
+/* New chat: the menu's first row, filled so it reads as the thing to press. */
+.portal-sidebar.brain-new-chat {
+  flex-shrink: 0;
+  block-size: auto;
+  margin-block-end: 0.25rem;
+}
+
+.portal-sidebar.brain-new-chat .portal-new-session {
+  min-height: 2.25rem;
+}
+
+.portal-sidebar.brain-new-chat .portal-new-session-main {
+  gap: 0.625rem;
+  padding-inline: 0.5rem;
+}
+
+/* The menu is narrower than the column these sections were drawn for, so an agent is one plain row of the menu: its
+   face, its whole name, and its actions over the end of it under the pointer. No card, texture or outline. */
+.brain-agents {
+  --portal-sidebar-agent-avatar: 1.25rem;
+  --portal-sidebar-agent-gap: 0.5rem;
+  --portal-sidebar-agent-action-gap: 0px;
+  --portal-sidebar-agent-pad-block: 0.25rem;
+  --portal-sidebar-agent-pad-start: 0.5rem;
+  --portal-sidebar-agent-pad-end: 0.5rem;
+  --portal-sidebar-agent-inset: 0px;
+  --portal-sidebar-machine-pad: 0px;
+  --portal-sidebar-chats-pad: 0px;
+  --portal-sidebar-chat-row: 2rem;
+  --portal-sidebar-chat-start: 0.875rem;
+  --portal-sidebar-chat-dot-gap: 1.0625rem;
+  --portal-sidebar-chat-title: 2.375rem;
+  --portal-sidebar-chat-end: 0.5rem;
+}
+
+.brain-agents [data-slot='gateway-group'],
+.portal-sidebar.brain-agents [data-slot='gateway-group'][data-open='true'] {
+  background: none;
+}
+
+.portal-sidebar.brain-agents [data-slot='gateway-group'][data-open='true'] > [data-slot='gateway-heading'] {
+  background: var(--portal-machine-head-state);
+}
+
+.brain-agents [data-slot='gateway-heading'][data-tone='online'] .portal-machine-status {
+  inline-size: 1.75rem;
+
+  & .portal-status-value {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.portal-sidebar.brain-agents [data-slot='agent-heading'] {
+  min-block-size: 2rem;
+  border-radius: var(--portal-radius-control);
+  background: none;
+  box-shadow: none;
+  outline-color: transparent;
+
+  &::before,
+  & .portal-agent-outline,
+  & .portal-agent-subtitle {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--portal-nav-fill-hover);
+  }
+
+  & .portal-agent-name {
+    font-weight: var(--portal-weight-regular);
+  }
+
+  &[data-active-agent] .portal-agent-name {
+    font-weight: var(--portal-weight-medium);
+  }
+
+  &:has(> .portal-agent-chat[aria-current='page']) {
+    background: var(--portal-sidebar-row-selected);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .portal-sidebar.brain-agents [data-slot='agent-heading']:not(:hover, :has(:focus-visible, [data-state='open'])) {
+    & :is(.portal-agent-new, .portal-agent-menu-trigger):not([data-creating]) {
+      display: none;
+    }
+  }
+}
+
+.portal-sidebar.brain-new-chat .portal-new-session-picker {
+  gap: 0.125rem;
+  padding-inline: 0.375rem;
+}

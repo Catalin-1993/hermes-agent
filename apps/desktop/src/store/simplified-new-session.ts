@@ -4,17 +4,20 @@ import { $portalShell } from './shell-variant'
  *  targets; answers whether it opened one. */
 type NewSessionCommand = () => boolean
 
-let claimant: NewSessionCommand | null = null
+/** Newest last. Brain (Pro Mode) mounts a second row in its menu, which comes and goes with the menu's width. */
+const claimants: NewSessionCommand[] = []
 
 /** The mounted redesigned sidebar's New-chat row claims the New session command while it is on
  *  screen; returns the release. The command answers whether it opened a chat, so a row that has
  *  nothing to start hands the chord back instead of eating it. */
 export function claimSimplifiedNewSession(command: NewSessionCommand): () => void {
-  claimant = command
+  claimants.push(command)
 
   return () => {
-    if (claimant === command) {
-      claimant = null
+    const at = claimants.lastIndexOf(command)
+
+    if (at >= 0) {
+      claimants.splice(at, 1)
     }
   }
 }
@@ -23,9 +26,5 @@ export function claimSimplifiedNewSession(command: NewSessionCommand): () => voi
  *  shell, no sidebar row mounted, or a row that could not open a chat — keeps the caller's own
  *  fresh-draft path, so the shortcut never dies on a sidebar it cannot reach. */
 export function requestSimplifiedNewSession(): boolean {
-  if (!$portalShell.get() || !claimant) {
-    return false
-  }
-
-  return claimant()
+  return $portalShell.get() && (claimants.at(-1)?.() ?? false)
 }

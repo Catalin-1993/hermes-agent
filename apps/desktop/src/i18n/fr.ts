@@ -6881,6 +6881,7 @@ export const frOverrides = {
     afternoon: 'Bon après-midi',
     evening: 'Bonsoir'
   },
+  introAgentAsk: name => `Sur quoi voulez-vous que ${name} travaille ?`,
   dayDashboard: {
     title: 'Les trois priorités du jour',
     progress: (done, total) => `${done} sur ${total} terminées`,
@@ -6895,7 +6896,7 @@ export const frOverrides = {
     remove: 'Retirer',
     edit: 'Modifier la tâche',
     reorder: task => `Réordonner : ${task}`,
-    live: 'En direct',
+    live: 'Vue d’ensemble en direct',
     quiet: 'Tout est calme. Rien n’est en cours.',
     next: 'À suivre',
     more: count => `${count} de plus`

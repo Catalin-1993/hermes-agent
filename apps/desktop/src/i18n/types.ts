@@ -5508,6 +5508,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     afternoon: string
     evening: string
   }
+  introAgentAsk: (name: string) => string
   dayDashboard: {
     title: string
     progress: (done: number, total: number) => string

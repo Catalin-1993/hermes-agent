@@ -5996,6 +5996,7 @@ export const zhOverrides = {
     afternoon: '下午好',
     evening: '晚上好'
   },
+  introAgentAsk: name => `你想让${name}做什么？`,
   dayDashboard: {
     title: '今天最重要的三件事',
     progress: (done, total) => `已完成 ${done}/${total}`,
@@ -6010,7 +6011,7 @@ export const zhOverrides = {
     remove: '移除',
     edit: '编辑任务',
     reorder: task => `重新排序：${task}`,
-    live: '正在进行',
+    live: '实时概览',
     quiet: '一切安静，没有正在运行的工作。',
     next: '接下来',
     more: count => `还有 ${count} 项`

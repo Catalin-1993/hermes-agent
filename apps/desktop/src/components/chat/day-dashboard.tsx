@@ -1,8 +1,8 @@
 /**
  * Brain (Pro Mode): the day's dashboard, in the place of the brain and its greeting on an empty chat.
  *
- * Everything the day holds is one list; its first three are the priorities, three tiles across the top however long
- * the rest grows (only the rest scrolls). Drag a task onto a tile, or send it up, and the third makes room.
+ * Everything the day holds is one list; its first three are the priorities, three large lines that lead however
+ * long the rest grows (only the rest scrolls). Drag a task onto one, or send it up, and the third makes room.
  */
 
 import {
@@ -27,13 +27,13 @@ import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { $dayPlan, addDayTask, moveDayTask, openPlan, PRIORITY_COUNT } from '@/store/day-plan'
 
-import { PriorityAddTile, PriorityOpenTile, PriorityTile } from './day-priority-tile'
+import { PriorityAddRow, PriorityOpenRow, PriorityRow } from './day-priority-row'
 import { DayAddRow, DayTaskRow } from './day-task-row'
-import { DayClock, DayLive, DayPanel, DayProgress } from './day-widgets'
+import { DayClock, DayLive, DayProgress } from './day-widgets'
 import { usePlanDay } from './use-plan-day'
 
-/** The place under the pointer takes the task. A row is far wider than a tile, so its own centre would pick the
- *  neighbour; only the keyboard, which has no pointer, goes by it. */
+/** The place under the pointer takes the task. Rows differ in height, so a row's own centre could
+ *  pick the neighbour; only the keyboard, which has no pointer, goes by it. */
 const underPointer: CollisionDetection = args => (args.pointerCoordinates ? pointerWithin(args) : closestCenter(args))
 
 /** The card in hand is small and hangs from the pointer, wherever along the row it was picked up. */
@@ -124,30 +124,32 @@ export function DayDashboard() {
           sensors={sensors}
         >
           <SortableContext items={tasks.map(task => task.id)}>
-            <ol className="grid shrink-0 gap-3 @lg:grid-cols-3">
-              {priorities.map((task, index) => (
-                <PriorityTile index={index} key={task.id} now={task === now} task={task} />
-              ))}
-              {free > 0 && (
-                <PriorityAddTile
-                  index={priorities.length}
-                  onAdd={add}
-                  placeholder={tasks.length === 0 ? copy.addFirst : copy.addNext}
-                  ref={addRef}
-                />
-              )}
-              {Array.from({ length: Math.max(free - 1, 0) }, (_, offset) => (
-                <PriorityOpenTile index={priorities.length + 1 + offset} key={offset} />
-              ))}
-            </ol>
+            {/* One rule under the header, then two columns on the bare page: the day, and what runs beside it. */}
+            <div className="grid min-h-0 grid-rows-[minmax(0,1fr)] gap-x-12 border-t border-(--ui-stroke-secondary) @2xl:grid-cols-[minmax(0,1fr)_16rem]">
+              <div className="flex min-h-0 min-w-0 flex-col">
+                <ol className="shrink-0">
+                  {priorities.map((task, index) => (
+                    <PriorityRow index={index} key={task.id} now={task === now} task={task} />
+                  ))}
+                  {free > 0 && (
+                    <PriorityAddRow
+                      index={priorities.length}
+                      onAdd={add}
+                      placeholder={tasks.length === 0 ? copy.addFirst : copy.addNext}
+                      ref={addRef}
+                    />
+                  )}
+                  {Array.from({ length: Math.max(free - 1, 0) }, (_, offset) => (
+                    <PriorityOpenRow index={priorities.length + 1 + offset} key={offset} />
+                  ))}
+                </ol>
 
-            <div className="mt-3 grid min-h-0 grid-rows-[minmax(0,1fr)] gap-3 @2xl:grid-cols-[minmax(0,1fr)_17rem]">
-              <DayPanel
-                title={copy.rest}
-                trailing={rest.length > 0 && <span className="tabular-nums">{rest.length}</span>}
-              >
+                <h2 className="flex shrink-0 items-baseline gap-2 px-1 pt-5 pb-1.5 text-xs font-medium text-(--ui-text-tertiary) [@media(max-height:46rem)]:pt-3">
+                  {copy.rest}
+                  {rest.length > 0 && <span className="font-normal tabular-nums">{rest.length}</span>}
+                </h2>
                 {free > 0 ? (
-                  <p className="px-2 py-1.5 text-[0.8125rem] leading-5 text-(--ui-text-tertiary)">{copy.restEmpty}</p>
+                  <p className="px-1 py-1 text-[0.8125rem] leading-5 text-(--ui-text-tertiary)">{copy.restEmpty}</p>
                 ) : (
                   <>
                     {rest.length > 0 && (
@@ -160,10 +162,8 @@ export function DayDashboard() {
                     <DayAddRow onAdd={add} placeholder={copy.addRest} ref={addRef} />
                   </>
                 )}
-              </DayPanel>
-              <DayPanel className="hidden @2xl:flex" title={copy.live}>
-                <DayLive />
-              </DayPanel>
+              </div>
+              <DayLive className="hidden @2xl:block" />
             </div>
           </SortableContext>
 

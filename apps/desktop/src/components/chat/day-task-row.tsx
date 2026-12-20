@@ -14,7 +14,7 @@ import { type DayTask, moveDayTask, removeDayTask } from '@/store/day-plan'
 import { DayAddField, DayTaskCheck, DayTaskGrip, DayTaskWords, holdStill, useDayTaskEditing } from './day-task-parts'
 
 /** The columns both kinds of row share, so boxes and words line up down to the add field. */
-const ROW = 'relative flex min-h-9 items-center gap-2.5 rounded-lg px-2 text-sm leading-5'
+const ROW = 'relative flex min-h-9 items-center gap-2.5 rounded-lg px-1 text-sm leading-5'
 
 interface DayTaskRowProps {
   /** Its place in the whole list, priorities included. */

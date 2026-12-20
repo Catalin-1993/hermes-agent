@@ -12,6 +12,7 @@ import { BranchTipProvider } from '@/components/assistant-ui/thread/branch-tip'
 import { TranscriptWindowProvider } from '@/components/assistant-ui/thread/transcript-window'
 import { FreePlanLimitProvider, useFreePlanLimitOwner } from '@/components/assistant-ui/thread/use-free-plan-limit'
 import { ChatIdentityChip } from '@/components/chat-identity-chip'
+import { useDraftAgent } from '@/components/chat/agent-intro'
 import { useSetupChatView } from '@/components/onboarding/first-run/assembly'
 import { IntroCopy } from '@/components/onboarding/first-run/intro-copy'
 import { usePaneGroup, usePaneVisible } from '@/components/pane-shell/pane-visibility'
@@ -571,6 +572,7 @@ const ChatViewContent = memo(function ChatViewContent({
   const introPersonality = useStore($introPersonality)
   const introSeed = useStore($introSeed)
   const homeFace = useStore($homeFace)
+  const draftAgent = useDraftAgent()
   // PERF: ChatView must not subscribe to the view's $messages — the atom is
   // replaced on every streaming delta flush (~30×/s) and a subscription here
   // re-renders the entire chat shell (header, chat bar, thread wrapper) per
@@ -670,7 +672,7 @@ const ChatViewContent = memo(function ChatViewContent({
   const showIntro = shouldShowIntro({
     activeSessionId,
     auxiliaryWindow: isAuxiliaryWindow(),
-    enabled: homeFace !== 'none',
+    enabled: homeFace !== 'none' || draftAgent !== null,
     freshDraftReady,
     messagesEmpty,
     primary: isPrimary,
@@ -777,6 +779,7 @@ const ChatViewContent = memo(function ChatViewContent({
               clampToComposer={showChatBar}
               cwd={currentCwd}
               dayDashboard={homeFace === 'dashboard'}
+              draftAgent={draftAgent}
               gateway={gateway}
               intro={landing.intro}
               loading={threadLoading}

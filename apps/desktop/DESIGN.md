@@ -2660,14 +2660,18 @@ ink beside the brand pixel.
   the Home figure, tipping the canvas toward it, and springs back to the view before the press on release.
 - The day's dashboard (`components/chat/day-dashboard.tsx`, Pro Mode) can stand in for Brain's hero: under the Pro
   Mode switch in Appearance there is one switch for each (`pro-home-rows.tsx`), and the page shows one or the other
-  (`$homeFace`). It is one ordered list whose first three are the priorities, drawn as three tiles
-  (`day-priority-tile.tsx`): rank in the display face, box, words; the first one open wears the accent. Over them, the
-  title, the day's progress as a ring and the time. Under them, two panels (`DayPanel`): everything else, which alone
-  scrolls, and what is live — chats waiting on you, at work or finished unread, then the next scheduled job — read from
-  the stores the sidebar keeps, never polled. Tiles and panels are one fill (`--ui-bg-card`), one level deep, no
-  borders. A task drags by any part: a tile lights to take it, a row shows an accent line, and nothing else moves; an
-  arrow sends one to the top, and the third priority makes room. A new day (4 AM) drops what was finished and keeps the
-  rest in order. In a narrow pane the live panel steps aside, then the tiles stack.
+  (`$homeFace`). The header carries the title, the day's progress as a ring and the time. Under one rule, on the bare
+  page with no fills or boxes, two columns. The day is one ordered list whose first three are the priorities, set as
+  large lines (`day-priority-row.tsx`): rank in the display face, words, a check; the first one open has the
+  accent on its rank and the start of its rule. Everything else follows small, and alone scrolls. Beside it the Live
+  overview: how many chats need you, work or wait unread, then those chats and the next scheduled job as stops on one
+  line — read from the stores the sidebar keeps, never polled. A task drags by any part: the place that would take it
+  shows an accent line and nothing else moves; an arrow sends one to the top, and the third priority makes room. A new
+  day (4 AM) drops what was finished and keeps the rest in order. In a narrow pane the overview steps aside.
+- Brain's left menu (Pro Mode) opens with New chat and its agent picker, and carries the community's Pinned, Group
+  chats and Agents under the projects: the same components, `embedded` (`app/pro/pro-nav-sections.tsx`), never copies.
+  The menu is narrower than their own column, so an agent is one plain row there — face, name, actions on hover. A new
+  chat with a named agent opens on its face, name and question (`components/chat/agent-intro.tsx`).
 - **Menus open, they don't pop.** Every DropdownMenu and Select (`components/ui/menu.ts`, `.menu-motion` in
   styles.css) fades in with a small rise from its trigger in 160ms and fades out faster; the surface has a
   hairline edge (stroke-tertiary) and a soft wide shadow, and rows ease their highlight.

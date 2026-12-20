@@ -140,17 +140,23 @@ it('keeps the default destinations in order when Inbox is unavailable', () => {
   expect(screen.getByRole('button', { name: 'Hermes Market' }).querySelector('.codicon-plug')).toBeTruthy()
 })
 
-it('gives Pro Mode one "Chat" row that starts a plain chat, and its own wider and narrower sidebar', () => {
+it('opens Pro Mode’s menu with New chat, an icon alone once folded, and gives it its own widths', () => {
   act(() => $proMode.set(true))
-  const navigate = mount('/artifacts')
 
-  fireEvent.click(screen.getByRole('button', { name: en.simplifiedAgents.chat }))
-  expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ action: 'new-chat' }))
+  try {
+    const navigate = mount('/artifacts')
 
-  expect(clampGlobalNavWidth(1000)).toBe(320)
-  act(() => $globalNavCollapsed.set(true))
-  expect(screen.getByRole('navigation').style.width).toBe('68px')
-  act(() => $proMode.set(false))
+    expect(screen.queryByRole('button', { name: en.simplifiedAgents.chat })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.sidebar.nav['new-session'] }))
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ action: 'new-session' }))
+
+    expect(clampGlobalNavWidth(1000)).toBe(320)
+    act(() => $globalNavCollapsed.set(true))
+    expect(screen.getByRole('navigation').style.width).toBe('68px')
+    expect(screen.getByRole('button', { name: en.simplifiedAgents.chat })).toBeTruthy()
+  } finally {
+    act(() => $proMode.set(false))
+  }
 })
 
 it.each(['skills', 'plugins'])('keeps Hermes Market active for its %s tab without a dropdown', tab => {

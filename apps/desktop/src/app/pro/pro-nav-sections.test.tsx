@@ -1,5 +1,5 @@
-/** Brain (Pro Mode) in the community interface: the left menu carries Brain's own sidebar sections — its projects and
- *  chat history with every control they have in Brain — and nothing of it while Pro Mode is off. */
+/** Brain (Pro Mode) in the community interface: the left menu carries the community's own sections — agents with their
+ *  chats, pins, the filter and search — and nothing of it while Pro Mode is off. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,11 +8,14 @@ import { SidebarProvider } from '@/components/ui/sidebar'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { en } from '@/i18n/en'
 import { $proMode } from '@/store/pro-mode'
+import { $profiles } from '@/store/profile'
 import { $sessions } from '@/store/session'
 import { $removedSessionIds } from '@/store/session-removal'
+import { setPortalPreferred } from '@/store/shell-variant'
 import { makeSessionInfo } from '@/test/session-info'
 
 import type { SidebarActions } from '../contrib/types'
+import { StableNavigateProvider } from '../stable-navigate'
 
 import { ProNavSections } from './pro-nav-sections'
 
@@ -36,7 +39,9 @@ const show = (handlers: SidebarActions, path = '/') =>
     <MemoryRouter initialEntries={[path]}>
       <SidebarProvider>
         <RootTooltipProvider>
-          <ProNavSections actions={handlers} />
+          <StableNavigateProvider>
+            <ProNavSections actions={handlers} />
+          </StableNavigateProvider>
         </RootTooltipProvider>
       </SidebarProvider>
     </MemoryRouter>
@@ -45,6 +50,8 @@ const show = (handlers: SidebarActions, path = '/') =>
 describe('ProNavSections', () => {
   beforeEach(() => {
     act(() => {
+      setPortalPreferred(true)
+      $profiles.set([{ name: 'default', is_default: true }] as ReturnType<typeof $profiles.get>)
       $removedSessionIds.set(new Set())
       $sessions.set([
         makeSessionInfo({ id: 's1', last_active: 2, profile: 'default', started_at: 1, title: 'Plan the launch' }),
@@ -61,38 +68,33 @@ describe('ProNavSections', () => {
     })
   })
 
-  // Brain keeps the list closed until asked for.
-  const openChats = () => fireEvent.click(screen.getByRole('button', { expanded: false, name: /^(Chats|Sessions)/ }))
-
   it('adds nothing to the community menu while Pro Mode is off', () => {
     const { container } = show(actions())
 
     expect(container.querySelector('[data-slot="brain-nav-sections"]')).toBeNull()
   })
 
-  it('is Brain’s own history — its + and filter menu, its rows — without a second name, nav or foot', () => {
+  it('carries the community’s sections and their controls, without its name, New chat or a second history', () => {
     act(() => $proMode.set(true))
     const handlers = actions()
     const { container } = show(handlers)
-    openChats()
 
-    expect(screen.getByRole('button', { name: en.sidebar.nav['new-session'] })).toBeTruthy()
+    expect(container.querySelector('.brain-agents [data-slot="agent-section"]')).not.toBeNull()
     expect(screen.getByRole('button', { name: en.sidebar.filter.filters })).toBeTruthy()
-    // The rail keeps its own name, destinations and foot.
-    expect(container.querySelector('[data-slot="sidebar-brand"]')).toBeNull()
-    expect(container.querySelector('[data-slot="sidebar-account"]')).toBeNull()
+    expect(screen.getByRole('button', { name: en.sidebar.searchAria })).toBeTruthy()
+    expect(container.querySelector('.portal-sidebar-wordmark')).toBeNull()
+    expect(container.querySelector('[data-slot="new-session-split"]')).toBeNull()
+    expect(screen.getAllByText('Plan the launch')).toHaveLength(1)
 
     fireEvent.click(screen.getByText('Plan the launch'))
-    expect(handlers.onResumeSession).toHaveBeenCalledWith('s1', expect.objectContaining({ id: 's1' }))
+    expect(handlers.onResumeSession).toHaveBeenCalledWith('s1', expect.anything())
   })
 
-  it('keeps Brain’s history in the rail while Settings is open: Settings is a card over it, not a list in it', () => {
+  it('keeps the sections in the rail while Settings is open: Settings is a card over it, not a list in it', () => {
     act(() => $proMode.set(true))
     const { container } = show(actions(), '/settings')
-    openChats()
 
     expect(container.querySelector('[data-slot="brain-settings-rail"]')).toBeNull()
-    expect(container.querySelector('[data-slot="brain-nav-sections"]')).not.toBeNull()
     expect(screen.getByText('Plan the launch')).toBeTruthy()
   })
 })

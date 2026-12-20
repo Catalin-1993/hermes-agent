@@ -6848,6 +6848,7 @@ export const esOverrides = {
     afternoon: 'Buenas tardes',
     evening: 'Buenas noches'
   },
+  introAgentAsk: name => `¿En qué quieres que trabaje ${name}?`,
   dayDashboard: {
     title: 'Las tres claves de hoy',
     progress: (done, total) => `${done} de ${total} hechas`,
@@ -6862,7 +6863,7 @@ export const esOverrides = {
     remove: 'Quitar',
     edit: 'Editar tarea',
     reorder: task => `Reordenar: ${task}`,
-    live: 'En marcha',
+    live: 'Resumen en vivo',
     quiet: 'Todo tranquilo. No hay nada en marcha.',
     next: 'A continuación',
     more: count => `${count} más`

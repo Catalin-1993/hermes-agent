@@ -6881,6 +6881,7 @@ export const deOverrides = {
     afternoon: 'Guten Tag',
     evening: 'Guten Abend'
   },
+  introAgentAsk: name => `Woran soll ${name} arbeiten?`,
   dayDashboard: {
     title: 'Die drei wichtigsten heute',
     progress: (done, total) => `${done} von ${total} erledigt`,
@@ -6895,7 +6896,7 @@ export const deOverrides = {
     remove: 'Entfernen',
     edit: 'Aufgabe bearbeiten',
     reorder: task => `Verschieben: ${task}`,
-    live: 'Jetzt aktiv',
+    live: 'Live-Überblick',
     quiet: 'Alles ruhig. Gerade läuft nichts.',
     next: 'Als Nächstes',
     more: count => `${count} weitere`

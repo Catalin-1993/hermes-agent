@@ -6220,6 +6220,7 @@ export const en: Translations = {
     afternoon: 'Good afternoon',
     evening: 'Good evening'
   },
+  introAgentAsk: name => `What would you like ${name} to work on?`,
   dayDashboard: {
     title: 'Today’s top three',
     progress: (done, total) => `${done} of ${total} done`,
@@ -6234,7 +6235,7 @@ export const en: Translations = {
     remove: 'Remove',
     edit: 'Edit task',
     reorder: task => `Reorder: ${task}`,
-    live: 'Live now',
+    live: 'Live overview',
     quiet: 'All quiet. Nothing is running.',
     next: 'Up next',
     more: count => `${count} more`

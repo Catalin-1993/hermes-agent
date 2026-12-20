@@ -5175,6 +5175,7 @@ export const ruOverrides = {
     afternoon: 'Добрый день',
     evening: 'Добрый вечер'
   },
+  introAgentAsk: name => `Над чем поработать агенту ${name}?`,
   dayDashboard: {
     title: 'Три главных дела на сегодня',
     progress: (done, total) => `Готово: ${done} из ${total}`,
@@ -5189,7 +5190,7 @@ export const ruOverrides = {
     remove: 'Убрать',
     edit: 'Изменить задачу',
     reorder: task => `Изменить порядок: ${task}`,
-    live: 'Сейчас',
+    live: 'Обзор в реальном времени',
     quiet: 'Всё тихо. Ничего не выполняется.',
     next: 'Далее',
     more: count => `Ещё ${count}`

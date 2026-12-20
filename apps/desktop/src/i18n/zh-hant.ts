@@ -920,6 +920,7 @@ export const zhHantOverrides = {
     afternoon: '午安',
     evening: '晚上好'
   },
+  introAgentAsk: name => `你想讓${name}做什麼？`,
   dayDashboard: {
     title: '今天最重要的三件事',
     progress: (done, total) => `已完成 ${done}/${total}`,
@@ -934,7 +935,7 @@ export const zhHantOverrides = {
     remove: '移除',
     edit: '編輯任務',
     reorder: task => `重新排序：${task}`,
-    live: '正在進行',
+    live: '即時概覽',
     quiet: '一切安靜，沒有正在執行的工作。',
     next: '接下來',
     more: count => `還有 ${count} 項`

@@ -73,8 +73,8 @@ function useFilterInHeader(searchOpen: boolean): boolean {
 }
 
 /** The chats column header (HADESK-265): "Chats" heading (brand lives in the Global Nav Sidebar),
- *  with filter & search controls at the end. */
-export function PortalSidebarHead({ search }: { search: PortalSidebarSearch }) {
+ *  with filter & search controls at the end. Embedded in Brain's menu only the controls show. */
+export function PortalSidebarHead({ embedded = false, search }: { embedded?: boolean; search: PortalSidebarSearch }) {
   const { t } = useI18n()
   const filterInHeader = useFilterInHeader(search.open)
   const hasUnreadFinished = useStoreSelector($unreadFinishedSessionIds, ids => ids.length > 0)
@@ -84,10 +84,12 @@ export function PortalSidebarHead({ search }: { search: PortalSidebarSearch }) {
   const hasUnread = hasUnreadFinished || hasPersistedMarkers
 
   return (
-    <div className="portal-sidebar-head" data-window-drag="">
-      <div className="portal-sidebar-brand">
-        <span className="portal-sidebar-wordmark">{t.simplifiedAgents.chats}</span>
-      </div>
+    <div className="portal-sidebar-head" data-window-drag={embedded ? undefined : ''}>
+      {!embedded && (
+        <div className="portal-sidebar-brand">
+          <span className="portal-sidebar-wordmark">{t.simplifiedAgents.chats}</span>
+        </div>
+      )}
       <div
         className="flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
         data-slot="portal-sidebar-head-actions"

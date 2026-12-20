@@ -66,6 +66,7 @@ import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-na
 import { useConnectionsCopy } from '../../capabilities/connectors/redesign/connections-copy'
 import { $pageHasSidebar, togglePageSidebar } from '../../overlays/page-sidebar'
 import { preloadRailPage } from '../../page-views'
+import { BrainNewChat } from '../../pro/brain-new-chat'
 import { BrainRailList, BrainRailProjects } from '../../pro/brain-rail-list'
 import { $widthClass } from '../../redesign/breakpoints'
 import { PortalSettingsMenu } from '../../redesign/portal-settings-menu'
@@ -87,6 +88,7 @@ import { useRoutinesCopy } from '../../routines/routines-copy'
 import { selectRoutine } from '../../routines/routines-store'
 import { $openSheet } from '../../shell/shell-sheet'
 import type { SidebarNavItem } from '../../types'
+import type { NewSessionSplitHandler } from '../new-session-drag'
 
 import { INBOX_NAV_ITEM, inboxNavShown } from './inbox-nav-badge'
 import { CONTEXT_SPLIT_KIT, SplitSubmenu } from './split-submenu'
@@ -96,8 +98,10 @@ import { useSimplifiedPluginPages } from './use-simplified-plugin-pages'
 interface SimplifiedGlobalNavProps {
   onNavigate: (item: SidebarNavItem) => void
   footer?: ReactNode
-  /** Brain (Pro Mode): projects and chat history under the navigation, Brain's sidebar split (app/pro). */
+  /** Brain (Pro Mode): projects, pins, group chats and agents under the navigation (app/pro). */
   brainSections?: ReactNode
+  /** Brain (Pro Mode): where a New chat dragged or split out of the menu opens. */
+  onNewSessionSplit?: NewSessionSplitHandler
 }
 
 /** Only Chats keeps a list panel beside the stage (HADESK-265 §6). */
@@ -951,7 +955,12 @@ function chatRowIdentity(pro: boolean, copy: { chat: string; chats: string }) {
 /** The redesign's global nav sidebar (HADESK-265 / Figma 2660:22050, HADESK-326): a 200px default
  *  labelled sidebar that resizes 200–240px and collapses to an 80px icon strip, one row tree at
  *  every width so the glyphs and their labels interpolate instead of swapping. */
-export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: SimplifiedGlobalNavProps) {
+export function SimplifiedGlobalNav({
+  brainSections,
+  onNavigate,
+  onNewSessionSplit,
+  footer
+}: SimplifiedGlobalNavProps) {
   const { t } = useI18n()
   const { pathname, search } = useLocation()
   const focusedSessionIsTile = useStore($focusedSessionIsTile)
@@ -1140,6 +1149,16 @@ export function SimplifiedGlobalNav({ brainSections, onNavigate, footer }: Simpl
   }
 
   const renderRailItem = (item: (typeof items)[number], arrange?: ReactNode) => {
+    // Brain (Pro Mode): with room for it, the chat row is New chat and its agent picker; the icon rail keeps the icon.
+    if (pro && item.area === 'chat' && !collapsed) {
+      return (
+        <BrainNewChat
+          onFallback={() => onNavigate({ ...item, action: 'new-session', route: undefined })}
+          onSplit={onNewSessionSplit}
+        />
+      )
+    }
+
     const button = (
       <RailButton
         active={item.active}

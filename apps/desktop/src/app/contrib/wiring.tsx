@@ -296,6 +296,7 @@ function useStatusbarSurfaces(
             </>
           }
           onNavigate={item => actions.onNavigate(item)}
+          onNewSessionSplit={(...args) => actions.onNewSessionSplit(...args)}
         />
       )
     }),

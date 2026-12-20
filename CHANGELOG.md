@@ -24,15 +24,26 @@ stau sus.
 
 ## Nelansat
 
+### Pinned, Group chats și Agents în meniul Brain — 20 decembrie 2026
+
+**Adăugat:**
+- **„New chat” deschide meniul din stânga (Pro Mode)**, cu alegerea agentului la capăt, ca în interfața originală.
+- **Pinned, Group chats și Agents** stau în meniu, sub proiecte, cu tot ce fac în original: căutare, filtre, marcat ca
+  citit, fixare prin tragere, meniurile rândurilor, chaturile fiecărui agent.
+- **Chatul nou arată cu cine vorbești:** fața și numele agentului ales. Agentul implicit păstrează pagina de start.
+
+**Schimbat:**
+- Secțiunea „Chats” din meniul Brain a dispărut: chaturile stau acum sub agentul lor.
+
 ### Dashboard-ul zilei pe pagina de start — 20 decembrie 2026
 
 **Adăugat:**
 - **Dashboard-ul zilei (Pro Mode).** În Settings → Appearance, sub Pro Mode, „Day dashboard” pune pe pagina de start
-  ziua ta, în locul creierului și al salutului. Cele mai importante trei lucruri stau sus, ca trei piese numerotate,
-  cu cea la care ai ajuns evidențiată; restul listei vine dedesubt și doar ea derulează. Scrii și apeși Enter, bifezi, dai clic pe text ca să-l schimbi, tragi un
+  ziua ta, în locul creierului și al salutului. Cele mai importante trei lucruri stau sus, pe trei
+  rânduri mari numerotate, cu cea la care ai ajuns evidențiată; restul listei vine dedesubt și doar ea derulează. Scrii și apeși Enter, bifezi, dai clic pe text ca să-l schimbi, tragi un
   rând mai sus sau îl fixezi sus cu săgeata. A doua zi dispar cele bifate, iar cele neterminate rămân în ordine.
 - **Ora, progresul și ce se întâmplă acum.** Ora și data, un inel cu cât ai terminat din ziua de azi și
-  „Live now”: chaturile care te așteaptă, cele care lucrează, cele terminate și necitite, plus următoarea rutină
+  „Live overview”, cu cifre și o cronologie: chaturile care te așteaptă, cele care lucrează, cele terminate și necitite, plus următoarea rutină
   programată. Un clic deschide chatul sau rutinele.
 - **„Brain & greeting”**, butonul care pornește sau oprește creierul, galaxiile și salutul. Pe pagină e mereu doar
   unul dintre cele două: când pornești unul, celălalt îi face loc.

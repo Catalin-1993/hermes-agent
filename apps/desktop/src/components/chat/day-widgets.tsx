@@ -1,6 +1,6 @@
-/** Brain (Pro Mode): the dashboard's instruments — the time, how far the day has come, what is live — and its panel. */
+/** Brain (Pro Mode): the dashboard's instruments — the time, how far the day has come, what is live. */
 
-import { type ReactNode, useEffect, useId, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { SessionStatusDot } from '@/app/chat/session-status-dot'
@@ -15,7 +15,7 @@ import { sessionTitle } from '@/lib/chat-runtime'
 import { fmtClock, MINUTE } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { type DayTask, PRIORITY_COUNT } from '@/store/day-plan'
-import { type SessionDotState, sessionStatusBucket } from '@/store/session-dot-state'
+import { type SessionDotState, sessionStatusBucket, type SessionStatusBucket } from '@/store/session-dot-state'
 
 import { useLiveOverview } from './use-live-overview'
 
@@ -51,33 +51,6 @@ export function DayClock({ date }: { date: number }) {
         {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', weekday: 'long' }).format(date)}
       </p>
     </div>
-  )
-}
-
-interface DayPanelProps {
-  children: ReactNode
-  className?: string
-  title: string
-  trailing?: ReactNode
-}
-
-/** The page's one surface below the priorities: a filled panel with a quiet heading, and nothing boxed inside it. */
-export function DayPanel({ children, className, title, trailing }: DayPanelProps) {
-  const id = useId()
-
-  return (
-    <section
-      aria-labelledby={id}
-      className={cn('flex min-h-0 min-w-0 flex-col rounded-xl bg-(--ui-bg-card) px-2 py-3', className)}
-    >
-      <header className="flex shrink-0 items-baseline justify-between gap-3 px-2 pb-1.5 text-xs text-(--ui-text-tertiary)">
-        <h2 className="font-medium" id={id}>
-          {title}
-        </h2>
-        {trailing}
-      </header>
-      {children}
-    </section>
   )
 }
 
@@ -149,50 +122,75 @@ function statusLabel(state: SessionDotState, row: Translations['sidebar']['row']
   return bucket === 'working' ? row.statusWorking : row.finishedUnread
 }
 
+/** One figure of the overview: how many chats are in that state, in ink only when there is one. */
+function LiveFigure({ label, tone, value }: { label: string; tone?: string; value: number }) {
+  return (
+    <div className="flex min-w-0 flex-col-reverse justify-end gap-1">
+      <dt className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">{label}</dt>
+      <dd
+        className={cn(
+          'font-display text-[1.75rem] leading-none italic transition-colors duration-200',
+          value === 0 ? 'text-(--ui-text-quaternary)' : (tone ?? 'text-(--ui-text-primary)')
+        )}
+      >
+        {value}
+      </dd>
+    </div>
+  )
+}
+
 interface LiveRowProps {
   detail: string
   mark: ReactNode
   onClick: () => void
   title: string
-  urgent?: boolean
 }
 
-function LiveRow({ detail, mark, onClick, title, urgent = false }: LiveRowProps) {
+/** A stop on the line: its mark sits on the rail, and the rail runs on to the next. */
+function LiveRow({ detail, mark, onClick, title }: LiveRowProps) {
   return (
-    <li>
+    <li className="group/live relative">
+      <span
+        aria-hidden
+        className="absolute top-5.5 -bottom-1 left-[0.46875rem] w-px bg-(--ui-stroke-secondary) group-last/live:hidden"
+      />
       <RowButton
-        className="flex w-full cursor-pointer items-baseline gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors duration-100 hover:bg-(--ui-row-hover-background) hover:transition-none"
+        className="relative flex w-full cursor-pointer items-start gap-3 rounded-lg py-2 pr-2 text-left transition-colors duration-100 hover:bg-(--ui-row-hover-background) hover:transition-none"
         onClick={onClick}
       >
-        <span className="grid w-3 shrink-0 place-items-center">{mark}</span>
+        <span className="grid h-5 w-4 shrink-0 place-items-center">{mark}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.8125rem] leading-5 text-(--ui-text-primary)">{title}</span>
-          <span
-            className={cn(
-              'block truncate text-xs leading-4',
-              urgent ? 'text-(--ui-text-secondary)' : 'text-(--ui-text-tertiary)'
-            )}
-          >
-            {detail}
-          </span>
+          <span className="block truncate text-xs leading-4 text-(--ui-text-tertiary)">{detail}</span>
         </span>
       </RowButton>
     </li>
   )
 }
 
-/** What is happening without you: the chats at work or waiting, then the next scheduled job. A row opens its place. */
-export function DayLive() {
+/** What is happening without you: three figures, then a line of stops — the chats waiting or at work, and the next
+ *  scheduled job at its end. A stop opens its place. */
+export function DayLive({ className }: { className?: string }) {
   const { locale, t } = useI18n()
   const copy = t.dayDashboard
+  const states = t.sidebar.filter
   const navigate = useNavigate()
   const { chats, next } = useLiveOverview()
   const shown = chats.slice(0, LIVE_ROWS)
+  const count = (bucket: SessionStatusBucket) => chats.filter(chat => sessionStatusBucket(chat.state) === bucket).length
 
   return (
-    <div data-slot="day-live">
-      {shown.length === 0 && <p className="px-2 py-1.5 text-[0.8125rem] text-(--ui-text-secondary)">{copy.quiet}</p>}
-      <ul>
+    <section aria-labelledby="day-live-title" className={cn('min-w-0 pt-5', className)} data-slot="day-live">
+      <h2 className="text-xs font-medium text-(--ui-text-tertiary)" id="day-live-title">
+        {copy.live}
+      </h2>
+      <dl className="mt-3 mb-4 grid grid-cols-3 gap-3 border-b border-(--ui-stroke-tertiary) pb-4">
+        <LiveFigure label={states.needsInput} tone="text-ds-warning" value={count('needs-input')} />
+        <LiveFigure label={states.working} tone="text-(--ui-accent)" value={count('working')} />
+        <LiveFigure label={states.unread} value={count('unread')} />
+      </dl>
+      {shown.length === 0 && <p className="pb-2 text-[0.8125rem] leading-5 text-(--ui-text-secondary)">{copy.quiet}</p>}
+      <ol>
         {shown.map(({ session, state }) => (
           <LiveRow
             detail={statusLabel(state, t.sidebar.row)}
@@ -200,21 +198,20 @@ export function DayLive() {
             mark={<SessionStatusDot session={session} storedSessionId={session.id} />}
             onClick={() => openSessionFromPicker(session.id, navigate)}
             title={sessionTitle(session)}
-            urgent={state === 'needs-input'}
           />
         ))}
         {next && (
           <LiveRow
             detail={`${copy.next} · ${formatMoment(next.next_run_at!, locale)}`}
-            mark={<Codicon className="text-(--ui-text-tertiary)" name="watch" size="0.75rem" />}
+            mark={<Codicon className="text-(--ui-text-tertiary)" name="watch" size="0.8125rem" />}
             onClick={() => navigate(CRON_ROUTE)}
             title={routineTitle(next)}
           />
         )}
-      </ul>
+      </ol>
       {chats.length > LIVE_ROWS && (
-        <p className="pt-1 pl-7.5 text-xs text-(--ui-text-tertiary)">{copy.more(chats.length - LIVE_ROWS)}</p>
+        <p className="pt-1 pl-7 text-xs text-(--ui-text-tertiary)">{copy.more(chats.length - LIVE_ROWS)}</p>
       )}
-    </div>
+    </section>
   )
 }

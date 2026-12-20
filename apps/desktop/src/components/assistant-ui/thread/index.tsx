@@ -4,7 +4,6 @@ import './redesign.css'
 import { useStore } from '@nanostores/react'
 import { createContext, memo, useCallback, useContext, useMemo, useRef, useState } from 'react'
 
-import { ChatEmptySlot } from '@/components/assistant-ui/chat-empty-slot'
 import { AssistantMessage } from '@/components/assistant-ui/thread/assistant-message'
 import { bindChatEmptyOwner } from '@/components/assistant-ui/thread/empty-host'
 import { useIntroHandoff } from '@/components/assistant-ui/thread/intro-handoff'
@@ -17,6 +16,7 @@ import { type RestoreMessageTarget } from '@/components/assistant-ui/thread/type
 import { useDelayedLoading } from '@/components/assistant-ui/thread/use-delayed-loading'
 import { UserEditComposer } from '@/components/assistant-ui/thread/user-edit-composer'
 import { UserMessage } from '@/components/assistant-ui/thread/user-message'
+import { AgentIntro, EmptySession } from '@/components/chat/agent-intro'
 import { DayDashboard } from '@/components/chat/day-dashboard'
 import { Intro, type IntroProps } from '@/components/chat/intro'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -25,6 +25,7 @@ import { useI18n } from '@/i18n'
 import { type ChatMessage, messageRowIds } from '@/lib/chat-messages'
 import { $webappSignedOut } from '@/store/boot'
 import { $structuredChat } from '@/store/chat-style'
+import type { DraftAgent } from '@/store/draft-agent'
 import { notifyError } from '@/store/notifications'
 
 type ThreadLoadingState = 'response' | 'session'
@@ -51,6 +52,8 @@ interface ThreadProps {
   gateway?: HermesGateway | null
   /** The empty chat opens on the day's dashboard instead of the brain (store/day-dashboard.ts). */
   dayDashboard?: boolean
+  /** The named agent this empty chat goes to; it opens on that agent instead. */
+  draftAgent?: DraftAgent | null
   intro?: IntroProps
   loading?: ThreadLoadingState
   /** `historyRowId` is set for a bubble on a history page: see historyBranchRowId. */
@@ -90,6 +93,7 @@ export const Thread = memo(function Thread({
   cwd = null,
   gateway = null,
   dayDashboard = false,
+  draftAgent = null,
   intro,
   loading,
   onBranchInNewChat,
@@ -234,13 +238,15 @@ export const Thread = memo(function Thread({
   // empty" before its messages arrive (HADESK-620).
   const emptyBody =
     loading === 'session' ? null : intro ? (
-      dayDashboard ? (
+      draftAgent ? (
+        <AgentIntro agent={draftAgent} />
+      ) : dayDashboard ? (
         <DayDashboard />
       ) : (
         <Intro {...intro} />
       )
     ) : sessionId ? (
-      <ChatEmptySlot sessionId={sessionId} />
+      <EmptySession sessionId={sessionId} />
     ) : null
   const introHandoff = useIntroHandoff(Boolean(intro))
 

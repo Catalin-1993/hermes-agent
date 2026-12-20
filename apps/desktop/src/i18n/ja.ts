@@ -5141,6 +5141,7 @@ export const jaOverrides = {
     afternoon: 'こんにちは',
     evening: 'こんばんは'
   },
+  introAgentAsk: name => `${name}に何を任せますか？`,
   dayDashboard: {
     title: '今日の最重要3つ',
     progress: (done, total) => `${total}件中${done}件完了`,
@@ -5155,7 +5156,7 @@ export const jaOverrides = {
     remove: '削除',
     edit: 'タスクを編集',
     reorder: task => `並べ替え: ${task}`,
-    live: '実行中',
+    live: 'ライブ概要',
     quiet: '実行中のものはありません。',
     next: '次の予定',
     more: count => `ほか${count}件`

@@ -18,6 +18,7 @@ import type { SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { forkParentId } from '@/lib/session-branch-tree'
 import { useStoreSelector } from '@/lib/use-session-slice'
+import { cn } from '@/lib/utils'
 import {
   $portalAgentChatOrder,
   agentSidebarKey,
@@ -458,7 +459,11 @@ function buildAgentChatLimits(
   })
 }
 
+/** `embedded` (Brain, Pro Mode — app/pro/pro-nav-sections.tsx): the sections alone, inside Brain's menu. New chat is
+ *  the menu's own first row there, and the sessions column, still mounted but folded, goes on owning what the app
+ *  has one of: the dialogs, the popover host, the live region and the project upkeep. */
 export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
+  const { embedded = false } = props
   const gatewayState = useStore($gatewayState)
   const snapshotRefreshing = useStore($sidebarSnapshotRefreshing)
   const activeConnection = useStore($activeConnectionId)
@@ -468,14 +473,14 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
   // so the composer project picker, Cmd+K, and Move-to-project menu show scanned repos
   // on first click without blocking boot.
   useEffect(() => {
-    if (gatewayState !== 'open') {
+    if (embedded || gatewayState !== 'open') {
       return
     }
 
     const timer = window.setTimeout(() => void refreshProjectTree().finally(() => void scanAndRecordRepos()), 1_200)
 
     return () => window.clearTimeout(timer)
-  }, [activeConnection, activeProfile, gatewayState])
+  }, [activeConnection, activeProfile, embedded, gatewayState])
   const {
     t,
     all,
@@ -584,7 +589,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
   //   only disarm if the user navigates away to an already-existing chat.
   // - On local-only projects or older backends lacking `project_id`, fall back to baselineIds.
   useEffect(() => {
-    if (!pendingProjectNewChat) {
+    if (embedded || !pendingProjectNewChat) {
       return
     }
 
@@ -648,7 +653,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
         break
       }
     }
-  }, [agents, all, backendSupport, pendingProjectNewChat, selectedStoredSessionId])
+  }, [agents, all, backendSupport, embedded, pendingProjectNewChat, selectedStoredSessionId])
   const botModeLoaded = useBotModeLoaded()
   useEffect(() => {
     if (!sectionsEl || typeof ResizeObserver === 'undefined') {
@@ -784,11 +789,13 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
               const backendSupportsProjectId = ownerSupportsProjectMembership(owner, sessions, backendSupport)
               const resolvedMap = resolvedProjectsByAgent.get(agentKey(agent))
               const backendOwnerMap = backendOwnersByAgent.get(agentKey(agent))
-              const allAgentSessionsById = new Map(
-                sessions.filter(row => !row.provisional).map(row => [row.id, row])
-              )
+              const allAgentSessionsById = new Map(sessions.filter(row => !row.provisional).map(row => [row.id, row]))
               const { draftsByProject, loadedByProject, looseSessions } = showArchived
-                ? { draftsByProject: new Map<string, typeof ordered>(), loadedByProject: new Map<string, typeof ordered>(), looseSessions: ordered }
+                ? {
+                    draftsByProject: new Map<string, typeof ordered>(),
+                    loadedByProject: new Map<string, typeof ordered>(),
+                    looseSessions: ordered
+                  }
                 : bucketAgentSessions(ordered, {
                     agentProjects,
                     backendOwnerMap,
@@ -833,7 +840,10 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
                     searching
                   })
                   const sortedProjectSessions = sortPortalSessions(view.sessions, ordering, dotStates, chatOrder[key])
-                  sessionsByProject.set(project.id, [...(draftsByProject.get(project.id) ?? []), ...sortedProjectSessions])
+                  sessionsByProject.set(project.id, [
+                    ...(draftsByProject.get(project.id) ?? []),
+                    ...sortedProjectSessions
+                  ])
                   projectCounts.set(project.id, view.count)
                   projectHasMore.set(project.id, view.hasMore)
                   projectHydrated.set(project.id, view.hydrated)
@@ -935,9 +945,13 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
   }
 
   return (
-    <Sidebar className="portal-sidebar" collapsible="none" data-tour="sessions-sidebar">
+    <Sidebar
+      className={cn('portal-sidebar', embedded && 'brain-agents')}
+      collapsible="none"
+      data-tour={embedded ? undefined : 'sessions-sidebar'}
+    >
       <SidebarContent className="portal-sidebar-content">
-        <PortalSidebarHead search={searchBox} />
+        <PortalSidebarHead embedded={embedded} search={searchBox} />
         {/* One slot under the header: New chat's row, or the search field in its place while it is
             out — never both, so the sections below keep their place when search opens (HADESK-53).
             SimplifiedNewSession stays mounted (`hidden`) so its `session.new` agent claim survives
@@ -945,22 +959,24 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
         {searchBox.open && (
           <PortalSidebarSearchField onChange={setQuery} pending={search.pending} query={query} search={searchBox} />
         )}
-        <SimplifiedNewSession
-          hidden={searchBox.open}
-          onFallback={() => {
-            $newChatProfile.set(null)
-            props.onNavigate({
-              id: 'new-session',
-              label: t.sidebar.nav['new-session'],
-              action: 'new-session',
-              icon: () => null,
-              keybindActionId: 'session.new'
-            })
-          }}
-          onSplit={props.onNewSessionSplit}
-          sessions={all}
-        />
-        <SidebarStorageCorruptNotice />
+        {!embedded && (
+          <SimplifiedNewSession
+            hidden={searchBox.open}
+            onFallback={() => {
+              $newChatProfile.set(null)
+              props.onNavigate({
+                id: 'new-session',
+                label: t.sidebar.nav['new-session'],
+                action: 'new-session',
+                icon: () => null,
+                keybindActionId: 'session.new'
+              })
+            }}
+            onSplit={props.onNewSessionSplit}
+            sessions={all}
+          />
+        )}
+        {!embedded && <SidebarStorageCorruptNotice />}
         <PortalActiveFilterBar />
         {search.failed && (
           <p className="text-[length:var(--portal-type-meta-size)] text-destructive" role="alert">
@@ -977,15 +993,19 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
           showSkeletons={loading && rows.length === 0 && (showArchived || all.length === 0)}
         />
       </SidebarContent>
-      <ProjectDialog />
-      <PortalCreateProjectDialog />
-      {botModeLoaded && <PortalBotAgentDialogs />}
-      {/* One mount for the whole app. The header of WorktreeDialog tells why. */}
-      <WorktreeDialog />
-      <CreateAccountCard />
-      <UsageStatsCard />
-      <PortalSidebarLiveRegion sessions={all} />
-      <PortalSubagentPopoverHost />
+      {!embedded && (
+        <>
+          <ProjectDialog />
+          <PortalCreateProjectDialog />
+          {botModeLoaded && <PortalBotAgentDialogs />}
+          {/* One mount for the whole app. The header of WorktreeDialog tells why. */}
+          <WorktreeDialog />
+          <CreateAccountCard />
+          <UsageStatsCard />
+          <PortalSidebarLiveRegion sessions={all} />
+          <PortalSubagentPopoverHost />
+        </>
+      )}
     </Sidebar>
   )
 }
