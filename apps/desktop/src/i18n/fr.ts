@@ -1215,6 +1215,11 @@ export const frOverrides = {
       textDirection: { auto: 'Auto', rtl: 'De droite à gauche', ltr: 'De gauche à droite' },
       introSplashTitle: "Écran d'accueil",
       introSplashDesc: "L'illustration, le message d'accueil et l'invite affichés dans une conversation vide.",
+      brainGreetingTitle: 'Cerveau et message d’accueil',
+      brainGreetingDesc: 'Le cerveau, les galaxies qui l’entourent et le message d’accueil dans une conversation vide.',
+      dayDashboardTitle: 'Tableau du jour',
+      dayDashboardDesc:
+        'Votre journée à la place du cerveau et du message d’accueil : la liste et ses trois priorités, l’heure, votre progression et ce qui est en cours.',
       modelPricingTitle: 'Tarifs des modèles',
       modelPricingDesc:
         "Affiche les prix d'entrée, de sortie et de lecture du cache par million de jetons dans le sélecteur de modèle.",
@@ -6875,6 +6880,25 @@ export const frOverrides = {
     morning: 'Bonjour',
     afternoon: 'Bon après-midi',
     evening: 'Bonsoir'
+  },
+  dayDashboard: {
+    title: 'Les trois priorités du jour',
+    progress: (done, total) => `${done} sur ${total} terminées`,
+    priorities: (done, total) => `${done} sur ${total} priorités`,
+    allDone: 'Les trois priorités sont terminées',
+    rest: 'Tout le reste',
+    restEmpty: 'Choisissez d’abord vos trois priorités. Le reste arrive ici.',
+    addFirst: 'Qu’est-ce qui compte le plus aujourd’hui ?',
+    addNext: 'Ajouter la priorité suivante',
+    addRest: 'Ajouter à la liste',
+    pin: 'Épingler parmi les trois premières',
+    remove: 'Retirer',
+    edit: 'Modifier la tâche',
+    reorder: task => `Réordonner : ${task}`,
+    live: 'En direct',
+    quiet: 'Tout est calme. Rien n’est en cours.',
+    next: 'À suivre',
+    more: count => `${count} de plus`
   },
   introLaunchers: {
     apps: 'Apps',

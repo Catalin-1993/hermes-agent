@@ -1212,6 +1212,11 @@ export const deOverrides = {
       textDirection: { auto: 'Auto', rtl: 'Rechts nach links', ltr: 'Links nach rechts' },
       introSplashTitle: 'Intro-Splash',
       introSplashDesc: 'Grafik, Begrüßung und Prompt, die bei einem leeren Chat angezeigt werden.',
+      brainGreetingTitle: 'Gehirn & Begrüßung',
+      brainGreetingDesc: 'Das Gehirn, die Galaxien darum herum und die Begrüßung in einem leeren Chat.',
+      dayDashboardTitle: 'Tages-Dashboard',
+      dayDashboardDesc:
+        'Dein Tag anstelle von Gehirn und Begrüßung: die Liste mit den drei wichtigsten Dingen, die Uhrzeit, dein Fortschritt und was gerade läuft.',
       modelPricingTitle: 'Modellpreise',
       modelPricingDesc: 'Eingabe-, Ausgabe- und Cache-Lesepreise pro Million Tokens in der Modellauswahl anzeigen.',
       reactionsTitle: 'Nachrichten-Reaktionen',
@@ -6875,6 +6880,25 @@ export const deOverrides = {
     morning: 'Guten Morgen',
     afternoon: 'Guten Tag',
     evening: 'Guten Abend'
+  },
+  dayDashboard: {
+    title: 'Die drei wichtigsten heute',
+    progress: (done, total) => `${done} von ${total} erledigt`,
+    priorities: (done, total) => `${done} von ${total} Prioritäten`,
+    allDone: 'Alle drei Prioritäten erledigt',
+    rest: 'Alles andere',
+    restEmpty: 'Lege zuerst deine drei fest. Alles Weitere landet hier.',
+    addFirst: 'Was ist heute am wichtigsten?',
+    addNext: 'Nächste Priorität hinzufügen',
+    addRest: 'Zur Liste hinzufügen',
+    pin: 'Unter die ersten drei heften',
+    remove: 'Entfernen',
+    edit: 'Aufgabe bearbeiten',
+    reorder: task => `Verschieben: ${task}`,
+    live: 'Jetzt aktiv',
+    quiet: 'Alles ruhig. Gerade läuft nichts.',
+    next: 'Als Nächstes',
+    more: count => `${count} weitere`
   },
   introLaunchers: {
     apps: 'Apps',

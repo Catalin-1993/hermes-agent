@@ -5,6 +5,7 @@ import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { hostHas } from '@/lib/host-capabilities'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { NATIVE_NOTIFICATION_KINDS } from '@/store/native-notifications'
+import { $proMode } from '@/store/pro-mode'
 import { canUseQuickEntry } from '@/store/quick-entry'
 import { $connection } from '@/store/session'
 import { $portalShell } from '@/store/shell-variant'
@@ -99,6 +100,13 @@ const redesignedAppearanceSetting = (
     copy: (t, portal, locale) => (portal ? advancedRowCopy(row, locale) : appearanceCopy(key)(t))
   }) satisfies SettingDefinition
 
+const WELCOME_SCREEN = redesignedAppearanceSetting(
+  'general',
+  ['splash', 'intro', 'welcome', 'screen', 'wordmark', 'empty chat', 'new chat', 'brain', 'galaxy', 'greeting'],
+  'introSplash',
+  'welcome'
+)
+
 /**
  * The manifest of every hand-built settings row — the ones that are not a
  * config-schema field, a credential, or a plugin (those index themselves from
@@ -117,12 +125,20 @@ export const SETTINGS_MANIFEST = {
       keywords: ['locale'],
       copy: t => ({ label: t.language.label, description: t.language.description })
     },
-    introSplash: redesignedAppearanceSetting(
-      'general',
-      ['splash', 'intro', 'welcome', 'screen', 'wordmark', 'empty chat', 'new chat'],
-      'introSplash',
-      'welcome'
-    ),
+    // Under Pro Mode the same switch is Brain's splash, named for what it shows (pro-home-rows.tsx).
+    introSplash: {
+      ...WELCOME_SCREEN,
+      copy: (t, portal, locale) =>
+        $proMode.get() ? appearanceCopy('brainGreeting')(t) : WELCOME_SCREEN.copy(t, portal, locale)
+    },
+    dayDashboard: {
+      ...appearanceSetting(
+        'general',
+        ['day', 'today', 'tasks', 'priorities', 'top three', 'list', 'clock', 'progress', 'live', 'home', 'pro mode'],
+        'dayDashboard'
+      ),
+      available: () => $proMode.get()
+    },
     modelPricing: redesignedAppearanceSetting(
       'general',
       ['price', 'cost', 'tokens', 'model picker', 'cache'],

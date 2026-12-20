@@ -962,6 +962,10 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       textDirection: { auto: string; rtl: string; ltr: string }
       introSplashTitle: string
       introSplashDesc: string
+      brainGreetingTitle: string
+      brainGreetingDesc: string
+      dayDashboardTitle: string
+      dayDashboardDesc: string
       modelPricingTitle: string
       modelPricingDesc: string
       reactionsTitle: string
@@ -5503,6 +5507,25 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     morning: string
     afternoon: string
     evening: string
+  }
+  dayDashboard: {
+    title: string
+    progress: (done: number, total: number) => string
+    priorities: (done: number, total: number) => string
+    allDone: string
+    rest: string
+    restEmpty: string
+    addFirst: string
+    addNext: string
+    addRest: string
+    pin: string
+    remove: string
+    edit: string
+    reorder: (task: string) => string
+    live: string
+    quiet: string
+    next: string
+    more: (count: number) => string
   }
   introLaunchers: {
     apps: string

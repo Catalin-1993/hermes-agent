@@ -37,6 +37,8 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'hermes.desktop.textDirection',
   'hermes.desktop.translucency.v2',
   'hermes.desktop.user-bubble-transparency.v1',
+  // The Home dashboard's list for the day: one person's, so every window and browser works on the same one.
+  'hermes.desktop.day-plan.v1',
   // Sessions sidebar and profile rail.
   'hermes.desktop.agentShell.v1',
   'hermes.desktop.agentsGroupedByWorkspace',

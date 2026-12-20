@@ -1155,6 +1155,11 @@ export const en: Translations = {
       textDirection: { auto: 'Auto', rtl: 'Right-to-left', ltr: 'Left-to-right' },
       introSplashTitle: 'Intro Splash',
       introSplashDesc: 'The artwork, greeting and prompt shown on an empty chat.',
+      brainGreetingTitle: 'Brain & greeting',
+      brainGreetingDesc: 'The brain, the galaxies around it and the greeting on an empty chat.',
+      dayDashboardTitle: 'Day dashboard',
+      dayDashboardDesc:
+        'Your day in place of the brain and the greeting: the list with its top three, the time, your progress and what is live.',
       modelPricingTitle: 'Model Pricing',
       modelPricingDesc: 'Show input, output, and cache-read prices per million tokens in the model picker.',
       reactionsTitle: 'Message Reactions',
@@ -6214,6 +6219,25 @@ export const en: Translations = {
     morning: 'Good morning',
     afternoon: 'Good afternoon',
     evening: 'Good evening'
+  },
+  dayDashboard: {
+    title: 'Today’s top three',
+    progress: (done, total) => `${done} of ${total} done`,
+    priorities: (done, total) => `${done} of ${total} priorities`,
+    allDone: 'All three priorities done',
+    rest: 'Everything else',
+    restEmpty: 'Set your three first. Everything after them lands here.',
+    addFirst: 'What matters most today?',
+    addNext: 'Add the next priority',
+    addRest: 'Add to the list',
+    pin: 'Pin to the top three',
+    remove: 'Remove',
+    edit: 'Edit task',
+    reorder: task => `Reorder: ${task}`,
+    live: 'Live now',
+    quiet: 'All quiet. Nothing is running.',
+    next: 'Up next',
+    more: count => `${count} more`
   },
   introLaunchers: {
     apps: 'Apps',

@@ -31,6 +31,7 @@ import { $showModelPricing, setShowModelPricing } from '@/store/model-pricing'
 import { notifyError } from '@/store/notifications'
 import { $portalDensity, PORTAL_DENSITIES, setPortalDensity } from '@/store/portal-density'
 import { $portalReadingWidth, PORTAL_READING_WIDTHS, setPortalReadingWidth } from '@/store/portal-reading-width'
+import { useProMode } from '@/store/pro-mode'
 import { $activeGatewayProfile, $profiles, normalizeProfileKey } from '@/store/profile'
 import { $reactionsEnabled, setReactionsEnabled } from '@/store/reactions-enabled'
 import { $reasoningCollapsedByDefault, setReasoningCollapsedByDefault } from '@/store/reasoning-disclosure'
@@ -92,6 +93,7 @@ import { MinimizeToTraySetting } from './minimize-to-tray-setting'
 import { CompanionSideRow, PaneSideSettings } from './pane-side-settings'
 import { PetSettings } from './pet-settings'
 import { ListRow, RowFootnoteAction, SectionHeading, SettingsContent, ToggleRow } from './primitives'
+import { ProHomeRows } from './pro-home-rows'
 import { ProModeRow } from './pro-mode-switch'
 import { SettingsCard, SettingsGroup, SettingsOverview } from './settings-card'
 import { NATIVE_CONTROL_OFFERED, SETTING_IDS, settingElementId } from './settings-manifest'
@@ -1181,6 +1183,11 @@ function WelcomeScreenRow({ copy }: RowProps) {
   const labels = usePortalShell() ? a.redesign : a
   const introSplash = useStore($introSplash)
 
+  // Pro Mode draws this switch beside its own, with the dashboard's (pro-home-rows.tsx).
+  if (useProMode()) {
+    return null
+  }
+
   return (
     <ToggleRow
       checked={introSplash}
@@ -1452,6 +1459,7 @@ function AppearanceSettingsDetail({ search, subpage }: AppearanceSettingsDetailP
       {show('general') && (
         <>
           <ProModeRow />
+          <ProHomeRows />
           {showFeedback && metricsGate === 'on' && <SimplifiedAgentFeedback />}
         </>
       )}

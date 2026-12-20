@@ -689,6 +689,11 @@ export const ruOverrides = {
       textDirection: { auto: 'Авто', rtl: 'Справа налево', ltr: 'Слева направо' },
       introSplashTitle: 'Экран приветствия',
       introSplashDesc: 'Иллюстрация, приветствие и подсказка, показываемые на пустом чате.',
+      brainGreetingTitle: 'Мозг и приветствие',
+      brainGreetingDesc: 'Мозг, галактики вокруг него и приветствие в пустом чате.',
+      dayDashboardTitle: 'Панель дня',
+      dayDashboardDesc:
+        'Ваш день вместо мозга и приветствия: список с тремя главными делами, время, прогресс и то, что происходит сейчас.',
       modelPricingTitle: 'Цены моделей',
       modelPricingDesc: 'Показывать в выборе модели цены за миллион токенов: ввод, вывод и чтение из кэша.',
       reactionsTitle: 'Реакции на сообщения',
@@ -5169,6 +5174,25 @@ export const ruOverrides = {
     morning: 'Доброе утро',
     afternoon: 'Добрый день',
     evening: 'Добрый вечер'
+  },
+  dayDashboard: {
+    title: 'Три главных дела на сегодня',
+    progress: (done, total) => `Готово: ${done} из ${total}`,
+    priorities: (done, total) => `Приоритеты: ${done} из ${total}`,
+    allDone: 'Все три приоритета готовы',
+    rest: 'Всё остальное',
+    restEmpty: 'Сначала выберите три главных. Остальное появится здесь.',
+    addFirst: 'Что сегодня важнее всего?',
+    addNext: 'Добавить следующий приоритет',
+    addRest: 'Добавить в список',
+    pin: 'Закрепить в первой тройке',
+    remove: 'Убрать',
+    edit: 'Изменить задачу',
+    reorder: task => `Изменить порядок: ${task}`,
+    live: 'Сейчас',
+    quiet: 'Всё тихо. Ничего не выполняется.',
+    next: 'Далее',
+    more: count => `Ещё ${count}`
   },
   introLaunchers: {
     apps: 'Приложения',

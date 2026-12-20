@@ -17,6 +17,7 @@ import { type RestoreMessageTarget } from '@/components/assistant-ui/thread/type
 import { useDelayedLoading } from '@/components/assistant-ui/thread/use-delayed-loading'
 import { UserEditComposer } from '@/components/assistant-ui/thread/user-edit-composer'
 import { UserMessage } from '@/components/assistant-ui/thread/user-message'
+import { DayDashboard } from '@/components/chat/day-dashboard'
 import { Intro, type IntroProps } from '@/components/chat/intro'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { HermesGateway } from '@/hermes'
@@ -48,6 +49,8 @@ interface ThreadProps {
   clampToComposer?: boolean
   cwd?: string | null
   gateway?: HermesGateway | null
+  /** The empty chat opens on the day's dashboard instead of the brain (store/day-dashboard.ts). */
+  dayDashboard?: boolean
   intro?: IntroProps
   loading?: ThreadLoadingState
   /** `historyRowId` is set for a bubble on a history page: see historyBranchRowId. */
@@ -86,6 +89,7 @@ export const Thread = memo(function Thread({
   clampToComposer = false,
   cwd = null,
   gateway = null,
+  dayDashboard = false,
   intro,
   loading,
   onBranchInNewChat,
@@ -230,7 +234,11 @@ export const Thread = memo(function Thread({
   // empty" before its messages arrive (HADESK-620).
   const emptyBody =
     loading === 'session' ? null : intro ? (
-      <Intro {...intro} />
+      dayDashboard ? (
+        <DayDashboard />
+      ) : (
+        <Intro {...intro} />
+      )
     ) : sessionId ? (
       <ChatEmptySlot sessionId={sessionId} />
     ) : null

@@ -25,7 +25,7 @@ import { useStoreSelector } from '@/lib/use-session-slice'
 import { cn } from '@/lib/utils'
 import type { VoiceAside } from '@/lib/voice-aside'
 import { parkQueuedPrompts } from '@/store/composer-queue'
-import { $introSplash } from '@/store/intro-splash'
+import { $homeFace } from '@/store/day-dashboard'
 import { $activeGatewayProfile, $gatewaySwapTarget, $hydrationSyncProfile } from '@/store/profile'
 import { $profileSwitchFailure } from '@/store/profile-switch-state'
 import {
@@ -570,7 +570,7 @@ const ChatViewContent = memo(function ChatViewContent({
   const gatewayOpen = gatewayState === 'open'
   const introPersonality = useStore($introPersonality)
   const introSeed = useStore($introSeed)
-  const introSplash = useStore($introSplash)
+  const homeFace = useStore($homeFace)
   // PERF: ChatView must not subscribe to the view's $messages — the atom is
   // replaced on every streaming delta flush (~30×/s) and a subscription here
   // re-renders the entire chat shell (header, chat bar, thread wrapper) per
@@ -670,7 +670,7 @@ const ChatViewContent = memo(function ChatViewContent({
   const showIntro = shouldShowIntro({
     activeSessionId,
     auxiliaryWindow: isAuxiliaryWindow(),
-    enabled: introSplash,
+    enabled: homeFace !== 'none',
     freshDraftReady,
     messagesEmpty,
     primary: isPrimary,
@@ -776,6 +776,7 @@ const ChatViewContent = memo(function ChatViewContent({
             <Thread
               clampToComposer={showChatBar}
               cwd={currentCwd}
+              dayDashboard={homeFace === 'dashboard'}
               gateway={gateway}
               intro={landing.intro}
               loading={threadLoading}

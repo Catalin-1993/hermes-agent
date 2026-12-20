@@ -920,6 +920,25 @@ export const zhHantOverrides = {
     afternoon: '午安',
     evening: '晚上好'
   },
+  dayDashboard: {
+    title: '今天最重要的三件事',
+    progress: (done, total) => `已完成 ${done}/${total}`,
+    priorities: (done, total) => `優先事項 ${done}/${total}`,
+    allDone: '三項優先事項都完成了',
+    rest: '其他事項',
+    restEmpty: '先定下三件最重要的事，其餘的會放在這裡。',
+    addFirst: '今天最重要的是什麼？',
+    addNext: '新增下一項優先事項',
+    addRest: '新增到清單',
+    pin: '釘選到前三項',
+    remove: '移除',
+    edit: '編輯任務',
+    reorder: task => `重新排序：${task}`,
+    live: '正在進行',
+    quiet: '一切安靜，沒有正在執行的工作。',
+    next: '接下來',
+    more: count => `還有 ${count} 項`
+  },
   introLaunchers: {
     apps: '應用程式',
     projects: '專案',

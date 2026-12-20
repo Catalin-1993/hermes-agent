@@ -1210,6 +1210,11 @@ export const esOverrides = {
       textDirection: { auto: 'Auto', rtl: 'De derecha a izquierda', ltr: 'De izquierda a derecha' },
       introSplashTitle: 'Pantalla de bienvenida',
       introSplashDesc: 'La ilustración, el saludo y la indicación que se muestran en un chat vacío.',
+      brainGreetingTitle: 'Cerebro y saludo',
+      brainGreetingDesc: 'El cerebro, las galaxias que lo rodean y el saludo en un chat vacío.',
+      dayDashboardTitle: 'Panel del día',
+      dayDashboardDesc:
+        'Tu día en lugar del cerebro y el saludo: la lista con sus tres prioridades, la hora, tu progreso y lo que está en marcha.',
       modelPricingTitle: 'Precios de modelos',
       modelPricingDesc:
         'Muestra los precios de entrada, salida y lectura de caché por millón de tokens en el selector de modelos.',
@@ -6842,6 +6847,25 @@ export const esOverrides = {
     morning: 'Buenos días',
     afternoon: 'Buenas tardes',
     evening: 'Buenas noches'
+  },
+  dayDashboard: {
+    title: 'Las tres claves de hoy',
+    progress: (done, total) => `${done} de ${total} hechas`,
+    priorities: (done, total) => `${done} de ${total} prioridades`,
+    allDone: 'Las tres prioridades, hechas',
+    rest: 'Todo lo demás',
+    restEmpty: 'Define primero tus tres. Todo lo demás llega aquí.',
+    addFirst: '¿Qué es lo más importante hoy?',
+    addNext: 'Añade la siguiente prioridad',
+    addRest: 'Añadir a la lista',
+    pin: 'Fijar entre las tres primeras',
+    remove: 'Quitar',
+    edit: 'Editar tarea',
+    reorder: task => `Reordenar: ${task}`,
+    live: 'En marcha',
+    quiet: 'Todo tranquilo. No hay nada en marcha.',
+    next: 'A continuación',
+    more: count => `${count} más`
   },
   introLaunchers: {
     apps: 'Apps',

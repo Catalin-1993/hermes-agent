@@ -840,6 +840,25 @@ export const arOverrides = {
     afternoon: 'طاب يومك',
     evening: 'مساء الخير'
   },
+  dayDashboard: {
+    title: 'أهم ثلاثة اليوم',
+    progress: (done, total) => `أُنجز ${done} من ${total}`,
+    priorities: (done, total) => `الأولويات: ${done} من ${total}`,
+    allDone: 'أُنجزت الأولويات الثلاث',
+    rest: 'كل ما عدا ذلك',
+    restEmpty: 'حدّد الثلاثة أولًا، وكل ما بعدها يظهر هنا.',
+    addFirst: 'ما الأهم اليوم؟',
+    addNext: 'أضف الأولوية التالية',
+    addRest: 'أضف إلى القائمة',
+    pin: 'تثبيت ضمن الثلاثة الأولى',
+    remove: 'إزالة',
+    edit: 'تعديل المهمة',
+    reorder: task => `إعادة الترتيب: ${task}`,
+    live: 'يجري الآن',
+    quiet: 'كل شيء هادئ. لا شيء قيد التشغيل.',
+    next: 'التالي',
+    more: count => `${count} أخرى`
+  },
   introLaunchers: {
     apps: 'التطبيقات',
     projects: 'المشاريع',

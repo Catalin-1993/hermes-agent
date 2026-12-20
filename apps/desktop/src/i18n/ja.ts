@@ -733,6 +733,11 @@ export const jaOverrides = {
       textDirection: { auto: '自動', rtl: '右から左', ltr: '左から右' },
       introSplashTitle: 'イントロ表示',
       introSplashDesc: '空のチャットに表示されるイラスト、あいさつ、プロンプト。',
+      brainGreetingTitle: '脳とあいさつ',
+      brainGreetingDesc: '空のチャットに表示される脳、その周りの銀河、あいさつ。',
+      dayDashboardTitle: '今日のダッシュボード',
+      dayDashboardDesc:
+        '脳とあいさつの代わりに今日を表示します。上位3つを固定したリスト、時刻、進み具合、実行中の作業。',
       modelPricingTitle: 'モデル料金',
       modelPricingDesc: 'モデル選択で、100万トークンあたりの入力・出力・キャッシュ読み取り料金を表示します。',
       reactionsTitle: 'メッセージリアクション',
@@ -5135,6 +5140,25 @@ export const jaOverrides = {
     morning: 'おはようございます',
     afternoon: 'こんにちは',
     evening: 'こんばんは'
+  },
+  dayDashboard: {
+    title: '今日の最重要3つ',
+    progress: (done, total) => `${total}件中${done}件完了`,
+    priorities: (done, total) => `優先事項 ${done}/${total}`,
+    allDone: '優先事項3つすべて完了',
+    rest: 'そのほか',
+    restEmpty: 'まず3つを決めましょう。それ以降はここに入ります。',
+    addFirst: '今日いちばん大切なことは？',
+    addNext: '次の優先事項を追加',
+    addRest: 'リストに追加',
+    pin: '上位3つにピン留め',
+    remove: '削除',
+    edit: 'タスクを編集',
+    reorder: task => `並べ替え: ${task}`,
+    live: '実行中',
+    quiet: '実行中のものはありません。',
+    next: '次の予定',
+    more: count => `ほか${count}件`
   },
   introLaunchers: {
     apps: 'アプリ',

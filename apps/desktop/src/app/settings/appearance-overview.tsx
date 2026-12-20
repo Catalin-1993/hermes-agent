@@ -22,6 +22,7 @@ import { appearanceOverviewCopy } from './appearance-overview-copy'
 import { AccentRow, ColorModeRow, SidebarViewRow } from './appearance-theme-rows'
 import { InterfaceModeSettings } from './interface-mode-settings'
 import { ListRow, RowFootnoteAction, SettingsContent, ToggleRow } from './primitives'
+import { ProHomeRows } from './pro-home-rows'
 import { ProModeRow } from './pro-mode-switch'
 import { SettingsCard, SettingsDisclosure, SettingsGroup, SettingsPageDescription } from './settings-card'
 import { SETTING_IDS, settingElementId } from './settings-manifest'
@@ -113,6 +114,7 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
                 opening Advanced or finding Window & layout. */}
               <InterfaceModeSettings />
               <ProModeRow />
+              <ProHomeRows />
               <ToggleRow
                 checked={edgeHoverReveal}
                 description={t.settings.appearance.edgeHoverRevealDesc}
