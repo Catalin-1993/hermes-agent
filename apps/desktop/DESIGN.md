@@ -104,7 +104,8 @@ token-for-token parity with the portal is claimed or checked.
   (`sources.ts`: cron runs and agents settling); `store/notification-feed.ts` keeps the last 60,
   persisted, primary window only. It is not a pane and repeats nothing the shell already shows.
 - **What the agent says about the installation waits in Brain's bell** (`store/startup-notices.ts`): a plugin that
-  could not update, a migration's outcome, a disk running full. One row per message however many agents repeat it; a
+  could not update, a migration's outcome, a disk running full. Hermes having stopped without a normal quit, or
+  reloaded its window, is told there too, with Open logs and Get help; each crash is news again. One row per message however many agents repeat it; a
   row put away stays away for a week, and a question that was answered leaves by itself. Without Pro Mode these stay
   toasts. What answers something you just did, a sign-in code and paused credits are still toasts, and in Brain they
   rest above the writing bar, never over it.

@@ -38,7 +38,8 @@ stau sus.
   subțiri, cu titlurile scrise la fel.
 - **În meniul din stânga**, iconițele, fețele agenților și numele stau pe aceleași coloane.
 - **Mesajele despre instalare vin la clopoțel**, nu peste chat: actualizările de pluginuri și spațiul puțin pe disc.
-  Același mesaj de la mai mulți agenți apare o singură dată.
+  Același mesaj de la mai mulți agenți apare o singură dată. Tot acolo vine și anunțul că aplicația nu s-a închis
+  normal, cu Open logs și Get help.
 - **Titlurile paginilor** încep toate în același loc, iar butoanele principale au aceeași culoare.
 
 ### O singură listă de chaturi în meniul din stânga — 21 decembrie 2026

@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n'
 import { X } from '@/lib/icons'
 import { $backendUpdateWait } from '@/store/backend-update-wait'
 import { $checkInReopenable, reopenCheckIn } from '@/store/check-in'
+import { openCrashHelp, openCrashLogs } from '@/store/crash-recovery-notice'
 import { $cronJobs } from '@/store/cron'
 import { $firstTimeSplashReopenable, reopenFirstTimeSplash } from '@/store/first-time-splash'
 import { $newVersionReady } from '@/store/new-version'
@@ -53,12 +54,21 @@ export interface TrayItemDefinition extends TrayItemSource {
  *  dismissed without each item wiring it. */
 export const TrayItemClearContext = createContext<(() => void) | null>(null)
 
+interface TrayAction {
+  label: string
+  run: () => void
+}
+
 interface TrayCardViewProps {
   /** The row's glyph: a codicon name. */
   glyph: string
   title: string
   description?: string
-  action?: { label: string; run: () => void }
+  /** More to read, folded under the line until it is asked for. */
+  detail?: string
+  action?: TrayAction
+  /** For an item with more than one thing to do: they stand in a row under its text. */
+  actions?: readonly TrayAction[]
   /** What the row's × does and says, for an item that has its own way out (it answers a question,
    *  say). Every other row's × clears it from the tray until it has news again. */
   clear?: { label: string; run: () => void }
@@ -68,8 +78,18 @@ interface TrayCardViewProps {
 /** The tray's one row shape (Figma E6 18677:29931): a glyph, the title and its line, the action at
  *  the end with its chevron, in the welcome card's row language. Items compose it so every entry
  *  reads alike; an item that needs a different shape renders its own. */
-export function TrayCard({ action, clear: ownClear, description, glyph, title, unseen }: TrayCardViewProps) {
+export function TrayCard({
+  action,
+  actions,
+  clear: ownClear,
+  description,
+  detail,
+  glyph,
+  title,
+  unseen
+}: TrayCardViewProps) {
   const copy = useDiscoveryCopy()
+  const { t } = useI18n()
   const clearFromTray = use(TrayItemClearContext)
   const clear = ownClear ?? (clearFromTray && { label: copy.tray.dismiss, run: clearFromTray })
 
@@ -82,6 +102,12 @@ export function TrayCard({ action, clear: ownClear, description, glyph, title, u
           {unseen && <Badge variant="default">{copy.tray.newBadge}</Badge>}
         </h3>
         {description && <p className="discovery-welcome-place-line">{description}</p>}
+        {detail && (
+          <details className="discovery-welcome-place-line">
+            <summary>{t.notifications.details}</summary>
+            {detail}
+          </details>
+        )}
       </div>
       {action && (
         <Button
@@ -93,6 +119,21 @@ export function TrayCard({ action, clear: ownClear, description, glyph, title, u
           {action.label}
           <Codicon aria-hidden className="discovery-check-in-chevron" name="chevron-right" />
         </Button>
+      )}
+      {actions && (
+        <div className="discovery-tray-card-actions">
+          {actions.map(({ label, run }) => (
+            <Button
+              className="discovery-check-in-action discovery-tray-card-action"
+              key={label}
+              onClick={run}
+              size="inline"
+              variant="text"
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
       )}
       {clear && (
         <Tip label={clear.label}>
@@ -366,12 +407,24 @@ const STARTUP_NOTICE_GLYPH: Record<StartupNotice['kind'], string> = {
   warning: 'warning'
 }
 
-function StartupNoticesCard({ dismiss, unseen }: TrayCardProps) {
+function StartupNoticesCard({ close, dismiss, unseen }: TrayCardProps) {
+  const { t } = useI18n()
   const copy = useDiscoveryCopy()
   const notices = useStore($startupNotices)
 
-  return notices.map(({ body, id, kind, title }) => (
+  const leave = (run: () => void) => () => {
+    close()
+    run()
+  }
+
+  const crashActions = [
+    { label: t.boot.crashNotice.openLogs, run: leave(openCrashLogs) },
+    { label: t.boot.crashNotice.getHelp, run: leave(openCrashHelp) }
+  ]
+
+  return notices.map(({ body, crash, detail, id, kind, title }) => (
     <TrayCard
+      actions={crash ? crashActions : undefined}
       clear={{
         label: copy.tray.dismiss,
         run: () => {
@@ -384,6 +437,7 @@ function StartupNoticesCard({ dismiss, unseen }: TrayCardProps) {
         }
       }}
       description={body || undefined}
+      detail={detail}
       glyph={STARTUP_NOTICE_GLYPH[kind]}
       key={id}
       title={title}

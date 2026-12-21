@@ -1550,6 +1550,19 @@
   color: var(--portal-text-primary);
 }
 
+/* Under the text, starting where it does: past the glyph and its gap. */
+:root[data-shell='portal'] .discovery-tray-card-actions {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 1rem;
+  padding-inline-start: 1.75rem;
+}
+
+:root[data-shell='portal'] .discovery-tray-card-actions > .discovery-tray-card-action[data-size] {
+  margin-inline-start: 0;
+  padding-inline: 0;
+}
+
 :root[data-shell='portal'] .discovery-tray-card-clear {
   position: absolute;
   inset-block-start: 0.5rem;

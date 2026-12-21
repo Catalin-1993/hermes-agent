@@ -1,5 +1,7 @@
 import { translateNow } from '@/i18n'
 import { notify } from '@/store/notifications'
+import { $proMode } from '@/store/pro-mode'
+import { recordCrashNotice } from '@/store/startup-notices'
 
 // Where a person gets help with a crash they cannot explain. Opening it sends nothing.
 export const CRASH_HELP_URL = 'https://github.com/NousResearch/hermes-agent/issues'
@@ -8,8 +10,11 @@ type CrashRecoveryNotice = Awaited<
   ReturnType<NonNullable<NonNullable<Window['hermesDesktop']>['takeCrashRecoveryNotices']>>
 >[number]
 
+export const openCrashLogs = () => void window.hermesDesktop?.revealLogs?.().catch(() => undefined)
+
+export const openCrashHelp = () => void window.hermesDesktop?.openExternal?.(CRASH_HELP_URL)
+
 function showNotice(notice: CrashRecoveryNotice) {
-  const desktop = window.hermesDesktop
   const renderer = notice.kind === 'renderer-recovered'
 
   const message = renderer
@@ -21,22 +26,32 @@ function showNotice(notice: CrashRecoveryNotice) {
         .join(' ')
     : translateNow('boot.crashNotice.uncleanMessage')
 
+  const id = `crash-recovery-${notice.kind}`
+  const title = translateNow(renderer ? 'boot.crashNotice.rendererTitle' : 'boot.crashNotice.uncleanTitle')
+  const detail = translateNow('boot.crashNotice.nextSteps')
+
+  if ($proMode.get()) {
+    recordCrashNotice({ body: message, detail, id, title })
+
+    return
+  }
+
   notify({
-    id: `crash-recovery-${notice.kind}`,
+    id,
     kind: 'warning',
-    title: translateNow(renderer ? 'boot.crashNotice.rendererTitle' : 'boot.crashNotice.uncleanTitle'),
+    title,
     message,
-    detail: translateNow('boot.crashNotice.nextSteps'),
+    detail,
     // Restoring the last chat clears transient notifications during startup.
     persistent: true,
     durationMs: 0,
     action: {
       label: translateNow('boot.crashNotice.openLogs'),
-      onClick: () => void desktop?.revealLogs?.().catch(() => undefined)
+      onClick: openCrashLogs
     },
     secondaryAction: {
       label: translateNow('boot.crashNotice.getHelp'),
-      onClick: () => void desktop?.openExternal?.(CRASH_HELP_URL)
+      onClick: openCrashHelp
     }
   })
 }

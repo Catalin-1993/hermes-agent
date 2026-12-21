@@ -16,6 +16,10 @@ export interface StartupNotice {
   body: string
   /** When the person put it away. Kept a while, so the next agent repeating the line does not bring it back. */
   clearedAt?: number
+  /** It tells of a crash: its row offers the logs and where to get help. */
+  crash?: boolean
+  /** What to do if it keeps happening, folded under the row's text. */
+  detail?: string
   id: string
   kind: NotificationKind
   title: string
@@ -61,6 +65,15 @@ export function clearStartupNotice(id: string, now = Date.now()): void {
 /** The backend withdrew it (its question was answered): nothing to remember. */
 export function withdrawStartupNotice(id: string): void {
   $kept.set($kept.get().filter(notice => notice.id !== id))
+}
+
+/** Hermes recovered from a crash. Each one is news, also when the row about the last one was put away. */
+export function recordCrashNotice(
+  notice: Pick<StartupNotice, 'body' | 'detail' | 'id' | 'title'>,
+  now = Date.now()
+): void {
+  withdrawStartupNotice(notice.id)
+  recordStartupNotice({ ...notice, crash: true, kind: 'warning' }, now)
 }
 
 /** The newest arrival, put away or not: clearing a row is not news. */
