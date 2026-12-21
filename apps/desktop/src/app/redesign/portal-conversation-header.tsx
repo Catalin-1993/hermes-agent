@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react'
 import { useCallback } from 'react'
 import { useLocation } from 'react-router'
 
+import { BrainPanelButton } from '@/app/pro/tools-menu'
 import { ProjectTabLead } from '@/app/project/project-tab-lead'
 import { $workspaceIsPage, appViewForPath, isOverlayView } from '@/app/routes'
 import { $openSheet, toggleShellSheet } from '@/app/shell/shell-sheet'
@@ -30,7 +31,7 @@ import { $companionChats } from '@/store/side-chat'
 import { $tabStripDefault } from '@/store/tabstrip-prefs'
 
 import { $widthClass } from './breakpoints'
-import { $windowToolsZone, windowToolsPanes } from './developer-tool-panel'
+import { $windowCornerZone, $windowToolsZone, windowToolsPanes } from './developer-tool-panel'
 import { $pageHasNavToggle } from './page-header'
 import {
   type OverflowTabEntry,
@@ -148,7 +149,7 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
                 <PortalWindowTools groupId={node.id} shownPanes={options.shown} />
               </div>
             ) : (
-              <PortalPanelAddToolMenu groupId={node.id} shownPanes={options.shown} />
+              <BrainPanelButton view="tools" />
             )
           ) : (
             <PortalPanelNewTabButton />
@@ -197,7 +198,7 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
 
     return {
       conversationBar: true,
-      conversationHeader: <PortalConversationHeader paneId={options.active} />,
+      conversationHeader: <PortalConversationHeader groupId={node.id} paneId={options.active} />,
       // The project the chat works in stands first in the tab row (nothing outside a project).
       headerLeading: (
         <>
@@ -376,16 +377,18 @@ function PortalSimpleStackedTools({ paneId }: { paneId: string }) {
 }
 
 /** The window's three buttons, always in this order and in its top-right corner: open a tool,
- *  notifications, the right side panel. In Brain (Pro Mode) the bell leads and the menu stands by the panel's
- *  own button. */
+ *  notifications, the right side panel. In Brain (Pro Mode): the bell, Activity (three lines), the panel's menu. */
 function PortalWindowTools({ groupId, shownPanes }: { groupId?: string; shownPanes?: readonly string[] }) {
-  const pro = useProMode()
-
-  return (
+  return useProMode() ? (
     <>
-      {pro && <ProNotificationsBell />}
+      <ProNotificationsBell />
+      <BrainPanelButton view="activity" />
+      <BrainPanelButton view="tools" />
+    </>
+  ) : (
+    <>
       <PortalPanelAddToolMenu groupId={groupId} shownPanes={shownPanes} />
-      {!pro && <ProNotificationsBell />}
+      <ProNotificationsBell />
       <PortalSidePanelToggle />
     </>
   )
@@ -409,13 +412,16 @@ export function PortalSheetTools() {
 /** Chrome stays outside the chat host, so mode/theme changes cannot discard its draft.
  *  Engineer mode 48px chat bar trailing controls (Figma J1–J3 / M3): the chats toggle and, while
  *  no side panel is docked, the window's buttons (docked, they stand in the panel's own tab row). */
-export function PortalConversationHeader({ paneId }: { paneId: string }) {
+export function PortalConversationHeader({ groupId, paneId }: { groupId?: string; paneId: string }) {
   const { pathname } = useLocation()
   const page = useStore($workspaceIsPage)
   // A chat docked beside a page carries its own few controls on its corner (companion-frame.tsx).
   const companion = useStore($companionChats).includes(paneId.slice(TILE_PANE_PREFIX.length))
   const toolsZone = useStore($windowToolsZone)
   const advanced = useStore($showsAdvancedChrome)
+  const cornerZone = useStore($windowCornerZone)
+  // Brain shows them once: of two chats side by side, only the one in the window's corner carries them.
+  const outer = !useProMode() || !groupId || !cornerZone || cornerZone === groupId
   const toolsInPanel = advanced && toolsZone !== null
 
   if (companion || isOverlayView(appViewForPath(pathname)) || (paneId === 'workspace' && page)) {
@@ -425,7 +431,7 @@ export function PortalConversationHeader({ paneId }: { paneId: string }) {
   return (
     <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools">
       <PortalChatsToggle />
-      {!toolsInPanel && <PortalWindowTools />}
+      {!toolsInPanel && outer && <PortalWindowTools />}
     </div>
   )
 }

@@ -9,6 +9,9 @@ import type { SessionDraft } from './composer'
  *  it — the Library's "Hermes" button — calls this instead of reaching for session plumbing. Resolves to the new stored session id. */
 export const $sideChatOpener = atom<((draft: SessionDraft) => Promise<string | undefined>) | null>(null)
 
+/** Opens a fresh chat beside the one on screen, with a tab of its own. Wired by the shell; null until then. */
+export const $sideConversationOpener = atom<(() => void) | null>(null)
+
 /** Chats opened beside a page as its companion. They run bare — no tab strip, no title, no "+" —
  *  because the page is the subject and the chat only its helper; a handle on the chat's own corner
  *  brings the full chrome back. Persisted so a restart keeps them as they were. */

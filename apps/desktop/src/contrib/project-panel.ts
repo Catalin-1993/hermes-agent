@@ -4,7 +4,7 @@
  *
  * Register a data contribution on `PROJECT_PANEL_AREA`: while it stands, core's own project panel steps aside (the
  * Project hub button on a project's chats and the rail beside its empty chat). With a `menu` (`ProjectPanelMenu`),
- * the window's own menu lists the panel's doors while the panel is in front, in Pro Mode. `$focusedProject`
+ * Brain's tools menu lists the panel's doors while the chat works in a project, in Pro Mode. `$focusedProject`
  * names the project the focused chat works in, `$namedProjects` lists them all with the board tied to each, and
  * `projectsApi` makes one, adds a folder to one or ties its board.
  */
@@ -25,8 +25,9 @@ import { $focusedWorkspaceCwd } from '@/store/session-states'
 export const PROJECT_PANEL_AREA = 'project.panel'
 
 export interface ProjectPanelMenu {
-  menu: { icon: string; id: string; label: string; run: () => void }[]
-  /** The panel's own pane: its doors are listed only while it is in front. */
+  /** `inPanel`: it opens in the panel itself, which is brought to the front. */
+  menu: { icon: string; id: string; inPanel?: boolean; label: string; run: () => void }[]
+  /** The panel's own pane. */
   paneId: string
 }
 

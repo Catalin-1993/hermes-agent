@@ -81,8 +81,8 @@
   --portal-panel-width: var(--portal-sidebar-width, var(--sessions-pane-width));
   /* Brain's approval-mode menu (app/pro/pro-surfaces.css): its rows at the chat bar's width, descriptions wrapping. */
   --portal-menu-width-access: 16rem;
-  /* The menu of a page shown as a card over the app (Brain's Settings, app/pro/pro-surfaces.css). */
-  --portal-panel-width-card: 17rem;
+  /* A page of one column shown as a card over the app (Brain's Settings, app/pro/pro-surfaces.css). */
+  --portal-settings-card-width: 50rem;
   /* Narrow split route tiles (portal-layout.css <= 48rem): keep list panels readable without crushing detail panes. */
   --portal-panel-width-compact: clamp(11rem, 34cqi, 13rem);
   /* The page-frame contract: a page's content column sits centred in its stage (the frame past the

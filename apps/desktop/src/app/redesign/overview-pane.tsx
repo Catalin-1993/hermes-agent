@@ -12,6 +12,8 @@ import { useChatOwner } from '@/app/chat/use-chat-owner'
 import { mutateAndRefreshCronJobs, refreshCronJobs } from '@/app/cron/cron-actions'
 import { ProFoldBody, ProFoldToggle } from '@/app/pro/activity-folds'
 import { ProActivitySections } from '@/app/pro/activity-sections'
+import { $brainPanelView } from '@/app/pro/brain-panel'
+import { BrainToolsMenu } from '@/app/pro/tools-menu'
 import { CRON_ROUTE } from '@/app/routes'
 import { routinePaused, routineTitle } from '@/app/routines/routine-model'
 import { useAgentLabel } from '@/app/routines/routine-parts'
@@ -328,6 +330,11 @@ export function OverviewPane() {
 
 function OverviewPaneHost() {
   const activeContribution = useStore($activeOverviewContribution)
+  const menu = useStore($brainPanelView) === 'tools'
+
+  if (useProMode() && menu) {
+    return <BrainToolsMenu />
+  }
 
   if (activeContribution) {
     return <ContribRender render={activeContribution.render} />

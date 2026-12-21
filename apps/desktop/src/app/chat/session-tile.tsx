@@ -28,7 +28,7 @@ import { ReasoningMenuPanel } from '@/app/shell/reasoning-menu-panel'
 import { formatRefValue } from '@/components/assistant-ui/directive-text'
 import { CenteredThreadSpinner } from '@/components/assistant-ui/thread/status'
 import { useDelayedLoading } from '@/components/assistant-ui/thread/use-delayed-loading'
-import { BotChatTabLead, botChatTabMenuItems, useCanonicalBotChatSession } from '@/components/chat-agent-tab'
+import { BotChatTabLead, botChatTabMenuItems } from '@/components/chat-agent-tab'
 import { findGroupOfPane } from '@/components/pane-shell/tree/model'
 import type { TabActionsMenu, TabActionsMenuProps } from '@/components/pane-shell/tree/renderer/track-model'
 import { $layoutTree, closeTreePane, moveTreePane, setTreeGroupTabStrip } from '@/components/pane-shell/tree/store'
@@ -1091,10 +1091,9 @@ const tileTabTarget = (storedSessionId: string): SessionTabMenuTarget => ({
 
 function SessionTileTabLead({ storedSessionId }: { storedSessionId: string }) {
   const portal = usePortalShell()
-  const canonicalBotChat = useCanonicalBotChatSession(storedSessionId)
 
   if (portal) {
-    return canonicalBotChat ? <BotChatTabLead sessionId={storedSessionId} title={tileTitle(storedSessionId)} /> : null
+    return <BotChatTabLead sessionId={storedSessionId} title={tileTitle(storedSessionId)} />
   }
 
   return <SessionStatusDot session={tileStoredRow(storedSessionId)} storedSessionId={storedSessionId} />

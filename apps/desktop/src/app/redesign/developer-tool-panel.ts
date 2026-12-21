@@ -507,14 +507,11 @@ export const $developerToolShown = computed(
 )
 
 const onGrid = (paneId: string): boolean => {
-  if (!$narrowViewport.get()) {
-    return true
-  }
-
-  // Below wide a collapsible pane is a sheet, and one whose contribution is not loaded draws nothing.
+  // A pane whose contribution is not loaded draws nothing (the project's, outside a project); below wide a
+  // collapsible one is a sheet.
   const pane = registry.getArea('panes').find(c => c.id === paneId)
 
-  return pane !== undefined && !paneChrome(pane).collapsible
+  return pane !== undefined && !($narrowViewport.get() && paneChrome(pane).collapsible)
 }
 
 /** The panes a zone draws as its docked column right now. */
@@ -544,6 +541,12 @@ function cornerZone(node: LayoutNode): GroupNode | null {
 
   return null
 }
+
+/** The zone in that corner, whatever it holds: of two chats side by side, only the outer one ends there. */
+export const $windowCornerZone = computed(
+  [$layoutTree, $hiddenTreePanes, $dismissedPanes, $collapsedTreeSides, $narrowViewport, $registryVersion],
+  tree => (tree ? (cornerZone(tree)?.id ?? null) : null)
+)
 
 /** The side-panel zone that carries the window's own buttons while it is docked (they belong in the window's
  *  top-right corner, not in the chat column beside it). Null while the chat column reaches that corner: the

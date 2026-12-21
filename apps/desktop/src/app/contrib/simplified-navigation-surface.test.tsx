@@ -143,14 +143,13 @@ it('shows sessions for a focused chat tile even with a global page in the worksp
 })
 
 // Brain (Pro Mode): the chat list sits in the rail itself (app/pro/pro-nav-sections.tsx), so the community's separate
-// Chats column stays folded, on the chat too, and Chats opens the chat instead of folding a column nobody sees.
+// Chats column stays folded, on the chat too.
 it('keeps the separate Chats column folded on the chat while Pro Mode is on', () => {
   $proMode.set(true)
   mount()
 
-  expect($routeCollapsedPanes.get().has('sessions')).toBe(true)
-
-  fireEvent.click(screen.getByRole('button', { name: 'Chat' }))
+  // The chats stand in the left menu itself, so it has no Chat row to open the column with.
+  expect(screen.queryByRole('button', { name: 'Chat' })).toBeNull()
   expect($routeCollapsedPanes.get().has('sessions')).toBe(true)
   expect($sidebarOpen.get()).toBe(true)
 })

@@ -1425,7 +1425,7 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-safe-end` | `env(safe-area-inset-right, 0px)` | ″ |  |
 | `--portal-panel-width` | `var(--portal-sidebar-width, var(--sessions-pane-width))` | ″ | ONE sidebar column for every rail destination: page panels (Agents, Routines, Settings) take the chat sidebar's width — the user's sash width once they size it (published by the pane tree as --portal-sidebar-width), else its default — so switching destinations never moves the panel edge, its divider or the stage's content edge. |
 | `--portal-menu-width-access` | `16rem` | ″ | Brain's approval-mode menu (app/pro/pro-surfaces.css): its rows at the chat bar's width, descriptions wrapping. |
-| `--portal-panel-width-card` | `17rem` | ″ | The menu of a page shown as a card over the app (Brain's Settings, app/pro/pro-surfaces.css). |
+| `--portal-settings-card-width` | `50rem` | ″ | A page of one column shown as a card over the app (Brain's Settings, app/pro/pro-surfaces.css). |
 | `--portal-panel-width-compact` | `clamp(11rem, 34cqi, 13rem)` | ″ | Narrow split route tiles (portal-layout.css <= 48rem): keep list panels readable without crushing detail panes. |
 | `--portal-frame-inset` | `1.25rem` | ″ | The page-frame contract: a page's content column sits centred in its stage (the frame past the page's sidebar panel, where it has one), as the chat column does, and never closer to the stage's edges than this inset. Figma left-anchors the column; the owner centres it. `(max-width: 639.98px)`: `1rem`. |
 | `--portal-workspace-inset-top` | `0.375rem` | ″ | The workspace frame's gaps: the content container sits 6px from the window's top, end and floor and flush against the global rail's edge on the leading side. Only that outer container rounds (15px, --portal-radius-frame); the columns inside it keep square corners and are divided by 1px hairlines. The same gaps apply on every section, chat or not. `(min-width: 640px)` on `:root[data-shell='portal'][data-pro-mode]`: `0px`. |
@@ -2680,16 +2680,37 @@ ink beside the brand pixel.
 - **Brain's chrome (Pro Mode)** is one stylesheet, `app/pro/pro-chrome.css`, over the community's own controls. A button
   is its glyph or its words, with a ground only under the pointer; what is on reads by full ink. A tab is its words: the
   open one brighter, a step heavier, with a dot in the room ahead of it, so no name moves when another is picked. A
-  strip written by hand joins with `data-dot-tabs`. A section is a sentence-case title over rows, parted by a hairline:
+  strip written by hand joins with `data-dot-tabs`. A section is a sentence-case title over rows, parted by air:
   no card, no tile behind a glyph (`data-row-icon`), no chip behind a value (`data-row-value`).
-- **The window's top-right corner in Pro Mode** is always the bell, the menu (three lines), the side panel's button. The
-  menu holds the project's own doors first, while its panel is in front (a plugin lists them as `ProjectPanelMenu` on
-  `PROJECT_PANEL_AREA`), then what opens in the panel, then the layout editor and the HUD.
+- **The window's top-right corner in Pro Mode** is always the bell, Activity (three lines), the side panel's button;
+  of two chats side by side, only the one in the corner carries them. Activity and the menu are two views of the
+  panel's first tab (`app/pro/brain-panel.ts`): each button opens its own, swaps to it, or closes the panel when its
+  view is already up. The menu (`app/pro/tools-menu.tsx`) is the left menu's twin over the panel's whole height — its
+  rows, captions and ground — grouped in the middle: Open (Files, Browser, Terminal, Review, Side conversation), the
+  project's own doors while the chat works in one (a plugin lists them as `ProjectPanelMenu` on `PROJECT_PANEL_AREA`),
+  and Window (layout editor, HUD, close the tool tabs). What is already open carries the tabs' dot.
+- **The side panel reads at the size of the left menu's history** (13px, details at 12): Activity, Project and Setup
+  are titles over rows, parted by air, never a line.
+- **Files, Browser, Terminal and Review keep that measure too** (`pro-chrome.css`, "The side panel's tools"): the chat's
+  own ground (`--brain-panel-ground` where a tool needs it opaque), one 44px row under the tabs — a title with its path,
+  the address, the shells, what is compared — on the panel's 20px inset, and no line between a tool's parts. A tool is
+  closed from its tab, so none carries a second ×. The menu brings back what is already open, never a second copy.
+- **Settings has one menu: its home** (`settings/settings-home.tsx`), in Brain's card as everywhere in the redesign. No
+  list stands beside a page; its trail leads back. Pro Mode adds "How Brain works" (`settings/pro-settings-section.ts`)
+  for the pages the community keeps on each agent's own page.
+- **Brain's rails follow the theme.** `--brain-rail-top` / `--brain-rail-bottom` (`pro-surfaces.css`) are the theme's
+  own two stops, or two made of its sidebar colour and its accent; a soft light falls from the top corner. With Window
+  Translucency on Glass over the Sidebar area, the desktop shows through the left one under the same tint, faintly:
+  a third as clear as the community's glass at any Tint.
+- **Whose chat it is stands in its tab** (`components/chat-agent-tab.tsx`): with more than one agent, the agent's face
+  leads the name and its tip says who. Nothing floats over a conversation in Brain's Advanced view.
 - Brain's left menu (Pro Mode) opens with New chat, a plain row whose arrow opens the agents, and under the projects
   carries two sections, Pinned and Chats: the community's components, `embedded` (`app/pro/pro-nav-sections.tsx`),
   never copies. Chats (`portal/brain-chats-section.tsx`) is the history as one list, newest first, with the group chats
-  among the chats by last activity. Its header has the Projects header's own two buttons in the same place: "+" (new
-  chat, group chat or agent) and "⋯" (search, filters, Group by agent, mark all read). Grouped, the group chats and
+  among the chats by last activity, and folds from its title as Pinned does (a search shows what it found either way). Names stand on one
+  line down the menu, marks and arrows in the icon column; the history is a step smaller and quieter than the
+  destinations. Its header has the Projects header's own two buttons in the same place: "+" (new
+  chat, group chat or agent) and three lines (search, filters, Group by agent, mark all read). Grouped, the group chats and
   then the agents stand under the same header, each agent one plain row — face, name, actions on hover — with agent
   groups folded at first, showing what still works inside them; the only machine has no heading while it answers. Under
   New chat the whole menu is one scroll that only its owner moves; nothing in it scrolls by itself. A new

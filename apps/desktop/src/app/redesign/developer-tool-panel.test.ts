@@ -925,6 +925,12 @@ it('evacuateToolsFromSessions leaves a user-tiled Browser zone untouched when re
 })
 
 it('hands the window buttons to the side panel only while it stands in the window corner', () => {
+  const stop = registry.register({
+    area: 'panes',
+    data: { collapsible: true, placement: 'right' },
+    id: 'terminal',
+    render: () => null
+  })
   $shellChoice.set(true)
   $layoutTree.set(DEFAULT_TREE)
   prepareDeveloperToolPanel('terminal')
@@ -936,5 +942,11 @@ it('hands the window buttons to the side panel only while it stands in the windo
 
   revealTreePane('terminal')
   $narrowViewport.set(true)
+  expect($windowToolsZone.get()).toBeNull()
+  $narrowViewport.set(false)
+  expect($windowToolsZone.get()).not.toBeNull()
+
+  // Its contribution gone, the zone draws nothing, so it cannot hold the buttons.
+  stop()
   expect($windowToolsZone.get()).toBeNull()
 })

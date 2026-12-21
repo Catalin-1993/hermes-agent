@@ -24,6 +24,31 @@ stau sus.
 
 ## Nelansat
 
+### Meniul din stânga și panoul din dreapta — 21 decembrie 2026
+
+**Adăugat (Pro Mode):**
+- **Meniul din dreapta**, pe toată înălțimea, cu același aspect ca cel din stânga: Files, Browser, Terminal, Review,
+  Side conversation (o conversație nouă lângă cea curentă), Project (Setup, Full Kanban) și Layout editor.
+
+**Schimbat (Pro Mode):**
+- **Cele trei linii deschid Activity**, iar butonul de panou deschide meniul din dreapta. Apăsate din nou, închid panoul.
+- **Activity și Project sunt mai compacte**: text de mărimea istoricului din stânga, fără linii între secțiuni.
+- **Files, Browser, Terminal și Review arată la fel**: același fundal ca al chatului, un singur rând sus, text de 13px,
+  aceeași margine, fără linii. Se închid din tabul lor, iar meniul aduce în față ce e deja deschis.
+- **Setările nu mai au bara din stânga.** Pagina principală e singurul meniu și are acum și secțiunea „How Brain works”
+  (Chat, Workspace, Safety, Browser, Passwords, Memory, Voice, Messaging, Tools & Keys); din orice pagină te întorci
+  din „Settings”, sus.
+- **New chat stă pe aceeași linie** cu Automations, Library și Inbox, cu aceeași distanță între toate.
+- **Chats se pliază** din săgeata din față, ca Pinned, iar opțiunile lui au iconița celor de la Projects.
+- **Istoricul e mai mic și mai compact** decât restul meniului.
+- **Fundalul meniului urmează tema aleasă**, cu un efect discret de sticlă; cu Window Translucency pe Sidebar se vede desktopul
+  prin el.
+- **Numele agentului nu mai plutește peste conversație.** Fața lui stă în tab, iar numele apare când pui mouse-ul pe ea.
+
+**Reparat:**
+- Butoanele din dreapta sus nu mai dispar când ai două conversații alăturate și revii dintr-o altă pagină, iar în Pro
+  Mode nu mai apar de două ori.
+
 ### O interfață unitară — 21 decembrie 2026
 
 **Schimbat (Pro Mode):**

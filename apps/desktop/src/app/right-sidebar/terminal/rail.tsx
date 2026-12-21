@@ -58,6 +58,7 @@ export function TerminalRail() {
       // hover-reveal triggers; mark it so those triggers go pointer-transparent
       // while it's hovered (see the suppression rules in styles.css) and a reach
       // for a tab can't drag in the file-browser/review panel.
+      data-slot="terminal-rail"
       data-suppress-pane-reveal=""
     >
       <ul
@@ -91,6 +92,7 @@ export function TerminalRail() {
               RAIL_ACTION,
               !redesigned && 'opacity-0 transition-opacity focus-visible:opacity-100 group-hover/rail:opacity-100'
             )}
+            data-pane-hide=""
             onClick={() => (redesigned ? toggleTerminalPane() : setTerminalTakeover(false))}
             type="button"
           >

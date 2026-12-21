@@ -149,7 +149,7 @@ const plugin: HermesPlugin = {
         render: () => <KanbanBoardPage />
       },
       {
-        // The project's panel is this plugin's: core's Project hub steps aside, and the window's menu (Pro Mode)
+        // The project's panel is this plugin's: core's Project hub steps aside, and the tools menu (Pro Mode)
         // opens the full project and its Setup.
         id: 'project-panel',
         area: PROJECT_PANEL_AREA,
@@ -159,6 +159,7 @@ const plugin: HermesPlugin = {
             {
               icon: 'settings',
               id: 'setup',
+              inPanel: true,
               label: PANEL.setupTitle,
               run: () => {
                 $boardView.set('overview')

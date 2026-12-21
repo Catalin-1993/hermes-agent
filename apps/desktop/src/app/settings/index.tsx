@@ -10,8 +10,6 @@ import { codiconIcon } from '@/components/ui/codicon'
 import { KbdCombo } from '@/components/ui/kbd'
 import { Tip } from '@/components/ui/tooltip'
 import { type Translations, useI18n } from '@/i18n'
-import { DOCS_URL } from '@/lib/docs'
-import { openExternalLink } from '@/lib/external-link'
 import { triggerHaptic } from '@/lib/haptics'
 import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import {
@@ -22,7 +20,6 @@ import {
   CloudUpload,
   Cpu,
   Download,
-  ExternalLink,
   Gateway,
   Globe,
   Info,
@@ -378,21 +375,6 @@ function ClassicCommandCenterTabRedirect({ simplified, view }: { simplified: boo
   }, [navigate, simplified, view])
 
   return null
-}
-
-/** The destinations listed beside the page; the redesign draws no list. Brain (Pro Mode) lists every page,
- *  as its classic Settings did — in the column of the card Settings opens as. */
-function settingsColumnGroups(
-  pro: boolean,
-  simplified: boolean,
-  all: OverlayNavGroup[],
-  displayed: OverlayNavGroup[]
-): null | OverlayNavGroup[] {
-  if (pro) {
-    return all
-  }
-
-  return simplified ? null : displayed
 }
 
 /** The community's pages close from their rail; Brain's Settings keeps its X at the top right. */
@@ -806,18 +788,8 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
     redesignSettingsLabels(t, redesignCopy)
   )
 
-  const columnGroups = settingsColumnGroups(pro, simplified, navGroups, displayedGroups)
-
   // The redesign draws these as labelled rows on Advanced (config-transfer.tsx); classic keeps its icons.
-  const navFooter = simplified ? (
-    <>
-      <Button onClick={() => openExternalLink(DOCS_URL)} size="sm" type="button" variant="ghost">
-        <ExternalLink />
-        {t.catalog.documentation}
-      </Button>
-      <ProModeSwitch />
-    </>
-  ) : (
+  const navFooter = (
     <>
       <Tip label={t.settings.exportConfig}>
         <OverlayIconButton onClick={() => void exportConfig()}>
@@ -878,7 +850,8 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
       target={plugins.target}
     />
   ) : activeView === 'vault' ? (
-    <VaultSettings key={vaultOwnerKey(activeConnectionId, scopeProfile)} subpage={subpage} />
+    // Brain lists no subpages beside it: saved logins and password managers stand on one page.
+    <VaultSettings key={vaultOwnerKey(activeConnectionId, scopeProfile)} subpage={pro ? undefined : subpage} />
   ) : activeView === 'backup' ? (
     <BackupSettings key={vaultOwnerKey(activeConnectionId, scopeProfile)} />
   ) : (
@@ -898,10 +871,11 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
       titlebarActions={simplified ? undefined : <SettingsSearchPill revealShortcut />}
     >
       <OverlaySplitLayout>
-        {columnGroups && (
+        {/* The redesign's one menu is the Settings home; a page's trail leads back to it. */}
+        {!simplified && (
           <OverlayNav
             footer={navFooter}
-            groups={columnGroups}
+            groups={displayedGroups}
             title={undefined}
             titleAction={<SettingsSearchButton />}
           />

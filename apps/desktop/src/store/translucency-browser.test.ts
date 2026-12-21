@@ -31,6 +31,28 @@ describe('browser translucency capability', () => {
     expect(translucency.TRANSLUCENCY_SUPPORTED).toBe(false)
   })
 
+  it('ends the glass at the outer edge of Brain’s whole menu, not of the chat list inside it', async () => {
+    const translucency = await loadTranslucency('electron')
+    const edge = (el: Element, right: number) => {
+      el.getBoundingClientRect = () => ({ left: 0, right }) as DOMRect
+    }
+    document.body.innerHTML = '<div data-slot="global-nav"><div data-slot="sidebar"></div></div>'
+    edge(document.querySelector('[data-slot="global-nav"]')!, 240)
+    edge(document.querySelector('[data-slot="sidebar"]')!, 200)
+    document.documentElement.setAttribute('data-pro-mode', '')
+
+    try {
+      translucency.setTranslucencyMode('glass')
+      translucency.setTranslucencyScope('sidebar')
+      translucency.setTranslucency(44)
+      expect(document.documentElement.style.getPropertyValue('--glass-rail-edge')).toBe('240px')
+    } finally {
+      translucency.setTranslucency(0)
+      document.documentElement.removeAttribute('data-pro-mode')
+      document.body.innerHTML = ''
+    }
+  })
+
   it('retains native capability detection outside the browser host', async () => {
     const translucency = await loadTranslucency('electron')
 

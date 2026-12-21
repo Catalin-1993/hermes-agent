@@ -4875,6 +4875,29 @@ export const en: Translations = {
       sees: 'Browser page',
       using: 'Using'
     },
+    settings: {
+      description: 'What Brain does on its own, what it asks you first, and what it can reach.',
+      rows: {
+        browser: 'Which browser Brain uses, and what it may open',
+        chat: 'How it answers, and what happens to the files you add',
+        keys: 'Keys for search, images and the other services it uses',
+        memory: 'What it remembers about you, and how it keeps long chats short',
+        messaging: 'Talk to it from Telegram, WhatsApp and other apps',
+        safety: 'When it asks before acting, privacy and undo points',
+        vault: 'Logins it may use for you, and your password managers',
+        voice: 'Talking with it, dictation and reading aloud',
+        webAccess: 'Open Brain from a browser on another device',
+        workspace: 'Where projects live, the shell and the files it works with'
+      },
+      title: 'How Brain works'
+    },
+    tools: {
+      another: 'Open another page',
+      closeTabs: 'Close tool tabs',
+      open: 'Open',
+      sideConversation: 'Side conversation',
+      window: 'Window'
+    },
     agent: { choose: 'Choose a companion', stop: 'Stop', waiting: 'Waiting for you', working: 'Working…' },
     screen: {
       frameAlt: 'Your screen, as Brain would see it',

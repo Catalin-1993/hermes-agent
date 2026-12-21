@@ -17,13 +17,14 @@ import { $currentBranch, $currentCwd } from '@/store/session'
 
 import { FoldAllButton } from './activity-folds'
 import { ActivityTab } from './activity-tab'
+import { $brainPanelView } from './brain-panel'
 import { Card } from './pro-ui'
 import { ProgressTab } from './progress-tab'
 import { ScreenCard } from './screen-card'
 
 function Row({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
-    <div className="flex min-h-8 min-w-0 items-center gap-2.5 text-[0.8125rem]">
+    <div className="flex min-h-7 min-w-0 items-center gap-2.5 text-[0.8125rem]">
       <Codicon className="shrink-0 text-(--ui-text-tertiary)" name={icon} size="1.125rem" />
       <span className="shrink-0 text-(--ui-text-secondary)">{label}</span>
       <span className="ml-auto min-w-0 truncate text-foreground">{value}</span>
@@ -49,7 +50,7 @@ function Environment() {
           {(status?.branch || branch) && <Row icon="git-branch" label={copy.branch} value={status?.branch || branch} />}
           {status && (
             <button
-              className="flex min-h-8 cursor-pointer items-center gap-2.5 text-left text-[0.8125rem] text-(--ui-text-secondary) hover:text-foreground"
+              className="flex min-h-7 cursor-pointer items-center gap-2.5 text-left text-[0.8125rem] text-(--ui-text-secondary) hover:text-foreground"
               onClick={() => openReview(cwd)}
               type="button"
             >
@@ -94,5 +95,8 @@ export function ProActivitySections() {
 
 /** The side panel's first tab: Overview, or Activity once Brain's tab is folded into it. */
 export function OverviewTabTitle() {
-  return useProMode() ? 'Activity' : 'Overview'
+  const { t } = useI18n()
+  const view = useStore($brainPanelView)
+
+  return useProMode() ? (view === 'tools' ? t.pro.menu : t.pro.tabs.activity) : 'Overview'
 }

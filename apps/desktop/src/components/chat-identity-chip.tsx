@@ -1,7 +1,7 @@
 import './chat-identity-chip.css'
 
 import { useStore } from '@nanostores/react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
@@ -17,45 +17,28 @@ import { HERMES_CONTEXT_MENU_TRIGGER_ATTR } from '@/components/ui/context-menu'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { chatAgentCount, resolveChatAgent } from '@/lib/chat-agent-identity'
 import type { ChatHeaderIdentity } from '@/lib/chat-header-identity'
 import { NEW_SESSION_TITLE, sessionTitle } from '@/lib/chat-runtime'
 import { $simpleChatChipHosts, simpleChatChipHostId } from '@/lib/simple-chat-chip-host'
+import { useCoreAgentIdentity } from '@/lib/use-core-agent-identity'
 import { useStoreSelector } from '@/lib/use-session-slice'
 import { $chatAgentChipCompact } from '@/store/chat-agent-chip'
-import { $activeConnectionId } from '@/store/connections'
-import { $fleetRoster } from '@/store/fleet-roster'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
-import { $profiles } from '@/store/profile'
+import { useProMode } from '@/store/pro-mode'
 import { $sessions, sessionMatchesStoredId } from '@/store/session'
 import { $botChatScopes, $sessionTiles } from '@/store/session-states'
 import { usePortalShell } from '@/store/shell-variant'
-
-/** A listed chat core can introduce on its own, once the user has more than one agent. */
-function useCoreAgentIdentity(sessionId: string): ChatHeaderIdentity | null {
-  const profiles = useStore($profiles)
-  const roster = useStore($fleetRoster)
-  const sessions = useStore($sessions)
-  const activeConnectionId = useStore($activeConnectionId)
-  const agentCount = chatAgentCount(profiles, roster)
-
-  return useMemo(() => {
-    if (agentCount < 2) {
-      return null
-    }
-
-    const agent = resolveChatAgent({ activeConnectionId, profiles, roster, sessionId, sessions })
-
-    return agent ? { connectionId: agent.connectionId ?? undefined, profile: agent.profile, title: agent.title } : null
-  }, [activeConnectionId, agentCount, profiles, roster, sessionId, sessions])
-}
 
 /** The chat's own id/title and the identity that owns it, contributed or core. */
 function useChatIdentityChipInput({
   enabled,
   sessionId,
   title
-}: { enabled?: boolean; sessionId?: string; title?: string }) {
+}: {
+  enabled?: boolean
+  sessionId?: string
+  title?: string
+}) {
   const view = useSessionView()
   const storedId = useStore(view.$storedId)
   const runtimeId = useStore(view.$runtimeId)
@@ -64,7 +47,9 @@ function useChatIdentityChipInput({
   const sessionTiles = useStore($sessionTiles)
   const botChatScopes = useStore($botChatScopes)
   const resolvedSessionId = sessionId || storedId || runtimeId || ''
-  const row = resolvedSessionId ? sessions.find(session => sessionMatchesStoredId(session, resolvedSessionId)) : undefined
+  const row = resolvedSessionId
+    ? sessions.find(session => sessionMatchesStoredId(session, resolvedSessionId))
+    : undefined
   const scopedTitle = botChatScopes[resolvedSessionId]?.workspaceTabTitle
   const resolvedTitle = title || (row ? sessionTitle(row) : scopedTitle || NEW_SESSION_TITLE)
   const contributed = useChatHeaderIdentity({ sessionId: resolvedSessionId, title: resolvedTitle })
@@ -87,9 +72,7 @@ function useChatChipBandHost() {
   const simple = !useStore($showsAdvancedChrome)
   const paneVisible = usePaneVisible()
   const hostId = simpleChatChipHostId(usePaneGroup())
-  const host = useStoreSelector($simpleChatChipHosts, hosts =>
-    simple && paneVisible ? (hosts[hostId] ?? null) : null
-  )
+  const host = useStoreSelector($simpleChatChipHosts, hosts => (simple && paneVisible ? (hosts[hostId] ?? null) : null))
 
   return { host, paneVisible, simple }
 }
@@ -150,9 +133,7 @@ function ChatIdentityChipMenu({ identity, inBand }: ChipMenuProps) {
             type="button"
           >
             <span className="chat-agent-chip-avatar" data-slot="chat-agent-chip-avatar">
-              {identity.badge ?? (
-                <AgentOrb connectionId={identity.connectionId} profile={identity.profile} size={20} />
-              )}
+              {identity.badge ?? <AgentOrb connectionId={identity.connectionId} profile={identity.profile} size={20} />}
             </span>
             {!compact && (
               <span className="chat-agent-chip-name" data-slot="chat-agent-chip-name">
@@ -203,6 +184,7 @@ export function ChatIdentityChip({
   title
 }: { enabled?: boolean; sessionId?: string; title?: string } = {}) {
   const portal = usePortalShell()
+  const pro = useProMode()
   const compactChatTabs = useCompactChatTabs()
   const input = useChatIdentityChipInput({ enabled, sessionId, title })
   const band = useChatChipBandHost()
@@ -212,10 +194,10 @@ export function ChatIdentityChip({
   }
 
   // Advanced mode names the agent ONCE, in its tab: the tab's face replaces
-  // the floating pill for a bot-mode agent chat. Simple mode keeps the 44px
+  // the floating pill for a bot-mode agent chat, and in Brain for every chat. Simple mode keeps the 44px
   // band chip, and a narrow touch window keeps it too: the compact picker has
   // no tab face to merge into.
-  if (!band.simple && !compactChatTabs && isCanonicalBotChatScope(input.botChatScope)) {
+  if (!band.simple && !compactChatTabs && (pro || isCanonicalBotChatScope(input.botChatScope))) {
     return null
   }
 

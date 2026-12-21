@@ -4274,6 +4274,21 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       writing: string
     }
     changed: string
+    settings: {
+      description: string
+      rows: Record<
+        'browser' | 'chat' | 'keys' | 'memory' | 'messaging' | 'safety' | 'vault' | 'voice' | 'webAccess' | 'workspace',
+        string
+      >
+      title: string
+    }
+    tools: {
+      another: string
+      closeTabs: string
+      open: string
+      sideConversation: string
+      window: string
+    }
     menu: string
     project: string
     folds: { fold: string; foldAll: string; open: string; openAll: string }

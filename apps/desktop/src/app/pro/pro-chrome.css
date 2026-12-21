@@ -4,7 +4,8 @@
    - A button is its glyph or its words: no ground at rest, a soft one under the pointer. One filled button a section.
    - A tab is its words. The open one is brighter and a step heavier, with a small dot in the room ahead of it, so
      the names never move when another is picked.
-   - A section is a title over its rows, parted from the next by a hairline: no card, no box inside a box. */
+   - A section is a title over its rows, parted from the next by air alone: no line, no card, no box inside a box.
+     The side panel reads at the size of the left menu's history. */
 
 :root[data-shell='portal'][data-pro-mode] {
   --brain-dot-size: 0.3125rem;
@@ -110,7 +111,9 @@
    rule per pane (portal-shell.css). */
 :root[data-shell='portal'][data-pro-mode]
   [data-zone-tabstrip]
-  [role='tab']:not([data-tree-tab^='preview-tile:']):has(> .pane-tab-content > span:first-child:not(:last-child)) {
+  [role='tab']:not([data-tree-tab^='preview-tile:']):not(:has(.chat-agent-tab-avatar)):has(
+    > .pane-tab-content > span:first-child:not(:last-child)
+  ) {
   & > .pane-tab-content > span:first-child {
     display: none;
   }
@@ -172,7 +175,7 @@
 :root[data-shell='portal'][data-pro-mode] .brain-section-title,
 :root[data-shell='portal'][data-pro-mode] .portal-overview-section-label {
   color: var(--portal-text-primary);
-  font-size: var(--portal-type-body-size);
+  font-size: var(--portal-type-compact-size);
   font-weight: var(--portal-weight-medium);
   letter-spacing: normal;
   text-transform: none;
@@ -199,7 +202,7 @@
   margin-inline-end: auto;
 }
 
-/* Activity: every section on the panel's one ground, a hairline between two. */
+/* Activity: every section on the panel's one ground, a small step between two. */
 :root[data-shell='portal'][data-pro-mode] .portal-overview {
   --overview-outer: 0.5rem;
 
@@ -213,12 +216,14 @@
 
 :root[data-shell='portal'][data-pro-mode]
   .portal-overview-section:not([data-section='activity-tools'], [data-section='needs']) {
-  padding-block: 0.75rem;
-  border-block-end: 1px solid var(--portal-stroke-divider);
+  padding-block: 0.1875rem;
 }
 
-:root[data-shell='portal'][data-pro-mode] .portal-overview-inner > .portal-overview-section[data-section='routines'] {
-  border-block-end: 0;
+/* What a section says, at the history's size; its facts and hints a step under. */
+:root[data-shell='portal'][data-pro-mode]
+  .portal-overview
+  :is(.portal-overview-row, .portal-overview-row-title, .portal-overview-row-main) {
+  font-size: var(--portal-type-compact-size);
 }
 
 :root[data-shell='portal'][data-pro-mode] .portal-overview-card {
@@ -227,7 +232,7 @@
 }
 
 :root[data-shell='portal'][data-pro-mode] .portal-overview-row {
-  min-block-size: 2rem;
+  min-block-size: 1.75rem;
   border-radius: var(--portal-radius-surface);
 }
 
@@ -238,6 +243,12 @@
 
 :root[data-shell='portal'][data-pro-mode] :is(.portal-overview-row-title, .portal-overview-row-main) {
   font-weight: var(--portal-weight-regular);
+}
+
+/* Plain words under a title start where the title does, past its arrow. */
+:root[data-shell='portal'][data-pro-mode]
+  :is(.portal-overview-section:not([data-section='brain-screen']) .brain-card p, .portal-overview-empty) {
+  padding-inline-start: 1.75rem;
 }
 
 /* The outputs' filters are tabs too. */
@@ -279,10 +290,12 @@
   box-shadow: none;
 }
 
+:root[data-shell='portal'][data-pro-mode] [data-project-card] > * {
+  border: 0;
+}
+
 :root[data-shell='portal'][data-pro-mode] [data-project-setup] > section + section {
-  margin-block-start: 0.5rem;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--portal-stroke-divider);
+  margin-block-start: 0.75rem;
 }
 
 /* Every row's glyph is the bare 18px one, and what it says at its end is plain text. */
@@ -303,11 +316,9 @@
   font-size: var(--portal-type-meta-size);
 }
 
-/* Sections held in one of Activity's own: the same hairline between them. */
+/* Sections held in one of Activity's own: the same step between them. */
 :root[data-shell='portal'][data-pro-mode] .brain-sections > * + *:not(:empty) {
-  margin-block-start: 0.75rem;
-  padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--portal-stroke-divider);
+  margin-block-start: 0.375rem;
 }
 
 /* ── Left menu ── The destinations' glyphs at the size every Brain glyph has, open or folded. */
@@ -352,10 +363,10 @@
 }
 
 :root[data-shell='portal'][data-pro-mode] .library .library-column {
-  --brain-column-edge: calc(var(--portal-page-scrollbar-gutter) - var(--portal-scrollbar-size));
-
-  max-width: calc(var(--page-content-max-width) + 2 * var(--brain-column-edge));
-  padding-inline: calc(var(--page-content-inset) + var(--brain-column-edge));
+  max-width: calc(
+    var(--page-content-max-width) + 2 * (var(--portal-page-scrollbar-gutter) - var(--portal-scrollbar-size))
+  );
+  padding-inline: calc(var(--page-content-inset) + var(--portal-page-scrollbar-gutter) - var(--portal-scrollbar-size));
 }
 
 :root[data-shell='portal'][data-pro-mode] [data-page-surface] [data-slot='empty-state'] {
@@ -431,5 +442,199 @@
 
   &:not(:hover) {
     background-color: transparent;
+  }
+}
+
+/* ── The side panel's tools ── Files, Browser, Terminal and Review keep Activity's own measure: one ground, a 13px
+   title with its detail under it on the panel's one inset, 28px rows, and no line between a tool's own parts. */
+:root[data-shell='portal'][data-pro-mode] {
+  /* The panel's ground as one opaque colour, for what cannot show it through: the terminal's canvas and a blank
+     browser page. */
+  --brain-panel-ground: var(--portal-surface-stage);
+
+  /* With Window Glass a light column stands on the plain canvas (portal-artwork.css). */
+  &[data-hermes-glass]:not(.dark) {
+    --brain-panel-ground: var(--portal-surface-canvas);
+  }
+
+  &,
+  & :is([data-contrib-shell], [data-tree-group], [data-pane-host], [data-persistent-terminal]) {
+    --ui-terminal-surface-background: var(--brain-panel-ground);
+  }
+
+  /* The panel's tabs a step smaller than the chats', so more of them stand in it whole; the chip at their end lists
+     the rest, so nothing else scrolls them. */
+  & [data-tree-group]:has([data-tree-tab='portal-overview']) > [data-panel-header] {
+    & [data-zone-tabstrip] [role='tab'] {
+      font-size: var(--portal-type-compact-size);
+    }
+
+    & :is([data-slot='pane-tab-scroll-left'], [data-slot='pane-tab-scroll-right']) {
+      display: none;
+    }
+
+    /* The edges fade within a tab's own padding, so the open tab's name, brought to the edge, stands whole. */
+    & [data-zone-tabstrip] [role='tablist']:is([data-overflow-left='true'], [data-overflow-right='true']) {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        var(--portal-raw-black) 0.5rem,
+        var(--portal-raw-black) calc(100% - 0.5rem),
+        transparent
+      );
+    }
+  }
+
+  &
+    [data-tree-group]:not([data-pane-host], [data-composer-owner]):is(
+      [data-zone-pane='files'],
+      [data-zone-pane='review'],
+      [data-zone-pane^='preview-tile']
+    ) {
+    background: var(--artwork-stage-noise), linear-gradient(var(--artwork-veil));
+  }
+
+  &[data-hermes-glass]
+    [data-tree-group]:not([data-pane-host], [data-composer-owner]):is(
+      [data-zone-pane='files'],
+      [data-zone-pane='review'],
+      [data-zone-pane^='preview-tile']
+    ) {
+    background: var(--brain-panel-ground);
+
+    &::after {
+      content: none;
+    }
+  }
+
+  /* The tab itself closes its tool. */
+  & [data-pane-hide] {
+    display: none;
+  }
+
+  & :is([data-slot='files-pane'], [data-slot='review-pane']) {
+    & [data-slot='pane-section-header'] {
+      align-items: center;
+      gap: 0.125rem;
+      padding: 0.75rem 0.75rem 0.5rem 1.25rem;
+    }
+
+    & :is([data-slot='pane-title'], [data-slot='pane-section-header']) [data-slot='panel-label'] {
+      color: var(--portal-text-primary);
+      font: var(--portal-weight-medium) var(--portal-type-compact-size) / 1.4 var(--portal-font-body);
+      letter-spacing: normal;
+    }
+
+    & [data-slot='pane-title'] {
+      gap: 0;
+    }
+
+    & [data-slot='pane-section-header'] [data-slot='button'] {
+      margin-block-start: 0;
+    }
+
+    & [data-project-tree] [data-slot='tree-row'] {
+      font-size: var(--portal-type-compact-size);
+    }
+  }
+
+  /* Review: what is compared and what to do with it share one row. */
+  & [data-slot='review-pane'] {
+    container-type: inline-size;
+
+    & [data-slot='review-scope-row'] {
+      padding: 0 0.875rem 0.5rem;
+    }
+  }
+
+  @container (min-width: 22rem) {
+    & [data-slot='review-pane'] {
+      & [data-slot='pane-section-header'] {
+        position: absolute;
+        z-index: 1;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        block-size: 2.75rem;
+        padding-block: 0;
+      }
+
+      & [data-slot='review-scope-row'] {
+        display: flex;
+        block-size: 2.75rem;
+        align-items: center;
+        padding-block: 0;
+      }
+    }
+  }
+
+  /* Terminal: its shells are tabs like any other. */
+  & [data-slot='terminal-rail'] {
+    block-size: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 0;
+
+    & [role='tab'] {
+      padding-inline: var(--brain-dot-lane) 0.375rem;
+      background: none;
+      color: var(--brain-tab-ink);
+
+      & > .codicon {
+        display: none;
+      }
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block-start: calc(50% - var(--brain-dot-size) / 2);
+        inset-inline-start: 0.25rem;
+        inline-size: var(--brain-dot-size);
+        block-size: var(--brain-dot-size);
+        border-radius: var(--portal-radius-round);
+        background-color: currentcolor;
+        opacity: 0;
+      }
+
+      &:hover {
+        color: var(--portal-text-secondary);
+      }
+
+      &[aria-selected='true'] {
+        color: var(--brain-tab-ink-active);
+        font-weight: var(--portal-weight-medium);
+
+        &::before {
+          opacity: 1;
+        }
+      }
+    }
+  }
+
+  /* Browser: its address on the same row, and a blank page that says so in the middle. */
+  & [data-slot='preview-browser-bar'] {
+    min-block-size: 2.75rem;
+    padding-inline: 0.875rem 0.75rem;
+    border: 0;
+  }
+
+  & [data-slot='browser-blank'] {
+    background-color: var(--brain-panel-ground);
+    place-content: center;
+    padding-inline: 1.25rem;
+    text-align: center;
+  }
+
+  /* An empty tool says it once, quietly, in a sentence. */
+  & [data-slot='pane-empty'] > :first-child:not(:only-child) {
+    color: var(--portal-text-secondary);
+    font-size: var(--portal-type-compact-size);
+    font-weight: var(--portal-weight-medium);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  & [data-slot='pane-empty'] > :last-child,
+  & [data-slot='browser-blank'] {
+    color: var(--portal-text-tertiary);
+    font-size: var(--portal-type-meta-size);
   }
 }

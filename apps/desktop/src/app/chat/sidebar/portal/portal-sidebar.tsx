@@ -26,7 +26,7 @@ import {
   type AgentSidebarOwner,
   setAgentChatOrder
 } from '@/store/agent-sidebar-preferences'
-import { $brainChatsByAgent } from '@/store/brain-chats-by-agent'
+import { $brainChatsByAgent } from '@/store/brain-chats'
 import { $activeConnectionId } from '@/store/connections'
 import { setPinnedSessionOrder } from '@/store/layout'
 import { $portalDensity } from '@/store/portal-density'
@@ -998,6 +998,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
               groupChats={Boolean(groups)}
               more={<PortalSidebarMore search={searchBox} />}
               onNewChat={newChat}
+              searching={searching}
             >
               {byAgent ? (
                 <>

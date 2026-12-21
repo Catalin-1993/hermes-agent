@@ -202,7 +202,10 @@ let railTrackingOn = false
 
 const measureRailEdge = (): void => {
   const root = document.documentElement
-  const rail = document.querySelector('[data-slot="sidebar"]')
+  // Brain's whole left menu is the rail; its chat list (a sidebar of its own) stands inside it.
+  const rail =
+    document.querySelector(':root[data-pro-mode] [data-slot="global-nav"]') ??
+    document.querySelector('[data-slot="sidebar"]')
 
   if (rail !== railTarget) {
     if (railObserver && railTarget) {

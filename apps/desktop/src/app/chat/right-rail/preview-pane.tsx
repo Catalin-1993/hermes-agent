@@ -518,7 +518,16 @@ export function PreviewPane({
   const usesWebview = webSurface === 'webview'
 
   const remoteHtml = useRemoteHtmlPreviewData(target, isRemoteHtml, sessionId)
-  const reloads = usePreviewReloads(setLoadError, isRemoteHtml, isRemoteHtmlTarget, isWebPreview, navigationRef, remoteHtml.reload, target.url, webviewRef)
+  const reloads = usePreviewReloads(
+    setLoadError,
+    isRemoteHtml,
+    isRemoteHtmlTarget,
+    isWebPreview,
+    navigationRef,
+    remoteHtml.reload,
+    target.url,
+    webviewRef
+  )
   const reloadPreview = reloads.reloadPreview
 
   const currentLabel = compactUrl(currentUrl)
@@ -909,21 +918,24 @@ export function PreviewPane({
   // surface inside the pane (the browser bar's address input, an annotate
   // note), Escape keeps its native meaning for that control and does not
   // also navigate.
-  const onPaneKeyDown = useCallback((event: React.KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Escape') {
-      return
-    }
+  const onPaneKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLElement>) => {
+      if (event.key !== 'Escape') {
+        return
+      }
 
-    const target = event.target as HTMLElement | null
+      const target = event.target as HTMLElement | null
 
-    if (target?.closest?.('input, textarea, [contenteditable="true"], [contenteditable=""]')) {
-      return
-    }
+      if (target?.closest?.('input, textarea, [contenteditable="true"], [contenteditable=""]')) {
+        return
+      }
 
-    if (goBack()) {
-      event.preventDefault()
-    }
-  }, [goBack])
+      if (goBack()) {
+        event.preventDefault()
+      }
+    },
+    [goBack]
+  )
 
   // Gestures that land on the app's chrome (⌘R from the address bar, a mouse
   // button over the frame). A gesture made INSIDE the page is answered by main
@@ -1544,7 +1556,7 @@ export function PreviewPane({
             />
           )}
           {isBlankPage && (
-            <div className="absolute inset-0 grid bg-background">
+            <div className="absolute inset-0 grid bg-background" data-slot="browser-blank">
               <PanelEmpty description={copy.blankPageBody} icon="globe" />
             </div>
           )}

@@ -9,6 +9,7 @@ import { SessionStatusDot } from '@/app/chat/session-status-dot'
 import { PALETTE_AREA, type PaletteContribution, paletteToggle } from '@/app/command-palette/contrib'
 import { closeFilesPane } from '@/app/contrib/close-files-pane'
 import { OverviewTabTitle } from '@/app/pro/activity-sections'
+import { bindBrainPanelView } from '@/app/pro/brain-panel'
 import { bindChatToolPanels, bindChatToolRouteCollapse } from '@/app/redesign/chat-tool-panel'
 import { developerToolSizing, installDeveloperToolPanelWidth } from '@/app/redesign/developer-tool-panel'
 import { OverviewPane } from '@/app/redesign/overview-pane'
@@ -564,7 +565,8 @@ const syncWorkspaceTitle = () => {
     : undefined
   // A canonical bot chat's face lives in its tab, so only that main tab gets a
   // lead; every other Portal main tab keeps today's icon-less width.
-  const botChatTab = Boolean(selected && isCanonicalBotChatSession(selected))
+  // In Brain every chat names its agent there.
+  const agentFace = Boolean(selected && ($proMode.get() || isCanonicalBotChatSession(selected)))
 
   registry.register({
     id: 'workspace',
@@ -582,7 +584,7 @@ const syncWorkspaceTitle = () => {
       // A bot-mode agent chat's tab is the one exception: its face replaces
       // the floating identity pill so Advanced mode names the agent once.
       tabLead: $portalShell.get()
-        ? botChatTab && selected
+        ? agentFace && selected
           ? () => (
               <BotChatTabLead
                 sessionId={selected}
@@ -635,6 +637,7 @@ $botChatScopes.listen(syncWorkspaceTitle)
 // The tab lead is Portal-only chrome: Classic keeps the status dot, the redesign
 // puts the bot's face in the tab. A runtime shell flip must re-register now.
 $portalShell.listen(syncWorkspaceTitle)
+$proMode.listen(syncWorkspaceTitle)
 $workspaceOwnerLabels.listen(syncWorkspaceTitle)
 $workspaceIsPage.listen(syncWorkspaceTitle)
 registry.subscribeArea(WORKSPACE_PAGE_HEADER_AREA, syncWorkspaceTitle)
@@ -711,6 +714,7 @@ bindToolPaneCollapse(
 // mounted), and each chat comes back to the tools it had open (app/redesign/chat-tool-panel.ts).
 bindChatToolPanels()
 bindChatToolRouteCollapse()
+bindBrainPanelView()
 // Without the statusbar, the rail is the only way to switch profiles or gateways.
 $profiles.subscribe(profiles => setModeContext({ profileCount: profiles.length }))
 $connectionsRegistry.subscribe(registry => setModeContext({ connectionCount: registry?.connections.length ?? 0 }))

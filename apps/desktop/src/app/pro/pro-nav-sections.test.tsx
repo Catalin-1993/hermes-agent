@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { en } from '@/i18n/en'
-import { $brainChatsByAgent } from '@/store/brain-chats-by-agent'
+import { $brainChatsByAgent, $brainChatsOpen } from '@/store/brain-chats'
 import { $proMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 import { $sessions } from '@/store/session'
@@ -66,6 +66,7 @@ describe('ProNavSections', () => {
     act(() => {
       $proMode.set(false)
       $brainChatsByAgent.set(false)
+      $brainChatsOpen.set(true)
       $sessions.set([])
     })
   })
@@ -122,6 +123,19 @@ describe('ProNavSections', () => {
     more()
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: en.sidebar.filter.groupByAgent }))
     expect(container.querySelector('[data-slot="agent-heading"]')).toBeNull()
+  })
+
+  it('folds Chats from its title, as Pinned folds', () => {
+    act(() => $proMode.set(true))
+    show(actions())
+    const section = screen.getByRole('region', { name: en.simplifiedAgents.chats })
+    const title = within(section).getByRole('button', { expanded: true, name: en.simplifiedAgents.chats })
+
+    expect(within(section).getByText('Plan the launch')).toBeTruthy()
+    fireEvent.click(title)
+    expect(within(section).queryByText('Plan the launch')).toBeNull()
+    fireEvent.click(title)
+    expect(within(section).getByText('Plan the launch')).toBeTruthy()
   })
 
   it('starts a chat from the "+" beside Chats', () => {

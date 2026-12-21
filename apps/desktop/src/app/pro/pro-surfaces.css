@@ -6,14 +6,73 @@
    and Projects alike, keep the one plain surface. Gated on `<html data-pro-mode>` (store/pro-mode.ts), so with Pro
    Mode off the community paint is untouched. */
 
-:root[data-shell='portal'][data-pro-mode] [data-contrib-shell] {
-  background: linear-gradient(
-    to bottom,
-    var(--theme-rail-top, var(--shell-rail-top)),
-    var(--theme-rail-bottom, var(--shell-rail-bottom))
+:root[data-shell='portal'][data-pro-mode] {
+  /* A theme's own two stops, or two made of its sidebar colour with a breath of its accent: pale in light, lit from
+     the top in dark. */
+  --brain-rail-top: var(--theme-rail-top, color-mix(in oklab, var(--ui-bg-sidebar) 96%, var(--ui-accent)));
+  --brain-rail-bottom: var(
+    --theme-rail-bottom,
+    color-mix(in oklab, color-mix(in oklab, var(--ui-bg-sidebar) 91%, #000) 94%, var(--ui-accent))
   );
-  background-color: var(--ui-bg-sidebar);
-  background-blend-mode: normal;
+  /* The light a pane of glass catches: a glow falling from its top corner, and its polished edge. */
+  --brain-rail-glow: rgb(255 255 255 / 0.55);
+  --brain-rail-edge: rgb(255 255 255 / 0.7);
+  --brain-rail-sheen: radial-gradient(20rem 16rem at 0 0, var(--brain-rail-glow), transparent);
+
+  &.dark {
+    --brain-rail-top: var(--theme-rail-top, color-mix(in oklab, var(--shell-rail-top) 90%, var(--ui-accent)));
+    --brain-rail-bottom: var(--theme-rail-bottom, var(--shell-rail-bottom));
+    --brain-rail-glow: rgb(255 255 255 / 0.07);
+    --brain-rail-edge: rgb(255 255 255 / 0.09);
+  }
+
+  & [data-contrib-shell] {
+    background: var(--brain-rail-sheen), linear-gradient(to bottom, var(--brain-rail-top), var(--brain-rail-bottom));
+    background-color: var(--ui-bg-sidebar);
+    background-blend-mode: normal;
+  }
+
+  & [data-slot='global-nav'] {
+    box-shadow: inset -1px 0 0 var(--brain-rail-edge);
+  }
+}
+
+/* ── Glass ── With Window Translucency on Glass over the sidebar, the menu is the system's own frosted glass
+   (store/translucency.ts): what is behind the window shows through, tinted by the theme's rail colours as strongly as
+   the Tint slider says. The page beside it stays solid. */
+:root[data-shell='portal'][data-pro-mode][data-hermes-glass][data-hermes-glass-scope='sidebar'] {
+  /* Only a breath of what is behind it, whatever the Tint: a third of the way the community's glass goes. */
+  --brain-glass-keep: calc(65% + 0.35 * var(--translucency-glass-keep, 100%));
+
+  & body {
+    background: linear-gradient(
+      to right,
+      transparent var(--glass-rail-edge, 0px),
+      var(--portal-surface-canvas) var(--glass-rail-edge, 0px)
+    );
+  }
+
+  &[dir='rtl'] body {
+    background: linear-gradient(
+      to left,
+      transparent var(--glass-rail-edge, 0px),
+      var(--portal-surface-canvas) var(--glass-rail-edge, 0px)
+    );
+  }
+
+  & [data-contrib-shell] {
+    background: none;
+  }
+
+  & [data-slot='global-nav'] {
+    background:
+      var(--brain-rail-sheen),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--brain-rail-top) var(--brain-glass-keep), transparent),
+        color-mix(in srgb, var(--brain-rail-bottom) var(--brain-glass-keep), transparent)
+      );
+  }
 }
 
 /* The rail wears Brain's name in the display voice of the account's name below it (styles.css, `display-italic`),
@@ -162,9 +221,9 @@
   z-index: auto;
 }
 
-/* The card's own menu: as wide as its longest name needs, so the smaller card leaves the page its room. */
-:root[data-shell='portal'] [data-overlay-card] {
-  --portal-panel-width: var(--portal-panel-width-card);
+/* One column: as wide as its reading measure asks, not as a page with a menu beside it. */
+:root[data-shell='portal'] [data-overlay-surface][data-overlay-card] > div {
+  max-inline-size: var(--portal-settings-card-width);
 }
 
 :root[data-shell='portal'][data-pro-mode]
@@ -173,46 +232,6 @@
   border: 1px solid var(--portal-stroke-hairline);
   border-radius: var(--portal-radius-frame);
   box-shadow: var(--portal-shadow-workspace);
-}
-
-/* Below wide a page's menu leaves its page and becomes a sheet from the band's menu (portal-pages.css). The card has no
-   band to open it from and stands apart from the rail: until the card itself is too narrow for two columns (the 47.5rem
-   at which the menu folds into a dropdown bar), its menu stays a column inside it. */
-@media (min-width: 47.5001rem) and (max-width: 1023.98px) {
-  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-tour='overlay-nav'] {
-    position: static;
-    inset: auto;
-    z-index: auto;
-    width: auto;
-    padding-top: var(--portal-settings-nav-inset);
-    padding-bottom: 1rem;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-split'] {
-    grid-template-columns: var(--portal-panel-width, 13rem) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  :root[data-shell='portal'][data-pro-mode]
-    [data-overlay-card]
-    [data-slot='overlay-split']
-    > [data-slot='overlay-main'] {
-    grid-row: auto;
-    grid-column: auto;
-  }
-
-  :root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-nav-bar'] {
-    display: none;
-  }
-}
-
-/* Folded into its dropdown bar, the card's menu has no window band to stand in: the bar is a row of its own. */
-:root[data-shell='portal'][data-pro-mode] [data-overlay-card] [data-slot='overlay-nav-bar'] {
-  height: auto;
-  min-height: var(--portal-page-tab-height);
-  padding-block: var(--portal-space-tight);
 }
 
 @media (max-width: 639.98px) {
@@ -262,7 +281,7 @@
 
 :root[data-pro-mode] .portal-overview-section[data-section='activity-tools'] {
   order: 0;
-  margin-bottom: -1rem;
+  margin-block: -0.5rem 0;
 }
 
 :root[data-pro-mode] .portal-overview-section[data-section='screen'],

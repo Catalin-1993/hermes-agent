@@ -10,8 +10,10 @@ import { AgentOrb } from '@/components/ui/agent-orb'
 import { Tip } from '@/components/ui/tooltip'
 import { translateNow } from '@/i18n'
 import type { ChatHeaderIdentity } from '@/lib/chat-header-identity'
+import { useCoreAgentIdentity } from '@/lib/use-core-agent-identity'
 import { $chatAgentChipCompact } from '@/store/chat-agent-chip'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
+import { useProMode } from '@/store/pro-mode'
 import { $botChatScopes, $sessionTiles, type SessionTile, type SessionTileWorkspaceScope } from '@/store/session-states'
 import { $portalShell } from '@/store/shell-variant'
 
@@ -82,9 +84,7 @@ export function botChatTabMenuItems(kit: MenuKit, sessionId: string): ReactNode 
       {renderActionItem(kit, {
         icon: compact ? 'eye' : 'eye-closed',
         key: 'chat-agent-chip-compact',
-        label: compact
-          ? translateNow('chatAgentChip.showAgentName')
-          : translateNow('chatAgentChip.hideAgentName'),
+        label: compact ? translateNow('chatAgentChip.showAgentName') : translateNow('chatAgentChip.hideAgentName'),
         onSelect: () => {
           $chatAgentChipCompact.set(!compact)
         }
@@ -99,19 +99,29 @@ export function botChatTabMenuItems(kit: MenuKit, sessionId: string): ReactNode 
  * agent page like the pill did; the press stops at the face so it can never
  * start the tab's drag or activation.
  *
- * Non-bot tabs resolve no contributed identity and render nothing, so regular
- * session tabs keep their plain title and width.
+ * Non-bot tabs keep their plain title and width in the community app. In Brain
+ * (Pro Mode) every chat's tab names its agent this way, so nothing stands over
+ * the conversation (chat-identity-chip.tsx).
  */
 export function BotChatTabLead({ sessionId, title }: { sessionId: string; title: string }) {
   const canonical = useCanonicalBotChatSession(sessionId)
-  const identity = useChatHeaderIdentity({ sessionId, title })
+  const contributed = useChatHeaderIdentity({ sessionId, title })
+  const owner = useCoreAgentIdentity(sessionId)
+  const pro = useProMode()
+  const identity = canonical ? contributed : pro ? (contributed ?? owner) : null
 
-  return canonical && identity ? <BotChatTabLeadButton identity={identity} /> : null
+  return identity ? <BotChatTabLeadButton canonical={canonical} identity={identity} /> : null
 }
 
-function BotChatTabLeadButton({ identity }: { identity: ChatHeaderIdentity }) {
+interface BotChatTabLeadButtonProps {
+  /** The tab is named after its agent, so hiding the agent's name leaves the face alone. */
+  canonical: boolean
+  identity: ChatHeaderIdentity
+}
+
+function BotChatTabLeadButton({ canonical, identity }: BotChatTabLeadButtonProps) {
   const navigate = useNavigate()
-  const compact = useStore($chatAgentChipCompact)
+  const compact = useStore($chatAgentChipCompact) && canonical
 
   return (
     <Tip label={identity.title}>
@@ -124,9 +134,7 @@ function BotChatTabLeadButton({ identity }: { identity: ChatHeaderIdentity }) {
           event.stopPropagation()
 
           if (identity.profile) {
-            void navigate(
-              agentPageHref({ connectionId: identity.connectionId ?? null, profile: identity.profile })
-            )
+            void navigate(agentPageHref({ connectionId: identity.connectionId ?? null, profile: identity.profile }))
           }
         }}
         onPointerDown={event => event.stopPropagation()}

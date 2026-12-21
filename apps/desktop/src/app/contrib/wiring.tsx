@@ -90,7 +90,7 @@ import { noteUserSessionOpen } from '@/store/session-open-intent'
 import { $sessionTiles, sessionOwnerOpenable } from '@/store/session-states'
 import { reportPendingUpdateRun } from '@/store/shared-metrics'
 import { usePortalShell } from '@/store/shell-variant'
-import { $companionSide, $sideChatOpener } from '@/store/side-chat'
+import { $companionSide, $sideChatOpener, $sideConversationOpener } from '@/store/side-chat'
 import { $archivedSessions } from '@/store/sidebar-archive'
 import { isAuxiliaryWindow, isBrowserWindow, isHudWindow } from '@/store/windows'
 import { useSkinCommand } from '@/themes/use-skin-command'
@@ -1096,8 +1096,12 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   // as in a studio — its composer seeded with what the page hands over.
   useEffect(() => {
     $sideChatOpener.set(draft => openNewSessionTile($companionSide.get(), { companion: true, draft, listed: false }))
+    $sideConversationOpener.set(() => void openNewSessionTile('right'))
 
-    return () => $sideChatOpener.set(null)
+    return () => {
+      $sideChatOpener.set(null)
+      $sideConversationOpener.set(null)
+    }
   }, [openNewSessionTile])
 
   // Register the tab-strip "+" action (the generic renderer stays

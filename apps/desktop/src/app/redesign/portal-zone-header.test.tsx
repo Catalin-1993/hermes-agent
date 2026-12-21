@@ -16,7 +16,6 @@ import {
   $narrowViewport,
   $newSessionTabAction
 } from '@/components/pane-shell/tree/store'
-import { PROJECT_PANEL_AREA, type ProjectPanelMenu } from '@/contrib/project-panel'
 import { registry } from '@/contrib/registry'
 import type { HermesConnection } from '@/global'
 import { en } from '@/i18n/en'
@@ -1120,65 +1119,66 @@ it('opens a second Browser from Engineer "+ → Browser" while Overview is the a
   }
 })
 
-// Brain (Pro Mode): the bell, the window's one menu, the panel's own button — and the project's doors in the menu
-// only while its panel is the tab in front.
-it('Pro Mode: bell, menu and panel toggle stand in that order, and the menu opens the project in front', () => {
-  const setup = vi.fn()
+// Brain (Pro Mode): the bell, Activity (three lines), the panel's menu — once in the window, in its corner.
+it('Pro Mode: bell, Activity and the panel menu stand in that order, in the docked panel', () => {
   const dispose = panes()
-  const disposeProject = registry.registerMany([
-    { area: 'panes', data: { placement: 'right' }, id: OVERVIEW_PANE_ID, render: () => null, title: 'Overview' },
-    { area: 'panes', data: { placement: 'right' }, id: 'test-project', render: () => null, title: 'Project' },
-    {
-      area: PROJECT_PANEL_AREA,
-      data: {
-        menu: [{ icon: 'settings', id: 'setup', label: 'Setup', run: setup }],
-        paneId: 'test-project'
-      } satisfies ProjectPanelMenu,
-      id: 'test-project-panel'
-    }
-  ])
-
-  const show = (active: string) => {
-    const side = group([OVERVIEW_PANE_ID, 'test-project'], { active, id: 'grp-side' })
-    $layoutTree.set(split('row', [group(['workspace'], { id: 'grp-main' }), side]))
-
-    return renderZone(side)
-  }
-
-  const openMenu = () =>
-    fireEvent.pointerDown(screen.getByRole('button', { name: en.pro.menu }), {
-      button: 0,
-      ctrlKey: false,
-      pointerType: 'mouse'
-    })
+  const disposeOverview = registry.register({
+    area: 'panes',
+    data: { placement: 'right' },
+    id: OVERVIEW_PANE_ID,
+    render: () => null,
+    title: 'Overview'
+  })
+  const side = group([OVERVIEW_PANE_ID], { id: 'grp-side' })
 
   $shellChoice.set(true)
   setInterfaceMode('advanced')
   setProMode(true)
+  $layoutTree.set(split('row', [group(['workspace'], { id: 'grp-main' }), side]))
 
   try {
-    const { container } = show('test-project')
+    const { container } = renderZone(side)
     const names = [...container.querySelectorAll('[data-window-tools] button')].map(b => b.getAttribute('aria-label'))
 
-    expect(names).toEqual([
-      expect.stringMatching(/notification/i),
-      en.pro.menu,
-      expect.stringMatching(/right sidebar/i)
-    ])
-
-    openMenu()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Setup' }))
-    expect(setup).toHaveBeenCalledOnce()
-
-    cleanup()
-    show(OVERVIEW_PANE_ID)
-    openMenu()
-    expect(screen.queryByRole('menuitem', { name: 'Setup' })).toBeNull()
-    expect(screen.getByRole('menuitem', { name: en.sidebar.files })).toBeTruthy()
+    expect(names).toEqual([expect.stringMatching(/notification/i), en.pro.tabs.activity, en.pro.menu])
   } finally {
     setProMode(false)
     $layoutTree.set(null)
-    act(() => disposeProject())
+    act(() => disposeOverview())
+    dispose()
+  }
+})
+
+it('Pro Mode: of two chats side by side, only the one in the window corner carries the buttons', () => {
+  const dispose = panes()
+  const tile = 'session-tile:beside'
+  const disposeTile = registry.register({
+    area: 'panes',
+    data: { placement: 'main' },
+    id: tile,
+    render: () => null,
+    title: 'Beside'
+  })
+  const inner = group(['workspace'], { id: 'grp-main' })
+  const outer = group([tile], { id: 'grp-tile' })
+
+  $shellChoice.set(true)
+  setInterfaceMode('advanced')
+  setProMode(true)
+  // The project's pane is still in the tree, but outside a project nothing registers it: it draws no column.
+  $layoutTree.set(split('row', [inner, outer, group(['not-loaded'], { id: 'grp-side' })]))
+
+  try {
+    renderZone(inner)
+    expect(screen.queryByRole('button', { name: en.pro.menu })).toBeNull()
+
+    cleanup()
+    renderZone(outer)
+    expect(screen.getByRole('button', { name: en.pro.menu })).toBeTruthy()
+  } finally {
+    setProMode(false)
+    $layoutTree.set(null)
+    act(() => disposeTile())
     dispose()
   }
 })

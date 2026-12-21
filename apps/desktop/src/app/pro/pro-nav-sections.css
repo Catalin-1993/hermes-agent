@@ -19,6 +19,26 @@
   scrollbar-width: none;
 }
 
+/* Scrolled, the rows leave under New chat in a short fade instead of being cut by its edge. */
+@property --brain-menu-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes brain-menu-fade {
+  to {
+    --brain-menu-fade: 1.25rem;
+  }
+}
+
+:root[data-shell='portal'] [data-slot='global-nav'] .brain-menu-scroll {
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--brain-menu-fade));
+  animation: brain-menu-fade linear both;
+  animation-timeline: scroll(self);
+  animation-range: 0 1.25rem;
+}
+
 :root[data-shell='portal'] [data-slot='global-nav'] .brain-menu-scroll > [data-slot='rail-core'] {
   flex: none;
   overflow: visible;
@@ -28,6 +48,8 @@
   display: flex;
   flex: none;
   flex-direction: column;
+  /* Projects follows the last destination at the step between any two. */
+  margin-block-start: -0.25rem;
 }
 
 .brain-menu-scroll
@@ -171,17 +193,18 @@
 
 .brain-agents .portal-section-label {
   flex: none;
-  font-weight: var(--portal-weight-medium);
+  font-weight: var(--portal-sidebar-action-weight);
   letter-spacing: 0.02em;
 }
 
 .brain-agents .portal-section-title {
-  gap: 0.3125rem;
+  gap: 0.625rem;
 }
 
+/* The arrow stands in the destinations' icon column, so every caption starts on the line their names start on. */
 .brain-agents .portal-section-title .portal-section-chevron {
   order: -1;
-  inline-size: 0.625rem;
+  inline-size: 1.125rem;
   block-size: 0.625rem;
 }
 
@@ -234,7 +257,8 @@
 .portal-sidebar.brain-new-chat {
   flex-shrink: 0;
   block-size: auto;
-  margin-block-end: 0.25rem;
+  /* The rail's own gap comes after it: what is left is the step between any two destinations. */
+  margin-block-end: calc(0.125rem - var(--portal-rail-gap));
 }
 
 .portal-sidebar.brain-new-chat .portal-new-session {
@@ -275,9 +299,15 @@
   --portal-sidebar-agent-inset: 0px;
   --portal-sidebar-machine-pad: 0px;
   --portal-sidebar-chats-pad: 0px;
-  --portal-sidebar-chat-row: 2rem;
+  /* History reads a step under the destinations: smaller, closer, quieter. */
+  --portal-sidebar-chat-row: 1.75rem;
+  --portal-sidebar-pin-row: 1.75rem;
+  --portal-sidebar-chat-fill-gap: 0.125rem;
+  --portal-sidebar-chat-ink: var(--portal-nav-ink);
+  --portal-sidebar-row-ink: var(--portal-nav-ink);
+  --portal-sidebar-row-weight: 400;
   --portal-sidebar-chat-start: 0.84375rem;
-  --portal-sidebar-chat-dot-gap: 0.96875rem;
+  --portal-sidebar-chat-dot-gap: 1.09375rem;
   --portal-sidebar-chat-title: 2.25rem;
   --portal-sidebar-chat-end: 0.5rem;
 }
@@ -345,4 +375,45 @@
   inline-size: 2rem;
   padding-inline: 0;
   border: 0;
+}
+
+/* A chat's name starts where the destinations' names do, its live mark in their icon column. */
+.portal-sidebar.brain-agents .portal-session-row {
+  gap: var(--portal-sidebar-chat-dot-gap);
+  padding-inline-start: var(--portal-sidebar-chat-start);
+}
+
+/* Every kind of row in the history, chats and group chats alike, in the one size. */
+.portal-sidebar.brain-agents {
+  & :is(.portal-session-row, .portal-session-more),
+  &
+    .brain-chat-list
+    :is([data-slot='row-button'], [data-slot='canonical-group-row'])
+    > span:last-child
+    > span:first-child
+    > span:first-child {
+    font-size: var(--portal-type-compact-size);
+  }
+}
+
+/* The destinations: names a step stronger than the history, glyphs a step quieter than their names, until a row is
+   pointed at or open. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] {
+  & :is(.portal-nav-row, .brain-new-chat .portal-new-session-main),
+  & .brain-projects [data-slot='panel-label'] {
+    font-weight: var(--portal-sidebar-action-weight);
+    letter-spacing: -0.005em;
+  }
+
+  & .brain-new-chat .portal-new-session-main {
+    font-size: var(--portal-type-body-size);
+  }
+
+  & :is(.portal-nav-row-icon, .portal-new-session-icon) {
+    opacity: 0.82;
+  }
+
+  & :is(.portal-nav-row, button):is(:hover, [aria-current='page']) :is(.portal-nav-row-icon, .portal-new-session-icon) {
+    opacity: 1;
+  }
 }

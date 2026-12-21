@@ -1,10 +1,11 @@
 /**
  * Brain (Pro Mode): everything under Pinned in the left menu is one section, Chats — the chat history, group chats and
  * agents together. Its header wears the Projects header's own buttons, in the same place: "+" to start something and
- * "⋯" for search, filters, grouping by agent and mark all read. What it lists is the caller's (portal-sidebar.tsx):
+ * the three lines for search, filters, grouping by agent and mark all read. What it lists is the caller's (portal-sidebar.tsx):
  * one list newest first (brain-chat-list.tsx), or the agents with their chats.
  */
 
+import { useStore } from '@nanostores/react'
 import { lazy, type ReactNode, Suspense, useState } from 'react'
 
 import type { AgentSettingsOwner } from '@/app/agent-settings/data'
@@ -20,6 +21,7 @@ import {
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
+import { $brainChatsOpen } from '@/store/brain-chats'
 
 import { SIDEBAR_FOCUS_VISIBLE, SIDEBAR_HEADER_ACTION_BTN } from '../chrome'
 import { useFleetRoster } from '../use-fleet-roster'
@@ -37,15 +39,25 @@ interface BrainChatsSectionProps {
   children: ReactNode
   /** Bot Mode is loaded, so a group chat can be made. */
   groupChats: boolean
-  /** The "⋯" at the header's end. */
+  /** The options at the header's end. */
   more: ReactNode
   onNewChat: () => void
+  /** A search shows what it found, folded or not. */
+  searching: boolean
 }
 
-export function BrainChatsSection({ agents, children, groupChats, more, onNewChat }: BrainChatsSectionProps) {
+export function BrainChatsSection({
+  agents,
+  children,
+  groupChats,
+  more,
+  onNewChat,
+  searching
+}: BrainChatsSectionProps) {
   const { t } = useI18n()
   const [newAgentOwner, setNewAgentOwner] = useState<AgentSettingsOwner | null>(null)
   const [creatingGroup, setCreatingGroup] = useState(false)
+  const open = useStore($brainChatsOpen) || searching
   useFleetRoster(true)
   const offers = useNewAgentOffers(agents)
   const label = t.simplifiedAgents.chats
@@ -54,6 +66,7 @@ export function BrainChatsSection({ agents, children, groupChats, more, onNewCha
     <section
       aria-label={label}
       className="portal-section"
+      data-open={open}
       // The unpin target of the pinned list's own drag, as the community's Agents section is.
       data-session-unpin-drop=""
       data-slot="agent-section"
@@ -98,9 +111,11 @@ export function BrainChatsSection({ agents, children, groupChats, more, onNewCha
             </div>
           }
           label={label}
+          onToggle={() => $brainChatsOpen.set(!$brainChatsOpen.get())}
+          open={open}
         />
       </div>
-      <div className="portal-section-body">{children}</div>
+      {open && <div className="portal-section-body">{children}</div>}
       {creatingGroup && <NewGroupChatDialog onClose={() => setCreatingGroup(false)} />}
       {newAgentOwner && (
         <Suspense fallback={null}>

@@ -3,14 +3,12 @@ import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { registry } from '@/contrib'
-import {
-  CHAT_HEADER_IDENTITY_AREA,
-  type ChatHeaderIdentityContribution
-} from '@/lib/chat-header-identity'
+import { CHAT_HEADER_IDENTITY_AREA, type ChatHeaderIdentityContribution } from '@/lib/chat-header-identity'
 import { publishSimpleChatChipHost, simpleChatChipHostId } from '@/lib/simple-chat-chip-host'
 import { $chatAgentChipCompact } from '@/store/chat-agent-chip'
 import { $fleetRoster } from '@/store/fleet-roster'
 import { previewInterfaceMode } from '@/store/interface-mode'
+import { setProMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 import { $sessions } from '@/store/session'
 import { $botChatScopes, $sessionTiles } from '@/store/session-states'
@@ -109,6 +107,19 @@ describe('ChatIdentityChip', () => {
     expect(chip.hasAttribute('title')).toBe(false)
     expect(chip.hasAttribute('data-hermes-context-menu-trigger')).toBe(true)
     expect(chip.closest('header')).toBeNull()
+  })
+
+  it('leaves the conversation clear in Pro Mode, where the chat’s tab names the agent', () => {
+    previewInterfaceMode('advanced')
+    setProMode(true)
+
+    try {
+      renderChip()
+      expect(screen.queryByTestId('chat-agent-chip')).toBeNull()
+    } finally {
+      setProMode(false)
+      previewInterfaceMode(null)
+    }
   })
 
   it('stays hidden while the chat is empty', () => {
@@ -221,9 +232,9 @@ describe('ChatIdentityChip', () => {
       renderChip()
 
       expect(within(host).getByTestId('chat-agent-chip')).toBeTruthy()
-      expect(screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')).toBe(
-        'band'
-      )
+      expect(
+        screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')
+      ).toBe('band')
     } finally {
       previewInterfaceMode(null)
       unpublish()
@@ -239,9 +250,9 @@ describe('ChatIdentityChip', () => {
 
     try {
       renderChip()
-      expect(screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')).toBe(
-        'floating'
-      )
+      expect(
+        screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')
+      ).toBe('floating')
 
       // The band comes back with the chat after a full page (Library, Market) stood it down.
       window.document.body.append(host)
@@ -251,9 +262,9 @@ describe('ChatIdentityChip', () => {
       unpublish()
       host.remove()
       await waitFor(() =>
-        expect(screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')).toBe(
-          'floating'
-        )
+        expect(
+          screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')
+        ).toBe('floating')
       )
     } finally {
       previewInterfaceMode(null)
@@ -369,7 +380,12 @@ describe('ChatIdentityChip', () => {
     $profiles.set([DEFAULT])
     $sessions.set([])
     $sessionTiles.set([
-      { storedSessionId: 'hidden-bot-chat', workspaceMode: 'bots', workspaceOwnerKey: 'bot:ada', workspaceTabTitle: 'Bot Chat' }
+      {
+        storedSessionId: 'hidden-bot-chat',
+        workspaceMode: 'bots',
+        workspaceOwnerKey: 'bot:ada',
+        workspaceTabTitle: 'Bot Chat'
+      }
     ])
     registerIdentity(botIdentityContribution)
     previewInterfaceMode('advanced')

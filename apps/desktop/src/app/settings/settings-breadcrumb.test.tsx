@@ -190,22 +190,29 @@ describe('Settings breadcrumb clickability (HADESK-395)', () => {
   })
 })
 
-describe('Settings list under Brain (Pro Mode)', () => {
-  it('lists every page beside the open one, where the community redesign lists none', () => {
+describe('Settings under Brain (Pro Mode)', () => {
+  it('has one menu, its home, which reaches every page; a page’s trail leads back to it', () => {
     $shellChoice.set(true)
-    const { container, unmount } = renderSettings('/settings')
-    expect(container.querySelector('[data-tour="overlay-nav"]')).toBeNull()
-    unmount()
-
     $proMode.set(true)
     renderSettings('/settings')
+    expect(document.querySelector('[data-tour="overlay-nav"]')).toBeNull()
 
-    const list = document.querySelector<HTMLElement>('[data-tour="overlay-nav"]')!
-    for (const label of [en.settings.sections.model, en.settings.sections.appearance, en.settings.nav.gateway]) {
-      expect(within(list).getAllByText(label).length).toBeGreaterThan(0)
+    const url = () => decodeURIComponent(screen.getByTestId('settings-search').textContent ?? '')
+    for (const [label, tab] of [
+      [en.settings.sections.safety, 'config:safety'],
+      [en.settings.sections.memory, 'config:memory'],
+      [en.settings.nav.vault, 'vault'],
+      [en.settings.nav.messaging, 'messaging']
+    ]) {
+      fireEvent.click(within(screen.getByTestId('settings-home')).getByText(label))
+      expect(url()).toContain(`tab=${tab}`)
+      fireEvent.click(screen.getAllByRole('button', { name: en.commandCenter.settings })[0])
     }
+  })
 
-    fireEvent.click(within(list).getAllByText(en.settings.nav.gateway)[0])
-    expect(screen.getByTestId('settings-search').textContent).toContain('tab=gateway')
+  it('leaves the community’s home as it ships', () => {
+    $shellChoice.set(true)
+    renderSettings('/settings')
+    expect(screen.queryByText(en.pro.settings.title)).toBeNull()
   })
 })

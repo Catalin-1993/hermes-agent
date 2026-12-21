@@ -40,6 +40,7 @@ import { PROFILES_ROUTE, SETTINGS_ROUTE } from '../routes'
 
 import { PLUGINS_NAV_ICON, usePluginSettingsEntries } from './plugin-settings'
 import { SettingsContent } from './primitives'
+import { useProSettingsSection } from './pro-settings-section'
 import { redesignSettingsLabels } from './redesign-navigation'
 import { redesignNavigationCopy } from './redesign-navigation-copy'
 import { SettingsGroup } from './settings-card'
@@ -55,7 +56,7 @@ export const $settingsHomeBannerDismissed = persistentAtom(
 type Edge = 'first' | 'last' | 'only'
 
 interface HomeRow {
-  id: SettingsHomeRowId
+  id: SettingsHomeRowId | (string & {})
   label: string
   description: string
   icon: IconComponent
@@ -63,7 +64,7 @@ interface HomeRow {
   external?: boolean
 }
 
-interface HomeSection {
+export interface HomeSection {
   id: string
   title: string
   description: string
@@ -143,6 +144,7 @@ export function SettingsHome() {
   const backupLabel = cloudServed ? t.settings.nav.backupOnly : t.settings.nav.backup
 
   const openTab = (tab: string) => void navigate(`${SETTINGS_ROUTE}?tab=${tab}`)
+  const proSection = useProSettingsSection(openTab)
   const openProviders = () =>
     void navigate(
       agentSettingsHref(
@@ -239,6 +241,7 @@ export function SettingsHome() {
         }
       ]
     },
+    ...proSection,
     {
       id: 'computers',
       title: copy.sections.computers.title,

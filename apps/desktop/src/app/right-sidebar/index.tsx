@@ -421,7 +421,10 @@ export function PaneEmptyState({ label }: { label: string }) {
 // Richer empty/error state (title + body) for the file tree's read failures.
 export function EmptyState({ body, title }: { body: string; title?: string }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-4 text-center">
+    <div
+      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-4 text-center"
+      data-slot="pane-empty"
+    >
       {title && (
         <div className="text-[0.7rem] font-semibold uppercase tracking-[0.07em] text-muted-foreground/75">{title}</div>
       )}

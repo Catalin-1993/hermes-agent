@@ -8,6 +8,9 @@ import { registry } from '@/contrib'
 import { CHAT_HEADER_IDENTITY_AREA, type ChatHeaderIdentityContribution } from '@/lib/chat-header-identity'
 import { $chatAgentChipCompact } from '@/store/chat-agent-chip'
 import { previewInterfaceMode } from '@/store/interface-mode'
+import { setProMode } from '@/store/pro-mode'
+import { $profiles } from '@/store/profile'
+import { $sessions } from '@/store/session'
 import { $botChatScopes, $sessionTiles } from '@/store/session-states'
 import { setPortalPreferred } from '@/store/shell-variant'
 
@@ -84,6 +87,27 @@ describe('bot chat tab identity', () => {
     expect(screen.getByTestId('bot-badge').closest('[data-slot="chat-agent-tab-avatar"]')).toBeTruthy()
   })
 
+  it('shows whose chat it is in every chat’s tab in Pro Mode, and only in a Bot Chat’s without it', () => {
+    const agent = { has_env: false, model: null, path: '', provider: null, skill_count: 0 }
+    $profiles.set([
+      { ...agent, is_default: true, name: 'default' },
+      { ...agent, is_default: false, name: 'research' }
+    ])
+    $sessions.set([{ id: 'chat-1', message_count: 4, profile: 'research', title: 'Research chat' } as never])
+
+    try {
+      renderLead('chat-1')
+      expect(screen.queryByRole('button', { name: 'research' })).toBeNull()
+
+      act(() => setProMode(true))
+      expect(screen.getByRole('button', { name: 'research' })).toBeTruthy()
+    } finally {
+      act(() => setProMode(false))
+      $profiles.set([])
+      $sessions.set([])
+    }
+  })
+
   it('opens the agent page from the face', () => {
     $botChatScopes.set({
       'bot-chat': { workspaceMode: 'bots', workspaceOwnerKey: 'bot:ada', workspaceTabTitle: 'Bot Chat' }
@@ -131,9 +155,7 @@ describe('bot chat tab identity', () => {
 
     renderLead()
 
-    expect(
-      screen.getByRole('button', { name: 'Ada Lovelace' }).getAttribute('data-compact')
-    ).toBe('true')
+    expect(screen.getByRole('button', { name: 'Ada Lovelace' }).getAttribute('data-compact')).toBe('true')
   })
 
   it('recognizes a bot chat held as a session tile', () => {

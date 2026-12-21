@@ -373,7 +373,7 @@ function ProjectCard({ boardWhere }: { boardWhere: string }) {
             />
           </span>
         )}
-        <span className="text-xs text-(--ui-text-secondary)">
+        <span className="pl-7 text-xs text-(--ui-text-secondary)">
           {map
             ? copy.projectSummary(done, total, map.branches.length, map.decisions.length)
             : path

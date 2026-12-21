@@ -167,19 +167,23 @@
 }
 
 /* Put away, the menu comes out over the page while the pointer is on its button, the window's edge or the menu
-   (store/brain-nav-peek.ts): it floats, so nothing beside it moves, in the gradient it wears on the window. */
+   (store/brain-nav-peek.ts): it floats, so nothing beside it moves, as frosted glass in its theme's colours. */
 :root[data-shell='portal'][data-pro-mode][data-brain-nav-peek] [data-slot='global-nav'] {
   position: fixed;
   z-index: var(--portal-layer-nav-resize);
   inset-block: 0;
   inset-inline-start: 0;
-  background: linear-gradient(
-    to bottom,
-    var(--theme-rail-top, var(--shell-rail-top)),
-    var(--theme-rail-bottom, var(--shell-rail-bottom))
-  );
-  background-color: var(--ui-bg-sidebar);
-  box-shadow: var(--portal-shadow-floating);
+  background:
+    var(--brain-rail-sheen),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--brain-rail-top) 72%, transparent),
+      color-mix(in srgb, var(--brain-rail-bottom) 72%, transparent)
+    );
+  box-shadow:
+    inset -1px 0 0 var(--brain-rail-edge),
+    var(--portal-shadow-floating);
+  backdrop-filter: blur(2.5rem) saturate(1.6);
 }
 
 /* A scrolled page's bar pins its tabs to the window's top: in a window too narrow for the column's own margin to clear

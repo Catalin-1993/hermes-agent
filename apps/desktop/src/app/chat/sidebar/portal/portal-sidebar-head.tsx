@@ -20,7 +20,7 @@ import { useI18n } from '@/i18n'
 import { Search } from '@/lib/icons'
 import { useStoreSelector } from '@/lib/use-session-slice'
 import { cn } from '@/lib/utils'
-import { $brainChatsByAgent } from '@/store/brain-chats-by-agent'
+import { $brainChatsByAgent } from '@/store/brain-chats'
 import { recordIaAction } from '@/store/ia-metrics'
 import { $bindings, bindingsFor } from '@/store/keybinds'
 import { SESSION_SEARCH_FOCUS_EVENT } from '@/store/layout'
@@ -156,8 +156,8 @@ function markEverythingRead() {
   ackAllSessionsRead({ includeUnloadedProfiles: true })
 }
 
-/** Brain (Pro Mode): the chat list's controls in one "⋯" at the end of the Chats header — search, filters, grouping
- *  by agent and mark all read — so the menu carries one quiet button, the Projects options' own, instead of a row. A changed filter marks it. */
+/** Brain (Pro Mode): the chat list's controls in one button at the end of the Chats header — search, filters, grouping
+ *  by agent and mark all read — so the menu carries one quiet button, the Projects options' own three lines, instead of a row. A changed filter marks it. */
 export function PortalSidebarMore({ search }: { search: PortalSidebarSearch }) {
   const { t } = useI18n()
   const s = t.sidebar
@@ -185,7 +185,7 @@ export function PortalSidebarMore({ search }: { search: PortalSidebarSearch }) {
             type="button"
             variant="ghost"
           >
-            <Codicon aria-hidden name="ellipsis" size="0.75rem" />
+            <Codicon aria-hidden name="list-filter" size="0.75rem" />
           </Button>
         </DropdownMenuTrigger>
       </Tip>
