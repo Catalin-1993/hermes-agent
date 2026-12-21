@@ -2828,6 +2828,7 @@ export const ruOverrides = {
       project: 'Проект',
       archived: 'Архивные',
       source: 'Источник',
+      groupByAgent: 'Группировать по агентам',
       hideMessagingChats: 'Скрыть чаты из мессенджеров',
       messagingChatsHidden: 'Чаты из мессенджеров скрыты',
       expandAll: 'Развернуть все',

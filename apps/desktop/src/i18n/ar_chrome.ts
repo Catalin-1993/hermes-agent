@@ -162,6 +162,7 @@ export const arChrome = {
       project: 'المشروع',
       archived: 'مؤرشف',
       source: 'المصدر',
+      groupByAgent: 'التجميع حسب الوكيل',
       hideMessagingChats: 'إخفاء محادثات المراسلة',
       messagingChatsHidden: 'محادثات المراسلة مخفية',
       resetToDefaults: 'إعادة تعيين إلى الافتراضي',

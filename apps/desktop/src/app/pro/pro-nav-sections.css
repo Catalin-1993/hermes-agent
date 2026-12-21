@@ -1,5 +1,5 @@
-/* Brain (Pro Mode): the left menu's sections — Brain's projects and the community's Pinned, Group chats and Agents —
-   in the community rail (pro-nav-sections.tsx). */
+/* Brain (Pro Mode): the left menu's sections — Brain's projects, then Pinned and Chats — in the community rail
+   (pro-nav-sections.tsx). */
 
 /* One scroll for the whole menu (simplified-global-nav.tsx): the brand and New chat stay above it, the profile foot
    below it, and the destinations, projects and every section between move together. Nothing inside scrolls on its
@@ -147,7 +147,7 @@
   font-size: var(--nav-glyph-size);
 }
 
-/* ── Pinned, Group chats, Agents ── The community's sections on the menu's own edges and ground. */
+/* ── Pinned, Chats ── The community's sections on the menu's own edges and ground. */
 
 .portal-sidebar:is(.brain-agents, .brain-new-chat) {
   --portal-sidebar-gutter: 0px;
@@ -156,8 +156,8 @@
   background: none;
 }
 
-/* Captions — Pinned, Group chats, Agents and the agents' own groups — small and quiet, so the names under them lead:
-   the chevron ahead of the label, the count after it as plain text ("Agents · 43"), the section's buttons at the end. */
+/* Captions — Pinned, Chats and, grouped by agent, Group chats and the agents' own groups — small and quiet, so the names under them lead:
+   the chevron ahead of the label, the count after it as plain text ("Pinned · 3"), the section's buttons at the end. */
 .brain-agents {
   --portal-sidebar-label-size: 0.6875rem;
   --portal-sidebar-label-line: 1.5rem;
@@ -217,12 +217,20 @@
   color: var(--portal-text-brand);
 }
 
+/* Chats wears the Projects header's own buttons: same size, same ink, ending on the same edge. */
+.brain-agents .brain-chats-header > .portal-section-header {
+  min-block-size: 2rem;
+  margin-block-start: 0.375rem;
+  padding-block: 0;
+  padding-inline-end: 0;
+}
+
 /* No keycaps in the menu: New chat's row carries none either. */
 .brain-agents .portal-sidebar-search .portal-kbd {
   display: none;
 }
 
-/* New chat: the menu's first row, filled so it reads as the thing to press. */
+/* New chat: the menu's first row, on the menu's own ground like the rows under it; its arrow opens the agents. */
 .portal-sidebar.brain-new-chat {
   flex-shrink: 0;
   block-size: auto;
@@ -230,12 +238,28 @@
 }
 
 .portal-sidebar.brain-new-chat .portal-new-session {
-  min-height: 2.25rem;
+  min-height: 2rem;
+  background: none;
+}
+
+.portal-sidebar.brain-new-chat .portal-new-session > button {
+  border-radius: var(--portal-radius-control);
+  color: var(--portal-nav-ink);
+
+  &:is(:hover, [data-state='open']) {
+    background: var(--portal-nav-fill-hover);
+    color: var(--portal-nav-ink-active);
+  }
 }
 
 .portal-sidebar.brain-new-chat .portal-new-session-main {
   gap: 0.625rem;
   padding-inline: 0.5rem;
+}
+
+.portal-sidebar.brain-new-chat .portal-new-session-main .portal-new-session-icon {
+  inline-size: var(--nav-glyph-size);
+  block-size: var(--nav-glyph-size);
 }
 
 /* The menu is narrower than the column these sections were drawn for, so an agent is one plain row of the menu: its
@@ -317,6 +341,7 @@
 }
 
 .portal-sidebar.brain-new-chat .portal-new-session-picker {
-  gap: 0.125rem;
-  padding-inline: 0.375rem;
+  inline-size: 2rem;
+  padding-inline: 0;
+  border: 0;
 }

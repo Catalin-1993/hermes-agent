@@ -92,6 +92,7 @@ interface ClickModifiers {
 export function SimplifiedNewSession({
   hidden = false,
   keycaps = true,
+  pickerFace = true,
   sessions,
   onFallback,
   onSplit
@@ -100,6 +101,8 @@ export function SimplifiedNewSession({
   hidden?: boolean
   /** Name the shortcut on the row; the shortcut itself works either way. */
   keycaps?: boolean
+  /** Show on the picker the agent the row would start; without it the picker is the arrow alone. */
+  pickerFace?: boolean
   sessions: SessionInfo[]
   /** The host's own fresh-draft action, run when this row has no agent to start. A host that mounts
    *  the row purely as a picker omits it — the row then declines the shortcut rather than swallowing
@@ -305,7 +308,9 @@ export function SimplifiedNewSession({
                 className="portal-new-session-picker"
                 variant="ghost"
               >
-                {selected && <AgentOrb connectionId={selected.connectionId} profile={selected.profile} size={20} />}
+                {pickerFace && selected && (
+                  <AgentOrb connectionId={selected.connectionId} profile={selected.profile} size={20} />
+                )}
                 <ChevronDown aria-hidden className="portal-section-chevron" />
               </Button>
             </SelectPrimitive.Trigger>

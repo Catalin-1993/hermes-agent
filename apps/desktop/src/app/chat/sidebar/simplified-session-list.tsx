@@ -8,6 +8,7 @@ import {
   memo,
   type MouseEvent,
   type PointerEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -256,7 +257,40 @@ function SessionFoldBar({
   )
 }
 
+/** A row that is not one of the list's chats (a group chat in Brain's Chats), placed among them by its own activity. */
+export interface InterleavedRow {
+  key: string
+  /** Epoch seconds, as the chats' own activity; Infinity puts it ahead of them. */
+  at: number
+  /** Drawn even when older than every chat above the fold: the one on screen. */
+  keep?: boolean
+  node: ReactNode
+}
+
+const clusterActivity = (cluster: PortalBranchCluster) =>
+  Math.max(...clusterRows(cluster).map(row => row.last_active ?? row.started_at))
+
+/** Which row each interleaved one goes ahead of: the first chat older than it. Drafts keep the lead. One older than
+ *  every chat on screen ends the list, or waits behind the fold with the chats of its age. */
+function placeInterleaved(rows: readonly InterleavedRow[], clusters: readonly PortalBranchCluster[], folded: boolean) {
+  const before = new Map<number, InterleavedRow[]>()
+  const after: InterleavedRow[] = []
+
+  for (const row of [...rows].sort((a, b) => b.at - a.at)) {
+    const index = clusters.findIndex(cluster => !isProvisionalCluster(cluster) && clusterActivity(cluster) < row.at)
+
+    if (index >= 0) {
+      before.set(index, [...(before.get(index) ?? []), row])
+    } else if (!folded || row.keep) {
+      after.push(row)
+    }
+  }
+
+  return { after, before }
+}
+
 interface SimplifiedSessionListProps {
+  interleaved?: readonly InterleavedRow[]
   /** Per-chat worktree branch tags (HADESK-531); absent unless the project spans 2+ lanes. */
   branchTags?: PortalWorktreeTags
   cap?: SessionListCap
@@ -1146,6 +1180,7 @@ export function SimplifiedSessionList({
   sessions,
   activeSessionId,
   onReorder,
+  interleaved = [],
   ...props
 }: SimplifiedSessionListProps) {
   const { t } = useI18n()
@@ -1319,7 +1354,14 @@ export function SimplifiedSessionList({
     target: () => queryVisible<HTMLElement>(UNPIN_DROP_SELECTOR)
   }
 
-  const lists = partitionClusters(shown).map((clusters, part) => {
+  const parts = partitionClusters(shown)
+
+  const lists = parts.map((clusters, part) => {
+    const placed = placeInterleaved(
+      part === parts.length - 1 ? interleaved : [],
+      clusters,
+      fold.hiddenCount > 0 || Boolean(cap?.loadMore && !props.searching)
+    )
     const keys = clusters.map(cluster => sessionRowKey(cluster.parent))
     // Draft rows are selectable but never arrangeable: they have no persisted
     // chat identity, so keyboard moves and drags may not name them.
@@ -1408,13 +1450,28 @@ export function SimplifiedSessionList({
       )
     }
 
+    const renderRow = (index: number) => {
+      const ahead = placed.before.get(index)
+
+      return ahead ? (
+        <Fragment key={keys[index]}>
+          {ahead.map(row => (
+            <Fragment key={row.key}>{row.node}</Fragment>
+          ))}
+          {renderCluster(index)}
+        </Fragment>
+      ) : (
+        renderCluster(index)
+      )
+    }
+
     // An open project or a search can hold thousands of chats: past WINDOW_ROWS_AT only the rows
     // near the sidebar's viewport mount (the drag context still holds every key).
     const list =
       clusters.length > WINDOW_ROWS_AT ? (
-        <WindowedRows keys={keys} renderRow={renderCluster} />
+        <WindowedRows keys={keys} renderRow={renderRow} />
       ) : (
-        clusters.map((_, index) => renderCluster(index))
+        clusters.map((_, index) => renderRow(index))
       )
 
     // Each partition owns its drag context, so a drag cannot cross into the other.
@@ -1427,6 +1484,9 @@ export function SimplifiedSessionList({
         ) : (
           list
         )}
+        {placed.after.map(row => (
+          <Fragment key={row.key}>{row.node}</Fragment>
+        ))}
       </Fragment>
     )
   })

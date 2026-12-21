@@ -53,7 +53,8 @@ interface SimplifiedAgentListProps {
   onNewSessionSplit?: NewSessionSplitHandler
   renderSessions: (sessions: SessionInfo[], agent: SimplifiedAgent) => ReactNode
   hasMore?: (agent: SimplifiedAgent) => boolean
-  /** Brain's menu (Pro Mode): the list is part of a menu that scrolls as a whole. */
+  /** Brain's menu (Pro Mode): the agents alone, inside Brain's own Chats section (portal/brain-chats-section.tsx),
+   *  in a menu that scrolls as a whole. */
   embedded?: boolean
 }
 
@@ -290,10 +291,39 @@ export function SimplifiedAgentList(props: SimplifiedAgentListProps) {
   // so only a search needs a match to draw one.
   const rowsShown =
     emptyMachine || (query ? props.agents.agents.some(agent => agentMatches(props.agents, agent, query)) : listed > 0)
-  // Brain's menu with only this computer, and it answering: no machine heading, so its "+" comes up to Agents. A
+  // Brain's menu with only this computer, and it answering: no machine heading, Chats' own "+" makes its agents. A
   // second machine, or this one down, brings the headings (and their status) back.
   const [onlyOffer] = offers
   const soleMachine = Boolean(props.embedded) && offers.length === 1 && !['closed', 'error'].includes(onlyOffer.state)
+
+  const groups = (
+    <RevealRowContext.Provider value={props.revealSession ?? null}>
+      <PortalAgentGroups
+        {...props}
+        newAgent={offers}
+        onNewAgent={setCreating}
+        onOpenAgent={agent => void openAgent(agent)}
+        pending={pending}
+        scrollRef={scroll}
+        soleMachine={soleMachine}
+      />
+    </RevealRowContext.Provider>
+  )
+
+  const dialog = creating && (
+    <Suspense fallback={null}>
+      <NewAgentDialog onClose={() => setCreating(null)} owner={creating} />
+    </Suspense>
+  )
+
+  if (props.embedded) {
+    return (
+      <>
+        {groups}
+        {dialog}
+      </>
+    )
+  }
 
   return (
     <section
@@ -309,32 +339,14 @@ export function SimplifiedAgentList(props: SimplifiedAgentListProps) {
         action={
           <>
             {props.headerAction}
-            {(!rowsShown || soleMachine) && offers.length > 0 && (
-              <NewAgentFallback offers={offers} onPick={setCreating} />
-            )}
+            {!rowsShown && offers.length > 0 && <NewAgentFallback offers={offers} onPick={setCreating} />}
           </>
         }
         count={listed}
         label={t.simplifiedAgents.agents}
       />
-      <div className="portal-section-body">
-        <RevealRowContext.Provider value={props.revealSession ?? null}>
-          <PortalAgentGroups
-            {...props}
-            newAgent={offers}
-            onNewAgent={setCreating}
-            onOpenAgent={agent => void openAgent(agent)}
-            pending={pending}
-            scrollRef={scroll}
-            soleMachine={soleMachine}
-          />
-        </RevealRowContext.Provider>
-      </div>
-      {creating && (
-        <Suspense fallback={null}>
-          <NewAgentDialog onClose={() => setCreating(null)} owner={creating} />
-        </Suspense>
-      )}
+      <div className="portal-section-body">{groups}</div>
+      {dialog}
     </section>
   )
 }

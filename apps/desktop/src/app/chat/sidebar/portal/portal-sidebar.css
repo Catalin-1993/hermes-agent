@@ -859,7 +859,7 @@ button.portal-section-title:hover {
 
 /* Keep Group chat rows on the exact same title and age typography as Pinned & Agent chat rows. */
 .portal-sidebar
-  [data-slot='group-chats-section']
+  :is([data-slot='group-chats-section'], .brain-chat-list)
   :is([data-slot='row-button'], [data-slot='canonical-group-row'])
   > span:last-child
   > span:first-child
@@ -869,7 +869,7 @@ button.portal-section-title:hover {
 }
 
 .portal-sidebar
-  [data-slot='group-chats-section']
+  :is([data-slot='group-chats-section'], .brain-chat-list)
   :is([data-slot='row-button'], [data-slot='canonical-group-row'])
   > span:last-child
   > span:first-child
@@ -972,7 +972,7 @@ button.portal-section-title:hover {
 /* Open chat name stays SemiBold (600); idle/unread chat names rest at Medium (500) (HADESK-332). */
 .portal-session-row[aria-current='page'] .portal-session-title,
 .portal-sidebar
-  [data-slot='group-chats-section']
+  :is([data-slot='group-chats-section'], .brain-chat-list)
   :is([data-slot='row-button'], [data-slot='canonical-group-row'])[aria-current='page']
   > span:last-child
   > span:first-child

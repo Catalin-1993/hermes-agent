@@ -44,7 +44,7 @@ export const SIDEBAR_HEADER_NAV_BTN =
 // The section header's "+" button, hover-revealed (group/section lives on
 // SidebarSectionHeader), mirroring the artifacts/file browser header
 // affordances. focus-visible keeps them keyboard-reachable.
-const HEADER_ACTION_BTN =
+export const SIDEBAR_HEADER_ACTION_BTN =
   'text-(--ui-text-tertiary) opacity-0 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-foreground group-hover/section:opacity-100 focus-visible:opacity-100'
 
 // The sessions section header's "+" — the flat list's top-level new-session
@@ -83,7 +83,7 @@ export function SidebarSectionAddButton({
     <Tip label={ariaLabel}>
       <Button
         aria-label={ariaLabel}
-        className={cn(HEADER_ACTION_BTN, SIDEBAR_FOCUS_VISIBLE)}
+        className={cn(SIDEBAR_HEADER_ACTION_BTN, SIDEBAR_FOCUS_VISIBLE)}
         onClick={event => {
           event.stopPropagation()
           onPlainClick()

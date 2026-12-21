@@ -109,7 +109,7 @@ export function PortalFilterMenu() {
   )
 }
 
-/** The filter's choices, for its own menu or a sub-menu of another (Brain's "⋯" beside Agents). */
+/** The filter's choices, for its own menu or a sub-menu of another (Brain's "⋯" beside Chats). */
 export function PortalFilterItems() {
   const { t } = useI18n()
   const f = t.sidebar.filter

@@ -50,6 +50,7 @@ export const zhHantChrome = {
       project: '專案',
       archived: '已封存',
       source: '來源',
+      groupByAgent: '依代理分組',
       hideMessagingChats: '隱藏訊息應用對話',
       messagingChatsHidden: '已隱藏訊息應用對話',
       resetToDefaults: '重設為預設值',

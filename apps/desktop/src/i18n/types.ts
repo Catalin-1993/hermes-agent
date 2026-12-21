@@ -3070,6 +3070,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       project: string
       archived: string
       source: string
+      groupByAgent: string
       hideMessagingChats: string
       messagingChatsHidden: string
       resetToDefaults: string

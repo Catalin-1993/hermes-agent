@@ -1,12 +1,12 @@
 /**
  * Brain (Pro Mode) in the community (Portal) interface: the left menu split in three — navigation on top (the community
- * rail's rows, opened by New chat), then Brain's projects and the community's own sections (Pinned, Group chats,
- * Agents with their chats), then the rail's foot. Mounted in the rail's Brain slot (simplified-global-nav.tsx
+ * rail's rows, opened by New chat), then Brain's projects and the community's own sections (Pinned, and Chats: the
+ * history with the group chats in it, or grouped by agent), then the rail's foot. Mounted in the rail's Brain slot (simplified-global-nav.tsx
  * `brainSections`), so the community rail itself stays as it ships; with Pro Mode off it renders nothing.
  *
  * Neither part is a copy: the projects are Brain's classic sidebar (chat/sidebar/index.tsx, `embedded`) and the sections
  * are the community's sidebar (chat/sidebar/portal/portal-sidebar.tsx, `embedded`), with all they do there: drag to
- * pin or reorder, row menus, and search, filters and mark all read in the "⋯" beside Agents. They do not scroll on
+ * pin or reorder, row menus, and search, filters, grouping and mark all read in the "⋯" beside Chats. They do not scroll on
  * their own: the menu around them does, as one list.
  */
 

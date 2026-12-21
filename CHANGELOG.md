@@ -24,6 +24,16 @@ stau sus.
 
 ## Nelansat
 
+### O singură listă de chaturi în meniul din stânga — 21 decembrie 2026
+
+**Schimbat (Pro Mode):**
+- **„New chat” este un rând simplu**, fără fundal separat. La capăt a rămas doar săgeata, care deschide lista de agenți.
+- **Doar două secțiuni: Pinned și Chats.** Chats arată istoricul într-o singură listă, cu cele mai noi sus; group
+  chat-urile stau printre chaturi, după ultima activitate.
+- **Gruparea după agent** e acum o opțiune în meniul „⋯” de lângă Chats și se ține minte.
+- **„+” și „⋯” de lângă Chats** au forma și locul celor de la Projects. „+” pornește un chat, un group chat sau un
+  agent nou.
+
 ### Meniul din stânga, simplificat — 21 decembrie 2026
 
 **Schimbat (Pro Mode):**

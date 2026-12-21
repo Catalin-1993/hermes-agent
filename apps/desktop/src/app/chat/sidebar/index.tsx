@@ -1923,7 +1923,8 @@ export function ChatSidebar({
 
         {(showSessionSections || trimmedQuery) && (
           <div
-            className={cn('flex min-h-0 flex-1 flex-col pb-1.75', SCROLL_Y, SCROLL_GUTTER)}
+            // Brain's menu scrolls as a whole: a gutter here would only pull the Projects buttons off the Chats ones.
+            className={cn('flex min-h-0 flex-1 flex-col pb-1.75', SCROLL_Y, !embedded && SCROLL_GUTTER)}
             data-sessions-mode={sessionsMode}
             data-sessions-project={inProject ? (enteredProjectId ?? undefined) : undefined}
           >

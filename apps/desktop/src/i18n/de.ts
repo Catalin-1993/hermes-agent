@@ -4027,6 +4027,7 @@ export const deOverrides = {
       project: 'Projekt',
       archived: 'Archiviert',
       source: 'Quelle',
+      groupByAgent: 'Nach Agent gruppieren',
       hideMessagingChats: 'Messaging-Chats ausblenden',
       messagingChatsHidden: 'Messaging-Chats ausgeblendet',
       resetToDefaults: 'Auf Standard zurücksetzen',

@@ -1,7 +1,8 @@
 import { type ComponentProps, useMemo } from 'react'
 
 import type { SessionInfo } from '@/hermes'
-import { useStoreSelector } from '@/lib/use-session-slice'
+import { useStoresSelector } from '@/lib/use-session-slice'
+import { $focusedGroupChatPane } from '@/store/group-chat-focus'
 import { $focusedStoredSessionId } from '@/store/session-focus'
 
 import { groupPortalBranches } from './portal/portal-branch-groups'
@@ -28,9 +29,15 @@ export function FocusedSessionList(props: FocusedSessionListProps) {
     [props.contextSessions, props.searching, props.sessions]
   )
 
-  const activeSessionId = useStoreSelector($focusedStoredSessionId, id =>
-    id === null || holds(props.sessions, id) || holds(contextParents, id) ? id : FOCUSED_ELSEWHERE
-  )
+  const activeSessionId = useStoresSelector([$focusedStoredSessionId, $focusedGroupChatPane], () => {
+    const id = $focusedStoredSessionId.get()
+
+    if ($focusedGroupChatPane.get()) {
+      return FOCUSED_ELSEWHERE
+    }
+
+    return id === null || holds(props.sessions, id) || holds(contextParents, id) ? id : FOCUSED_ELSEWHERE
+  })
 
   return <SimplifiedSessionList {...props} activeSessionId={activeSessionId} />
 }

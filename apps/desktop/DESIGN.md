@@ -2668,12 +2668,14 @@ ink beside the brand pixel.
   line — read from the stores the sidebar keeps, never polled. A task drags by any part: the place that would take it
   shows an accent line and nothing else moves; an arrow sends one to the top, and the third priority makes room. A new
   day (4 AM) drops what was finished and keeps the rest in order. In a narrow pane the overview steps aside.
-- Brain's left menu (Pro Mode) opens with New chat and its agent picker, and carries the community's Pinned, Group
-  chats and Agents under the projects: the same components, `embedded` (`app/pro/pro-nav-sections.tsx`), never copies.
-  The menu is narrower than their own column, so an agent is one plain row there — face, name, actions on hover. Under
-  New chat the whole menu is one scroll that only its owner moves; nothing in it scrolls by itself. Captions are small
-  with the count as plain text; search, filters and mark all read share one "⋯" beside Agents. The only machine has no
-  heading while it answers, and agent groups start folded, showing what still works inside them. A new
+- Brain's left menu (Pro Mode) opens with New chat, a plain row whose arrow opens the agents, and under the projects
+  carries two sections, Pinned and Chats: the community's components, `embedded` (`app/pro/pro-nav-sections.tsx`),
+  never copies. Chats (`portal/brain-chats-section.tsx`) is the history as one list, newest first, with the group chats
+  among the chats by last activity. Its header has the Projects header's own two buttons in the same place: "+" (new
+  chat, group chat or agent) and "⋯" (search, filters, Group by agent, mark all read). Grouped, the group chats and
+  then the agents stand under the same header, each agent one plain row — face, name, actions on hover — with agent
+  groups folded at first, showing what still works inside them; the only machine has no heading while it answers. Under
+  New chat the whole menu is one scroll that only its owner moves; nothing in it scrolls by itself. A new
   chat with a named agent opens on its face, name and question (`components/chat/agent-intro.tsx`).
 - **Menus open, they don't pop.** Every DropdownMenu and Select (`components/ui/menu.ts`, `.menu-motion` in
   styles.css) fades in with a small rise from its trigger in 160ms and fades out faster; the surface has a

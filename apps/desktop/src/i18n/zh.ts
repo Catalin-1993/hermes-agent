@@ -3450,6 +3450,7 @@ export const zhOverrides = {
       project: '项目',
       archived: '已归档',
       source: '来源',
+      groupByAgent: '按智能体分组',
       hideMessagingChats: '隐藏消息应用对话',
       messagingChatsHidden: '已隐藏消息应用对话',
       resetToDefaults: '重置为默认',

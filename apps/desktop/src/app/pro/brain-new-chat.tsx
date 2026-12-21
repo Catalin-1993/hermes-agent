@@ -1,6 +1,6 @@
-/** Brain (Pro Mode): the menu's first row, fixed above the menu's scroll — New chat, with the agent it goes to at its
- *  end. It is the community's own split button (chat/sidebar/simplified-new-session.tsx): the same picker, shortcut,
- *  right-click and drag to split, without keycaps on the row. */
+/** Brain (Pro Mode): the menu's first row, fixed above the menu's scroll — New chat, a plain row like the ones under
+ *  it, with an arrow at its end that opens the agents. It is the community's own split button (chat/sidebar/simplified-new-session.tsx): the same picker, shortcut,
+ *  right-click and drag to split, without keycaps or the agent's face on the row. */
 
 import { useStore } from '@nanostores/react'
 
@@ -21,7 +21,13 @@ export function BrainNewChat({ onFallback, onSplit }: BrainNewChatProps) {
   return (
     // The row's own drag opens a chat beside another; the menu's drag to rearrange must not take it.
     <div className="portal-sidebar brain-new-chat" onPointerDown={event => event.stopPropagation()}>
-      <SimplifiedNewSession keycaps={false} onFallback={onFallback} onSplit={onSplit} sessions={sessions} />
+      <SimplifiedNewSession
+        keycaps={false}
+        onFallback={onFallback}
+        onSplit={onSplit}
+        pickerFace={false}
+        sessions={sessions}
+      />
     </div>
   )
 }

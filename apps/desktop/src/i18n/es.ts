@@ -4008,6 +4008,7 @@ export const esOverrides = {
       project: 'Proyecto',
       archived: 'Archivados',
       source: 'Origen',
+      groupByAgent: 'Agrupar por agente',
       hideMessagingChats: 'Ocultar chats de mensajería',
       messagingChatsHidden: 'Chats de mensajería ocultos',
       resetToDefaults: 'Restablecer valores predeterminados',

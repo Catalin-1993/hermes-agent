@@ -15,7 +15,11 @@ import { $fleetRoster } from '@/store/fleet-roster'
 import * as metrics from '@/store/ia-metrics'
 import { previewInterfaceMode } from '@/store/interface-mode'
 import { $portalAgentAvatars, setPortalAgentAvatar } from '@/store/portal-agent-avatar'
-import { $pendingPortalProjectForNewChat, armPortalProjectNewChat, clearPendingPortalProjectNewChat } from '@/store/portal-projects'
+import {
+  $pendingPortalProjectForNewChat,
+  armPortalProjectNewChat,
+  clearPendingPortalProjectNewChat
+} from '@/store/portal-projects'
 import * as profile from '@/store/profile'
 import { $selectedStoredSessionId } from '@/store/session'
 import { _resetUserSessionOpenForTests } from '@/store/session-open-intent'
@@ -428,6 +432,17 @@ it('leads the trigger and every agent row with that agent’s orb, never a 3-let
   const remote = rows.find(row => row.textContent?.includes('Beta'))
   expect(remote && indexOf(remote)).toBe('200')
   expect(remote && orbIn(remote)?.getAttribute('data-inverted')).toBe('true')
+})
+
+it('leaves the picker as the arrow alone when asked, still named after its agent and opening the list', () => {
+  render(<SimplifiedNewSession onFallback={vi.fn()} pickerFace={false} sessions={[]} />)
+
+  const trigger = screen.getByRole('combobox')
+  expect(trigger.querySelector('[data-slot="agent-orb"]')).toBeNull()
+  expect(trigger.getAttribute('aria-label')).toBeTruthy()
+
+  openPicker()
+  expect(screen.getAllByRole('option').length).toBeGreaterThan(0)
 })
 
 describe('New chat while main holds a chat (#166424)', () => {

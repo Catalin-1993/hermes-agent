@@ -1,12 +1,13 @@
 /** Brain (Pro Mode) in the community interface: the left menu carries the community's own sections — agents with their
  *  chats, pins, the filter and search — and nothing of it while Pro Mode is off. */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { en } from '@/i18n/en'
+import { $brainChatsByAgent } from '@/store/brain-chats-by-agent'
 import { $proMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 import { $sessions } from '@/store/session'
@@ -64,6 +65,7 @@ describe('ProNavSections', () => {
     cleanup()
     act(() => {
       $proMode.set(false)
+      $brainChatsByAgent.set(false)
       $sessions.set([])
     })
   })
@@ -80,7 +82,7 @@ describe('ProNavSections', () => {
     const { container } = show(handlers)
 
     expect(container.querySelector('.brain-agents [data-slot="agent-section"]')).not.toBeNull()
-    // One "⋯" at the end of the Agents caption holds search, filters and mark all read; no row of buttons above.
+    // One "⋯" at the end of the Chats header holds search, filters, grouping and mark all read; no buttons above.
     expect(screen.queryByRole('button', { name: en.sidebar.filter.filters })).toBeNull()
     expect(screen.queryByRole('button', { name: en.sidebar.searchAria })).toBeNull()
     fireEvent.keyDown(screen.getByRole('button', { name: en.composer.moreOptions }), { key: 'Enter' })
@@ -94,6 +96,43 @@ describe('ProNavSections', () => {
 
     fireEvent.click(screen.getByText('Plan the launch'))
     expect(handlers.onResumeSession).toHaveBeenCalledWith('s1', expect.anything())
+  })
+
+  it('lists the history as one Chats list, newest first, and groups it by agent only when asked', () => {
+    act(() => $proMode.set(true))
+    act(() =>
+      $sessions.set([
+        makeSessionInfo({ id: 's1', last_active: 2, profile: 'default', started_at: 1, title: 'Plan the launch' }),
+        makeSessionInfo({ id: 's2', last_active: 9, profile: 'writer', started_at: 1, title: 'Weekly report' })
+      ])
+    )
+    const { container } = show(actions())
+    const chats = screen.getByRole('region', { name: en.simplifiedAgents.chats })
+
+    expect(container.querySelector('[data-slot="agent-heading"]')).toBeNull()
+    expect(chats.textContent!.indexOf('Weekly report')).toBeLessThan(chats.textContent!.indexOf('Plan the launch'))
+
+    const more = () =>
+      fireEvent.keyDown(screen.getByRole('button', { name: en.composer.moreOptions }), { key: 'Enter' })
+    more()
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: en.sidebar.filter.groupByAgent }))
+    expect(container.querySelectorAll('[data-slot="agent-heading"]')).toHaveLength(2)
+    expect(screen.getByRole('region', { name: en.simplifiedAgents.chats })).toBeTruthy()
+
+    more()
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: en.sidebar.filter.groupByAgent }))
+    expect(container.querySelector('[data-slot="agent-heading"]')).toBeNull()
+  })
+
+  it('starts a chat from the "+" beside Chats', () => {
+    act(() => $proMode.set(true))
+    const handlers = actions()
+    show(handlers)
+
+    const chats = within(screen.getByRole('region', { name: en.simplifiedAgents.chats }))
+    fireEvent.keyDown(chats.getByRole('button', { name: en.library.create.create }), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('menuitem', { name: en.sidebar.nav['new-session'] }))
+    expect(handlers.onNavigate).toHaveBeenCalledWith(expect.objectContaining({ action: 'new-session' }))
   })
 
   it('keeps the sections in the rail while Settings is open: Settings is a card over it, not a list in it', () => {

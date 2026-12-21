@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSub,
@@ -18,12 +19,16 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { Search } from '@/lib/icons'
 import { useStoreSelector } from '@/lib/use-session-slice'
+import { cn } from '@/lib/utils'
+import { $brainChatsByAgent } from '@/store/brain-chats-by-agent'
 import { recordIaAction } from '@/store/ia-metrics'
 import { $bindings, bindingsFor } from '@/store/keybinds'
 import { SESSION_SEARCH_FOCUS_EVENT } from '@/store/layout'
 import { $portalSidebarStyle, isCondensedSidebarStyle } from '@/store/portal-sidebar-style'
 import { $unreadFinishedSessionIds, markAllSessionsRead } from '@/store/session'
 import { $unreadFinishedMarkers, ackAllSessionsRead } from '@/store/session-unread'
+
+import { SIDEBAR_HEADER_NAV_BTN } from '../chrome'
 
 import { PortalFilterItems, PortalFilterMenu, usePortalFilterCustomized } from './portal-filter-menu'
 
@@ -90,7 +95,7 @@ export function PortalSidebarHead({ embedded = false, search }: { embedded?: boo
   const filterInHeader = useFilterInHeader(search.open)
   const hasUnread = useHasUnread()
 
-  // Brain's menu gathers these controls into the "⋯" beside Agents (PortalSidebarMore); the field stays here.
+  // Brain's menu gathers these controls into the "⋯" beside Chats (PortalSidebarMore); the field stays here.
   if (embedded) {
     return null
   }
@@ -151,12 +156,13 @@ function markEverythingRead() {
   ackAllSessionsRead({ includeUnloadedProfiles: true })
 }
 
-/** Brain (Pro Mode): the chat list's controls in one "⋯" at the end of the Agents caption — search, filters and
- *  mark all read — so the menu carries one quiet button instead of a row of them. A changed filter marks it. */
+/** Brain (Pro Mode): the chat list's controls in one "⋯" at the end of the Chats header — search, filters, grouping
+ *  by agent and mark all read — so the menu carries one quiet button, the Projects options' own, instead of a row. A changed filter marks it. */
 export function PortalSidebarMore({ search }: { search: PortalSidebarSearch }) {
   const { t } = useI18n()
   const s = t.sidebar
   const hasUnread = useHasUnread()
+  const byAgent = useStore($brainChatsByAgent)
   const customized = usePortalFilterCustomized()
   // The closing menu hands focus back to its button; after Search it belongs in the field.
   const toField = useRef(false)
@@ -167,7 +173,10 @@ export function PortalSidebarMore({ search }: { search: PortalSidebarSearch }) {
         <DropdownMenuTrigger asChild>
           <Button
             aria-label={t.composer.moreOptions}
-            className="portal-section-action portal-sidebar-more"
+            className={cn(
+              SIDEBAR_HEADER_NAV_BTN,
+              'portal-sidebar-more aria-expanded:bg-(--ui-control-active-background) aria-expanded:text-foreground aria-expanded:opacity-100'
+            )}
             data-active={customized ? 'true' : undefined}
             data-slot="portal-sidebar-more"
             onClick={event => event.stopPropagation()}
@@ -176,7 +185,7 @@ export function PortalSidebarMore({ search }: { search: PortalSidebarSearch }) {
             type="button"
             variant="ghost"
           >
-            <Codicon aria-hidden name="ellipsis" size="0.875rem" />
+            <Codicon aria-hidden name="ellipsis" size="0.75rem" />
           </Button>
         </DropdownMenuTrigger>
       </Tip>
@@ -213,6 +222,10 @@ export function PortalSidebarMore({ search }: { search: PortalSidebarSearch }) {
             <PortalFilterItems />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        <DropdownMenuCheckboxItem checked={byAgent} onCheckedChange={on => $brainChatsByAgent.set(on)}>
+          <Codicon aria-hidden name="robot" size="0.875rem" />
+          {s.filter.groupByAgent}
+        </DropdownMenuCheckboxItem>
         {hasUnread && (
           <DropdownMenuItem onSelect={markEverythingRead}>
             <Codicon aria-hidden name="check-all" size="0.875rem" />

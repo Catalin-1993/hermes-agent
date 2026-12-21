@@ -3492,6 +3492,7 @@ export const en: Translations = {
       project: 'Project',
       archived: 'Archived',
       source: 'Source',
+      groupByAgent: 'Group by agent',
       hideMessagingChats: 'Hide messaging chats',
       messagingChatsHidden: 'Messaging chats hidden',
       resetToDefaults: 'Reset to defaults',

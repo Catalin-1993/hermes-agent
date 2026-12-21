@@ -4033,6 +4033,7 @@ export const frOverrides = {
       project: 'Projet',
       archived: 'Archivées',
       source: 'Source',
+      groupByAgent: 'Regrouper par agent',
       hideMessagingChats: 'Masquer les discussions de messagerie',
       messagingChatsHidden: 'Discussions de messagerie masquées',
       resetToDefaults: 'Rétablir les valeurs par défaut',

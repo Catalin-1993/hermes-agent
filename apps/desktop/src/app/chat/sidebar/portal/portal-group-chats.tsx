@@ -1,6 +1,6 @@
 import { host, useValue } from '@hermes/plugin-sdk'
 import { useStore } from '@nanostores/react'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -35,15 +35,19 @@ import {
 import { CanonicalGroupRow } from '@/plugins/hermes-bots/canonical-group-row'
 import { CreateGroupChatDialog } from '@/plugins/hermes-bots/create-dialog'
 import { $botMeta, $lastRoster } from '@/plugins/hermes-bots/data'
-import { $groupChats, $groupChatWorkspace } from '@/plugins/hermes-bots/group-chat'
+import { $groupChats } from '@/plugins/hermes-bots/group-chat'
 import { disbandGroupChat, openGroupChat } from '@/plugins/hermes-bots/group-chat-view'
 import { groupChatMemberBots, groupChatNames } from '@/plugins/hermes-bots/group-membership'
 import { useBots } from '@/plugins/hermes-bots/i18n'
+import { slugifyProfileName } from '@/plugins/hermes-bots/labels'
 import type { RosterRow } from '@/plugins/hermes-bots/types'
 import { $portalGroupChatsSectionOpen } from '@/store/agent-sidebar-preferences'
 import { confirm } from '@/store/confirm'
+import { $focusedGroupChatPane, GROUP_CHAT_PANE_PREFIX } from '@/store/group-chat-focus'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $seenGroupRooms } from '@/store/seen-group-rooms'
+
+import type { InterleavedRow } from '../simplified-session-list'
 
 import { PortalSectionHeader } from './portal-section-header'
 
@@ -107,6 +111,39 @@ export function useGroupChatMatches(query: string): GroupChatMatches {
   }
 }
 
+interface NewGroupChatDialogProps {
+  onClose: () => void
+  /** Closed without making one. */
+  onDismissed?: () => void
+}
+
+export function NewGroupChatDialog({ onClose, onDismissed }: NewGroupChatDialogProps) {
+  const roster = useStore($lastRoster)
+  const created = useRef(false)
+
+  const closeDialog = () => {
+    created.current = false
+    onClose()
+    requestAnimationFrame(() => {
+      if (!created.current) {
+        onDismissed?.()
+      }
+    })
+  }
+
+  const onCreated: typeof openGroupChat = (...args) => {
+    created.current = true
+    openGroupChat(...args)
+  }
+
+  return <CreateGroupChatDialog onClose={closeDialog} onCreated={onCreated} open roster={roster} />
+}
+
+/** New group chat as a menu's row (Brain's "+" beside Chats). */
+export function NewGroupChatItem({ onSelect }: { onSelect: () => void }) {
+  return <DropdownMenuItem onSelect={onSelect}>{useBots().group.newTitle}</DropdownMenuItem>
+}
+
 interface PortalNewGroupChatActionProps {
   variant?: 'plus' | 'chat-plus'
 }
@@ -119,25 +156,8 @@ interface PortalNewGroupChatActionProps {
  *  created group chat takes it (create calls onClose, then onCreated). */
 export function PortalNewGroupChatAction({ variant = 'plus' }: PortalNewGroupChatActionProps = {}) {
   const b = useBots()
-  const roster = useStore($lastRoster)
   const [creating, setCreating] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
-  const created = useRef(false)
-
-  const closeDialog = () => {
-    created.current = false
-    setCreating(false)
-    requestAnimationFrame(() => {
-      if (!created.current) {
-        trigger.current?.focus()
-      }
-    })
-  }
-
-  const onCreated: typeof openGroupChat = (...args) => {
-    created.current = true
-    openGroupChat(...args)
-  }
 
   return (
     <>
@@ -153,7 +173,9 @@ export function PortalNewGroupChatAction({ variant = 'plus' }: PortalNewGroupCha
           {variant === 'chat-plus' ? <MessageSquarePlus aria-hidden /> : <Plus aria-hidden />}
         </Button>
       </Tip>
-      {creating && <CreateGroupChatDialog onClose={closeDialog} onCreated={onCreated} open roster={roster} />}
+      {creating && (
+        <NewGroupChatDialog onClose={() => setCreating(false)} onDismissed={() => trigger.current?.focus()} />
+      )}
     </>
   )
 }
@@ -234,22 +256,15 @@ type GroupChatDisbandTarget =
   | { kind: 'canonical'; room: GatewayGroupRoom }
   | { kind: 'legacy'; members: RosterRow[]; name: string }
 
-/** Group rooms sit outside gateway buckets: Desktop-driven rooms may span gateways. Bot Mode owns
- *  them, so the sidebar mounts this only while that plugin is loaded. Nothing to list — no room and
- *  no name, a search included — leaves no section behind (HADESK-132). */
-export function PortalGroupChats({ matches }: { matches: GroupChatMatches }) {
-  const b = useBots()
+/** The group chats' rows: a list of their own under Group chats, or placed among the chats by their last activity. */
+function useGroupChatRows({ names, rooms }: GroupChatMatches): InterleavedRow[] {
   const { t } = useI18n()
   const labels = useCanonicalGroupLabels()
   const roster = useStore($lastRoster)
   const meta = useStore($botMeta)
-  const active = useStore($groupChatWorkspace)
-  const open = useStore($portalGroupChatsSectionOpen)
-  const { names, rooms: visibleGatewayRooms } = matches
-
-  if (visibleGatewayRooms.length + names.length === 0) {
-    return null
-  }
+  const chats = useStore($groupChats)
+  const focusedPane = useStore($focusedGroupChatPane)
+  const isOpen = (group: string) => focusedPane === GROUP_CHAT_PANE_PREFIX + slugifyProfileName(group)
 
   // The shell-level confirm() host owns the question: this section lives in the
   // sidebar, which unmounts at the narrow breakpoint, and a locally-mounted
@@ -282,6 +297,75 @@ export function PortalGroupChats({ matches }: { matches: GroupChatMatches }) {
     })
   }
 
+  // One nothing has been said in yet has no time to go by: it leads, as a chat not sent yet does.
+  const at = (ms: number | undefined) => (ms ? ms / 1000 : Infinity)
+
+  return [
+    ...rooms.map(room => {
+      const open = () => openGroupChat(bindGatewayGroupRoom(room), 'key')
+
+      return {
+        at: at(room.updatedAt),
+        keep: isOpen(room.key),
+        key: room.key,
+        node: (
+          <div className="portal-session-item" data-actions="">
+            <CanonicalGroupRow active={isOpen(room.key)} onOpen={open} room={room} />
+            <GroupChatRowActions
+              label={t.sidebar.row.sessionActions}
+              onDisband={() => requestDisband({ kind: 'canonical', room })}
+              onOpen={open}
+            />
+          </div>
+        )
+      }
+    }),
+    ...names.map(name => {
+      const members = groupChatMemberBots(name, roster, meta)
+
+      return {
+        at: at(chats[name]?.log.at(-1)?.at),
+        keep: isOpen(name),
+        key: `name:${name}`,
+        node: (
+          <LegacyGroupChatRow
+            active={isOpen(name)}
+            group={name}
+            label={t.sidebar.row.sessionActions}
+            members={members}
+            onDisband={() => requestDisband({ kind: 'legacy', members, name })}
+            onOpen={() => openGroupChat(name, 'name')}
+          />
+        )
+      }
+    })
+  ]
+}
+
+/** Hands the group chats' rows to a list that places them among its chats (Brain's Chats). */
+export function GroupChatRows({
+  children,
+  matches
+}: {
+  children: (rows: InterleavedRow[]) => ReactNode
+  matches: GroupChatMatches
+}) {
+  return children(useGroupChatRows(matches))
+}
+
+/** Group rooms sit outside gateway buckets: Desktop-driven rooms may span gateways. Bot Mode owns
+ *  them, so the sidebar mounts this only while that plugin is loaded. Nothing to list — no room and
+ *  no name, a search included — leaves no section behind (HADESK-132). `action` off: the section around it (Brain's
+ *  Chats) already offers New group chat. */
+export function PortalGroupChats({ action = true, matches }: { action?: boolean; matches: GroupChatMatches }) {
+  const b = useBots()
+  const open = useStore($portalGroupChatsSectionOpen)
+  const rows = useGroupChatRows(matches)
+
+  if (rows.length === 0) {
+    return null
+  }
+
   return (
     <section
       aria-label={b.roster.groupChats}
@@ -290,42 +374,16 @@ export function PortalGroupChats({ matches }: { matches: GroupChatMatches }) {
       data-slot="group-chats-section"
     >
       <PortalSectionHeader
-        action={<PortalNewGroupChatAction />}
+        action={action && <PortalNewGroupChatAction />}
         label={b.roster.groupChats}
         onToggle={() => $portalGroupChatsSectionOpen.set(!open)}
         open={open}
       />
       {open && (
         <FadeScroll className="portal-section-scroll" maxHeight="12rem">
-          {visibleGatewayRooms.map(room => (
-            <div className="portal-session-item" data-actions="" key={room.key}>
-              <CanonicalGroupRow
-                active={active === room.key}
-                onOpen={() => openGroupChat(bindGatewayGroupRoom(room), 'key')}
-                room={room}
-              />
-              <GroupChatRowActions
-                label={t.sidebar.row.sessionActions}
-                onDisband={() => requestDisband({ kind: 'canonical', room })}
-                onOpen={() => openGroupChat(bindGatewayGroupRoom(room), 'key')}
-              />
-            </div>
+          {rows.map(row => (
+            <Fragment key={row.key}>{row.node}</Fragment>
           ))}
-          {names.map(name => {
-            const members = groupChatMemberBots(name, roster, meta)
-
-            return (
-              <LegacyGroupChatRow
-                active={active === name}
-                group={name}
-                key={name}
-                label={t.sidebar.row.sessionActions}
-                members={members}
-                onDisband={() => requestDisband({ kind: 'legacy', members, name })}
-                onOpen={() => openGroupChat(name, 'name')}
-              />
-            )
-          })}
         </FadeScroll>
       )}
     </section>

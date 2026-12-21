@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { group } from '@/components/pane-shell/tree/model'
+import { $activeTreeGroup, $layoutTree } from '@/components/pane-shell/tree/store'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { MessageSquarePlus, MoreHorizontal, Plus } from '@/lib/icons'
 import type * as GroupRegistry from '@/plugins/hermes-bots/canonical-group-registry'
@@ -10,6 +12,7 @@ import { $groupChats } from '@/plugins/hermes-bots/group-chat'
 import { openGroupChat } from '@/plugins/hermes-bots/group-chat-view'
 import * as BotsI18n from '@/plugins/hermes-bots/i18n'
 import { wipeSessionListsForGatewaySwitch } from '@/store/gateway-switch'
+import { GROUP_CHAT_PANE_PREFIX } from '@/store/group-chat-focus'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $seenGroupRooms } from '@/store/seen-group-rooms'
 import { $connection } from '@/store/session'
@@ -57,6 +60,8 @@ afterEach(() => {
   $lastRoster.set([])
   $groupChats.set({})
   $seenGroupRooms.set([])
+  $layoutTree.set(null)
+  $activeTreeGroup.set(null)
   vi.clearAllMocks()
 })
 
@@ -417,4 +422,29 @@ it('swaps a Desktop group chat’s member count for the row ellipsis in the same
   expect(action?.querySelector('svg')?.outerHTML).toBe(
     render(<MoreHorizontal aria-hidden />).container.querySelector('svg')?.outerHTML
   )
+})
+
+it('selects the group chat whose tab is in front, and none while a chat covers it', () => {
+  vi.mocked(useGatewayGroupRooms).mockReturnValue([])
+  const members = ['one', 'two'].map(name => ({ connectionId: 'local', name, sourceScoped: true }))
+  $lastRoster.set(members)
+  const room = { engine: 'desktop' as const, log: [], members, watermarks: {} }
+  $groupChats.set({ Design: { ...room, roomId: 'design' }, Launch: { ...room, roomId: 'launch' } })
+
+  const { container } = render(
+    <RootTooltipProvider>
+      <GroupChats />
+    </RootTooltipProvider>
+  )
+
+  const selected = () => container.querySelector('[aria-current="page"] .portal-session-title')?.textContent
+  const tabs = ['workspace', `${GROUP_CHAT_PANE_PREFIX}design`, `${GROUP_CHAT_PANE_PREFIX}launch`]
+  const front = (active: string) => act(() => $layoutTree.set(group(tabs, { active, id: 'main' })))
+
+  front(tabs[1])
+  expect(selected()).toBe('Design')
+  front(tabs[2])
+  expect(selected()).toBe('Launch')
+  front('workspace')
+  expect(selected()).toBeUndefined()
 })

@@ -2629,6 +2629,7 @@ export const jaOverrides = {
       project: 'プロジェクト',
       archived: 'アーカイブ',
       source: 'ソース',
+      groupByAgent: 'エージェント別にグループ化',
       hideMessagingChats: 'メッセージングチャットを非表示',
       messagingChatsHidden: 'メッセージングチャットを非表示中',
       resetToDefaults: 'デフォルトに戻す',
