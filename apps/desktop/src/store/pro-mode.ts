@@ -3,6 +3,7 @@ import { computed } from 'nanostores'
 
 import { Codecs, persistentAtom } from '@/lib/persisted'
 
+import { provideBrainPresentation } from './shell-presentation'
 import { $portalShell, $shellChoice } from './shell-variant'
 
 /**
@@ -13,6 +14,8 @@ import { $portalShell, $shellChoice } from './shell-variant'
 const PRO_MODE_KEY = 'hermes.desktop.pro-mode.v2'
 
 export const $proMode = persistentAtom<boolean>(PRO_MODE_KEY, false, Codecs.bool)
+
+provideBrainPresentation($proMode)
 
 export function setProMode(on: boolean): void {
   $proMode.set(on)

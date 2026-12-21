@@ -23,8 +23,8 @@ import { ScreenCard } from './screen-card'
 
 function Row({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 text-[0.8125rem]">
-      <Codicon className="shrink-0 text-(--ui-text-tertiary)" name={icon} size="0.8125rem" />
+    <div className="flex min-h-8 min-w-0 items-center gap-2.5 text-[0.8125rem]">
+      <Codicon className="shrink-0 text-(--ui-text-tertiary)" name={icon} size="1.125rem" />
       <span className="shrink-0 text-(--ui-text-secondary)">{label}</span>
       <span className="ml-auto min-w-0 truncate text-foreground">{value}</span>
     </div>
@@ -44,16 +44,16 @@ function Environment() {
   return (
     <Card fold="environment" label={copy.title}>
       {cwd ? (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col">
           <Row icon="folder" label={copy.folder} value={pathLeaf(cwd)} />
           {(status?.branch || branch) && <Row icon="git-branch" label={copy.branch} value={status?.branch || branch} />}
           {status && (
             <button
-              className="flex items-center gap-2 rounded-md py-0.5 text-left text-[0.8125rem] text-(--ui-text-secondary) hover:text-foreground"
+              className="flex min-h-8 cursor-pointer items-center gap-2.5 text-left text-[0.8125rem] text-(--ui-text-secondary) hover:text-foreground"
               onClick={() => openReview(cwd)}
               type="button"
             >
-              <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="git-compare" size="0.8125rem" />
+              <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="git-compare" size="1.125rem" />
               {status.changed ? copy.changes(status.changed) : copy.clean}
               <Codicon className="ml-auto shrink-0 text-(--ui-text-tertiary)" name="arrow-right" size="0.75rem" />
             </button>

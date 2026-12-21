@@ -57,6 +57,7 @@ export {
   $namedProjects,
   type NamedProject,
   PROJECT_PANEL_AREA,
+  type ProjectPanelMenu,
   projectsApi
 } from '@/contrib/project-panel'
 export {

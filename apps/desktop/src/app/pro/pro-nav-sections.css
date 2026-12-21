@@ -159,7 +159,7 @@
 /* Captions — Pinned, Chats and, grouped by agent, Group chats and the agents' own groups — small and quiet, so the names under them lead:
    the chevron ahead of the label, the count after it as plain text ("Pinned · 3"), the section's buttons at the end. */
 .brain-agents {
-  --portal-sidebar-label-size: 0.6875rem;
+  --portal-sidebar-label-size: 0.75rem;
   --portal-sidebar-label-line: 1.5rem;
   --portal-sidebar-label-top: 0.375rem;
   --portal-sidebar-label-bottom: 0;
@@ -263,10 +263,11 @@
 }
 
 /* The menu is narrower than the column these sections were drawn for, so an agent is one plain row of the menu: its
-   face, its whole name, and its actions over the end of it under the pointer. No card, texture or outline. */
+   face, its whole name, and its actions over the end of it under the pointer. No card, texture or outline. Faces and
+   chat dots stand in the destinations' own icon column (18px), so every name starts on one line. */
 .brain-agents {
-  --portal-sidebar-agent-avatar: 1.25rem;
-  --portal-sidebar-agent-gap: 0.5rem;
+  --portal-sidebar-agent-avatar: 1.125rem;
+  --portal-sidebar-agent-gap: 0.625rem;
   --portal-sidebar-agent-action-gap: 0px;
   --portal-sidebar-agent-pad-block: 0.25rem;
   --portal-sidebar-agent-pad-start: 0.5rem;
@@ -275,9 +276,9 @@
   --portal-sidebar-machine-pad: 0px;
   --portal-sidebar-chats-pad: 0px;
   --portal-sidebar-chat-row: 2rem;
-  --portal-sidebar-chat-start: 0.875rem;
-  --portal-sidebar-chat-dot-gap: 1.0625rem;
-  --portal-sidebar-chat-title: 2.375rem;
+  --portal-sidebar-chat-start: 0.84375rem;
+  --portal-sidebar-chat-dot-gap: 0.96875rem;
+  --portal-sidebar-chat-title: 2.25rem;
   --portal-sidebar-chat-end: 0.5rem;
 }
 

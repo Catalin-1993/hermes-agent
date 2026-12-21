@@ -269,7 +269,7 @@ function CoverPicker({
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent align="end" className="w-[25rem] p-0" sideOffset={8}>
-        <div className="flex gap-1 border-b border-(--ui-stroke-tertiary) px-2 pt-2" role="tablist">
+        <div className="flex gap-1 border-b border-(--ui-stroke-tertiary) px-2 pt-2" data-dot-tabs="" role="tablist">
           {tabs.map(([id, label]) => (
             <button
               aria-selected={tab === id}

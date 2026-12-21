@@ -1,0 +1,435 @@
+/* Brain's chrome (Pro Mode): one way to draw a button, a tab and a section, wherever they stand. Unlayered, so it
+   settles over the utilities each control was built with; without Pro Mode nothing here applies.
+
+   - A button is its glyph or its words: no ground at rest, a soft one under the pointer. One filled button a section.
+   - A tab is its words. The open one is brighter and a step heavier, with a small dot in the room ahead of it, so
+     the names never move when another is picked.
+   - A section is a title over its rows, parted from the next by a hairline: no card, no box inside a box. */
+
+:root[data-shell='portal'][data-pro-mode] {
+  --brain-dot-size: 0.3125rem;
+  /* The room ahead of a tab's name that its dot stands in. */
+  --brain-dot-lane: 0.875rem;
+  --brain-tab-ink: var(--portal-text-tertiary);
+  --brain-tab-ink-active: var(--portal-text-primary);
+}
+
+/* ── Icon buttons ── */
+
+:root[data-shell='portal'][data-pro-mode] .portal-chrome-button:not(.portal-chrome-button-brand),
+:root[data-shell='portal'][data-pro-mode] .portal-simple-panel-toggle {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--portal-text-secondary);
+}
+
+:root[data-shell='portal'][data-pro-mode]
+  .portal-chrome-button:not(.portal-chrome-button-brand):is(:hover, [data-state='open'], [aria-expanded='true']):not(
+    :disabled
+  ),
+:root[data-shell='portal'][data-pro-mode] .portal-simple-panel-toggle:hover {
+  background-color: var(--portal-nav-fill-hover);
+  color: var(--portal-text-primary);
+}
+
+/* What is on reads by its ink alone. */
+:root[data-shell='portal'][data-pro-mode]
+  .portal-chrome-button:not(.portal-chrome-button-brand):is([aria-current='page'], [aria-pressed='true']):not(:hover),
+:root[data-shell='portal'][data-pro-mode] .portal-simple-panel-toggle[data-active='true']:not(:hover) {
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--portal-text-primary);
+}
+
+:root[data-shell='portal'][data-pro-mode] [data-slot='button'][data-variant='secondary']:not(:hover) {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* ── Tabs ── the window's (chats, side panel), a page's, Settings' and every small switch. */
+
+:root[data-shell='portal'][data-pro-mode] [data-zone-tabstrip] [role='tab'],
+:root[data-shell='portal'][data-pro-mode] .portal-page-tabs .portal-page-tabs-list > [role='tab'],
+:root[data-shell='portal'][data-pro-mode] .portal-settings-tabs .portal-settings-tab,
+:root[data-shell='portal'][data-pro-mode] :is([data-slot='segmented-control'], [data-dot-tabs]) > button {
+  position: relative;
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--brain-tab-ink);
+  font-weight: var(--portal-weight-regular);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(50% - var(--brain-dot-size) / 2);
+    inset-inline-start: 0.25rem;
+    inline-size: var(--brain-dot-size);
+    block-size: var(--brain-dot-size);
+    border-radius: var(--portal-radius-round);
+    background-color: currentcolor;
+    opacity: 0;
+    pointer-events: none;
+    transform: none;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--portal-text-secondary);
+  }
+
+  &:is(
+    [aria-current='page'],
+    [aria-selected='true'],
+    [aria-pressed='true'],
+    [aria-checked='true'],
+    [data-active='true']
+  ) {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--brain-tab-ink-active);
+    font-weight: var(--portal-weight-medium);
+
+    &::before {
+      opacity: 1;
+    }
+  }
+}
+
+/* The window's tabs, in the menu's own size. */
+:root[data-shell='portal'][data-pro-mode] [data-zone-tabstrip] [role='tab'] {
+  padding-inline: var(--brain-dot-lane) 0.5rem;
+  font-size: var(--portal-type-body-size);
+}
+
+/* A side panel's tab is named too: the dot stands where its tool's glyph did, and gives way to the × in that same
+   lane. A page's own tab (Browser) keeps its favicon and its × at the end. `!important`: the lane is laid out by a
+   rule per pane (portal-shell.css). */
+:root[data-shell='portal'][data-pro-mode]
+  [data-zone-tabstrip]
+  [role='tab']:not([data-tree-tab^='preview-tile:']):has(> .pane-tab-content > span:first-child:not(:last-child)) {
+  & > .pane-tab-content > span:first-child {
+    display: none;
+  }
+
+  & > .pane-tab-content > [data-slot='pane-tab-label'] {
+    padding-inline-start: 0;
+  }
+
+  & [data-slot='pane-tab-close'] {
+    inset-inline: 0 auto !important;
+    width: var(--brain-dot-lane) !important;
+  }
+
+  &[data-closeable]:is(:hover, :focus-visible)::before {
+    opacity: 0;
+  }
+}
+
+/* A page's tabs: the first name starts on the page's own edge, its dot in the margin. */
+:root[data-shell='portal'][data-pro-mode] .portal-page-tabs .portal-page-tabs-list {
+  gap: 0.625rem;
+  margin-inline-start: calc(-1 * var(--brain-dot-lane));
+  padding: 0;
+  background-color: transparent;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-page-tabs .portal-page-tabs-list > [role='tab'] {
+  padding-inline: var(--brain-dot-lane) 0;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-page-tabs-indicator {
+  display: none;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-settings-tabs .portal-settings-tab {
+  padding-inline: var(--brain-dot-lane) 0.5rem;
+}
+
+/* A small switch: its options at their own widths, no track under them. */
+:root[data-shell='portal'][data-pro-mode] :is([data-slot='segmented-control'], [data-dot-tabs]) {
+  gap: 0.125rem;
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-shell='portal'][data-pro-mode] [data-slot='segmented-control'] {
+  grid-auto-columns: max-content;
+  padding: 0;
+}
+
+:root[data-shell='portal'][data-pro-mode] :is([data-slot='segmented-control'], [data-dot-tabs]) > button {
+  padding-inline: var(--brain-dot-lane) 0.375rem;
+  font-size: var(--portal-type-compact-size);
+}
+
+/* ── Sections ── */
+
+:root[data-shell='portal'][data-pro-mode] .brain-section-title,
+:root[data-shell='portal'][data-pro-mode] .portal-overview-section-label {
+  color: var(--portal-text-primary);
+  font-size: var(--portal-type-body-size);
+  font-weight: var(--portal-weight-medium);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-overview-section-label {
+  display: flex;
+  min-block-size: 1.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-overview-section-label :is(.portal-overview-section-title, button) {
+  color: inherit;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-overview-chevron {
+  display: none;
+}
+
+/* The plus stays at the end of the line. */
+:root[data-shell='portal'][data-pro-mode] .portal-overview-section-label > .portal-overview-heading-link {
+  margin-inline-end: auto;
+}
+
+/* Activity: every section on the panel's one ground, a hairline between two. */
+:root[data-shell='portal'][data-pro-mode] .portal-overview {
+  --overview-outer: 0.5rem;
+
+  padding-block-start: 0.75rem;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-overview-inner {
+  gap: 0;
+  margin-block: 0;
+}
+
+:root[data-shell='portal'][data-pro-mode]
+  .portal-overview-section:not([data-section='activity-tools'], [data-section='needs']) {
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--portal-stroke-divider);
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-overview-inner > .portal-overview-section[data-section='routines'] {
+  border-block-end: 0;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-overview-card {
+  padding-block: 0;
+  background: none;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-overview-row {
+  min-block-size: 2rem;
+  border-radius: var(--portal-radius-surface);
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-overview-row-icon {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+:root[data-shell='portal'][data-pro-mode] :is(.portal-overview-row-title, .portal-overview-row-main) {
+  font-weight: var(--portal-weight-regular);
+}
+
+/* The outputs' filters are tabs too. */
+:root[data-shell='portal'][data-pro-mode] .portal-overview-filter-chip {
+  position: relative;
+  padding-inline: var(--brain-dot-lane) 0.375rem;
+  border: 0;
+  background: none;
+  color: var(--brain-tab-ink);
+  font-size: var(--portal-type-compact-size);
+  font-weight: var(--portal-weight-regular);
+
+  &:hover {
+    color: var(--portal-text-secondary);
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--brain-tab-ink-active);
+    font-weight: var(--portal-weight-medium);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(50% - var(--brain-dot-size) / 2);
+      inset-inline-start: 0.25rem;
+      inline-size: var(--brain-dot-size);
+      block-size: var(--brain-dot-size);
+      border-radius: var(--portal-radius-round);
+      background-color: currentcolor;
+    }
+  }
+}
+
+/* A project's Setup, plain or on Kanban. */
+:root[data-shell='portal'][data-pro-mode] [data-project-card] {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-shell='portal'][data-pro-mode] [data-project-setup] > section + section {
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--portal-stroke-divider);
+}
+
+/* Every row's glyph is the bare 18px one, and what it says at its end is plain text. */
+:root[data-shell='portal'][data-pro-mode] [data-row-icon] {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  background: none;
+
+  > svg {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+}
+
+:root[data-shell='portal'][data-pro-mode] [data-row-value] {
+  padding: 0;
+  background: none;
+  font-size: var(--portal-type-meta-size);
+}
+
+/* Sections held in one of Activity's own: the same hairline between them. */
+:root[data-shell='portal'][data-pro-mode] .brain-sections > * + *:not(:empty) {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--portal-stroke-divider);
+}
+
+/* ── Left menu ── The destinations' glyphs at the size every Brain glyph has, open or folded. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] {
+  --nav-glyph-size: 1.125rem !important;
+}
+
+/* The board's three places are named; their glyphs would stand between the dot and the name. */
+:root[data-shell='portal'][data-pro-mode] .kanban-nav > [data-dot-tabs] {
+  padding: 0;
+
+  > button > :is(svg, .codicon) {
+    display: none;
+  }
+}
+
+/* ── The one filled button ── the same blue wherever it stands. */
+:root[data-shell='portal'][data-pro-mode] button[data-size][data-variant='default'] {
+  color: var(--portal-text-on-brand);
+
+  &:not(:hover) {
+    background-color: var(--portal-surface-brand);
+  }
+}
+
+/* Beside it, "Create with Brain" is words like any other button. */
+:root[data-shell='portal'][data-pro-mode] .library-portal-header button[data-variant='ghost']:not(:hover) {
+  background-color: transparent;
+}
+
+/* ── Pages ── every title starts on the same edge, whether its page scrolls, never does, or scrolls a list of its
+   own: the page's inset plus the room a page's scrollbar takes. A page with nothing on it is plain words. */
+:root[data-shell='portal'][data-pro-mode] .inbox-stage.page-stage {
+  --page-stage-scrollbar: var(--portal-page-scrollbar-gutter);
+
+  padding-inline: var(--page-stage-gutter);
+}
+
+:root[data-shell='portal'][data-pro-mode] .library .library-portal-header {
+  max-width: calc(var(--page-content-max-width) + 2 * var(--portal-page-scrollbar-gutter));
+  padding-inline: calc(var(--page-content-inset) + var(--portal-page-scrollbar-gutter));
+}
+
+:root[data-shell='portal'][data-pro-mode] .library .library-column {
+  --brain-column-edge: calc(var(--portal-page-scrollbar-gutter) - var(--portal-scrollbar-size));
+
+  max-width: calc(var(--page-content-max-width) + 2 * var(--brain-column-edge));
+  padding-inline: calc(var(--page-content-inset) + var(--brain-column-edge));
+}
+
+:root[data-shell='portal'][data-pro-mode] [data-page-surface] [data-slot='empty-state'] {
+  background: none;
+}
+
+/* ── The corner ── bell, menu and panel stand on the row's own ground, with no rule before them. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='portal-chat-bar-tools'][data-window-tools] {
+  border-inline-start: 0;
+}
+
+/* ── Menus ── a group's name reads like every other small label. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='dropdown-menu-label'] {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* ── The bell ── a solid sheet: a title, its rows parted by hairlines, words for buttons. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='notification-tray'] {
+  background-color: var(--portal-surface-elevated);
+}
+
+:root[data-shell='portal'][data-pro-mode] .discovery-tray {
+  & .discovery-tray-items {
+    padding-inline: 0.25rem;
+    background: none;
+  }
+
+  & .discovery-tray-card {
+    align-items: flex-start;
+  }
+
+  & .discovery-tray-card-action {
+    font-family: var(--portal-font-body);
+  }
+}
+
+/* ── Toasts ── they rest above Brain's writing bar as they do above the community's, never over it. */
+:root[data-shell='portal'][data-pro-mode]
+  [data-zone-pane='workspace']
+  [data-chat-surface]:not([data-chat-landing='true'])
+  [data-slot='composer-dock']:not([data-popped-out]) {
+  anchor-name: --portal-toast-floor;
+}
+
+:root[data-shell='portal'][data-pro-mode] .portal-overview-empty {
+  min-block-size: 0;
+  color: var(--portal-text-tertiary);
+  font-size: var(--portal-type-meta-size);
+  font-weight: var(--portal-weight-regular);
+}
+
+/* ── The project's panel ── its fold arrows are Activity's, and its buttons are words that start where the text above
+   them does. */
+:root[data-shell='portal'][data-pro-mode] .brain-section-title > button {
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+:root[data-shell='portal'][data-pro-mode] .kanban-panel section[data-kanban-block] button[aria-expanded] > svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+:root[data-shell='portal'][data-pro-mode]
+  :is(.kanban-panel, [data-project-setup])
+  button[data-size][data-variant='outline'] {
+  padding-inline: 0.375rem;
+  border-color: transparent;
+  margin-inline-start: -0.375rem;
+  justify-self: start;
+  box-shadow: none;
+
+  &:not(:hover) {
+    background-color: transparent;
+  }
+}

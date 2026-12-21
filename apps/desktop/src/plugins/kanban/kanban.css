@@ -181,3 +181,37 @@
     transition: none;
   }
 }
+
+/* Brain (Pro Mode): the project panel is one page on the chat's own ground. Its groups are titles over rows, parted by
+   hairlines, with no card under them. Unlayered, so it settles over each block's own utilities. */
+:root[data-pro-mode] .kanban-panel {
+  background-color: var(--background);
+}
+
+:root[data-pro-mode] .kanban-panel .kanban-surface {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-pro-mode] .kanban-panel .kanban-eyebrow {
+  color: var(--ui-text-primary);
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+:root[data-pro-mode] .kanban-panel [data-kanban-panel-home] > div {
+  gap: 0;
+}
+
+:root[data-pro-mode] .kanban-panel [data-kanban-panel-home] section[data-kanban-block] {
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--ui-stroke-tertiary);
+}
+
+:root[data-pro-mode] .kanban-panel [data-kanban-panel-home] [data-kanban-project-menu] section[data-kanban-block] {
+  border-block-end: 0;
+}

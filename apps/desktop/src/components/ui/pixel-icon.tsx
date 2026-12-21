@@ -1,11 +1,13 @@
 import './pixel-icon.css'
 
+import type { IconProps as TablerProps } from '@tabler/icons-react'
 import { forwardRef } from 'react'
 import type * as React from 'react'
 
+import { BRAIN_ICON_STROKE, BRAIN_ICONS } from '@/lib/brain-icons'
 import { PIXEL_ICONS, type PixelIconName } from '@/lib/pixel-icon-registry'
 import { KEEP_CLASSIC, RTL_MIRRORED, TABLER_PIXEL, type TablerAlias } from '@/lib/pixel-icons'
-import { usePortalPresentation } from '@/store/shell-presentation'
+import { useBrainPresentation, usePortalPresentation } from '@/store/shell-presentation'
 
 export interface PixelIconProps extends React.SVGProps<SVGSVGElement> {
   name: PixelIconName
@@ -13,8 +15,27 @@ export interface PixelIconProps extends React.SVGProps<SVGSVGElement> {
 
 /** A Pixelarticons glyph: `currentColor` fill on the set's 24-unit grid. Rendered with the
  *  browser's default anti-aliasing, as Figma draws these at 12–20px: `crispEdges` snaps the
- *  2-unit strokes to uneven 1/2px widths at every size that is not a multiple of 24. */
+ *  2-unit strokes to uneven 1/2px widths at every size that is not a multiple of 24. Pro Mode draws
+ *  the same name in Brain's outline set. */
 export function PixelIcon({ name, ...props }: PixelIconProps) {
+  const brain = useBrainPresentation()
+
+  if (brain) {
+    const BrainGlyph = BRAIN_ICONS[name]
+
+    return (
+      <BrainGlyph
+        aria-hidden="true"
+        data-icon-set="brain"
+        data-pixel-icon={name}
+        data-rtl-mirror={RTL_MIRRORED.has(name) ? '' : undefined}
+        focusable="false"
+        strokeWidth={BRAIN_ICON_STROKE}
+        {...(props as TablerProps)}
+      />
+    )
+  }
+
   const Glyph = PIXEL_ICONS[name]
 
   return (

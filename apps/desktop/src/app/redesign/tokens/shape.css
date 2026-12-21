@@ -58,6 +58,17 @@
   --portal-shadow-workspace-highlight: inset 0 1px 2px var(--portal-raw-highlight-5);
 }
 
+/* Brain (Pro Mode): one softer step for what you press and what you read on, so a button, a row, a field and a card
+   round alike wherever they stand. */
+:root[data-shell='portal'][data-pro-mode] {
+  --portal-radius-chip: 4px;
+  --portal-radius-control: 7px;
+  --portal-radius-card: 8px;
+  --portal-radius-surface: 8px;
+  --portal-radius-floating: 12px;
+  --portal-radius-panel: 12px;
+}
+
 /* Light has no Figma frame: a lighter, two-step shadow keeps floating surfaces off #f2f2f2 pages. */
 :root[data-shell='portal']:not(.dark) {
   --portal-shadow-floating: 0 1px 2px var(--portal-raw-shadow-4), 0 8px 24px var(--portal-raw-shadow-8);

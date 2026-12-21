@@ -1,12 +1,13 @@
 /**
- * The project panel: the side panel beside every chat of a project, in two tabs. Overview is Home in its compact panel
+ * The project panel: the side panel beside every chat of a project. In Pro Mode it opens on Overview, and the window's
+ * menu leads to Setup and Full Kanban; without it, Overview and Setup are two tabs with Full Kanban beside them. Overview is Home in its compact panel
  * form (the numbers, the objective, what waits on you, the team, the week, the latest work), with Full Kanban beside the tabs for the whole project in the main window; Setup is the
  * project's cards, the same a plain project shows (panel-setup.tsx), whose rows open the rest of the project's pages;
  * every page opens in the panel itself and "‹" leads back. The page shown is the same `$boardView` the full project
  * view uses, so Home's links (all goals, the team, the rules, For you…) land in the panel as they do there.
  */
 
-import { Button, cn, Codicon, Loader, ProjectPanelTabs, Tip, useQuery, useValue } from '@hermes/plugin-sdk'
+import { Button, cn, Codicon, Loader, ProjectPanelTabs, Tip, useProMode, useQuery, useValue } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { AgentFileDialog } from './agent-file'
@@ -61,7 +62,10 @@ function MenuRow({
         onClick={onClick}
         type="button"
       >
-        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
+        <span
+          className="grid size-6 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)"
+          data-row-icon=""
+        >
           <Codicon name={icon} size="0.8rem" />
         </span>
         <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-foreground">{label}</span>
@@ -107,7 +111,7 @@ function ProjectMenu() {
 }
 
 /** A page's way back to Home and its name; Home itself needs neither (the project's name stands over the chat). */
-function Header({ page }: { page: PanelPage }) {
+function Header({ onBack, title }: { onBack: () => void; title: string }) {
   return (
     <header
       className="flex h-11 shrink-0 items-center gap-1.5 border-b border-(--ui-stroke-tertiary) px-2.5"
@@ -116,7 +120,7 @@ function Header({ page }: { page: PanelPage }) {
       <Button
         aria-label={PANEL.back}
         className="gap-1 px-1.5 text-(--ui-text-tertiary) hover:text-foreground"
-        onClick={() => $boardView.set('overview')}
+        onClick={onBack}
         size="xs"
         variant="ghost"
       >
@@ -126,7 +130,7 @@ function Header({ page }: { page: PanelPage }) {
       <span aria-hidden className="text-(--ui-text-quaternary)">
         /
       </span>
-      <span className="min-w-0 truncate text-[0.8125rem] font-semibold text-foreground">{TITLES[page]}</span>
+      <span className="min-w-0 truncate text-[0.8125rem] font-semibold text-foreground">{title}</span>
     </header>
   )
 }
@@ -137,6 +141,8 @@ export function ProjectPanel() {
   const page = pageOf(useValue($boardView))
   const [openId, setOpenId] = useState<null | string>(null)
   const tab = useValue($panelTab)
+  const pro = useProMode()
+  const setup = page === 'overview' && tab === 'setup'
 
   const { data: board } = useQuery({
     queryFn: () => fetchBoard(false),
@@ -156,16 +162,18 @@ export function ProjectPanel() {
         className={cn('kanban-panel flex h-full min-h-0 flex-col bg-(--ui-bg-sidebar)')}
         data-kanban-project-panel=""
       >
-        {page === 'overview' ? (
+        {pro && setup ? (
+          <Header onBack={() => $panelTab.set('overview')} title={PANEL.setupTitle} />
+        ) : pro && page === 'overview' ? null : page === 'overview' ? (
           <ProjectPanelTabs onChange={next => $panelTab.set(next)} trailing={<FullKanbanLink />} value={tab} />
         ) : (
-          <Header page={page} />
+          <Header onBack={() => $boardView.set('overview')} title={TITLES[page]} />
         )}
         {!board ? (
           <div className="grid flex-1 place-items-center">
             <Loader type="lemniscate-bloom" />
           </div>
-        ) : page === 'overview' && tab === 'setup' ? (
+        ) : setup ? (
           <PanelSetup board={board} />
         ) : page === 'overview' ? (
           <PanelHome

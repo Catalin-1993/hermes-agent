@@ -94,8 +94,8 @@ export function Block({
   const folded = fold?.folded ?? false
 
   return (
-    <section className="flex flex-col gap-1.5">
-      <header className="flex h-6 items-center gap-1.5 px-0.5">
+    <section className="flex flex-col gap-1.5" data-kanban-block="">
+      <header className="flex h-7 items-center gap-1.5 px-0.5">
         {fold && <FoldButton fold={fold} title={title} />}
         <h3 className="kanban-eyebrow">{title}</h3>
         {typeof count === 'number' && count > 0 && (

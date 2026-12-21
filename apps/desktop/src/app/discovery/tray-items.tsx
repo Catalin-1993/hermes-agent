@@ -15,7 +15,9 @@ import { $cronJobs } from '@/store/cron'
 import { $firstTimeSplashReopenable, reopenFirstTimeSplash } from '@/store/first-time-splash'
 import { $newVersionReady } from '@/store/new-version'
 import { createNotificationTray, type TrayItemSource } from '@/store/notification-tray'
+import { $proMode } from '@/store/pro-mode'
 import { $renameSplashReopenable, reopenRenameSplash } from '@/store/rename-splash'
+import { $startupNoticeNews, $startupNotices, clearStartupNotice, type StartupNotice } from '@/store/startup-notices'
 import { $updateSignal } from '@/store/update-signal'
 import { $backendUpdateApply, $updateOverlayOpen, openUpdateOverlayFor, startActiveUpdate } from '@/store/updates'
 import { $usageStatsOfferPlace, clearUsageStatsOffer, openUsageStatsDetails } from '@/store/usage-stats-offer'
@@ -56,7 +58,7 @@ interface TrayCardViewProps {
   glyph: string
   title: string
   description?: string
-  action: { label: string; run: () => void }
+  action?: { label: string; run: () => void }
   /** What the row's × does and says, for an item that has its own way out (it answers a question,
    *  say). Every other row's × clears it from the tray until it has news again. */
   clear?: { label: string; run: () => void }
@@ -81,15 +83,17 @@ export function TrayCard({ action, clear: ownClear, description, glyph, title, u
         </h3>
         {description && <p className="discovery-welcome-place-line">{description}</p>}
       </div>
-      <Button
-        className="discovery-check-in-action discovery-tray-card-action"
-        onClick={action.run}
-        size="inline"
-        variant="text"
-      >
-        {action.label}
-        <Codicon aria-hidden className="discovery-check-in-chevron" name="chevron-right" />
-      </Button>
+      {action && (
+        <Button
+          className="discovery-check-in-action discovery-tray-card-action"
+          onClick={action.run}
+          size="inline"
+          variant="text"
+        >
+          {action.label}
+          <Codicon aria-hidden className="discovery-check-in-chevron" name="chevron-right" />
+        </Button>
+      )}
       {clear && (
         <Tip label={clear.label}>
           <Button
@@ -349,12 +353,52 @@ function RoutineResultCard({ close, unseen }: TrayCardProps) {
   )
 }
 
+/** What the agent said about the installation (store/startup-notices.ts), only in Brain: the community app shows
+ *  each one over the chat. */
+const $startupNoticesItem = computed([$proMode, $startupNotices, $startupNoticeNews], (pro, notices, news) =>
+  pro && notices.length > 0 ? { news } : null
+)
+
+const STARTUP_NOTICE_GLYPH: Record<StartupNotice['kind'], string> = {
+  error: 'error',
+  info: 'info',
+  success: 'check',
+  warning: 'warning'
+}
+
+function StartupNoticesCard({ dismiss, unseen }: TrayCardProps) {
+  const copy = useDiscoveryCopy()
+  const notices = useStore($startupNotices)
+
+  return notices.map(({ body, id, kind, title }) => (
+    <TrayCard
+      clear={{
+        label: copy.tray.dismiss,
+        run: () => {
+          // The last row takes the whole item with it, and the focus its × held.
+          if (notices.length === 1) {
+            dismiss()
+          }
+
+          clearStartupNotice(id)
+        }
+      }}
+      description={body || undefined}
+      glyph={STARTUP_NOTICE_GLYPH[kind]}
+      key={id}
+      title={title}
+      unseen={unseen}
+    />
+  ))
+}
+
 /** The tray's items, in the order they list. */
 export const TRAY_ITEMS: readonly TrayItemDefinition[] = [
   { id: 'sign-up', $state: $signUpItem, Card: SignUpCard },
   { id: 'routine-result', $state: $routineResultItem, Card: RoutineResultCard },
   { id: 'app-update', $state: $pendingUpdate, Card: AppUpdateCard },
   { id: 'backend-update-wait', $state: $backendUpdateWaitItem, Card: BackendUpdateWaitCard },
+  { id: 'startup-notices', $state: $startupNoticesItem, Card: StartupNoticesCard },
   { id: 'usage-stats', $state: $usageStatsItem, Card: UsageStatsCard },
   {
     id: 'new-version',

@@ -6,6 +6,7 @@
  * (titlebar-controls.tsx). With Pro Mode off the foot keeps the community bell, as it ships.
  */
 
+import './pro-chrome.css'
 import './pro-surfaces.css'
 
 import { useProMode } from '@/store/pro-mode'

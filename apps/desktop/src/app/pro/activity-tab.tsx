@@ -23,15 +23,15 @@ export function ActivityTab({ screen = true }: { screen?: boolean }) {
   const using = [...new Set(actions.map(action => action.using))].slice(0, 16)
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="brain-sections flex flex-col">
       {screen && <ScreenCard />}
       <Card fold="browser" label={copy.sees}>
         <button
-          className="flex min-w-0 items-center gap-2.5 rounded-lg bg-(--ui-bg-elevated,var(--ui-bg-editor)) p-2.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
+          className="-mx-2 flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
           onClick={openBrowserTab}
           type="button"
         >
-          <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="globe" size="1rem" />
+          <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="globe" size="1.125rem" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-[0.8125rem] text-foreground">
               {page ? page.target.label || page.target.url : copy.noPage}
@@ -61,12 +61,9 @@ export function ActivityTab({ screen = true }: { screen?: boolean }) {
 
       {using.length > 0 && (
         <Card fold="using" label={copy.using}>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
             {using.map(name => (
-              <span
-                className="rounded-md bg-(--ui-bg-elevated,var(--ui-bg-editor)) px-2 py-0.5 text-xs text-(--ui-text-secondary) first-letter:uppercase"
-                key={name}
-              >
+              <span className="text-xs text-(--ui-text-secondary) first-letter:uppercase" key={name}>
                 {name}
               </span>
             ))}

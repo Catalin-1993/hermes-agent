@@ -58,6 +58,7 @@ export function ProjectPanelTabs({
       <div
         aria-label={S.tabsLabel}
         className="inline-flex items-center gap-0.5 rounded-lg bg-(--ui-bg-tertiary) p-0.5"
+        data-dot-tabs=""
         role="tablist"
       >
         {TABS.map(tab => (
@@ -102,12 +103,18 @@ export function ProjectSetupRow({
       onClick={onClick}
       type="button"
     >
-      <span className="grid size-6 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
+      <span
+        className="grid size-6 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)"
+        data-row-icon=""
+      >
         <Codicon name={icon} size="0.8rem" />
       </span>
       <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-foreground">{label}</span>
       {value !== undefined && (
-        <span className="shrink-0 rounded-md bg-(--ui-bg-quaternary) px-1.5 py-0.5 text-[0.6875rem] text-(--ui-text-secondary) tabular-nums">
+        <span
+          className="shrink-0 rounded-md bg-(--ui-bg-quaternary) px-1.5 py-0.5 text-[0.6875rem] text-(--ui-text-secondary) tabular-nums"
+          data-row-value=""
+        >
           {value}
         </span>
       )}
@@ -128,7 +135,7 @@ function Section({ children, id }: { children: ReactNode; id: SectionId }) {
   return (
     <section className="mt-2 flex flex-col first:mt-0">
       {/* The same measures as the Overview tab's titles, so the two tabs' names stand in one column. */}
-      <h3 className="flex h-6 items-center px-0.5 text-[0.625rem] font-semibold tracking-[0.12em] text-(--ui-text-tertiary) uppercase">
+      <h3 className="brain-section-title flex h-6 items-center px-0.5 text-[0.625rem] font-semibold tracking-[0.12em] text-(--ui-text-tertiary) uppercase">
         <button
           aria-expanded={!folded}
           className="-ml-1 flex min-w-0 cursor-pointer items-center gap-1.5 rounded tracking-[inherit] uppercase transition-colors hover:text-foreground"
@@ -142,7 +149,9 @@ function Section({ children, id }: { children: ReactNode; id: SectionId }) {
         </button>
       </h3>
       <FoldBody className="pt-1.5" folded={folded}>
-        <div className={CARD}>{children}</div>
+        <div className={CARD} data-project-card="">
+          {children}
+        </div>
       </FoldBody>
     </section>
   )

@@ -80,7 +80,7 @@ export function ImageDialog({ itemId, onOpenChange, onPick, open, title }: Image
         <DialogHeader>
           <DialogTitle className="text-base">{title}</DialogTitle>
         </DialogHeader>
-        <div className="flex gap-1 rounded-lg bg-(--ui-row-hover-background) p-0.5" role="tablist">
+        <div className="flex gap-1 rounded-lg bg-(--ui-row-hover-background) p-0.5" data-dot-tabs="" role="tablist">
           {(['library', 'upload'] as const).map(id => (
             <button
               aria-selected={tab === id}

@@ -26,6 +26,7 @@ import {
   PALETTE_AREA,
   type PaletteContribution,
   PROJECT_PANEL_AREA,
+  type ProjectPanelMenu,
   type RouteContribution,
   ROUTES_AREA,
   type SessionTitleContribution,
@@ -42,6 +43,8 @@ import { KanbanBoardPage } from './board'
 import { KANBAN_LOCALES } from './i18n'
 import { $leadSessions, bindLeadSessions, leadBoardOf, openLeadFor, PROJECT_PANE_ID } from './lead-session'
 import { PANEL } from './panel-copy'
+import { openFullBoard } from './panel-home'
+import { $panelTab } from './panel-setup'
 import { ProjectLauncher } from './project-launcher'
 import { boardForProject, linkProjects } from './project-link'
 import { ProjectPanel } from './project-panel'
@@ -146,10 +149,25 @@ const plugin: HermesPlugin = {
         render: () => <KanbanBoardPage />
       },
       {
-        // The project's panel is this plugin's: core's Project hub steps aside.
+        // The project's panel is this plugin's: core's Project hub steps aside, and the window's menu (Pro Mode)
+        // opens the full project and its Setup.
         id: 'project-panel',
         area: PROJECT_PANEL_AREA,
-        data: {}
+        data: {
+          menu: [
+            { icon: 'layout', id: 'full-kanban', label: PANEL.fullKanban, run: openFullBoard },
+            {
+              icon: 'settings',
+              id: 'setup',
+              label: PANEL.setupTitle,
+              run: () => {
+                $boardView.set('overview')
+                $panelTab.set('setup')
+              }
+            }
+          ],
+          paneId: PROJECT_PANE_ID
+        } satisfies ProjectPanelMenu
       },
       {
         id: 'agent-team',

@@ -101,7 +101,10 @@ export function TopNav({ board }: { board: KanbanBoard | null }) {
       className="kanban-nav flex min-w-0 items-center gap-1.5 [-webkit-app-region:no-drag]"
       data-kanban-nav=""
     >
-      <div className="inline-flex items-center gap-0.5 rounded-[0.625rem] bg-(--ui-bg-quinary) p-0.5 shadow-[inset_0_0_0_1px_var(--ui-stroke-tertiary)]">
+      <div
+        className="inline-flex items-center gap-0.5 rounded-[0.625rem] bg-(--ui-bg-quinary) p-0.5 shadow-[inset_0_0_0_1px_var(--ui-stroke-tertiary)]"
+        data-dot-tabs=""
+      >
         {TABS.map(tab => {
           const on = view === tab.id
 

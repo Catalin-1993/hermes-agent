@@ -2,8 +2,9 @@
  * Brain: a plugin that draws a project's panel itself, in the side panel beside the project's chats, and keeps a
  * board of its own tied to every project, so there is one way to run projects.
  *
- * Register a data contribution (any `data`) on `PROJECT_PANEL_AREA`: while it stands, core's own project panel
- * steps aside (the Project hub button on a project's chats and the rail beside its empty chat). `$focusedProject`
+ * Register a data contribution on `PROJECT_PANEL_AREA`: while it stands, core's own project panel steps aside (the
+ * Project hub button on a project's chats and the rail beside its empty chat). With a `menu` (`ProjectPanelMenu`),
+ * the window's own menu lists the panel's doors while the panel is in front, in Pro Mode. `$focusedProject`
  * names the project the focused chat works in, `$namedProjects` lists them all with the board tied to each, and
  * `projectsApi` makes one, adds a folder to one or ties its board.
  */
@@ -22,6 +23,12 @@ import {
 import { $focusedWorkspaceCwd } from '@/store/session-states'
 
 export const PROJECT_PANEL_AREA = 'project.panel'
+
+export interface ProjectPanelMenu {
+  menu: { icon: string; id: string; label: string; run: () => void }[]
+  /** The panel's own pane: its doors are listed only while it is in front. */
+  paneId: string
+}
 
 export interface NamedProject {
   /** The board tied to the project, or null while none is. */

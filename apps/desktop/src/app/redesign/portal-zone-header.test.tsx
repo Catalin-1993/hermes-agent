@@ -16,6 +16,7 @@ import {
   $narrowViewport,
   $newSessionTabAction
 } from '@/components/pane-shell/tree/store'
+import { PROJECT_PANEL_AREA, type ProjectPanelMenu } from '@/contrib/project-panel'
 import { registry } from '@/contrib/registry'
 import type { HermesConnection } from '@/global'
 import { en } from '@/i18n/en'
@@ -32,6 +33,7 @@ import {
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $previewTabs, closeRightRail, newBrowserTab } from '@/store/preview'
 import { PREVIEW_TILE_PREFIX } from '@/store/preview-explicit'
+import { setProMode } from '@/store/pro-mode'
 import { $connection } from '@/store/session'
 import { $shellChoice } from '@/store/shell-variant'
 import { $tabStripDefault, setTabStripDefault } from '@/store/tabstrip-prefs'
@@ -1114,6 +1116,69 @@ it('opens a second Browser from Engineer "+ → Browser" while Overview is the a
     closeRightRail()
     $layoutTree.set(null)
     disposeTools()
+    dispose()
+  }
+})
+
+// Brain (Pro Mode): the bell, the window's one menu, the panel's own button — and the project's doors in the menu
+// only while its panel is the tab in front.
+it('Pro Mode: bell, menu and panel toggle stand in that order, and the menu opens the project in front', () => {
+  const setup = vi.fn()
+  const dispose = panes()
+  const disposeProject = registry.registerMany([
+    { area: 'panes', data: { placement: 'right' }, id: OVERVIEW_PANE_ID, render: () => null, title: 'Overview' },
+    { area: 'panes', data: { placement: 'right' }, id: 'test-project', render: () => null, title: 'Project' },
+    {
+      area: PROJECT_PANEL_AREA,
+      data: {
+        menu: [{ icon: 'settings', id: 'setup', label: 'Setup', run: setup }],
+        paneId: 'test-project'
+      } satisfies ProjectPanelMenu,
+      id: 'test-project-panel'
+    }
+  ])
+
+  const show = (active: string) => {
+    const side = group([OVERVIEW_PANE_ID, 'test-project'], { active, id: 'grp-side' })
+    $layoutTree.set(split('row', [group(['workspace'], { id: 'grp-main' }), side]))
+
+    return renderZone(side)
+  }
+
+  const openMenu = () =>
+    fireEvent.pointerDown(screen.getByRole('button', { name: en.pro.menu }), {
+      button: 0,
+      ctrlKey: false,
+      pointerType: 'mouse'
+    })
+
+  $shellChoice.set(true)
+  setInterfaceMode('advanced')
+  setProMode(true)
+
+  try {
+    const { container } = show('test-project')
+    const names = [...container.querySelectorAll('[data-window-tools] button')].map(b => b.getAttribute('aria-label'))
+
+    expect(names).toEqual([
+      expect.stringMatching(/notification/i),
+      en.pro.menu,
+      expect.stringMatching(/right sidebar/i)
+    ])
+
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Setup' }))
+    expect(setup).toHaveBeenCalledOnce()
+
+    cleanup()
+    show(OVERVIEW_PANE_ID)
+    openMenu()
+    expect(screen.queryByRole('menuitem', { name: 'Setup' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: en.sidebar.files })).toBeTruthy()
+  } finally {
+    setProMode(false)
+    $layoutTree.set(null)
+    act(() => disposeProject())
     dispose()
   }
 })

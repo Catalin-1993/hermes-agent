@@ -27,6 +27,18 @@ export function requestClassicRecovery(): void {
   recoverToClassic?.()
 }
 
+let brainSource: ReadableAtom<boolean> = atom(false)
+
+/** Pro Mode's own icon set, provided by `pro-mode` the same way (stored, not subscribed). */
+export function provideBrainPresentation(store: ReadableAtom<boolean>): void {
+  brainSource = store
+}
+
+/** Whether icons are drawn in Brain's outline set instead of the redesign's pixel one. */
+export function useBrainPresentation(): boolean {
+  return useStore(brainSource)
+}
+
 export function usePortalPresentation(): boolean {
   return useStore(source)
 }

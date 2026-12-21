@@ -23,12 +23,16 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/ui/tooltip'
+import { PROJECT_PANEL_AREA, type ProjectPanelMenu } from '@/contrib/project-panel'
+import { useContributions } from '@/contrib/react/use-contributions'
 import { useI18n } from '@/i18n'
 import { canUseHud, toggleHud } from '@/store/hud'
+import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $rightRailActiveTabId, setFileBrowserOpen } from '@/store/layout'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $visiblePreviewTabs, browserTabFor, newBrowserTab, openBrowserTab } from '@/store/preview'
 import { PREVIEW_TILE_PREFIX } from '@/store/preview-explicit'
+import { useProMode } from '@/store/pro-mode'
 import { focusedReviewOrigin, openReview } from '@/store/review'
 
 import { $widthClass } from './breakpoints'
@@ -272,8 +276,33 @@ export function PortalPanelNewTabButton({ floating = false }: { floating?: boole
   )
 }
 
+/** The project panel's own doors (Setup, the full board), listed while that panel is in front. */
+function ProjectMenuGroup() {
+  const { t } = useI18n()
+  const data = useContributions(PROJECT_PANEL_AREA)[0]?.data as Partial<ProjectPanelMenu> | undefined
+  const front = useStore($paneVisible(data?.paneId ?? ''))
+
+  if (!front || !data?.menu) {
+    return null
+  }
+
+  return (
+    <>
+      <DropdownMenuLabel className="normal-case tracking-normal">{t.pro.project}</DropdownMenuLabel>
+      {data.menu.map(item => (
+        <DropdownMenuItem key={item.id} onSelect={item.run}>
+          <Codicon name={item.icon} size="0.875rem" />
+          <span>{item.label}</span>
+        </DropdownMenuItem>
+      ))}
+      <DropdownMenuSeparator />
+    </>
+  )
+}
+
 /** Engineer-mode `+` button at the far right of the side panel tab row (Figma J4: "Open in this panel").
- *  `shownPanes` are the panel's tabs: whether one is a Browser decides what "Browser" means here. */
+ *  `shownPanes` are the panel's tabs: whether one is a Browser decides what "Browser" means here.
+ *  In Brain (Pro Mode) it is the window's one menu, three lines, and it opens with the project's own doors. */
 export function PortalPanelAddToolMenu({
   groupId,
   shownPanes = []
@@ -284,7 +313,11 @@ export function PortalPanelAddToolMenu({
 }) {
   const { t } = useI18n()
   const compact = useStore($widthClass) === 'compact'
-  const hud = canUseHud()
+  const pro = useProMode()
+  const advanced = useStore($showsAdvancedChrome)
+  const hud = advanced && canUseHud()
+  const layoutEditor = advanced && !compact
+  const label = pro ? t.pro.menu : 'Open in this panel'
   const closeable = shownPanes.filter(id => id !== OVERVIEW_PANE_ID)
   const filesOpen = useStore($paneVisible('files'))
   const reviewOpen = useStore($paneVisible('review'))
@@ -353,12 +386,15 @@ export function PortalPanelAddToolMenu({
     }
   ]
 
+  // Simple mode has no developer tools; its menu holds the Browser and the project's doors.
+  const shownTools = advanced ? tools : tools.filter(tool => tool.id === 'browser')
+
   return (
     <DropdownMenu>
-      <Tip label="Open in this panel" placement="toolbar">
+      <Tip label={label} placement="toolbar">
         <DropdownMenuTrigger asChild>
           <Button
-            aria-label="Open in this panel"
+            aria-label={label}
             className="portal-panel-add-tool portal-chrome-button [-webkit-app-region:no-drag]"
             data-slot="portal-panel-add-tool"
             onPointerDown={event => event.stopPropagation()}
@@ -366,27 +402,28 @@ export function PortalPanelAddToolMenu({
             type="button"
             variant="ghost"
           >
-            <Codicon name="add" size="1rem" />
+            <Codicon name={pro ? 'menu' : 'add'} size="1rem" />
           </Button>
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent align="end" className="portal-panel-add-menu" sideOffset={6}>
+        {pro && <ProjectMenuGroup />}
         <DropdownMenuLabel className="normal-case tracking-normal">Open in this panel</DropdownMenuLabel>
-        {tools.map(tool => (
+        {shownTools.map(tool => (
           <DropdownMenuItem key={tool.id} onSelect={tool.onSelect}>
             <Codicon name={tool.icon} size="0.875rem" />
             <span className="flex-1">{tool.label}</span>
             {tool.open && <Codicon className="text-(--portal-text-brand)" name="check" size="0.8125rem" />}
           </DropdownMenuItem>
         ))}
-        {(closeable.length > 0 || !compact || hud) && <DropdownMenuSeparator />}
+        {(closeable.length > 0 || layoutEditor || hud) && <DropdownMenuSeparator />}
         {closeable.length > 0 && (
           <DropdownMenuItem onSelect={() => closeable.forEach(id => closeTabPane(id))}>
             <Codicon name="close-all" size="0.875rem" />
             <span>Close tool tabs</span>
           </DropdownMenuItem>
         )}
-        {!compact && (
+        {layoutEditor && (
           <DropdownMenuItem onSelect={() => toggleLayoutEditMode()}>
             <Codicon name="layout" size="0.875rem" />
             <span>{t.titlebar.layoutEditor}</span>

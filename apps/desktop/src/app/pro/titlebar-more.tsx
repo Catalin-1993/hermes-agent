@@ -1,6 +1,6 @@
 /**
  * Brain (Pro Mode): the titlebar's right edge, simpler — the tools you rarely reach for (layout editor, HUD, swap
- * sides) fold into one "⋯" menu; the bell and the right-panel toggle stay. Off, the edge is the app's own.
+ * sides) fold into one menu, three lines, between the bell and the right-panel toggle, as in the redesigned shell. Off, the edge is the app's own.
  */
 
 import { titlebarButtonClass } from '@/app/shell/titlebar'
@@ -16,7 +16,7 @@ export const PRO_MORE_ID = 'pro-more'
 
 const FOLDED = new Set(['flip-panes', 'hud', 'layout'])
 
-/** `tools` with the rarely-used ones folded into one `PRO_MORE_ID` entry (where the first one stood) while `pro`. */
+/** `tools` with the rarely-used ones folded into one `PRO_MORE_ID` entry (right before the panel toggle, else last) while `pro`. */
 export function foldProTools<T extends TitlebarTool>(tools: T[], pro: boolean): { folded: T[]; tools: TitlebarTool[] } {
   const folded = pro ? tools.filter(tool => FOLDED.has(tool.id)) : []
 
@@ -24,8 +24,9 @@ export function foldProTools<T extends TitlebarTool>(tools: T[], pro: boolean): 
     return { folded: [], tools }
   }
 
-  const at = tools.findIndex(tool => FOLDED.has(tool.id))
   const kept = tools.filter(tool => !FOLDED.has(tool.id))
+  const toggle = kept.findIndex(tool => tool.id === 'right-sidebar')
+  const at = toggle < 0 ? kept.length : toggle
   const more: TitlebarTool = { icon: null, id: PRO_MORE_ID, label: '' }
 
   return { folded, tools: [...kept.slice(0, at), more, ...kept.slice(at)] }
@@ -36,17 +37,17 @@ export function ProMoreMenu({ tools }: { tools: readonly TitlebarTool[] }) {
 
   return (
     <DropdownMenu>
-      <Tip label={t.pro.more} placement="toolbar">
+      <Tip label={t.pro.menu} placement="toolbar">
         <DropdownMenuTrigger asChild>
           <Button
-            aria-label={t.pro.more}
+            aria-label={t.pro.menu}
             className={cn(titlebarButtonClass, 'bg-transparent select-none')}
             onPointerDown={event => event.stopPropagation()}
             size="icon-titlebar"
             type="button"
             variant="ghost"
           >
-            <TitlebarIcon name="ellipsis" />
+            <TitlebarIcon name="menu" />
           </Button>
         </DropdownMenuTrigger>
       </Tip>

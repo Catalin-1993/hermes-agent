@@ -103,6 +103,11 @@ token-for-token parity with the portal is claimed or checked.
   whatever the OS notification settings say) and by two watchers for what never notifies
   (`sources.ts`: cron runs and agents settling); `store/notification-feed.ts` keeps the last 60,
   persisted, primary window only. It is not a pane and repeats nothing the shell already shows.
+- **What the agent says about the installation waits in Brain's bell** (`store/startup-notices.ts`): a plugin that
+  could not update, a migration's outcome, a disk running full. One row per message however many agents repeat it; a
+  row put away stays away for a week, and a question that was answered leaves by itself. Without Pro Mode these stay
+  toasts. What answers something you just did, a sign-in code and paused credits are still toasts, and in Brain they
+  rest above the writing bar, never over it.
 - **One action, one home.** A command may have keyboard, palette, and visible
   affordances, but they invoke the same action and state. Do not fork behavior
   per entry point.
@@ -2582,6 +2587,9 @@ ink beside the brand pixel.
   that the redesign draws differently from a shared glyph gets its own alias
   (`Gateway`: the classic globe, the redesign's `server`). Directional glyphs
   mirror in RTL from `RTL_MIRRORED`, not per component.
+- **Brain (Pro Mode) draws them from one outline set instead**: `src/lib/brain-icons.ts` maps every alias and codicon
+  to its Tabler glyph at one stroke width (`BRAIN_ICON_STROKE`); `$proMode` picks the set, live, over the same two
+  components. Chrome, rows and section titles use 18px.
 - **`BrandMark`** (`src/components/brand-mark.tsx`) is the brand glyph — the
   `nous-girl` mark on a fixed tile, theme-aware: black girl on white in light
   mode, white girl on the `#0d1117` dark tile in dark mode (keyed off
@@ -2668,6 +2676,14 @@ ink beside the brand pixel.
   line — read from the stores the sidebar keeps, never polled. A task drags by any part: the place that would take it
   shows an accent line and nothing else moves; an arrow sends one to the top, and the third priority makes room. A new
   day (4 AM) drops what was finished and keeps the rest in order. In a narrow pane the overview steps aside.
+- **Brain's chrome (Pro Mode)** is one stylesheet, `app/pro/pro-chrome.css`, over the community's own controls. A button
+  is its glyph or its words, with a ground only under the pointer; what is on reads by full ink. A tab is its words: the
+  open one brighter, a step heavier, with a dot in the room ahead of it, so no name moves when another is picked. A
+  strip written by hand joins with `data-dot-tabs`. A section is a sentence-case title over rows, parted by a hairline:
+  no card, no tile behind a glyph (`data-row-icon`), no chip behind a value (`data-row-value`).
+- **The window's top-right corner in Pro Mode** is always the bell, the menu (three lines), the side panel's button. The
+  menu holds the project's own doors first, while its panel is in front (a plugin lists them as `ProjectPanelMenu` on
+  `PROJECT_PANEL_AREA`), then what opens in the panel, then the layout editor and the HUD.
 - Brain's left menu (Pro Mode) opens with New chat, a plain row whose arrow opens the agents, and under the projects
   carries two sections, Pinned and Chats: the community's components, `embedded` (`app/pro/pro-nav-sections.tsx`),
   never copies. Chats (`portal/brain-chats-section.tsx`) is the history as one list, newest first, with the group chats

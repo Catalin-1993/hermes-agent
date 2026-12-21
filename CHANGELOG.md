@@ -24,6 +24,23 @@ stau sus.
 
 ## Nelansat
 
+### O interfață unitară — 21 decembrie 2026
+
+**Schimbat (Pro Mode):**
+- **Un singur set de iconițe**, cu același contur și aceeași mărime, în toată aplicația.
+- **Taburile sunt doar text.** Tabul ales e mai luminos, puțin mai gros și are un punct în față; fără fundal și fără
+  subliniere, la fel pe toate paginile.
+- **Butoanele nu mai au fundal propriu**; el apare doar sub mouse, ca în meniul din stânga.
+- **Dreapta sus sunt trei butoane:** clopoțelul, meniul cu trei linii și cel care deschide panoul din dreapta.
+- **Panoul Project are un singur rând sus.** Overview este pagina proiectului; Setup și Full Kanban se deschid din
+  meniul cu trei linii.
+- **Panoul din dreapta nu mai are cutii.** Activity și Project sunt secțiuni pe același fundal, despărțite de linii
+  subțiri, cu titlurile scrise la fel.
+- **În meniul din stânga**, iconițele, fețele agenților și numele stau pe aceleași coloane.
+- **Mesajele despre instalare vin la clopoțel**, nu peste chat: actualizările de pluginuri și spațiul puțin pe disc.
+  Același mesaj de la mai mulți agenți apare o singură dată.
+- **Titlurile paginilor** încep toate în același loc, iar butoanele principale au aceeași culoare.
+
 ### O singură listă de chaturi în meniul din stânga — 21 decembrie 2026
 
 **Schimbat (Pro Mode):**

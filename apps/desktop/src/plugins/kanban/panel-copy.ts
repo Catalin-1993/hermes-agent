@@ -38,6 +38,7 @@ export const PANEL = {
     goals: 'Goals',
     settings: 'Project settings'
   },
+  setupTitle: 'Setup',
   fullKanban: 'Full Kanban',
   fullKanbanHint: 'The board, For you and every page of the project, in the main window',
   menuValue: {

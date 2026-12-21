@@ -1,5 +1,7 @@
 import type { NativeNotificationInput } from '@/store/native-notifications'
 import { dismissNotification, type NotificationInput, type NotificationKind, notify } from '@/store/notifications'
+import { $proMode } from '@/store/pro-mode'
+import { isStartupNoticeKey, recordStartupNotice, withdrawStartupNotice } from '@/store/startup-notices'
 
 /**
  * Wire shape of a `notification.show` payload — the driver-agnostic
@@ -223,7 +225,8 @@ export function splitMeta(text: string): [primary: string, meta: string | undefi
   return [text.slice(0, at), text.slice(at + 3) || undefined]
 }
 
-/** Render a `notification.show` notice as a toast (no-op when it has no text); `owner` is the raising session. */
+/** Render a `notification.show` notice as a toast (no-op when it has no text); `owner` is the raising session.
+ *  In Brain, news about the installation is listed in the bell instead: nothing in the chat waits on it. */
 export function showAgentNotice(payload: AgentNoticePayload | undefined, owner?: NoticeOwner): void {
   const toast = noticeToToast(payload)
 
@@ -232,6 +235,20 @@ export function showAgentNotice(payload: AgentNoticePayload | undefined, owner?:
   }
 
   const id = toast.id
+
+  if ($proMode.get() && isStartupNoticeKey(id)) {
+    // The first sentence is the row's title; what to do about it follows.
+    const [title, ...rest] = toast.message.split(/\.\s+/)
+
+    recordStartupNotice({
+      body: toast.detail ?? [rest.join('. '), toast.meta].filter(Boolean).join(' · '),
+      id,
+      kind: toast.kind ?? 'info',
+      title
+    })
+
+    return
+  }
 
   if (!id) {
     notify(toast)
@@ -251,6 +268,10 @@ export function showAgentNotice(payload: AgentNoticePayload | undefined, owner?:
 export function clearAgentNotice(key: string | undefined, ending?: NoticeEnding): void {
   if (!key || (ending?.scope === 'session' && !ending.owner.sessionId)) {
     return
+  }
+
+  if (isStartupNoticeKey(key)) {
+    withdrawStartupNotice(key)
   }
 
   const backends = noticeOwners.get(key)

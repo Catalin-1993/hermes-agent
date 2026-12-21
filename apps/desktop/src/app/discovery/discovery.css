@@ -532,7 +532,8 @@
 /* The lit row's place, drawn on the rail button itself (Figma 18924:28709: no connector, the place
    glows): the brand selection fill, a crisp brand rim and a soft brand glow, all from existing
    tokens; the rim is inset so lighting the button moves nothing. */
-:root[data-shell='portal'][data-discovery-splash] [data-slot='global-nav']
+:root[data-shell='portal'][data-discovery-splash]
+  [data-slot='global-nav']
   .portal-chrome-button[data-splash-highlight='true'] {
   background-color: var(--portal-surface-brand-selected);
   box-shadow:
@@ -1077,9 +1078,7 @@
 
 /* Section 03's own buttons (Onboarding / Button 18677:32714): 36px, 12 across, 6 corners, Nous/Compact
    SemiBold at the 14px body; the primary in the accent, the secondary ink 5 with no rim. */
-:root[data-shell='portal']
-  .discovery-check-in-answers
-  .discovery-landing-action[data-size][data-variant] {
+:root[data-shell='portal'] .discovery-check-in-answers .discovery-landing-action[data-size][data-variant] {
   min-block-size: 2.25rem;
   padding-block: 0;
   padding-inline: 0.75rem;
@@ -1507,6 +1506,11 @@
   gap: 0.25rem 0.75rem;
   min-block-size: 3rem;
   padding-block: 0.5rem;
+}
+
+/* An item that lists several rows of its own keeps the hairline the items have between them. */
+:root[data-shell='portal'] .discovery-tray-card + .discovery-tray-card {
+  border-block-start: 1px solid var(--portal-stroke-divider);
 }
 
 :root[data-shell='portal'] .discovery-tray-card:has(.discovery-tray-card-clear) {

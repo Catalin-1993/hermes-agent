@@ -54,17 +54,14 @@ function FoldCard({ children, fold, label, trailing }: CardProps & { fold: Activ
   const [folded, toggle] = useActivityFold(fold)
 
   return (
-    <section
-      className="flex flex-col rounded-xl bg-(--ui-bg-quaternary,var(--chrome-action-hover)) p-3"
-      data-fold={fold}
-    >
-      <header className="flex min-h-5 items-center justify-between gap-2 text-[0.6875rem] text-(--ui-text-tertiary)">
-        <h3 className="min-w-0 font-medium tracking-wide uppercase">
+    <section className="brain-card flex flex-col" data-fold={fold}>
+      <header className="flex min-h-7 items-center justify-between gap-2 text-xs text-(--ui-text-tertiary)">
+        <h3 className="brain-section-title min-w-0">
           <FoldTitle folded={folded} label={label} onToggle={toggle} />
         </h3>
         {trailing}
       </header>
-      <FoldBody className="flex flex-col gap-2 pt-2" folded={folded}>
+      <FoldBody className="flex flex-col gap-1.5 pt-1" folded={folded}>
         {children}
       </FoldBody>
     </section>
@@ -73,9 +70,9 @@ function FoldCard({ children, fold, label, trailing }: CardProps & { fold: Activ
 
 function PlainCard({ children, label, trailing }: Omit<CardProps, 'fold'>) {
   return (
-    <section className="flex flex-col gap-2 rounded-xl bg-(--ui-bg-quaternary,var(--chrome-action-hover)) p-3">
-      <header className="flex min-h-5 items-center justify-between gap-2 text-[0.6875rem] text-(--ui-text-tertiary)">
-        <h3 className="font-medium tracking-wide uppercase">{label}</h3>
+    <section className="brain-card flex flex-col gap-1.5">
+      <header className="flex min-h-7 items-center justify-between gap-2 text-xs text-(--ui-text-tertiary)">
+        <h3 className="brain-section-title">{label}</h3>
         {trailing}
       </header>
       {children}
@@ -102,19 +99,11 @@ export function Segmented<T extends string>({
   value: T
 }) {
   return (
-    <div
-      className="flex min-w-0 gap-0.5 rounded-full bg-(--ui-bg-quaternary,var(--chrome-action-hover)) p-0.5"
-      role="tablist"
-    >
+    <div className="flex min-w-0" data-dot-tabs="" role="tablist">
       {options.map(option => (
         <button
           aria-selected={option.value === value}
-          className={cn(
-            'h-6 min-w-0 flex-auto truncate rounded-full px-1.5 text-center text-xs transition-colors',
-            option.value === value
-              ? 'bg-(--ui-bg-elevated,var(--ui-bg-editor)) text-foreground shadow-sm'
-              : 'text-(--ui-text-secondary) hover:text-foreground'
-          )}
+          className="h-7 min-w-0 cursor-pointer truncate"
           key={option.value}
           onClick={() => onChange(option.value)}
           role="tab"

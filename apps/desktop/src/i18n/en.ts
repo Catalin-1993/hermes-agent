@@ -4947,7 +4947,8 @@ export const en: Translations = {
       noFolder: 'This chat has no folder.',
       title: 'Environment'
     },
-    more: 'More',
+    menu: 'Menu',
+    project: 'Project',
     tabs: { activity: 'Activity', changes: 'Changes', progress: 'Progress' },
     title: 'Brain'
   },

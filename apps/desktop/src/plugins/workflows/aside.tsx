@@ -41,6 +41,7 @@ export function Aside<Id extends string>({
       <div className="shrink-0 border-b border-(--card-well-stroke) px-3 py-2.5">
         <div
           className="flex min-h-8 gap-px rounded-[9px] bg-(--card-well) p-[3px] shadow-[inset_0_0_0_1px_var(--card-well-stroke)]"
+          data-dot-tabs=""
           role="tablist"
         >
           {tabs.map(t => (

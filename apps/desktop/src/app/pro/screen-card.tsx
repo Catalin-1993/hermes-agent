@@ -117,7 +117,7 @@ export function ScreenCard() {
       }
     >
       <div
-        className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-(--ui-bg-elevated,var(--ui-bg-editor)) ring-1 ring-(--ui-stroke-tertiary)"
+        className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-(--ui-stroke-tertiary)"
         data-slot="pro-screen-frame"
       >
         {frame ? (

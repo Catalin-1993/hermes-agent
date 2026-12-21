@@ -39,9 +39,9 @@ export function useActivityFold(id: ActivityFoldId): [boolean, () => void] {
 export function FoldChevron({ folded }: { folded: boolean }) {
   return (
     <Codicon
-      className={cn('shrink-0 transition-transform duration-200', folded && '-rotate-90')}
+      className={cn('shrink-0 text-(--ui-text-tertiary) transition-transform duration-200', folded && '-rotate-90')}
       name="chevron-down"
-      size="0.75rem"
+      size="1.125rem"
     />
   )
 }
@@ -51,7 +51,7 @@ export function FoldTitle({ folded, label, onToggle }: { folded: boolean; label:
   return (
     <button
       aria-expanded={!folded}
-      className="-mx-1 flex min-w-0 cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 tracking-[inherit] uppercase transition-colors hover:text-foreground"
+      className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-md py-0.5 text-foreground"
       onClick={onToggle}
       type="button"
     >
@@ -121,7 +121,7 @@ export function ProFoldToggle({ id }: { id: ActivityFoldId }) {
     <button
       aria-expanded={!folded}
       aria-label={folded ? t.pro.folds.open : t.pro.folds.fold}
-      className="-ml-1 grid size-5 shrink-0 cursor-pointer place-items-center rounded-md text-(--ui-text-tertiary) transition-colors hover:text-foreground"
+      className="grid size-[1.125rem] shrink-0 cursor-pointer place-items-center rounded-md text-(--ui-text-tertiary) transition-colors hover:text-foreground"
       onClick={toggle}
       type="button"
     >

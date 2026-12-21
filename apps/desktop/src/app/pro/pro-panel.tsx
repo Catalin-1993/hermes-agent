@@ -15,9 +15,7 @@ import { useState } from 'react'
 
 import { FilesPane, ReviewPaneContent } from '@/app/contrib/panes'
 import { selectScope } from '@/app/right-sidebar/review/scope-row'
-import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
-import { cn } from '@/lib/utils'
 import { $reviewScope } from '@/store/review'
 
 import { ActivityTab } from './activity-tab'
@@ -37,27 +35,17 @@ function IconTabs({ onChange, value }: { onChange: (tab: ProTab) => void; value:
   const { t } = useI18n()
 
   return (
-    <div
-      className="mx-auto flex w-full max-w-72 gap-0.5 rounded-full bg-(--ui-bg-quaternary,var(--chrome-action-hover)) p-0.5"
-      data-slot="pro-tabs"
-      role="tablist"
-    >
+    <div className="flex w-full min-w-0" data-dot-tabs="" data-slot="pro-tabs" role="tablist">
       {TABS.map(tab => (
         <button
           aria-selected={tab.id === value}
-          className={cn(
-            'flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 text-[0.6875rem] transition-colors',
-            tab.id === value
-              ? 'bg-(--ui-bg-elevated,var(--ui-bg-editor)) text-foreground shadow-sm'
-              : 'text-(--ui-text-tertiary) hover:text-foreground'
-          )}
+          className="h-7 min-w-0 cursor-pointer truncate"
           key={tab.id}
           onClick={() => onChange(tab.id)}
           role="tab"
           type="button"
         >
-          <Codicon className="shrink-0" name={tab.icon} size="0.8125rem" />
-          <span className="max-w-full truncate">{t.pro.tabs[tab.id]}</span>
+          {t.pro.tabs[tab.id]}
         </button>
       ))}
     </div>

@@ -23,7 +23,7 @@ import {
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $sidebarOpen, CHAT_SIDEBAR_PANE_ID, toggleSidebarOpen } from '@/store/layout'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
-import { $proMode } from '@/store/pro-mode'
+import { $proMode, useProMode } from '@/store/pro-mode'
 import { TILE_PANE_PREFIX } from '@/store/session-focus'
 import { usePortalShell } from '@/store/shell-variant'
 import { $companionChats } from '@/store/side-chat'
@@ -92,6 +92,7 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
       })
     : 'standard'
   const holdsWindowTools = useStore($windowToolsZone) === node.id
+  const pro = useProMode()
 
   const toOverflowEntries = (): OverflowTabEntry[] =>
     options.shown.map(id => {
@@ -141,8 +142,8 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
       stripTrailing: (
         <>
           {overflowCount > 0 && <PortalTabOverflowChip hiddenCount={overflowCount} tabs={toOverflowEntries()} />}
-          {advanced ? (
-            holdsWindowTools ? (
+          {advanced || pro ? (
+            advanced && holdsWindowTools ? (
               <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools" data-window-tools="">
                 <PortalWindowTools groupId={node.id} shownPanes={options.shown} />
               </div>
@@ -375,12 +376,16 @@ function PortalSimpleStackedTools({ paneId }: { paneId: string }) {
 }
 
 /** The window's three buttons, always in this order and in its top-right corner: open a tool,
- *  notifications, the right side panel. */
+ *  notifications, the right side panel. In Brain (Pro Mode) the bell leads and the menu stands by the panel's
+ *  own button. */
 function PortalWindowTools({ groupId, shownPanes }: { groupId?: string; shownPanes?: readonly string[] }) {
+  const pro = useProMode()
+
   return (
     <>
+      {pro && <ProNotificationsBell />}
       <PortalPanelAddToolMenu groupId={groupId} shownPanes={shownPanes} />
-      <ProNotificationsBell />
+      {!pro && <ProNotificationsBell />}
       <PortalSidePanelToggle />
     </>
   )

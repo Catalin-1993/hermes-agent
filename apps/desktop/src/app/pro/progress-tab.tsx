@@ -28,7 +28,7 @@ import {
   writeChatBoard,
   writeProjectMap
 } from './board-store'
-import { Card, Dot, Empty, STATUS_TONE, useAgo } from './pro-ui'
+import { Card, Dot, Empty, useAgo } from './pro-ui'
 
 const NOTE_ORDER: readonly NoteStatus[] = ['done', 'now', 'next', 'talked', 'failed']
 
@@ -53,12 +53,12 @@ function Refresh({ busy, onClick, title }: { busy: boolean; onClick: () => void;
     <Tip label={title}>
       <button
         aria-label={title}
-        className="grid size-6 place-items-center rounded-md text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground disabled:opacity-50"
+        className="grid size-7 cursor-pointer place-items-center rounded-md text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground disabled:opacity-50"
         disabled={busy}
         onClick={onClick}
         type="button"
       >
-        <Codicon name="refresh" size="0.75rem" spinning={busy} />
+        <Codicon name="refresh" size="1rem" spinning={busy} />
       </button>
     </Tip>
   )
@@ -92,7 +92,7 @@ function ChatView({ catchUp }: { catchUp: ReactNode }) {
   }
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="brain-sections flex flex-col">
       <Card
         fold="where"
         label={copy.where}
@@ -103,7 +103,12 @@ function ChatView({ catchUp }: { catchUp: ReactNode }) {
           </span>
         }
       >
-        <p className="text-[0.8125rem] leading-relaxed text-foreground">
+        <p
+          className={cn(
+            'text-[0.8125rem] leading-relaxed',
+            board?.where ? 'text-foreground' : 'text-(--ui-text-tertiary)'
+          )}
+        >
           {board?.where || (writingNow ? copy.writing : copy.notYet)}
         </p>
         {ago && board?.where && <p className="text-[0.6875rem] text-(--ui-text-tertiary)">{copy.updated(ago)}</p>}
@@ -150,30 +155,15 @@ function NotesBoard({ board }: { board: ChatBoard }) {
   }
 
   return (
-    <section
-      className="grid grid-cols-2 gap-2 rounded-xl p-2.5"
-      data-slot="pro-whiteboard"
-      style={{
-        backgroundColor: 'var(--ui-bg-quaternary, var(--chrome-action-hover))',
-        backgroundImage:
-          'radial-gradient(color-mix(in oklab, var(--ui-text-tertiary) 30%, transparent) 1px, transparent 1px)',
-        backgroundSize: '14px 14px'
-      }}
-    >
+    <section className="grid grid-cols-2 gap-x-4 gap-y-3" data-slot="pro-whiteboard">
       {filled.map(status => (
         <div className="flex min-w-0 flex-col gap-1.5" key={status}>
-          <h4 className="flex items-center gap-1.5 text-[0.6875rem] font-medium tracking-wide text-(--ui-text-tertiary) uppercase">
+          <h4 className="flex items-center gap-2 text-xs font-medium text-(--ui-text-secondary)">
             <Dot tone={status} />
             {copy.status[status]}
           </h4>
           {board.notes[status].map(note => (
-            <p
-              className="rounded-md px-2 py-1.5 text-xs leading-snug text-foreground [overflow-wrap:anywhere]"
-              key={note}
-              style={{
-                background: `color-mix(in oklab, ${STATUS_TONE[status]} 16%, var(--ui-bg-elevated, var(--ui-bg-editor)))`
-              }}
-            >
+            <p className="pl-4 text-xs leading-snug text-foreground [overflow-wrap:anywhere]" key={note}>
               {note}
             </p>
           ))}
@@ -207,7 +197,7 @@ function ProjectView({ boardWhere }: { boardWhere: string }) {
   const total = map?.milestones.length ?? 0
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="brain-sections flex flex-col">
       <Card
         label={copy.idea}
         trailing={
@@ -217,7 +207,12 @@ function ProjectView({ boardWhere }: { boardWhere: string }) {
           </span>
         }
       >
-        <p className="text-[0.8125rem] leading-relaxed text-foreground">
+        <p
+          className={cn(
+            'text-[0.8125rem] leading-relaxed',
+            map?.idea ? 'text-foreground' : 'text-(--ui-text-tertiary)'
+          )}
+        >
           {map?.idea || (writingNow ? copy.mapping : copy.notYet)}
         </p>
         {error && <p className="text-xs text-(--ui-red,#f85149)">{error}</p>}
@@ -308,17 +303,9 @@ function CatchUpCard({ onClose, result }: { onClose: () => void; result: CatchUp
   const away = useAgo(result.since)
 
   return (
-    <section
-      className="flex flex-col gap-2.5 rounded-xl p-3"
-      data-slot="pro-catch-up"
-      style={{
-        background: 'color-mix(in oklab, var(--ui-accent) 10%, var(--ui-bg-quaternary, var(--chrome-action-hover)))'
-      }}
-    >
+    <section className="flex flex-col gap-2.5" data-slot="pro-catch-up">
       <header className="flex items-center justify-between gap-2">
-        <h3 className="text-[0.6875rem] font-medium tracking-wide text-(--ui-text-tertiary) uppercase">
-          {copy.sinceAway(away ?? '')}
-        </h3>
+        <h3 className="brain-section-title">{copy.sinceAway(away ?? '')}</h3>
         <button
           aria-label={t.common.close}
           className="grid size-5 place-items-center rounded text-(--ui-text-tertiary) hover:text-foreground"
@@ -360,16 +347,23 @@ function ProjectCard({ boardWhere }: { boardWhere: string }) {
   const total = map?.milestones.length ?? 0
 
   return (
-    <section className="flex flex-col gap-2.5">
+    <section className="flex flex-col">
       <button
         aria-expanded={open}
-        className="flex flex-col gap-2 rounded-xl bg-(--ui-bg-quaternary,var(--chrome-action-hover)) p-3 text-left transition-colors hover:bg-(--ui-control-hover-background)"
+        className="flex cursor-pointer flex-col gap-1.5 text-left"
         onClick={() => setOpen(value => !value)}
         type="button"
       >
-        <span className="flex items-center justify-between gap-2 text-[0.6875rem] text-(--ui-text-tertiary)">
-          <span className="font-medium tracking-wide uppercase">{copy.project}</span>
-          <Codicon name={open ? 'chevron-up' : 'chevron-down'} size="0.75rem" />
+        <span className="brain-section-title flex min-h-7 items-center gap-2.5">
+          <Codicon
+            className={cn(
+              'shrink-0 text-(--ui-text-tertiary) transition-transform duration-200',
+              !open && '-rotate-90'
+            )}
+            name="chevron-down"
+            size="1.125rem"
+          />
+          {copy.project}
         </span>
         {total > 0 && (
           <span className="h-1.5 overflow-hidden rounded-full bg-(--ui-stroke-tertiary)">
@@ -428,19 +422,19 @@ export function ProgressTab() {
   const catchUpButton = (
     <Tip label={path ? copy.catchUpHint : copy.projectEmpty}>
       <button
-        className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[0.6875rem] font-medium text-(--ui-accent) normal-case transition-colors hover:bg-[color-mix(in_oklab,var(--ui-accent)_14%,transparent)] disabled:opacity-50"
+        className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-(--ui-text-secondary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground disabled:opacity-50"
         disabled={!path || catchingUp}
         onClick={startCatchUp}
         type="button"
       >
-        <Codicon name="history" size="0.6875rem" />
+        <Codicon name="history" size="0.875rem" />
         {copy.catchUp}
       </button>
     </Tip>
   )
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="brain-sections flex flex-col">
       {catchUpBody}
       <ChatView catchUp={catchUpButton} />
       <ProjectCard boardWhere={board?.where ?? ''} />

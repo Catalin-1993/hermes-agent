@@ -4274,7 +4274,8 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       writing: string
     }
     changed: string
-    more: string
+    menu: string
+    project: string
     folds: { fold: string; foldAll: string; open: string; openAll: string }
     environment: {
       branch: string

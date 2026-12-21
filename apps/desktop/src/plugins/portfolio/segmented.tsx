@@ -26,6 +26,7 @@ export function Segmented<T extends string>({
     <div
       aria-label={label}
       className={cn('flex max-w-full gap-0.5 overflow-x-auto bg-(--card-well)', 'rounded-md p-0.5', fill && 'w-full')}
+      data-dot-tabs=""
       role="radiogroup"
     >
       {options.map(option => {
