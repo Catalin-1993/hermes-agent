@@ -1148,6 +1148,8 @@ export function SimplifiedGlobalNav({
     onNavigate(item)
   }
 
+  const chatItem = items.find(item => item.area === 'chat')
+
   const renderRailItem = (item: (typeof items)[number], arrange?: ReactNode) => {
     // Brain (Pro Mode): with room for it, the chat row is New chat and its agent picker; the icon rail keeps the icon.
     if (pro && item.area === 'chat' && !collapsed) {
@@ -1240,21 +1242,31 @@ export function SimplifiedGlobalNav({
         </Tip>
       </div>
       {pro ? (
-        <BrainRailList
-          collapsed={collapsed}
-          items={defaultRailNavOrder(items)}
-          onOpen={openItem}
-          renderRow={renderRailItem}
-        >
-          <BrainRailProjects shown={collapsed} />
-        </BrainRailList>
+        <>
+          {/* Brain (Pro Mode): New chat stays put above the menu; everything under it scrolls as one list. */}
+          {!collapsed && chatItem && renderRailItem(chatItem)}
+          <div className="brain-menu-scroll" data-slot="brain-menu-scroll">
+            <BrainRailList
+              collapsed={collapsed}
+              items={defaultRailNavOrder(items)}
+              omit={collapsed ? undefined : chatItem?.id}
+              onOpen={openItem}
+              renderRow={renderRailItem}
+            >
+              <BrainRailProjects shown={collapsed} />
+            </BrainRailList>
+            {!collapsed && brainSections}
+          </div>
+        </>
       ) : (
-        <CommunityRailRows
-          pages={primaryItems.map(item => renderRailItem(item))}
-          plugins={pluginItems.map(item => renderRailItem(item))}
-        />
+        <>
+          <CommunityRailRows
+            pages={primaryItems.map(item => renderRailItem(item))}
+            plugins={pluginItems.map(item => renderRailItem(item))}
+          />
+          {!collapsed && brainSections}
+        </>
       )}
-      {!collapsed && brainSections}
       <div className="portal-rail-group portal-rail-foot">
         {footer}
         <PortalUpdateRow />

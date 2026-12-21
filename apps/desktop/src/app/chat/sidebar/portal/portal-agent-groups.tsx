@@ -64,11 +64,7 @@ import { ProfileGroupHeaderSlot } from '../gateway-groups'
 import { useHiddenAgentCopy } from '../hidden-agent-copy'
 import { SimplifiedBotChatRow, useBotModeLoaded } from '../simplified-bot-chat-row'
 import { SimplifiedGatewayHeader } from '../simplified-gateway-header'
-import {
-  newChatOpensNewTab,
-  newSessionSplitTarget,
-  startSimplifiedAgentSession
-} from '../simplified-new-session-model'
+import { newChatOpensNewTab, newSessionSplitTarget, startSimplifiedAgentSession } from '../simplified-new-session-model'
 import { sessionRowKey } from '../simplified-session-identity'
 import {
   agentKey,
@@ -114,6 +110,10 @@ interface PortalAgentGroupsProps {
   /** Create a new chat as its own tab (classic's occupied-"+" rule; ⌘/⌃-click always). */
   onNewSessionSplit?: NewSessionSplitHandler
   scrollRef: RefObject<HTMLDivElement | null>
+  /** Brain's menu (Pro Mode): agent groups start folded, so a long roster opens as a short list of names. */
+  embedded?: boolean
+  /** The one machine needs no heading of its own: its agents stand straight under Agents, which carries its "+". */
+  soleMachine?: boolean
 }
 
 /** The card's New chat "+". The tab it stacks waits on session.create, so while that is pending it
@@ -137,13 +137,18 @@ function AgentNewChatButton({ agent, ...props }: ComponentProps<typeof Button> &
   )
 }
 
-interface AgentCardProps extends Pick<PortalAgentGroupsProps, 'onNewSessionSplit' | 'onToggle' | 'onOpenAgent' | 'pending'> {
+interface AgentCardProps extends Pick<
+  PortalAgentGroupsProps,
+  'onNewSessionSplit' | 'onToggle' | 'onOpenAgent' | 'pending'
+> {
   agent: SimplifiedAgent
   /** The agent key the focused chat belongs to: each card asks it for itself, so a click
    *  re-renders the card it leaves and the card it lands on, not the whole list. */
   viewedAgentKeyOf: (focused: null | string) => string
   open: boolean
   /** Whether the machine around this agent is open: its outline only shows while the device shows. */
+  /** Scrolls itself into view when its chat is opened. */
+  follows: boolean
   deviceOpen: boolean
   /** A search holds the card open: its disclosure stands down and records nothing. */
   forcedOpen: boolean
@@ -220,6 +225,21 @@ function useCondensedChatCount(chats: AgentChatCount): string | undefined {
   return chats.more ? `${chats.value}+` : chats.value ? String(chats.value) : ''
 }
 
+const NO_SESSIONS: SessionInfo[] = []
+
+/** What a folded agent group still has going on, so folding never hides work or a question. */
+function SectionRollup({ id, open, sessions }: { id: string; open: boolean; sessions: SessionInfo[] }) {
+  const row = useI18n().t.sidebar.row
+  const { summary } = useCollapsedLiveSummary(open, sessions)
+
+  return summary.dominant ? (
+    <>
+      <span className="sr-only">{formatCollapsedRollupSpoken(summary, row)}</span>
+      <PortalCollapsedRollup slotKey={id} summary={summary} />
+    </>
+  ) : null
+}
+
 /** An agent block inside its machine (1250:37611): colour tile, name over a second line, then the
  *  menu and a new chat (hover/focus affordances) and the disclosure, with its chats underneath. */
 function AgentCard({
@@ -227,6 +247,7 @@ function AgentCard({
   viewedAgentKeyOf,
   open,
   deviceOpen,
+  follows,
   forcedOpen,
   hidden,
   chats,
@@ -245,7 +266,7 @@ function AgentCard({
   const selected = useStoreSelector($focusedStoredSessionId, focused => viewedAgentKeyOf(focused) === agentKey(agent))
   const caretRef = useCaretFlip(open)
   const outlineRef = useAgentOutline(open, deviceOpen)
-  const headingRef = useRevealWhenSelected<HTMLDivElement>(selected)
+  const headingRef = useRevealWhenSelected<HTMLDivElement>(selected && follows)
   const hydratingConnections = useStore($hydratingSecondaryConnections)
   const toggleLabel = `${open ? t.common.collapse : t.common.expand}: ${agent.label}`
   const hydrating =
@@ -372,11 +393,7 @@ function AgentCard({
           )}
         </div>
       </PortalAgentContextMenu>
-      <PortalDisclosure
-        className="portal-agent-body-clip"
-        open={open}
-        ownerSelector=".portal-agent-collapse"
-      >
+      <PortalDisclosure className="portal-agent-body-clip" open={open} ownerSelector=".portal-agent-collapse">
         {() => (
           <>
             <ProfileGroupHeaderSlot
@@ -584,7 +601,11 @@ function agentOrderFor(
 
       // The card's own verbs are not a drag handle (nor the arrow's slot, which takes the press while a
       // search holds the arrow disabled).
-      if (target.closest('.portal-agent-menu-trigger, .portal-agent-new, .portal-agent-collapse, .portal-agent-collapse-hold')) {
+      if (
+        target.closest(
+          '.portal-agent-menu-trigger, .portal-agent-new, .portal-agent-collapse, .portal-agent-collapse-hold'
+        )
+      ) {
         event.preventDefault()
 
         return
@@ -723,8 +744,7 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
   const machineKeys = orderedGroups
     .filter(
       ([, entry]) =>
-        entry.agents.length > 0 ||
-        (!query && (entry.total === 0 || (Boolean(props.filtering) && entry.visible > 0)))
+        entry.agents.length > 0 || (!query && (entry.total === 0 || (Boolean(props.filtering) && entry.visible > 0)))
     )
     .map(([key]) => key)
   const shownMachines = new Set(machineKeys)
@@ -770,6 +790,7 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
         )}
         collapsedSessions={collapsedSessions}
         deviceOpen={deviceOpen}
+        follows={!props.embedded}
         forcedOpen={Boolean(query)}
         hidden={isHidden(agent)}
         key={agentRowKey(agent)}
@@ -812,7 +833,7 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
 
     return blocks.map(block => {
       const id = JSON.stringify(['section', connectionId, block.id])
-      const open = Boolean(query) || (props.expanded[id] ?? true)
+      const open = Boolean(query) || (props.expanded[id] ?? !props.embedded)
 
       return (
         <div
@@ -823,6 +844,11 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
           role="group"
         >
           <PortalSectionHeader
+            action={
+              props.embedded && (
+                <SectionRollup id={id} open={open} sessions={open ? NO_SESSIONS : block.rows.flatMap(chatsOf)} />
+              )
+            }
             count={block.rows.length}
             label={block.name || b.sections.unassigned}
             onToggle={query ? undefined : () => props.onToggle(id, open)}
@@ -850,7 +876,7 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
           const gatewayId = JSON.stringify(['gateway', machineKey])
           const legacyLocalId = machineKey === 'local' ? JSON.stringify(['gateway', null]) : null
           const expandedOpen = props.expanded[gatewayId] ?? (legacyLocalId ? props.expanded[legacyLocalId] : undefined)
-          const open = Boolean(query) || (expandedOpen ?? true)
+          const open = Boolean(query) || props.soleMachine || (expandedOpen ?? true)
           const machine = props.newAgent.find(offer => machineOrderKey(offer.connectionId) === machineKey)!
           const machineIndex = machineKeys.indexOf(machineKey)
           const machineDragging = dragMachine === machineKey
@@ -968,21 +994,19 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
                 setArmedMachine(current => (current === machineKey ? null : current))
               }}
             >
-              <SimplifiedGatewayHeader
-                agentCount={listedAgentCounts.get(machineKey) ?? 0}
-                machine={machine}
-                moveDownDisabled={machineIndex >= machineKeys.length - 1}
-                moveUpDisabled={machineIndex <= 0}
-                onMove={machineKeys.length > 1 ? delta => moveMachine(machineKey, delta) : undefined}
-                onNewAgent={props.onNewAgent}
-                onToggle={query ? undefined : () => props.onToggle(gatewayId, open)}
-                open={open}
-              />
-              <PortalDisclosure
-                className="portal-machine-agents-clip"
-                open={open}
-                ownerSelector=".portal-machine-row"
-              >
+              {!props.soleMachine && (
+                <SimplifiedGatewayHeader
+                  agentCount={listedAgentCounts.get(machineKey) ?? 0}
+                  machine={machine}
+                  moveDownDisabled={machineIndex >= machineKeys.length - 1}
+                  moveUpDisabled={machineIndex <= 0}
+                  onMove={machineKeys.length > 1 ? delta => moveMachine(machineKey, delta) : undefined}
+                  onNewAgent={props.onNewAgent}
+                  onToggle={query ? undefined : () => props.onToggle(gatewayId, open)}
+                  open={open}
+                />
+              )}
+              <PortalDisclosure className="portal-machine-agents-clip" open={open} ownerSelector=".portal-machine-row">
                 {() => (
                   <div className="portal-machine-agents">
                     {group.length > 0 ? (

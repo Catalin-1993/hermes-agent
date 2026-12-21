@@ -78,6 +78,8 @@ interface BrainRailListProps<T extends BrainRailItem> {
   collapsed: boolean
   items: readonly T[]
   onOpen: (item: T) => void
+  /** A row its host draws elsewhere (New chat above the scroll): still arranged, not listed here. */
+  omit?: string
   /** One row, with the arranging actions its right-click menu starts with. */
   renderRow: (item: T, arrange: ReactNode) => ReactNode
 }
@@ -86,12 +88,14 @@ export function BrainRailList<T extends BrainRailItem>({
   children,
   collapsed,
   items,
+  omit,
   onOpen,
   renderRow
 }: BrainRailListProps<T>) {
   const prefs = useStore($railNavPrefs)
   const rows = useMemo(() => arrangeRailNav(items, prefs), [items, prefs])
-  const ids = rows.shown.map(item => item.id)
+  const listed = rows.shown.filter(item => item.id !== omit)
+  const ids = listed.map(item => item.id)
   const [dragging, setDragging] = useState<null | string>(null)
   const list = useRef<HTMLDivElement>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: LIFT }))
@@ -128,13 +132,13 @@ export function BrainRailList<T extends BrainRailItem>({
       sensors={sensors}
     >
       <div
-        className="portal-rail-group brain-rail min-h-0 flex-1 overflow-y-auto"
+        className="portal-rail-group brain-rail"
         data-arranging={dragging ? '' : undefined}
         data-slot="rail-core"
         ref={list}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          {rows.shown.map(item => (
+          {listed.map(item => (
             <RailItem id={item.id} key={item.id} neighbours={ids} rows={rows}>
               {renderRow(item, <ArrangeActions id={item.id} ids={ids} rows={rows} />)}
             </RailItem>

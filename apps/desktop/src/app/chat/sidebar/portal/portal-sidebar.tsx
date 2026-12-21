@@ -91,7 +91,12 @@ import {
 import { PortalPinnedEmpty } from './portal-pinned-empty'
 import { PortalSectionHeader } from './portal-section-header'
 import { filterPortalSessions, sortPortalSessions } from './portal-session-filter'
-import { PortalSidebarHead, PortalSidebarSearchField, usePortalSidebarSearch } from './portal-sidebar-head'
+import {
+  PortalSidebarHead,
+  PortalSidebarMore,
+  PortalSidebarSearchField,
+  usePortalSidebarSearch
+} from './portal-sidebar-head'
 import { PortalSidebarLiveRegion } from './portal-sidebar-live-region'
 import { PortalSubagentPopoverHost } from './portal-subagent-popover'
 import { UsageStatsCard } from './usage-stats-card'
@@ -719,13 +724,16 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
     const noGroupChats = !searching && groups && groups.rooms.length + groups.names.length === 0
 
     const { backendOwnersByAgent, resolvedProjectsByAgent } = agentChats
+    // Inside Brain's menu the whole menu scrolls, so there is no height of its own to fit chats into: each open agent
+    // keeps the plain cap.
+    const fitted = embedded ? { agentsViewportHeight: 0, screenChromePx: 0, sectionsHeight: 0 } : layoutMetrics
     const dynamicLimits = buildAgentChatLimits(agentChats, {
-      agentsViewportHeight: layoutMetrics.agentsViewportHeight,
+      agentsViewportHeight: fitted.agentsViewportHeight,
       compact: compactDensity,
       groupRows: groups ? groups.rooms.length + groups.names.length : 0,
       pinnedRows: pinned.length,
-      screenChromePx: layoutMetrics.screenChromePx,
-      sectionsHeight: layoutMetrics.sectionsHeight
+      screenChromePx: fitted.screenChromePx,
+      sectionsHeight: fitted.sectionsHeight
     })
     return (
       <>
@@ -764,10 +772,16 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
           <SimplifiedAgentList
             agents={agents}
             allSessions={all}
+            embedded={embedded}
             expanded={expanded}
             filtering={statusOrArchivedFiltering}
             hasMore={agentHasMore}
-            headerAction={noGroupChats ? <PortalNewGroupChatAction variant="chat-plus" /> : undefined}
+            headerAction={
+              <>
+                {noGroupChats && <PortalNewGroupChatAction variant="chat-plus" />}
+                {embedded && <PortalSidebarMore search={searchBox} />}
+              </>
+            }
             hideMessaging={hideMessaging}
             onNewSessionSplit={props.onNewSessionSplit}
             onResumeSession={shared.onResumeSession}
@@ -937,7 +951,8 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
                 </div>
               )
             }}
-            revealSession={revealSession}
+            // Brain's menu is one scroll with the pins at its top: opening one must not carry the menu away from it.
+            revealSession={embedded ? null : revealSession}
           />
         </div>
       </>

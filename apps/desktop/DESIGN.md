@@ -2670,7 +2670,10 @@ ink beside the brand pixel.
   day (4 AM) drops what was finished and keeps the rest in order. In a narrow pane the overview steps aside.
 - Brain's left menu (Pro Mode) opens with New chat and its agent picker, and carries the community's Pinned, Group
   chats and Agents under the projects: the same components, `embedded` (`app/pro/pro-nav-sections.tsx`), never copies.
-  The menu is narrower than their own column, so an agent is one plain row there — face, name, actions on hover. A new
+  The menu is narrower than their own column, so an agent is one plain row there — face, name, actions on hover. Under
+  New chat the whole menu is one scroll that only its owner moves; nothing in it scrolls by itself. Captions are small
+  with the count as plain text; search, filters and mark all read share one "⋯" beside Agents. The only machine has no
+  heading while it answers, and agent groups start folded, showing what still works inside them. A new
   chat with a named agent opens on its face, name and question (`components/chat/agent-intro.tsx`).
 - **Menus open, they don't pop.** Every DropdownMenu and Select (`components/ui/menu.ts`, `.menu-motion` in
   styles.css) fades in with a small rise from its trigger in 160ms and fades out faster; the surface has a

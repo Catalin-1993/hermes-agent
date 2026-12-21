@@ -80,8 +80,14 @@ describe('ProNavSections', () => {
     const { container } = show(handlers)
 
     expect(container.querySelector('.brain-agents [data-slot="agent-section"]')).not.toBeNull()
-    expect(screen.getByRole('button', { name: en.sidebar.filter.filters })).toBeTruthy()
-    expect(screen.getByRole('button', { name: en.sidebar.searchAria })).toBeTruthy()
+    // One "⋯" at the end of the Agents caption holds search, filters and mark all read; no row of buttons above.
+    expect(screen.queryByRole('button', { name: en.sidebar.filter.filters })).toBeNull()
+    expect(screen.queryByRole('button', { name: en.sidebar.searchAria })).toBeNull()
+    fireEvent.keyDown(screen.getByRole('button', { name: en.composer.moreOptions }), { key: 'Enter' })
+    expect(screen.getByRole('menuitem', { name: en.sidebar.searchAria })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: en.sidebar.filter.filters })).toBeTruthy()
+    fireEvent.click(screen.getByRole('menuitem', { name: en.sidebar.searchAria }))
+    expect(container.querySelector('.portal-sidebar-search-row input')).not.toBeNull()
     expect(container.querySelector('.portal-sidebar-wordmark')).toBeNull()
     expect(container.querySelector('[data-slot="new-session-split"]')).toBeNull()
     expect(screen.getAllByText('Plan the launch')).toHaveLength(1)

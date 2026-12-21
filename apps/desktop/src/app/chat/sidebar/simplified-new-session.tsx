@@ -91,12 +91,15 @@ interface ClickModifiers {
 
 export function SimplifiedNewSession({
   hidden = false,
+  keycaps = true,
   sessions,
   onFallback,
   onSplit
 }: {
   /** Render nothing while keeping the shortcut claim mounted (e.g. while sidebar search owns the slot). */
   hidden?: boolean
+  /** Name the shortcut on the row; the shortcut itself works either way. */
+  keycaps?: boolean
   sessions: SessionInfo[]
   /** The host's own fresh-draft action, run when this row has no agent to start. A host that mounts
    *  the row purely as a picker omits it — the row then declines the shortcut rather than swallowing
@@ -272,7 +275,9 @@ export function SimplifiedNewSession({
     >
       <IconMessage aria-hidden className="portal-new-session-icon" />
       <span className="portal-new-session-label">{t.sidebar.nav['new-session']}</span>
-      {shortcut && <KbdCombo aria-hidden className="portal-kbd" combo={shortcut} data-slot="new-session-shortcut" />}
+      {keycaps && shortcut && (
+        <KbdCombo aria-hidden className="portal-kbd" combo={shortcut} data-slot="new-session-shortcut" />
+      )}
     </Button>
   )
 

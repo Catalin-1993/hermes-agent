@@ -5,8 +5,9 @@
  * `brainSections`), so the community rail itself stays as it ships; with Pro Mode off it renders nothing.
  *
  * Neither part is a copy: the projects are Brain's classic sidebar (chat/sidebar/index.tsx, `embedded`) and the sections
- * are the community's sidebar (chat/sidebar/portal/portal-sidebar.tsx, `embedded`), with all they do there — search,
- * filters, mark all read, drag to pin or reorder, row menus, agents per machine.
+ * are the community's sidebar (chat/sidebar/portal/portal-sidebar.tsx, `embedded`), with all they do there: drag to
+ * pin or reorder, row menus, and search, filters and mark all read in the "⋯" beside Agents. They do not scroll on
+ * their own: the menu around them does, as one list.
  */
 
 import './pro-nav-sections.css'

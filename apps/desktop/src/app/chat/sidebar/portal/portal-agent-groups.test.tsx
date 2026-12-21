@@ -97,7 +97,8 @@ function groupsTree(
   query = '',
   sessionsByAgent: Map<string, SessionInfo[]> = new Map(),
   owner: null | string = 'studio',
-  filtering = false
+  filtering = false,
+  menu: Pick<Parameters<typeof PortalAgentGroups>[0], 'embedded' | 'soleMachine'> = {}
 ) {
   return (
     <MemoryRouter>
@@ -117,6 +118,7 @@ function groupsTree(
             query={query}
             renderSessions={() => null}
             scrollRef={{ current: null }}
+            {...menu}
           />
         </RootTooltipProvider>
       </StableNavigateProvider>
@@ -827,6 +829,25 @@ describe('Bot Mode roster sections', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Research' }))
     expect(onToggle).toHaveBeenCalledWith(JSON.stringify(['section', 'studio', 'r']), false)
+  })
+
+  it('starts Brain’s menu with the groups folded and its only machine unnamed, keeping a choice to open one', () => {
+    $botSections.set([{ id: 'w', name: 'Writing' }])
+    $botMeta.set(filed('studio', 'drafts', 'w'))
+    const agents = [agent('studio', 'default', 'Studio'), agent('studio', 'drafts', 'Studio')]
+    const menu = { embedded: true, soleMachine: true }
+    const opened = {
+      [JSON.stringify(['section', 'studio', 'w'])]: true,
+      [JSON.stringify(['gateway', 'studio'])]: false
+    }
+
+    const view = render(groupsTree(agents, {}, undefined, '', undefined, 'studio', false, menu))
+    expect(sectionsShown()).toEqual([['Writing'], [expect.stringMatching(/unassigned/i)]])
+    expect(view.container.querySelector('[data-slot="gateway-heading"]')).toBeNull()
+
+    // A machine folded before its heading went away must not take its agents with it.
+    view.rerender(groupsTree(agents, opened, undefined, '', undefined, 'studio', false, menu))
+    expect(sectionsShown()[0]).toEqual(['Writing', 'drafts · Studio'])
   })
 
   it('files the window machine’s agents by its own unscoped roster rows when there is no fleet union', () => {

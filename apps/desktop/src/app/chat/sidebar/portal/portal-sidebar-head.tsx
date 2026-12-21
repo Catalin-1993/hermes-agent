@@ -3,6 +3,15 @@ import { type RefObject, useCallback, useEffect, useId, useRef, useState } from 
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { KbdCombo } from '@/components/ui/kbd'
 import { SearchField } from '@/components/ui/search-field'
 import { Tip } from '@/components/ui/tooltip'
@@ -16,7 +25,7 @@ import { $portalSidebarStyle, isCondensedSidebarStyle } from '@/store/portal-sid
 import { $unreadFinishedSessionIds, markAllSessionsRead } from '@/store/session'
 import { $unreadFinishedMarkers, ackAllSessionsRead } from '@/store/session-unread'
 
-import { PortalFilterMenu, usePortalFilterCustomized } from './portal-filter-menu'
+import { PortalFilterItems, PortalFilterMenu, usePortalFilterCustomized } from './portal-filter-menu'
 
 interface PortalSidebarSearch {
   open: boolean
@@ -45,6 +54,8 @@ export function usePortalSidebarSearch(setQuery: (query: string) => void): Porta
   useEffect(() => {
     if (focusRequest) {
       inputRef.current?.focus({ preventScroll: true })
+      // In a list that scrolls as a whole (Brain's menu) the field may sit above the fold.
+      inputRef.current?.scrollIntoView?.({ block: 'nearest' })
     }
   }, [focusRequest])
 
@@ -77,19 +88,18 @@ function useFilterInHeader(searchOpen: boolean): boolean {
 export function PortalSidebarHead({ embedded = false, search }: { embedded?: boolean; search: PortalSidebarSearch }) {
   const { t } = useI18n()
   const filterInHeader = useFilterInHeader(search.open)
-  const hasUnreadFinished = useStoreSelector($unreadFinishedSessionIds, ids => ids.length > 0)
-  const hasPersistedMarkers = useStoreSelector($unreadFinishedMarkers, markers =>
-    Object.values(markers).some(ids => ids.length > 0)
-  )
-  const hasUnread = hasUnreadFinished || hasPersistedMarkers
+  const hasUnread = useHasUnread()
+
+  // Brain's menu gathers these controls into the "⋯" beside Agents (PortalSidebarMore); the field stays here.
+  if (embedded) {
+    return null
+  }
 
   return (
-    <div className="portal-sidebar-head" data-window-drag={embedded ? undefined : ''}>
-      {!embedded && (
-        <div className="portal-sidebar-brand">
-          <span className="portal-sidebar-wordmark">{t.simplifiedAgents.chats}</span>
-        </div>
-      )}
+    <div className="portal-sidebar-head" data-window-drag="">
+      <div className="portal-sidebar-brand">
+        <span className="portal-sidebar-wordmark">{t.simplifiedAgents.chats}</span>
+      </div>
       <div
         className="flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
         data-slot="portal-sidebar-head-actions"
@@ -99,10 +109,7 @@ export function PortalSidebarHead({ embedded = false, search }: { embedded?: boo
             <Button
               aria-label={t.sidebar.markAllRead}
               className="portal-sidebar-search-toggle"
-              onClick={() => {
-                markAllSessionsRead()
-                ackAllSessionsRead({ includeUnloadedProfiles: true })
-              }}
+              onClick={markEverythingRead}
               size="icon"
               variant="ghost"
             >
@@ -127,6 +134,93 @@ export function PortalSidebarHead({ embedded = false, search }: { embedded?: boo
         </Tip>
       </div>
     </div>
+  )
+}
+
+function useHasUnread(): boolean {
+  const hasUnreadFinished = useStoreSelector($unreadFinishedSessionIds, ids => ids.length > 0)
+  const hasPersistedMarkers = useStoreSelector($unreadFinishedMarkers, markers =>
+    Object.values(markers).some(ids => ids.length > 0)
+  )
+
+  return hasUnreadFinished || hasPersistedMarkers
+}
+
+function markEverythingRead() {
+  markAllSessionsRead()
+  ackAllSessionsRead({ includeUnloadedProfiles: true })
+}
+
+/** Brain (Pro Mode): the chat list's controls in one "⋯" at the end of the Agents caption — search, filters and
+ *  mark all read — so the menu carries one quiet button instead of a row of them. A changed filter marks it. */
+export function PortalSidebarMore({ search }: { search: PortalSidebarSearch }) {
+  const { t } = useI18n()
+  const s = t.sidebar
+  const hasUnread = useHasUnread()
+  const customized = usePortalFilterCustomized()
+  // The closing menu hands focus back to its button; after Search it belongs in the field.
+  const toField = useRef(false)
+
+  return (
+    <DropdownMenu>
+      <Tip label={t.composer.moreOptions}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            aria-label={t.composer.moreOptions}
+            className="portal-section-action portal-sidebar-more"
+            data-active={customized ? 'true' : undefined}
+            data-slot="portal-sidebar-more"
+            onClick={event => event.stopPropagation()}
+            ref={search.toggleRef}
+            size="icon-xs"
+            type="button"
+            variant="ghost"
+          >
+            <Codicon aria-hidden name="ellipsis" size="0.875rem" />
+          </Button>
+        </DropdownMenuTrigger>
+      </Tip>
+      <DropdownMenuContent
+        align="end"
+        className="min-w-48"
+        onCloseAutoFocus={event => {
+          if (toField.current) {
+            toField.current = false
+            event.preventDefault()
+            search.inputRef.current?.focus({ preventScroll: true })
+          }
+        }}
+      >
+        <DropdownMenuItem
+          onSelect={() => {
+            if (search.open) {
+              search.close()
+            } else {
+              toField.current = true
+              search.reveal()
+            }
+          }}
+        >
+          <Search aria-hidden className="size-3.5" />
+          {search.open ? s.clearSearch : s.searchAria}
+        </DropdownMenuItem>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Codicon aria-hidden name="list-filter" size="0.875rem" />
+            {s.filter.filters}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="min-w-52">
+            <PortalFilterItems />
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        {hasUnread && (
+          <DropdownMenuItem onSelect={markEverythingRead}>
+            <Codicon aria-hidden name="check-all" size="0.875rem" />
+            {s.markAllRead}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

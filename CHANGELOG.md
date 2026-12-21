@@ -24,6 +24,20 @@ stau sus.
 
 ## Nelansat
 
+### Meniul din stânga, simplificat — 21 decembrie 2026
+
+**Schimbat (Pro Mode):**
+- **Un singur scroll.** „New chat” rămâne sus, profilul jos, iar tot ce e între ele derulează ca o singură listă, până
+  la ultimul agent. Meniul nu mai sare singur la agentul deschis.
+- **Mai aerisit.** „New chat” nu mai arată tastele scurtăturii (scurtătura merge în continuare), iar titlurile Pinned,
+  Group chats și Agents sunt mici, cu numărul scris simplu.
+- **Un meniu „⋯” lângă Agents** strânge căutarea în chaturi, filtrele și „marchează tot ca citit”.
+- **„This device” nu mai apare** cât timp ai un singur calculator și el răspunde; „+” pentru agent nou stă lângă Agents.
+- **Grupurile de agenți pornesc închise** și țin minte ce ai deschis. Un grup închis arată dacă lucrează ceva în el.
+
+**Reparat:**
+- Textul agenților nu se mai vede pe sub titlul calculatorului.
+
 ### Pinned, Group chats și Agents în meniul Brain — 20 decembrie 2026
 
 **Adăugat:**

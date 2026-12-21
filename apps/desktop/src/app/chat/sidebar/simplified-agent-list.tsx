@@ -53,6 +53,8 @@ interface SimplifiedAgentListProps {
   onNewSessionSplit?: NewSessionSplitHandler
   renderSessions: (sessions: SessionInfo[], agent: SimplifiedAgent) => ReactNode
   hasMore?: (agent: SimplifiedAgent) => boolean
+  /** Brain's menu (Pro Mode): the list is part of a menu that scrolls as a whole. */
+  embedded?: boolean
 }
 
 function useOpenAgent(owner: string | null) {
@@ -282,14 +284,16 @@ export function SimplifiedAgentList(props: SimplifiedAgentListProps) {
     !query &&
     offers.some(
       offer =>
-        !props.agents.agents.some(
-          agent => machineOrderKey(agent.connectionId) === machineOrderKey(offer.connectionId)
-        )
+        !props.agents.agents.some(agent => machineOrderKey(agent.connectionId) === machineOrderKey(offer.connectionId))
     )
   // A status/archive filter keeps each non-hidden agent's machine row (with its empty-filter hint),
   // so only a search needs a match to draw one.
   const rowsShown =
     emptyMachine || (query ? props.agents.agents.some(agent => agentMatches(props.agents, agent, query)) : listed > 0)
+  // Brain's menu with only this computer, and it answering: no machine heading, so its "+" comes up to Agents. A
+  // second machine, or this one down, brings the headings (and their status) back.
+  const [onlyOffer] = offers
+  const soleMachine = Boolean(props.embedded) && offers.length === 1 && !['closed', 'error'].includes(onlyOffer.state)
 
   return (
     <section
@@ -305,7 +309,9 @@ export function SimplifiedAgentList(props: SimplifiedAgentListProps) {
         action={
           <>
             {props.headerAction}
-            {!rowsShown && offers.length > 0 && <NewAgentFallback offers={offers} onPick={setCreating} />}
+            {(!rowsShown || soleMachine) && offers.length > 0 && (
+              <NewAgentFallback offers={offers} onPick={setCreating} />
+            )}
           </>
         }
         count={listed}
@@ -320,6 +326,7 @@ export function SimplifiedAgentList(props: SimplifiedAgentListProps) {
             onOpenAgent={agent => void openAgent(agent)}
             pending={pending}
             scrollRef={scroll}
+            soleMachine={soleMachine}
           />
         </RevealRowContext.Provider>
       </div>
