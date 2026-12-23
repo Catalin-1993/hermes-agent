@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { host } from '@hermes/plugin-sdk'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
@@ -325,5 +326,19 @@ describe('routines on the Automations page', () => {
     )
     expect(rest.createCronJob).not.toHaveBeenCalled()
     expect(await screen.findByText('It runs at 8 now.')).toBeTruthy()
+  })
+})
+
+describe('Teach a task', () => {
+  it('is offered beside the other two ways to start, and teaches the way that was picked', async () => {
+    const teach = vi.spyOn(host, 'teachTask').mockResolvedValue()
+
+    show({ flows: [invoices], jobs: [] })
+    await screen.findByText('canvas: Invoices')
+    fireEvent.click(screen.getByRole('button', { name: COPY.teach.title }))
+    fireEvent.click(await screen.findByText(COPY.teach.show))
+
+    expect(teach).toHaveBeenCalledExactlyOnceWith('show')
+    await waitFor(() => expect(screen.queryByText(COPY.teach.show)).toBeNull())
   })
 })

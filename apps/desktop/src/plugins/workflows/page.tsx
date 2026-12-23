@@ -1,7 +1,7 @@
 /**
  * The Workflows page: the open workflow across the whole page, its toolbar in the app's top bar, and
  * every other workflow behind "Automations ▾" at the start of it (workflow-switcher.tsx). Under the title, on
- * the board, New routine and New workflow; along the bottom, floating over the board, the chat bar. With
+ * the board, New routine, New workflow and Teach a task; along the bottom, floating over the board, the chat bar. With
  * none yet, the page explains the two ways to start and makes the first. A routine (one agent task on a
  * schedule) opens in the same place, on the same board and panel (routine-view.tsx).
  */
@@ -12,6 +12,9 @@ import {
   cn,
   Codicon,
   host,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   RoutinesWorkspace,
   useQuery,
   useQueryClient,
@@ -21,6 +24,7 @@ import {
 } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
+import { MenuItem } from './add-menu'
 import { createWorkflow, fetchWorkflow, fetchWorkflows, keys, type WorkflowDetail, type WorkflowSummary } from './api'
 import { Aside } from './aside'
 import { useDefaultAsideOnOpen } from './aside-resize'
@@ -79,7 +83,41 @@ function StartCard({
   )
 }
 
-/** Over the canvas, right under the page title: a new routine (first, the simple one) or a new workflow. */
+/** Teach a task, in a new chat: say how it is done, or show it in the browser. `children` is the button. */
+function TeachMenu({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const texts = COPY.teach
+
+  const teach = (way: 'describe' | 'show') => {
+    setOpen(false)
+    void host.teachTask(way)
+  }
+
+  return (
+    <Popover onOpenChange={setOpen} open={open}>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent align="start" aria-label={texts.title} className="w-72 p-1">
+        <MenuItem
+          detail={texts.describeHint}
+          icon={<Codicon name="edit" size="0.875rem" />}
+          onClick={() => teach('describe')}
+        >
+          {texts.describe}
+        </MenuItem>
+        <MenuItem
+          detail={texts.showHint}
+          icon={<Codicon className="text-(--ui-red)" name="record" size="0.875rem" />}
+          onClick={() => teach('show')}
+        >
+          {texts.show}
+        </MenuItem>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** Over the canvas, right under the page title: a new routine (first, the simple one), a new workflow, or a task
+ *  taught to the agent. */
 function NewButtons({ onCreate, onCreateRoutine }: { onCreate: () => void; onCreateRoutine: () => void }) {
   const button =
     'wf-float inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-(--card-stroke) bg-(--wf-panel) px-2.5 text-[0.75rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow) transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
@@ -94,6 +132,12 @@ function NewButtons({ onCreate, onCreateRoutine }: { onCreate: () => void; onCre
         <Codicon className="text-(--ui-purple)" name="type-hierarchy-sub" size="0.8125rem" />
         <span className="wf-new-label">{COPY.newWorkflow}</span>
       </button>
+      <TeachMenu>
+        <button aria-label={COPY.teach.title} className={button} type="button">
+          <Codicon className="text-(--ui-blue)" name="mortar-board" size="0.8125rem" />
+          <span className="wf-new-label">{COPY.teach.title}</span>
+        </button>
+      </TeachMenu>
     </div>
   )
 }
@@ -139,10 +183,18 @@ function Start({
               tone="var(--ui-purple)"
             />
           </div>
-          <ImportButton className={cn(BTN_GHOST, 'h-8 px-3 text-[0.75rem]')} onImported={onImported}>
-            <Codicon name="cloud-upload" size="0.8125rem" />
-            {COPY.files.import}
-          </ImportButton>
+          <div className="flex items-center gap-2">
+            <TeachMenu>
+              <button className={cn(BTN_GHOST, 'h-8 px-3 text-[0.75rem]')} type="button">
+                <Codicon name="mortar-board" size="0.8125rem" />
+                {COPY.teach.title}
+              </button>
+            </TeachMenu>
+            <ImportButton className={cn(BTN_GHOST, 'h-8 px-3 text-[0.75rem]')} onImported={onImported}>
+              <Codicon name="cloud-upload" size="0.8125rem" />
+              {COPY.files.import}
+            </ImportButton>
+          </div>
         </div>
       </div>
       {/* The bar floats over the board, which runs on under it, as on an open automation. */}

@@ -22,6 +22,13 @@ export const ro = {
   automationsNav: 'Automatizări',
   /** A schedule and one agent step: what a cron routine does, made as a workflow that can grow. */
   newRoutine: 'Rutină nouă',
+  teach: {
+    title: 'Învață-l o sarcină',
+    describe: 'Descrie în cuvinte',
+    describeHint: 'Agentul păstrează pașii ca abilitate',
+    show: 'Arată-i în browser',
+    showHint: 'Înregistrează ce faci, pas cu pas'
+  },
   /** The Automations page: how a new automation starts, the simple job's form, the chat bar and the panel. */
   automations: {
     start: {

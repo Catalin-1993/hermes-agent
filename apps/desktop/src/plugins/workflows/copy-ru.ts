@@ -22,6 +22,13 @@ export const ru: WorkflowsCopy = {
   newWorkflow: 'Новый workflow',
   automationsNav: 'Автоматизации',
   newRoutine: 'Новая регулярная задача',
+  teach: {
+    title: 'Научить задаче',
+    describe: 'Описать словами',
+    describeHint: 'Агент сохранит шаги как навык',
+    show: 'Показать в браузере',
+    showHint: 'Записывает ваши действия по шагам'
+  },
   automations: {
     start: {
       title: 'Что вы хотите автоматизировать?',

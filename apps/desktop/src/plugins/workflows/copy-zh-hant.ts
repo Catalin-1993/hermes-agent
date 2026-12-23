@@ -10,6 +10,13 @@ export const zhHant: WorkflowsCopy = {
   newWorkflow: '新增工作流程',
   automationsNav: '自動化',
   newRoutine: '新增例行任務',
+  teach: {
+    title: '教一項任務',
+    describe: '用文字描述',
+    describeHint: '代理會將步驟儲存為技能',
+    show: '在瀏覽器中示範',
+    showHint: '逐步記錄你的操作'
+  },
   automations: {
     start: {
       title: '你想自動化什麼？',

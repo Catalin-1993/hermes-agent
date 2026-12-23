@@ -10,6 +10,13 @@ export const ar: WorkflowsCopy = {
   newWorkflow: 'سير عمل جديد',
   automationsNav: 'الأتمتة',
   newRoutine: 'مهمة روتينية جديدة',
+  teach: {
+    title: 'علّمه مهمة',
+    describe: 'صِفها بالكلمات',
+    describeHint: 'يحفظ الوكيل الخطوات كمهارة',
+    show: 'أرِه في المتصفح',
+    showHint: 'يسجّل ما تفعله خطوة بخطوة'
+  },
   automations: {
     start: {
       title: 'ماذا تريد أن تؤتمت؟',

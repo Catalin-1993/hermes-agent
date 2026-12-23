@@ -10,6 +10,13 @@ export const zh: WorkflowsCopy = {
   newWorkflow: '新建工作流',
   automationsNav: '自动化',
   newRoutine: '新建例行任务',
+  teach: {
+    title: '教一项任务',
+    describe: '用文字描述',
+    describeHint: '智能体会把步骤保存为技能',
+    show: '在浏览器中演示',
+    showHint: '逐步记录你的操作'
+  },
   automations: {
     start: {
       title: '你想自动化什么？',

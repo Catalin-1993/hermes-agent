@@ -10,6 +10,13 @@ export const ja: WorkflowsCopy = {
   newWorkflow: '新しいワークフロー',
   automationsNav: 'オートメーション',
   newRoutine: '新しいルーティン',
+  teach: {
+    title: 'タスクを教える',
+    describe: '言葉で説明',
+    describeHint: '手順をスキルとして保存します',
+    show: 'ブラウザーで見せる',
+    showHint: '操作を順に記録します'
+  },
   automations: {
     start: {
       title: '何を自動化しますか？',

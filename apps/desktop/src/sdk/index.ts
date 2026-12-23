@@ -23,6 +23,7 @@ import { createElement, lazy, Suspense } from 'react'
 import { capabilityScoped, getApiRequestConnection } from '@/api/client'
 import { mutateSessionFenced } from '@/api/sessions'
 import type { EmbeddedChatBarProps } from '@/app/chat/composer/embedded-chat-bar'
+import { teachTask, type TeachTaskWay } from '@/app/chat/composer/teach-task'
 import { PRIMARY_SESSION_VIEW } from '@/app/chat/session-view'
 import { openSession, type OpenSessionIntent } from '@/app/open-session'
 import { dockReady } from '@/app/pro/plugin-pane-dock'
@@ -1435,6 +1436,13 @@ export const host = {
   traceIdentityChange,
 
   composer: composerHost,
+
+  /** Brain: "Teach a task" in a new chat: `describe` leads its draft with `/learn`, `show` opens the in-app browser
+   *  with the task recorder armed. */
+  teachTask: async (way: TeachTaskWay): Promise<void> => {
+    await host.newChat()
+    teachTask(way, 'main')
+  },
 
   /** Chromium's custom spell-check dictionary, one validated word per call. */
   spellcheck: spellcheckHost,

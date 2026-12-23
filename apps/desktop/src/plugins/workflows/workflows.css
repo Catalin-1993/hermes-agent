@@ -29,7 +29,7 @@
 
 /* A narrow board keeps its top row on one line: the New buttons drop their words (the tooltip keeps them), then
    the zoom bar its percentage. */
-@container (max-width: 34rem) {
+@container (max-width: 42rem) {
   .wf-new-label {
     display: none;
   }

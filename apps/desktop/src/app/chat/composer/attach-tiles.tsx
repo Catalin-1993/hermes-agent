@@ -13,7 +13,6 @@
 import { useStore } from '@nanostores/react'
 import { useEffect, useRef, useState } from 'react'
 
-import { armTaskRecorder } from '@/app/chat/right-rail/task-recorder'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -30,6 +29,7 @@ import { $currentCwd } from '@/store/session'
 
 import { requestComposerFocus, requestComposerInsert } from './focus'
 import { useComposerScope } from './scope'
+import { teachTask } from './teach-task'
 import { workspaceLabel, WorkspaceMenuItems } from './workspace-chip'
 
 interface Tile {
@@ -114,7 +114,7 @@ export function AttachWorkingFolderRow() {
 
 /**
  * Work until done puts `/goal` at the start of the draft; Teach a task opens a small submenu — describe it
- * (`/learn` in the draft) or show it in the browser (the task recorder, right-rail/task-recorder.ts).
+ * or show it in the browser (teach-task.ts).
  */
 export function AttachTaskRows() {
   const { t } = useI18n()
@@ -138,11 +138,11 @@ export function AttachTaskRows() {
           <span>{copy.teachTask}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="w-60 p-1">
-          <DropdownMenuItem className={ATTACH_ROW} onSelect={() => start('/learn')}>
+          <DropdownMenuItem className={ATTACH_ROW} onSelect={() => teachTask('describe', target)}>
             <Codicon name="edit" size="1rem" />
             <span>{copy.teachDescribe}</span>
           </DropdownMenuItem>
-          <DropdownMenuItem className={ATTACH_ROW} onSelect={() => armTaskRecorder(target)}>
+          <DropdownMenuItem className={ATTACH_ROW} onSelect={() => teachTask('show', target)}>
             <Codicon className="text-(--ui-red,#f85149)" name="record" size="1rem" />
             <span>{copy.teachShow}</span>
           </DropdownMenuItem>

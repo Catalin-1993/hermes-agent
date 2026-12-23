@@ -55,6 +55,7 @@ stau sus.
 - Panoul din dreapta se deschide și într-o fereastră îngustă, iar taburile care nu încap se găsesc sub „+N”.
 - Cu multe conversații deschise, tabul ales rămâne la vedere și după repornire. Rândul derulat cu mâna stă unde l-ai lăsat.
 - Două boarduri care lucrează în același dosar rămân la același proiect. Înainte, la fiecare pornire apărea jos eroarea „folder already belongs to project”.
+- **Teach a task în Automations:** al treilea buton de sus, lângă New routine și New workflow. Descrii sarcina sau i-o arăți în browser, într-o conversație nouă.
 - Notificările stau deasupra câmpului de scris, nu peste el.
 - Bara de jos are un singur buton de închidere, cel din meniul din stânga. Când meniul e ascuns, butonul apare la capătul barei.
 - Rezumatul din Activity așteaptă mai mult un model lent, iar dacă nu vine niciun răspuns, o spune în cuvinte simple.

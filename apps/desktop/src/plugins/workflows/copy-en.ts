@@ -10,6 +10,13 @@ export const en: WorkflowsCopy = {
   newWorkflow: 'New workflow',
   automationsNav: 'Automations',
   newRoutine: 'New routine',
+  teach: {
+    title: 'Teach a task',
+    describe: 'Describe it',
+    describeHint: 'The agent keeps the steps as a skill',
+    show: 'Show me in the browser',
+    showHint: 'Records what you do, step by step'
+  },
   automations: {
     start: {
       title: 'What do you want to automate?',
