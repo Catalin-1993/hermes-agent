@@ -58,7 +58,7 @@ stau sus.
 - Panoul din dreapta se deschide și într-o fereastră îngustă, iar taburile care nu încap se găsesc sub „+N”.
 - Cu multe conversații deschise, tabul ales rămâne la vedere și după repornire. Rândul derulat cu mâna stă unde l-ai lăsat.
 - Două boarduri care lucrează în același dosar rămân la același proiect. Înainte, la fiecare pornire apărea jos eroarea „folder already belongs to project”.
-- **Teach a task, cu totul în Automations.** „Show me in the browser” deschide browserul în dreapta paginii, mai mare decât
+- **Teach a task, cu totul în Automations.** Cele două feluri de a-l învăța pe agent sunt butoane direct pe Teach a task. „Show me in the browser” deschide browserul în dreapta paginii, mai mare decât
   setările, cu Record lângă adresă. „Describe it” pornește modul de învățare chiar în bara de chat a paginii. Agentul învață
   într-o conversație separată; deasupra barei vezi cum merge și o poți deschide.
 - **Automations pornește cu trei opțiuni mari** (Routine, Workflow, Teach a task) cât timp nu ai construit nimic. O ciornă goală

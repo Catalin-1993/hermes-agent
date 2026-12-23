@@ -351,8 +351,7 @@ describe('Teach a task', () => {
     })
 
   const pick = async (way: string) => {
-    fireEvent.click(await screen.findByRole('button', { name: COPY.teach.title }))
-    fireEvent.click(await screen.findByText(way))
+    fireEvent.click(await screen.findByRole('button', { name: way }))
   }
 
   afterEach(() => {
@@ -398,7 +397,8 @@ describe('with nothing begun', () => {
   it('offers the three ways to start, also over a draft nobody touched, and opens that draft instead of another', async () => {
     show({ flows: [blank], jobs: [] })
     expect(await screen.findByText(COPY.automations.start.title)).toBeTruthy()
-    expect(screen.getByRole('button', { name: new RegExp(COPY.teach.hint) })).toBeTruthy()
+    expect(screen.getByRole('button', { name: COPY.teach.describe })).toBeTruthy()
+    expect(screen.getByRole('button', { name: COPY.teach.show })).toBeTruthy()
 
     workflows.fetchWorkflow.mockResolvedValue({ ...blank, nodes: [] })
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${COPY.automations.start.workflow}`) }))

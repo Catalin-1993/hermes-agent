@@ -20,7 +20,7 @@ import {
   useValue,
   WorkspacePageHeaderControl
 } from '@hermes/plugin-sdk'
-import { type ComponentProps, type ReactNode, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { createWorkflow, fetchWorkflow, fetchWorkflows, keys, type WorkflowDetail, type WorkflowSummary } from './api'
 import { Aside } from './aside'
@@ -32,38 +32,27 @@ import { COPY, NEW_WORKFLOW_NAMES, useWorkflowsLanguage } from './copy'
 import { EditorView } from './editor-view'
 import { ImportButton } from './import-button'
 import { RoutineView } from './routine-view'
-import { $showing, startLesson, TeachMenu, TeachPanel } from './teach'
-import { BTN_GHOST, DISPLAY, KindTile } from './ui'
+import { $showing, startLesson, TeachPanel, TeachWays } from './teach'
+import { BTN, BTN_GHOST, DISPLAY, KindTile } from './ui'
 import { type SwitcherTitle, WorkflowSwitcher } from './workflow-switcher'
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** One way to start, as a card: the routine comes first and is the recommended one. */
-function StartCard({
-  hint,
-  icon,
-  recommended,
-  title,
-  tone,
-  ...props
-}: Omit<ComponentProps<'button'>, 'className' | 'title' | 'type'> & {
+interface StartCardProps {
   hint: string
   icon: string
   recommended?: boolean
   title: string
   tone: string
-}) {
+}
+
+const START_CARD =
+  'wf-start-card flex min-w-0 flex-1 flex-col gap-4 rounded-[16px] border border-(--card-stroke) bg-(--card-surface) p-5 text-left'
+
+/** What a way to start is: its icon, its name, and what comes of it. */
+function StartCardBody({ hint, icon, recommended, title, tone }: StartCardProps) {
   return (
-    <button
-      {...props}
-      className={cn(
-        'wf-start-card group flex min-w-0 flex-1 cursor-pointer flex-col gap-4 rounded-[16px] border p-5 text-left transition-colors',
-        recommended
-          ? 'border-[color-mix(in_srgb,var(--ui-accent)_45%,var(--card-stroke))] bg-[color-mix(in_srgb,var(--ui-accent)_6%,var(--card-surface))] hover:border-(--ui-accent)'
-          : 'border-(--card-stroke) bg-(--card-surface) hover:border-(--ui-text-quaternary)'
-      )}
-      type="button"
-    >
+    <>
       <span className="wf-start-head flex items-center justify-between gap-2">
         <KindTile icon={icon} size="xl" tone={tone} />
         {recommended && (
@@ -76,15 +65,51 @@ function StartCard({
         <span className="text-[1.0625rem] font-medium text-(--ui-text-primary)">{title}</span>
         <span className="text-[0.78125rem] leading-relaxed text-(--ui-text-tertiary)">{hint}</span>
       </span>
+    </>
+  )
+}
+
+/** One way to start, as a card: the routine comes first and is the recommended one. */
+function StartCard({ onClick, ...body }: StartCardProps & { onClick: () => void }) {
+  return (
+    <button
+      className={cn(
+        START_CARD,
+        'wf-start-pick cursor-pointer transition-colors',
+        body.recommended
+          ? 'border-[color-mix(in_srgb,var(--ui-accent)_45%,var(--card-stroke))] bg-[color-mix(in_srgb,var(--ui-accent)_6%,var(--card-surface))] hover:border-(--ui-accent)'
+          : 'hover:border-(--ui-text-quaternary)'
+      )}
+      onClick={onClick}
+      type="button"
+    >
+      <StartCardBody {...body} />
     </button>
+  )
+}
+
+/** Teaching starts one of two ways, so its card is no button: it holds one for each. */
+function TeachCard() {
+  return (
+    <div aria-label={COPY.teach.title} className={START_CARD} role="group">
+      <StartCardBody hint={COPY.teach.hint} icon="mortar-board" title={COPY.teach.title} tone="var(--ui-blue)" />
+      <span className="wf-teach-ways flex flex-col gap-2">
+        <TeachWays className={cn(BTN, 'w-full min-w-0 justify-start')} />
+      </span>
+    </div>
   )
 }
 
 /** Over the canvas, right under the page title: a new routine (first, the simple one), a new workflow, or a task
  *  taught to the agent. */
 function NewButtons({ onCreate, onCreateRoutine }: { onCreate: () => void; onCreateRoutine: () => void }) {
-  const button =
-    'wf-float inline-flex h-[2.125rem] shrink-0 cursor-pointer items-center gap-2 rounded-[10px] border border-(--card-stroke) bg-(--wf-panel) px-3 text-[0.8125rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow) transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
+  const float =
+    'wf-float inline-flex h-[2.125rem] shrink-0 rounded-[10px] border border-(--card-stroke) bg-(--wf-panel) text-[0.8125rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow)'
+
+  const button = cn(
+    float,
+    'cursor-pointer items-center gap-2 px-3 transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
+  )
 
   return (
     <div className="flex items-center gap-1.5">
@@ -100,12 +125,16 @@ function NewButtons({ onCreate, onCreateRoutine }: { onCreate: () => void; onCre
           <span className="wf-new-label">{COPY.newWorkflow}</span>
         </button>
       </Tip>
-      <TeachMenu tip>
-        <button aria-label={COPY.teach.title} className={button} type="button">
+      <div aria-label={COPY.teach.title} className={cn(float, 'items-center p-0.5')} role="group">
+        <span className="flex items-center gap-2 pr-1.5 pl-2.5">
           <Codicon className="text-(--ui-blue)" name="mortar-board" size="0.9375rem" />
           <span className="wf-new-label">{COPY.teach.title}</span>
-        </button>
-      </TeachMenu>
+        </span>
+        <TeachWays
+          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] px-2 text-(--ui-text-secondary) transition-colors hover:bg-(--card-well) hover:text-(--ui-text-primary)"
+          labelClassName="wf-way-label"
+        />
+      </div>
     </div>
   )
 }
@@ -160,9 +189,7 @@ function Start({
               title={texts.workflow}
               tone="var(--ui-purple)"
             />
-            <TeachMenu>
-              <StartCard hint={COPY.teach.hint} icon="mortar-board" title={COPY.teach.title} tone="var(--ui-blue)" />
-            </TeachMenu>
+            <TeachCard />
           </div>
           <ImportButton className={cn(BTN_GHOST, 'h-8 w-auto gap-1.5 px-3 text-[0.8125rem]')} onImported={onImported}>
             <Codicon name="cloud-upload" size="0.8125rem" />

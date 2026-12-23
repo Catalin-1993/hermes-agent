@@ -27,7 +27,14 @@
   container-type: inline-size;
 }
 
-/* A narrow board keeps its top row on one line: the New buttons drop their words (the tooltip keeps them). */
+/* A narrow board keeps its top row on one line: the ways to teach drop their words first, then the New buttons (the
+   tooltip keeps them). */
+@container (max-width: 48rem) {
+  .wf-way-label {
+    display: none;
+  }
+}
+
 @container (max-width: 36rem) {
   .wf-new-label {
     display: none;
@@ -53,7 +60,7 @@
 
   /* Each one then a low row: its icon, its words, and what it is recommended for at the end. */
   .wf-start-card {
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
     padding: 0.875rem 1rem;
   }
@@ -64,6 +71,11 @@
 
   .wf-start-chip {
     order: 1;
+  }
+
+  .wf-teach-ways {
+    width: 100%;
+    flex-direction: row;
   }
 }
 
@@ -498,7 +510,7 @@
     background-color: var(--wf-raised);
     box-shadow: var(--brain-frame-pill-shadow);
 
-    &:hover {
+    &.wf-start-pick:hover {
       background-color: color-mix(in srgb, var(--brain-sheet-tint) 4%, var(--wf-raised));
     }
   }

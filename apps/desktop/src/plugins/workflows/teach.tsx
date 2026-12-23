@@ -5,22 +5,9 @@
  * the agent said at the end, stands over the chat bar.
  */
 
-import {
-  atom,
-  cn,
-  Codicon,
-  type EmbeddedModel,
-  host,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  TaskRecorderBrowser,
-  Tip,
-  useValue
-} from '@hermes/plugin-sdk'
-import { type ReactNode, useRef, useState } from 'react'
+import { atom, cn, Codicon, type EmbeddedModel, host, TaskRecorderBrowser, Tip, useValue } from '@hermes/plugin-sdk'
+import { useRef } from 'react'
 
-import { MenuItem } from './add-menu'
 import { $teachSize, AsideHandle, useAsideStyle } from './aside-resize'
 import { COPY } from './copy'
 import { DISPLAY, HINT, IconButton } from './ui'
@@ -157,58 +144,38 @@ export function LessonLine() {
 const LINE_BTN =
   'shrink-0 cursor-pointer rounded-md px-1.5 font-medium text-(--ui-text-primary) hover:bg-(--chrome-action-hover)'
 
-/** The two ways to teach. `children` is the button that offers them; `tip` names it where its words may be hidden. */
-export function TeachMenu({ children, tip }: { children: ReactNode; tip?: boolean }) {
-  const [open, setOpen] = useState(false)
+const describe = () => {
+  $showing.set(false)
+  $lesson.set({ phase: 'say' })
+  host.teach.describe(ASSIST_BAR)
+}
+
+const show = () => {
+  $showing.set(true)
+
+  // Shown, not said: learn mode has nothing to wait for. A lesson under way goes on.
+  if ($lesson.get()?.phase === 'say') {
+    $lesson.set(null)
+  }
+}
+
+/** The two ways to teach, each a button of its own wherever teaching is offered. */
+export function TeachWays({ className, labelClassName }: { className: string; labelClassName?: string }) {
   const texts = COPY.teach
-  const trigger = <PopoverTrigger asChild>{children}</PopoverTrigger>
 
-  const describe = () => {
-    setOpen(false)
-    $showing.set(false)
-    $lesson.set({ phase: 'say' })
-    host.teach.describe(ASSIST_BAR)
-  }
+  const ways = [
+    { hint: texts.describeHint, icon: 'edit', label: texts.describe, onClick: describe, tone: '' },
+    { hint: texts.showHint, icon: 'record', label: texts.show, onClick: show, tone: 'text-(--ui-red)' }
+  ]
 
-  const show = () => {
-    setOpen(false)
-    $showing.set(true)
-
-    // Shown, not said: learn mode has nothing to wait for. A lesson under way goes on.
-    if ($lesson.get()?.phase === 'say') {
-      $lesson.set(null)
-    }
-  }
-
-  return (
-    <Popover onOpenChange={setOpen} open={open}>
-      {tip ? (
-        <Tip className={open ? 'hidden' : undefined} label={texts.title}>
-          {trigger}
-        </Tip>
-      ) : (
-        trigger
-      )}
-      {/* The chat bar takes the focus, not the button. */}
-      <PopoverContent
-        align="start"
-        aria-label={texts.title}
-        className="w-72 p-1"
-        onCloseAutoFocus={event => event.preventDefault()}
-      >
-        <MenuItem detail={texts.describeHint} icon={<Codicon name="edit" size="0.875rem" />} onClick={describe}>
-          {texts.describe}
-        </MenuItem>
-        <MenuItem
-          detail={texts.showHint}
-          icon={<Codicon className="text-(--ui-red)" name="record" size="0.875rem" />}
-          onClick={show}
-        >
-          {texts.show}
-        </MenuItem>
-      </PopoverContent>
-    </Popover>
-  )
+  return ways.map(({ hint, icon, label, onClick, tone }) => (
+    <Tip key={icon} label={`${label}. ${hint}`}>
+      <button aria-label={label} className={className} onClick={onClick} type="button">
+        <Codicon className={cn('shrink-0', tone)} name={icon} size="0.875rem" />
+        <span className={cn('truncate', labelClassName)}>{label}</span>
+      </button>
+    </Tip>
+  ))
 }
 
 /** The browser to show the task in, where an automation's settings stand. It is the page's, not the open automation's,
