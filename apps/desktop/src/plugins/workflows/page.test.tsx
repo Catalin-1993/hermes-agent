@@ -19,6 +19,7 @@ import type * as WorkflowsApi from './api'
 import { $openWorkflowId } from './automate-card'
 import { COPY } from './copy'
 import { WorkflowsPage } from './page'
+import { $lesson, $showing } from './teach'
 
 const rest = vi.hoisted(() => ({
   createCronJob: vi.fn(),
@@ -31,7 +32,12 @@ const rest = vi.hoisted(() => ({
   updateCronJob: vi.fn()
 }))
 
-const workflows = vi.hoisted(() => ({ assist: vi.fn(), fetchWorkflow: vi.fn(), fetchWorkflows: vi.fn() }))
+const workflows = vi.hoisted(() => ({
+  assist: vi.fn(),
+  createWorkflow: vi.fn(),
+  fetchWorkflow: vi.fn(),
+  fetchWorkflows: vi.fn()
+}))
 const bar = vi.hoisted(() => ({ say: async (_words: string): Promise<unknown> => false }))
 
 vi.mock('@/hermes', async importOriginal => ({ ...(await importOriginal<typeof HermesApi>()), ...rest }))
@@ -43,6 +49,13 @@ vi.mock('@/app/chat/composer/embedded-chat-bar', () => ({
 
     return <p>chat bar</p>
   }
+}))
+vi.mock('@/app/chat/right-rail/task-recorder-browser', () => ({
+  TaskRecorderBrowser: ({ onRecorded }: { onRecorded: (request: string) => void }) => (
+    <button onClick={() => onRecorded('/learn the steps')} type="button">
+      recorded
+    </button>
+  )
 }))
 // The canvas is its own subject: here only which automation is open matters.
 vi.mock('./editor-view', () => ({
@@ -330,15 +343,71 @@ describe('routines on the Automations page', () => {
 })
 
 describe('Teach a task', () => {
-  it('is offered beside the other two ways to start, and teaches the way that was picked', async () => {
-    const teach = vi.spyOn(host, 'teachTask').mockResolvedValue()
+  const learn = () =>
+    vi.spyOn(host.teach, 'learn').mockResolvedValue({
+      answer: Promise.resolve('Saved as weekly-report.'),
+      sessionId: 'chat-1',
+      stop: vi.fn()
+    })
 
-    show({ flows: [invoices], jobs: [] })
-    await screen.findByText('canvas: Invoices')
-    fireEvent.click(screen.getByRole('button', { name: COPY.teach.title }))
-    fireEvent.click(await screen.findByText(COPY.teach.show))
+  const pick = async (way: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: COPY.teach.title }))
+    fireEvent.click(await screen.findByText(way))
+  }
 
-    expect(teach).toHaveBeenCalledExactlyOnceWith('show')
-    await waitFor(() => expect(screen.queryByText(COPY.teach.show)).toBeNull())
+  afterEach(() => {
+    $showing.set(false)
+    $lesson.set(null)
+  })
+
+  it('shows it in a browser on the page, and learns what was recorded there', async () => {
+    const learned = learn()
+
+    show({ flows: [], jobs: [brief] })
+    await screen.findByLabelText(words.instruction)
+    await pick(COPY.teach.show)
+    fireEvent.click(await screen.findByRole('button', { name: 'recorded' }))
+
+    expect(learned).toHaveBeenCalledExactlyOnceWith('/learn the steps', expect.anything())
+    expect(await screen.findByText('Saved as weekly-report.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'recorded' })).toBeNull()
+    expect(screen.getByLabelText(words.instruction)).toBeTruthy()
+  })
+
+  it('describes it in the page’s own chat bar: what is sent in learn mode is learned, not made', async () => {
+    const learned = learn()
+    const lead = vi.spyOn(host.teach, 'describe').mockReturnValue()
+
+    show({ flows: [], jobs: [brief] })
+    await screen.findByLabelText(words.instruction)
+    await pick(COPY.teach.describe)
+    expect(lead).toHaveBeenCalledOnce()
+    expect(screen.getByText(COPY.teach.say)).toBeTruthy()
+
+    await act(async () => bar.say('/learn'))
+    expect(learned).not.toHaveBeenCalled()
+    await act(async () => bar.say('/learn how I write the weekly report'))
+    expect(learned).toHaveBeenCalledExactlyOnceWith('/learn how I write the weekly report', expect.anything())
+    expect(workflows.assist).not.toHaveBeenCalled()
+  })
+})
+
+describe('with nothing begun', () => {
+  const blank = { ...invoices, name: COPY.newWorkflow, version: 1 }
+
+  it('offers the three ways to start, also over a draft nobody touched, and opens that draft instead of another', async () => {
+    show({ flows: [blank], jobs: [] })
+    expect(await screen.findByText(COPY.automations.start.title)).toBeTruthy()
+    expect(screen.getByRole('button', { name: new RegExp(COPY.teach.hint) })).toBeTruthy()
+
+    workflows.fetchWorkflow.mockResolvedValue({ ...blank, nodes: [] })
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${COPY.automations.start.workflow}`) }))
+    expect(await screen.findByText(`canvas: ${blank.name}`)).toBeTruthy()
+    expect(workflows.createWorkflow).not.toHaveBeenCalled()
+  })
+
+  it('opens the latest automation once one was worked on', async () => {
+    show({ flows: [{ ...blank, version: 2 }], jobs: [] })
+    expect(await screen.findByText('canvas: Invoices')).toBeTruthy()
   })
 })

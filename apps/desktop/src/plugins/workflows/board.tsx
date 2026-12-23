@@ -88,7 +88,7 @@ export function useBoardWheel(
 
 const keepFromBoard = (event: ReactPointerEvent) => event.stopPropagation()
 
-/** The view controls at the board's top-right, out of the way of the chat bar along the bottom. */
+/** The view controls: one column at the board's left edge, half-way down between the New buttons and the chat bar. */
 export function ViewControls({
   editable,
   onFit,
@@ -107,36 +107,36 @@ export function ViewControls({
 
   return (
     <div
-      className="wf-overlay wf-float absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-[10px] border border-(--card-stroke) bg-(--wf-panel) p-0.5 shadow-(--card-shadow)"
+      className="wf-view-controls wf-overlay wf-float absolute left-3 z-10 flex flex-col items-center gap-0.5 rounded-[10px] border border-(--card-stroke) bg-(--wf-panel) p-0.5 shadow-(--card-shadow)"
       onPointerDown={keepFromBoard}
     >
       <IconButton
-        className="size-7 rounded-[7px]"
-        icon="zoom-out"
-        label={COPY.toolbar.zoomOut}
-        onClick={() => onZoom(1 / 1.2)}
+        className="h-7 w-9 rounded-[7px]"
+        icon="zoom-in"
+        label={COPY.toolbar.zoomIn}
+        onClick={() => onZoom(1.2)}
       />
       <button
-        className="wf-zoom-pct h-7 min-w-11 rounded-[7px] px-1.5 text-[0.71875rem] text-(--ui-text-secondary) tabular-nums hover:bg-(--card-well)"
+        className="h-7 w-9 rounded-[7px] text-[0.6875rem] text-(--ui-text-secondary) tabular-nums hover:bg-(--card-well)"
         onClick={() => onZoom(1 / zoom)}
         type="button"
       >
         {Math.round(zoom * 100)}%
       </button>
       <IconButton
-        className="size-7 rounded-[7px]"
-        icon="zoom-in"
-        label={COPY.toolbar.zoomIn}
-        onClick={() => onZoom(1.2)}
+        className="h-7 w-9 rounded-[7px]"
+        icon="zoom-out"
+        label={COPY.toolbar.zoomOut}
+        onClick={() => onZoom(1 / 1.2)}
       />
-      <span className="mx-0.5 h-5 w-px bg-(--card-well-stroke)" />
-      <IconButton className="size-7 rounded-[7px]" icon="screen-full" label={COPY.toolbar.fit} onClick={onFit} />
+      <span className="my-0.5 h-px w-5 bg-(--card-well-stroke)" />
+      <IconButton className="h-7 w-9 rounded-[7px]" icon="screen-full" label={COPY.toolbar.fit} onClick={onFit} />
       {/* The keyboard shortcuts, one click away. */}
       <Popover>
         <PopoverTrigger asChild>
-          <IconButton className="size-7 rounded-[7px]" icon="keyboard" label={COPY.shortcuts.title} />
+          <IconButton className="h-7 w-9 rounded-[7px]" icon="keyboard" label={COPY.shortcuts.title} />
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-60 p-2" side="bottom">
+        <PopoverContent align="end" className="w-60 p-2" side="right">
           <div className="mb-1.5 px-1 text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
             {COPY.shortcuts.title}
           </div>

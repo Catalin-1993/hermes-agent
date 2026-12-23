@@ -1,7 +1,7 @@
 /**
  * The menu under your name. With a `place` (Brain's left menu, app/pro/pro-rail-foot.tsx) its rows rise there as rows of
- * the menu itself, on the frame's own ground, and the lists above stand aside for them until it closes. Without one it
- * floats over the row.
+ * the menu itself, on the frame's own ground, and all that stood over them but Brain and New chat is out of sight until it
+ * closes. Without one it floats over the row.
  */
 
 import './account-menu.css'
@@ -10,7 +10,7 @@ import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect }
 
 import { Codicon } from '@/components/ui/codicon'
 import { DropdownMenuContent, DropdownMenuInPlaceContent } from '@/components/ui/dropdown-menu'
-import { $brainListsAside } from '@/store/brain-chats'
+import { $brainMenuAside } from '@/store/brain-chats'
 
 import { SolidGlyph } from '../../pro/solid-glyph'
 
@@ -48,13 +48,13 @@ export function AccountMenu({ children, onClose, open, place }: AccountMenuProps
       return
     }
 
-    $brainListsAside.set(true)
+    $brainMenuAside.set(true)
 
-    return () => $brainListsAside.set(false)
+    return () => $brainMenuAside.set(false)
   }, [inPlace])
 
   // A click elsewhere in the left menu does what it says first, and only then closes this: closing on the press would
-  // bring the lists back and move the row out from under the pointer.
+  // bring the rest of the menu back and move the row out from under the pointer.
   useEffect(() => {
     if (!inPlace) {
       return

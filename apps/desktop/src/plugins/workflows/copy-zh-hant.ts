@@ -15,7 +15,17 @@ export const zhHant: WorkflowsCopy = {
     describe: '用文字描述',
     describeHint: '代理會將步驟儲存為技能',
     show: '在瀏覽器中示範',
-    showHint: '逐步記錄你的操作'
+    showHint: '逐步記錄你的操作',
+    hint: '只需告訴或示範一次，代理就會把步驟儲存為技能。',
+    say: '學習模式已開啟。逐步說明任務如何完成，然後傳送。',
+    steps: '開啟起始頁面，按「Record」，完成任務，再按「Stop」。',
+    close: '關閉瀏覽器',
+    learning: '正在學習任務',
+    asks: '代理有問題要問你。',
+    done: '已學會。',
+    failed: '無法學習該任務。',
+    openChat: '開啟聊天',
+    stop: '停止'
   },
   automations: {
     start: {

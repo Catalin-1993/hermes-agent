@@ -6,7 +6,8 @@
  *
  * A new automation is created and opened; a change to the open one is one undoable edit, saved like any other.
  * The conversation (`$history`) lasts while the app is open, so "make it 8 instead" follows what came before,
- * also across the step from the empty page to the first workflow.
+ * also across the step from the empty page to the first workflow. In learn mode (`/learn`, teach.tsx) what is sent is a
+ * task to learn instead.
  */
 
 import {
@@ -16,6 +17,7 @@ import {
   type EmbeddedChatAttachment,
   EmbeddedChatBar,
   type EmbeddedModel,
+  host,
   type RoutineEditorView,
   useRoutinesWorkspace,
   useValue
@@ -32,6 +34,7 @@ import {
   type WorkflowDoc
 } from './api'
 import { COPY, useWorkflowsLanguage } from './copy'
+import { $lesson, ASSIST_BAR, LessonLine, startLesson } from './teach'
 
 const HISTORY = 12
 const MODEL_KEY = 'hermes:workflows:assist-model'
@@ -52,7 +55,7 @@ function storedModel(): EmbeddedModel | null {
 }
 
 /** The model this bar runs with, kept across launches; null follows the profile's own model. */
-const $model = atom<EmbeddedModel | null>(storedModel())
+export const $model = atom<EmbeddedModel | null>(storedModel())
 
 function pickModel(model: EmbeddedModel | null) {
   $model.set(model)
@@ -74,6 +77,9 @@ const toFile = (chip: EmbeddedChatAttachment): AssistFile | null =>
         ...(chip.path ? { path: chip.path } : {})
       }
     : null
+
+/** Every chip as the chat names it, for a send that goes to a chat (a taught task). */
+const chatRefs = (chips: EmbeddedChatAttachment[]) => chips.map(chip => chip.refText ?? chip.path ?? '').join(' ')
 
 /** A link, a snippet, an agent: what the chat would send for the chip, put into the words. */
 const inlineRefs = (chips: EmbeddedChatAttachment[]) =>
@@ -208,8 +214,27 @@ export function AssistBar({
     return ''
   }
 
+  /** Learn mode: what was said is learned, not made into an automation. */
+  const teach = (text: string, chips: EmbeddedChatAttachment[]) => {
+    const said = `${text.trim()} ${chatRefs(chips)}`.trim()
+
+    if (/^\/learn$/.test(said)) {
+      $lesson.set({ phase: 'say' })
+
+      return false
+    }
+
+    $reply.set(null)
+
+    return startLesson(said, model)
+  }
+
   const send = async (text: string, chips: EmbeddedChatAttachment[]) => {
     const message = [text.trim(), inlineRefs(chips)].filter(Boolean).join(' ')
+
+    if (host.teach.isRequest(message)) {
+      return teach(text, chips)
+    }
 
     if (!message || busy) {
       return false
@@ -220,6 +245,11 @@ export function AssistBar({
 
     setBusy(true)
     $reply.set(null)
+
+    // Learn mode was left without a word.
+    if ($lesson.get()?.phase === 'say') {
+      $lesson.set(null)
+    }
 
     try {
       const result = await assist({
@@ -285,12 +315,13 @@ export function AssistBar({
             <span className="shimmer min-w-0 truncate text-[0.78125rem] text-foreground/65">{texts.working}</span>
           </div>
         )}
+        <LessonLine />
         <Reply />
       </div>
       <div className="wf-overlay pointer-events-auto">
         <EmbeddedChatBar
           busy={busy}
-          id="workflows:assist"
+          id={ASSIST_BAR}
           model={model}
           modelMenuFooter={model ? <ProfileModelRow /> : undefined}
           onCancel={stop}

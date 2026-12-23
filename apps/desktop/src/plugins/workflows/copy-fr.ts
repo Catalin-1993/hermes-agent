@@ -15,7 +15,17 @@ export const fr: WorkflowsCopy = {
     describe: 'La décrire',
     describeHint: 'L’agent garde les étapes comme compétence',
     show: 'La montrer dans le navigateur',
-    showHint: 'Enregistre ce que vous faites'
+    showHint: 'Enregistre ce que vous faites',
+    hint: 'Vous dites ou montrez une fois à l’agent comment faire, et il garde les étapes comme compétence.',
+    say: 'Le mode apprentissage est activé. Décrivez la tâche étape par étape, puis envoyez.',
+    steps: 'Ouvrez la page de départ, appuyez sur « Record », faites la tâche, puis appuyez sur « Stop ».',
+    close: 'Fermer le navigateur',
+    learning: 'Apprentissage de la tâche',
+    asks: 'L’agent a une question pour vous.',
+    done: 'C’est appris.',
+    failed: 'La tâche n’a pas pu être apprise.',
+    openChat: 'Ouvrir le chat',
+    stop: 'Arrêter'
   },
   automations: {
     start: {

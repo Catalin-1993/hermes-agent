@@ -15,7 +15,17 @@ export const zh: WorkflowsCopy = {
     describe: '用文字描述',
     describeHint: '智能体会把步骤保存为技能',
     show: '在浏览器中演示',
-    showHint: '逐步记录你的操作'
+    showHint: '逐步记录你的操作',
+    hint: '只需告诉或演示一次，智能体就会把步骤保存为技能。',
+    say: '学习模式已开启。逐步说明任务如何完成，然后发送。',
+    steps: '打开起始页面，按“Record”，完成任务，再按“Stop”。',
+    close: '关闭浏览器',
+    learning: '正在学习任务',
+    asks: '智能体有问题要问你。',
+    done: '已学会。',
+    failed: '无法学习该任务。',
+    openChat: '打开聊天',
+    stop: '停止'
   },
   automations: {
     start: {

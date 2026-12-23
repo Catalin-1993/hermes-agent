@@ -15,7 +15,17 @@ export const es: WorkflowsCopy = {
     describe: 'Describirla',
     describeHint: 'El agente guarda los pasos como habilidad',
     show: 'Mostrarla en el navegador',
-    showHint: 'Graba lo que haces, paso a paso'
+    showHint: 'Graba lo que haces, paso a paso',
+    hint: 'Le dices o le muestras una vez al agente cómo se hace y guarda los pasos como habilidad.',
+    say: 'El modo de aprendizaje está activo. Explica la tarea paso a paso y envíala.',
+    steps: 'Ve a la página de inicio, pulsa «Record», haz la tarea y pulsa «Stop».',
+    close: 'Cerrar el navegador',
+    learning: 'Aprendiendo la tarea',
+    asks: 'El agente tiene una pregunta para ti.',
+    done: 'Aprendido.',
+    failed: 'No se pudo aprender la tarea.',
+    openChat: 'Abrir chat',
+    stop: 'Detener'
   },
   automations: {
     start: {

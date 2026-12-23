@@ -28,11 +28,15 @@ import { openBrowserTab } from '@/store/preview'
 
 import { previewScriptRunnerFor } from './preview-script-runner'
 
+/** Who gets the finished routine: the composer that asked, or a page that takes the `/learn` request itself. */
+export type TaskRecorderTarget = ((request: string) => void) | ComposerTarget
+
 export type TaskRecorderState =
-  | { phase: 'armed'; target: ComposerTarget }
-  | { events: RecordedPageEvent[]; phase: 'recording'; startedAt: number; tabId: string; target: ComposerTarget }
+  /** `tabId`: the one Browser that offers Record; without it, any of the chat's. */
+  | { phase: 'armed'; tabId?: string; target: TaskRecorderTarget }
+  | { events: RecordedPageEvent[]; phase: 'recording'; startedAt: number; tabId: string; target: TaskRecorderTarget }
   | { phase: 'idle' }
-  | { phase: 'review'; steps: RoutineStep[]; tabId: string; target: ComposerTarget }
+  | { phase: 'review'; steps: RoutineStep[]; tabId: string; target: TaskRecorderTarget }
 
 export const $taskRecorder = atom<TaskRecorderState>({ phase: 'idle' })
 
@@ -88,11 +92,15 @@ function stopTimer() {
   }
 }
 
-/** Open the in-app browser with Record offered in its bar; the routine goes to the composer at `target`. */
-export function armTaskRecorder(target: ComposerTarget): void {
+/** Offer Record: in the Browser named `tabId`, which is already on screen, or else in the chat's own, opened for it. */
+export function armTaskRecorder(target: TaskRecorderTarget, tabId?: string): void {
   stopTimer()
-  openBrowserTab()
-  $taskRecorder.set({ phase: 'armed', target })
+
+  if (!tabId) {
+    openBrowserTab()
+  }
+
+  $taskRecorder.set({ phase: 'armed', tabId, target })
 }
 
 /** Start watching `tabId` — the Browser tab whose Record was pressed. */
@@ -164,6 +172,13 @@ export function saveTaskRoutine(name: string): void {
   }
 
   const request = routineLearnRequest(name, state.steps)
+
+  if (typeof state.target === 'function') {
+    state.target(request)
+    $taskRecorder.set({ phase: 'idle' })
+
+    return
+  }
 
   // The chat that asked may be hidden behind the Browser; then the request waits in its draft instead.
   if (!requestComposerSubmit(request, { target: state.target })) {

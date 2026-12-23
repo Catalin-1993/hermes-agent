@@ -1,6 +1,6 @@
 /* The menu under your name as rows of Brain's left menu (account-menu.tsx): the marks, names and row heights of the
-   destinations above it (app/pro/pro-nav-sections.css), on the frame's own ground. It takes its room from the list over
-   it, which shortens, fades at its end and scrolls, so the two never lie on each other. */
+   destinations above it (app/pro/pro-nav-sections.css), on the frame's own ground. While it is
+   open, Brain and New chat are all that stays over it (app/pro/brain-menu-scroll.tsx). */
 
 .brain-account-place {
   display: flex;
@@ -14,9 +14,9 @@
   }
 }
 
-.brain-account-menu {
-  /* On a short window the rows scroll, and the destinations keep a few rows in sight. */
-  max-block-size: max(8rem, calc(100dvh - 24rem));
+:root[data-shell='portal'][data-pro-mode] .brain-account-menu {
+  /* On a short window the rows scroll, under New chat. */
+  max-block-size: max(8rem, calc(100dvh - 17rem));
   padding-block: 0.25rem 0.375rem;
   overflow: hidden auto;
   overscroll-behavior: contain;

@@ -1,6 +1,8 @@
 /** Brain's left menu: a project's chat stands in two lists, and the one it was opened from marks it. */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
+
+import { $brainMenuAside } from '@/store/brain-chats'
 
 import { BrainMenuScroll } from './brain-menu-scroll'
 
@@ -30,4 +32,14 @@ it('remembers which list the open chat was picked from, and a row’s own button
   expect(from()).toBe('projects')
   fireEvent.click(screen.getByText('Launch plan'))
   expect(from()).toBe('chats')
+})
+
+it('steps out of reach while the menu under your name is open', () => {
+  const { container } = render(<BrainMenuScroll>Library</BrainMenuScroll>)
+  const inert = () => container.querySelector('[data-slot="brain-menu-scroll"]')!.hasAttribute('inert')
+
+  act(() => $brainMenuAside.set(true))
+  expect(inert()).toBe(true)
+  act(() => $brainMenuAside.set(false))
+  expect(inert()).toBe(false)
 })

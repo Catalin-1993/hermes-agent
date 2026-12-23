@@ -25,15 +25,22 @@ const MAX_SHARE = 0.72
 const STEP = 16
 
 export const $asideSize = atom<AsideSize>(DEFAULT)
+/** The browser a task is shown in (teach.tsx) stands in the same place, larger, with a size of its own. */
+export const $teachSize = atom<AsideSize>(DEFAULT)
+
+type SizeAtom = typeof $asideSize
 
 /** Every visit to the page starts from the default size. */
 export function useDefaultAsideOnOpen(): void {
-  useEffect(() => $asideSize.set(DEFAULT), [])
+  useEffect(() => {
+    $asideSize.set(DEFAULT)
+    $teachSize.set(DEFAULT)
+  }, [])
 }
 
 /** The size as CSS variables on the panel; `workflows.css` reads them, with the default as each fallback. */
-export function useAsideStyle(): Record<string, string> {
-  const { h, w } = useValue($asideSize)
+export function useAsideStyle(size: SizeAtom = $asideSize): Record<string, string> {
+  const { h, w } = useValue(size)
 
   return {
     ...(w === null ? {} : { '--wf-aside-w': `${w}px` }),
@@ -51,13 +58,13 @@ function clampTo(aside: HTMLElement, vertical: boolean, size: number): number {
   return Math.round(Math.max(min, Math.min(size, Math.max(min, room * MAX_SHARE))))
 }
 
-function setSize(aside: HTMLElement, vertical: boolean, size: number) {
+function setSize($size: SizeAtom, aside: HTMLElement, vertical: boolean, size: number) {
   const next = clampTo(aside, vertical, size)
 
-  $asideSize.set({ ...$asideSize.get(), [vertical ? 'h' : 'w']: next })
+  $size.set({ ...$size.get(), [vertical ? 'h' : 'w']: next })
 }
 
-export function AsideHandle({ aside }: { aside: RefObject<HTMLElement | null> }) {
+export function AsideHandle({ aside, size = $asideSize }: { aside: RefObject<HTMLElement | null>; size?: SizeAtom }) {
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const panel = aside.current
 
@@ -76,7 +83,7 @@ export function AsideHandle({ aside }: { aside: RefObject<HTMLElement | null> })
     document.body.style.cursor = vertical ? 'row-resize' : 'col-resize'
 
     const move = (e: globalThis.PointerEvent) =>
-      setSize(panel, vertical, from + (start - (vertical ? e.clientY : e.clientX)))
+      setSize(size, panel, vertical, from + (start - (vertical ? e.clientY : e.clientX)))
 
     const end = () => {
       document.body.style.cursor = ''
@@ -105,10 +112,10 @@ export function AsideHandle({ aside }: { aside: RefObject<HTMLElement | null> })
 
     if (event.key === grow || event.key === shrink) {
       event.preventDefault()
-      setSize(panel, vertical, current + (event.key === grow ? STEP : -STEP))
+      setSize(size, panel, vertical, current + (event.key === grow ? STEP : -STEP))
     } else if (event.key === 'Home') {
       event.preventDefault()
-      $asideSize.set(DEFAULT)
+      size.set(DEFAULT)
     }
   }
 
@@ -116,7 +123,7 @@ export function AsideHandle({ aside }: { aside: RefObject<HTMLElement | null> })
     <div
       aria-label={COPY.automations.resize}
       className="wf-aside-handle"
-      onDoubleClick={() => $asideSize.set(DEFAULT)}
+      onDoubleClick={() => size.set(DEFAULT)}
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
       role="separator"

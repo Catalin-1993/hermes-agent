@@ -23,7 +23,9 @@ import { createElement, lazy, Suspense } from 'react'
 import { capabilityScoped, getApiRequestConnection } from '@/api/client'
 import { mutateSessionFenced } from '@/api/sessions'
 import type { EmbeddedChatBarProps } from '@/app/chat/composer/embedded-chat-bar'
-import { teachTask, type TeachTaskWay } from '@/app/chat/composer/teach-task'
+import { isLearnRequest, learnTask } from '@/app/chat/composer/learn-task'
+import { teachTask } from '@/app/chat/composer/teach-task'
+import type { TaskRecorderBrowserProps } from '@/app/chat/right-rail/task-recorder-browser'
 import { PRIMARY_SESSION_VIEW } from '@/app/chat/session-view'
 import { openSession, type OpenSessionIntent } from '@/app/open-session'
 import { dockReady } from '@/app/pro/plugin-pane-dock'
@@ -145,6 +147,16 @@ const LazyEmbeddedChatBar = lazy(() =>
 /** The app's own chat bar, for a page that embeds one (Kanban's For you chat, the workflow assist bar). */
 export function EmbeddedChatBar(props: EmbeddedChatBarProps) {
   return createElement(Suspense, { fallback: null }, createElement(LazyEmbeddedChatBar, props))
+}
+
+// Loaded when a task is first shown: the Browser is a heavy page of its own.
+const LazyTaskRecorderBrowser = lazy(() =>
+  import('@/app/chat/right-rail/task-recorder-browser').then(module => ({ default: module.TaskRecorderBrowser }))
+)
+
+/** Brain: the app's Browser with Record, for a page to be shown a task in. */
+export function TaskRecorderBrowser(props: TaskRecorderBrowserProps) {
+  return createElement(Suspense, { fallback: null }, createElement(LazyTaskRecorderBrowser, props))
 }
 
 // -- state: readonly views over the app's live atoms -------------------------
@@ -1437,11 +1449,13 @@ export const host = {
 
   composer: composerHost,
 
-  /** Brain: "Teach a task" in a new chat: `describe` leads its draft with `/learn`, `show` opens the in-app browser
-   *  with the task recorder armed. */
-  teachTask: async (way: TeachTaskWay): Promise<void> => {
-    await host.newChat()
-    teachTask(way, 'main')
+  /** Brain: "Teach a task" on a page with a chat bar of its own. `describe` leads the bar's draft with `/learn`
+   *  (`barId` is its `EmbeddedChatBar` id); a send that `isRequest` goes to `learn`, which has the agent keep the task
+   *  as a skill in a chat of its own. To show the task instead, `TaskRecorderBrowser`. */
+  teach: {
+    describe: (barId: string): void => teachTask('describe', `embedded:${barId}`),
+    isRequest: isLearnRequest,
+    learn: learnTask
   },
 
   /** Chromium's custom spell-check dictionary, one validated word per call. */

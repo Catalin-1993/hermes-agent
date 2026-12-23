@@ -15,7 +15,17 @@ export const en: WorkflowsCopy = {
     describe: 'Describe it',
     describeHint: 'The agent keeps the steps as a skill',
     show: 'Show me in the browser',
-    showHint: 'Records what you do, step by step'
+    showHint: 'Records what you do, step by step',
+    hint: 'You tell or show the agent how it is done once, and it keeps the steps as a skill.',
+    say: 'Learn mode is on. Say how the task is done, step by step, then send.',
+    steps: 'Go to the page to start from, press Record, do the task, then press Stop.',
+    close: 'Close the browser',
+    learning: 'Learning the task',
+    asks: 'The agent has a question for you.',
+    done: 'Learned.',
+    failed: 'The task could not be learned.',
+    openChat: 'Open chat',
+    stop: 'Stop'
   },
   automations: {
     start: {

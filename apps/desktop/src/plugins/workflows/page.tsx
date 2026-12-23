@@ -2,7 +2,7 @@
  * The Workflows page: the open workflow across the whole page, its toolbar in the app's top bar, and
  * every other workflow behind "Automations ▾" at the start of it (workflow-switcher.tsx). Under the title, on
  * the board, New routine, New workflow and Teach a task; along the bottom, floating over the board, the chat bar. With
- * none yet, the page explains the two ways to start and makes the first. A routine (one agent task on a
+ * nothing begun yet, the page offers the three as large cards. Teaching a task happens here too (teach.tsx). A routine (one agent task on a
  * schedule) opens in the same place, on the same board and panel (routine-view.tsx).
  */
 
@@ -12,9 +12,6 @@ import {
   cn,
   Codicon,
   host,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   RoutinesWorkspace,
   Tip,
   useQuery,
@@ -23,19 +20,19 @@ import {
   useValue,
   WorkspacePageHeaderControl
 } from '@hermes/plugin-sdk'
-import { type ReactNode, useState } from 'react'
+import { type ComponentProps, type ReactNode, useState } from 'react'
 
-import { MenuItem } from './add-menu'
 import { createWorkflow, fetchWorkflow, fetchWorkflows, keys, type WorkflowDetail, type WorkflowSummary } from './api'
 import { Aside } from './aside'
 import { useDefaultAsideOnOpen } from './aside-resize'
-import { AssistBar } from './assist-bar'
+import { $model, AssistBar } from './assist-bar'
 import { $openWorkflowId } from './automate-card'
 import { $boardView, gridAt } from './board'
-import { COPY, useWorkflowsLanguage } from './copy'
+import { COPY, NEW_WORKFLOW_NAMES, useWorkflowsLanguage } from './copy'
 import { EditorView } from './editor-view'
 import { ImportButton } from './import-button'
 import { RoutineView } from './routine-view'
+import { $showing, startLesson, TeachMenu, TeachPanel } from './teach'
 import { BTN_GHOST, DISPLAY, KindTile } from './ui'
 import { type SwitcherTitle, WorkflowSwitcher } from './workflow-switcher'
 
@@ -45,31 +42,30 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 function StartCard({
   hint,
   icon,
-  onClick,
   recommended,
   title,
-  tone
-}: {
+  tone,
+  ...props
+}: Omit<ComponentProps<'button'>, 'className' | 'title' | 'type'> & {
   hint: string
   icon: string
-  onClick: () => void
   recommended?: boolean
   title: string
   tone: string
 }) {
   return (
     <button
+      {...props}
       className={cn(
-        'wf-start-card group flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-[14px] border p-4 text-left transition-colors',
+        'wf-start-card group flex min-w-0 flex-1 cursor-pointer flex-col gap-4 rounded-[16px] border p-5 text-left transition-colors',
         recommended
           ? 'border-[color-mix(in_srgb,var(--ui-accent)_45%,var(--card-stroke))] bg-[color-mix(in_srgb,var(--ui-accent)_6%,var(--card-surface))] hover:border-(--ui-accent)'
           : 'border-(--card-stroke) bg-(--card-surface) hover:border-(--ui-text-quaternary)'
       )}
-      onClick={onClick}
       type="button"
     >
       <span className="flex items-center justify-between gap-2">
-        <KindTile icon={icon} size="lg" tone={tone} />
+        <KindTile icon={icon} size="xl" tone={tone} />
         {recommended && (
           <span className="wf-start-chip rounded-full bg-[color-mix(in_srgb,var(--ui-accent)_14%,transparent)] px-2 py-0.5 text-[0.65625rem] font-medium text-(--ui-accent)">
             {COPY.automations.start.recommended}
@@ -77,45 +73,10 @@ function StartCard({
         )}
       </span>
       <span className="flex flex-col gap-1">
-        <span className="text-[0.9375rem] font-medium text-(--ui-text-primary)">{title}</span>
+        <span className="text-[1.0625rem] font-medium text-(--ui-text-primary)">{title}</span>
         <span className="text-[0.78125rem] leading-relaxed text-(--ui-text-tertiary)">{hint}</span>
       </span>
     </button>
-  )
-}
-
-/** Teach a task, in a new chat: say how it is done, or show it in the browser. `children` is the button. */
-function TeachMenu({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const texts = COPY.teach
-
-  const teach = (way: 'describe' | 'show') => {
-    setOpen(false)
-    void host.teachTask(way)
-  }
-
-  return (
-    <Popover onOpenChange={setOpen} open={open}>
-      <Tip className={open ? 'hidden' : undefined} label={texts.title}>
-        <PopoverTrigger asChild>{children}</PopoverTrigger>
-      </Tip>
-      <PopoverContent align="start" aria-label={texts.title} className="w-72 p-1">
-        <MenuItem
-          detail={texts.describeHint}
-          icon={<Codicon name="edit" size="0.875rem" />}
-          onClick={() => teach('describe')}
-        >
-          {texts.describe}
-        </MenuItem>
-        <MenuItem
-          detail={texts.showHint}
-          icon={<Codicon className="text-(--ui-red)" name="record" size="0.875rem" />}
-          onClick={() => teach('show')}
-        >
-          {texts.show}
-        </MenuItem>
-      </PopoverContent>
-    </Popover>
   )
 }
 
@@ -123,25 +84,25 @@ function TeachMenu({ children }: { children: ReactNode }) {
  *  taught to the agent. */
 function NewButtons({ onCreate, onCreateRoutine }: { onCreate: () => void; onCreateRoutine: () => void }) {
   const button =
-    'wf-float inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-(--card-stroke) bg-(--wf-panel) px-2.5 text-[0.75rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow) transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
+    'wf-float inline-flex h-[2.125rem] shrink-0 cursor-pointer items-center gap-2 rounded-[10px] border border-(--card-stroke) bg-(--wf-panel) px-3 text-[0.8125rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow) transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
 
   return (
     <div className="flex items-center gap-1.5">
       <Tip label={COPY.newRoutine}>
         <button aria-label={COPY.newRoutine} className={button} onClick={onCreateRoutine} type="button">
-          <Codicon className="text-(--ui-yellow)" name="clock" size="0.8125rem" />
+          <Codicon className="text-(--ui-yellow)" name="clock" size="0.9375rem" />
           <span className="wf-new-label">{COPY.newRoutine}</span>
         </button>
       </Tip>
       <Tip label={COPY.newWorkflow}>
         <button aria-label={COPY.newWorkflow} className={button} onClick={onCreate} type="button">
-          <Codicon className="text-(--ui-purple)" name="type-hierarchy-sub" size="0.8125rem" />
+          <Codicon className="text-(--ui-purple)" name="type-hierarchy-sub" size="0.9375rem" />
           <span className="wf-new-label">{COPY.newWorkflow}</span>
         </button>
       </Tip>
-      <TeachMenu>
+      <TeachMenu tip>
         <button aria-label={COPY.teach.title} className={button} type="button">
-          <Codicon className="text-(--ui-blue)" name="mortar-board" size="0.8125rem" />
+          <Codicon className="text-(--ui-blue)" name="mortar-board" size="0.9375rem" />
           <span className="wf-new-label">{COPY.teach.title}</span>
         </button>
       </TeachMenu>
@@ -149,31 +110,41 @@ function NewButtons({ onCreate, onCreateRoutine }: { onCreate: () => void; onCre
   )
 }
 
-/** The page with no automation yet: the two ways to start, and the chat bar to just say what you want. */
+/** Nothing begun yet: the three ways to start, large, and the chat bar to just say what you want. */
 function Start({
   onCreate,
   onCreateRoutine,
   onImported,
-  onMade
+  onMade,
+  switcher
 }: {
   onCreate: () => void
   onCreateRoutine: () => void
   onImported: (detail: WorkflowDetail) => void
   onMade: (detail: WorkflowDetail) => void
+  /** The way to the automations there are, for the top bar. */
+  switcher: ReactNode
 }) {
   const texts = COPY.automations.start
 
   return (
-    <div className="wf-board relative h-full" style={gridAt($boardView.get())}>
+    <div className="wf-board wf-start relative h-full min-w-0 flex-1" style={gridAt($boardView.get())}>
+      {switcher && (
+        <WorkspacePageHeaderControl bare id="workflows:topbar">
+          <header className="wf-top" data-nodrag="">
+            {switcher}
+          </header>
+        </WorkspacePageHeaderControl>
+      )}
       <div className="flex h-full items-center justify-center overflow-y-auto px-8 pt-8 pb-36">
-        <div className="flex w-full max-w-xl flex-col items-center gap-6 text-center">
+        <div className="flex w-full max-w-4xl flex-col items-center gap-7 text-center">
           <div className="flex flex-col items-center gap-2">
             <h1 className={cn(DISPLAY, 'm-0 text-[2.125rem] leading-[1.05] text-(--ui-text-primary)')}>
               {texts.title}
             </h1>
             <p className="m-0 max-w-md text-[0.875rem] leading-relaxed text-(--ui-text-secondary)">{texts.hint}</p>
           </div>
-          <div className="flex w-full flex-col gap-3 sm:flex-row">
+          <div className="wf-start-cards flex w-full gap-3">
             <StartCard
               hint={texts.jobHint}
               icon="clock"
@@ -189,19 +160,14 @@ function Start({
               title={texts.workflow}
               tone="var(--ui-purple)"
             />
-          </div>
-          <div className="flex items-center gap-2">
             <TeachMenu>
-              <button className={cn(BTN_GHOST, 'h-8 px-3 text-[0.75rem]')} type="button">
-                <Codicon name="mortar-board" size="0.8125rem" />
-                {COPY.teach.title}
-              </button>
+              <StartCard hint={COPY.teach.hint} icon="mortar-board" title={COPY.teach.title} tone="var(--ui-blue)" />
             </TeachMenu>
-            <ImportButton className={cn(BTN_GHOST, 'h-8 px-3 text-[0.75rem]')} onImported={onImported}>
-              <Codicon name="cloud-upload" size="0.8125rem" />
-              {COPY.files.import}
-            </ImportButton>
           </div>
+          <ImportButton className={cn(BTN_GHOST, 'h-8 w-auto px-3 text-[0.8125rem]')} onImported={onImported}>
+            <Codicon name="cloud-upload" size="0.8125rem" />
+            {COPY.files.import}
+          </ImportButton>
         </div>
       </div>
       {/* The bar floats over the board, which runs on under it, as on an open automation. */}
@@ -320,6 +286,10 @@ export function WorkflowsPage() {
   )
 }
 
+/** A new workflow nobody has touched: its first version, never run, still under the name it was made with. */
+const isBlankDraft = ({ last_run, name, trigger, version }: WorkflowSummary) =>
+  version === 1 && !last_run && trigger === 'manual' && NEW_WORKFLOW_NAMES.has(name)
+
 function Automations() {
   // First, so every word below is already in the app's language; the tree is keyed on it, so a
   // language switch redraws the whole page (the open workflow and the list stay as they were).
@@ -327,6 +297,8 @@ function Automations() {
   const queryClient = useQueryClient()
 
   useDefaultAsideOnOpen()
+
+  const showing = useValue($showing)
 
   const {
     data: workflows,
@@ -340,9 +312,12 @@ function Automations() {
 
   const openFlow = workflows?.find(w => w.id === openId) ?? workflows?.[0]
   const current = openFlow?.id ?? null
-  const empty = !isLoading && !error && !workflows?.length
   // One thing is open at a time: a new routine, the routine that was picked, else a workflow, else the first routine.
   const routine = creating ? null : (shown ?? (current || isLoading ? null : (routines[0] ?? null)))
+
+  // Nothing begun: no automation at all, or none picked and the latest is a draft nobody has touched.
+  const starting =
+    !isLoading && !error && !loading && !routine && !creating && (!openFlow || (!openId && isBlankDraft(openFlow)))
 
   const open = (workflow: WorkflowDetail | WorkflowSummary) => {
     if ('nodes' in workflow) {
@@ -363,27 +338,19 @@ function Automations() {
     }
   }
 
-  const create = () => made(createWorkflow(COPY.newWorkflow))
+  // One blank draft is enough: it is opened again instead of making the next.
+  const create = () => {
+    const blank = workflows?.find(isBlankDraft)
+
+    return blank ? open(blank) : void made(createWorkflow(COPY.newWorkflow))
+  }
+
   // Made by the chat bar: already stored, so the list learns of it before the page opens it.
   const madeElsewhere = (detail: WorkflowDetail) => void made(Promise.resolve(detail))
 
-  if (empty && !loading && !routine && !creating) {
-    return (
-      <div className="relative h-full bg-(--ui-surface-background)" data-workflows="" key={language}>
-        <Start
-          onCreate={() => void create()}
-          onCreateRoutine={createRoutine}
-          onImported={open}
-          onMade={madeElsewhere}
-        />
-        <DeletedNotice />
-      </div>
-    )
-  }
-
   const switcher = (title: null | SwitcherTitle) => (
     <WorkflowSwitcher
-      currentKey={creating ? null : (routine?.key ?? current)}
+      currentKey={creating || starting ? null : (routine?.key ?? current)}
       onDeleted={id => id === current && setOpenId(null)}
       onOpen={open}
       routines={routines}
@@ -392,40 +359,57 @@ function Automations() {
     />
   )
 
-  const newButtons = <NewButtons onCreate={() => void create()} onCreateRoutine={createRoutine} />
+  const newButtons = <NewButtons onCreate={create} onCreateRoutine={createRoutine} />
 
   return (
-    <div className="relative flex h-full overflow-hidden bg-(--ui-surface-background)" data-workflows="" key={language}>
-      <main className="flex min-w-0 flex-1">
-        {creating || routine ? (
-          <RoutineView
-            corner={newButtons}
-            key={routine?.key ?? 'new'}
-            onMade={madeElsewhere}
-            routine={routine}
-            switcher={switcher}
-          />
-        ) : openFlow ? (
-          <OpenWorkflow
-            corner={newButtons}
-            id={openFlow.id}
-            key={openFlow.id}
-            name={openFlow.name}
-            onDeleted={() => setOpenId(null)}
-            onMade={madeElsewhere}
-            onOpen={open}
-            switcher={switcher}
-          />
-        ) : (
-          <div className="m-auto flex flex-col items-center gap-3">
-            {switcher(null)}
-            {newButtons}
-            <p className="m-0 text-[0.8125rem] text-(--ui-text-tertiary)">
-              {error ? COPY.page.loadFailed : COPY.page.pick}
-            </p>
-          </div>
-        )}
-      </main>
+    <div
+      className="wf-page relative h-full overflow-hidden bg-(--ui-surface-background)"
+      data-showing={showing || undefined}
+      data-workflows=""
+      key={language}
+    >
+      <div className="wf-body flex h-full">
+        <main className="flex min-w-0 flex-1">
+          {starting ? (
+            <Start
+              onCreate={create}
+              onCreateRoutine={createRoutine}
+              onImported={open}
+              onMade={madeElsewhere}
+              // With nothing at all there is nothing to switch to.
+              switcher={workflows?.length || routines.length ? switcher(null) : null}
+            />
+          ) : creating || routine ? (
+            <RoutineView
+              corner={newButtons}
+              key={routine?.key ?? 'new'}
+              onMade={madeElsewhere}
+              routine={routine}
+              switcher={switcher}
+            />
+          ) : openFlow ? (
+            <OpenWorkflow
+              corner={newButtons}
+              id={openFlow.id}
+              key={openFlow.id}
+              name={openFlow.name}
+              onDeleted={() => setOpenId(null)}
+              onMade={madeElsewhere}
+              onOpen={open}
+              switcher={switcher}
+            />
+          ) : (
+            <div className="m-auto flex flex-col items-center gap-3">
+              {switcher(null)}
+              {newButtons}
+              <p className="m-0 text-[0.8125rem] text-(--ui-text-tertiary)">
+                {error ? COPY.page.loadFailed : COPY.page.pick}
+              </p>
+            </div>
+          )}
+        </main>
+        {showing && <TeachPanel onRecorded={request => void startLesson(request, $model.get())} />}
+      </div>
       <DeletedNotice />
     </div>
   )

@@ -15,7 +15,17 @@ export const ja: WorkflowsCopy = {
     describe: '言葉で説明',
     describeHint: '手順をスキルとして保存します',
     show: 'ブラウザーで見せる',
-    showHint: '操作を順に記録します'
+    showHint: '操作を順に記録します',
+    hint: 'やり方を一度伝えるか見せると、エージェントが手順をスキルとして覚えます。',
+    say: '学習モードがオンです。タスクの手順を順に説明して送信してください。',
+    steps: '開始するページを開き、「Record」を押してタスクを行い、「Stop」を押します。',
+    close: 'ブラウザを閉じる',
+    learning: 'タスクを学習中',
+    asks: 'エージェントから質問があります。',
+    done: '学習しました。',
+    failed: 'タスクを学習できませんでした。',
+    openChat: 'チャットを開く',
+    stop: '停止'
   },
   automations: {
     start: {

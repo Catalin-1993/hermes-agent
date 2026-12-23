@@ -65,6 +65,22 @@ describe('task recorder', () => {
     expect($taskRecorder.get().phase).toBe('idle')
   })
 
+  it('records in a page’s own browser, and hands the page the request', async () => {
+    browser.open.mockClear()
+    const take = vi.fn()
+    armTaskRecorder(take, 'browser-1')
+    expect(browser.open).not.toHaveBeenCalled()
+
+    page.batches.push([{ at: 1, kind: 'page', url: 'https://shop.test/' }])
+    startTaskRecording('browser-1')
+    await vi.waitFor(() => expect($taskRecorder.get()).toMatchObject({ events: [{ kind: 'page' }] }))
+    await stopTaskRecording()
+    saveTaskRoutine('Open shop')
+
+    expect(take).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/learn .*"open-shop"/))
+    expect($taskRecorder.get().phase).toBe('idle')
+  })
+
   it('only records once Record is pressed after arming', () => {
     startTaskRecording('browser-1')
     expect($taskRecorder.get().phase).toBe('idle')

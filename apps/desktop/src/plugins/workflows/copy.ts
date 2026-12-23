@@ -28,6 +28,9 @@ export type { WorkflowsCopy } from './copy-ro'
 /** Every language the app ships, plus Romanian for a Romanian language pack. */
 export const BUNDLES: Record<string, WorkflowsCopy> = { ar, de, en, es, fr, ja, ro, ru, zh, 'zh-hant': zhHant }
 
+/** What a workflow is called until it is named, in whatever language it was made. */
+export const NEW_WORKFLOW_NAMES = new Set(Object.values(BUNDLES).map(bundle => bundle.newWorkflow))
+
 /** Registered with `ctx.i18n`: asking the plugin translator for `language` names the bundle the app's
  *  language resolves to, for code that has no React hook to ask. */
 export const LANGUAGE_KEYS = Object.fromEntries(Object.keys(BUNDLES).map(id => [id, { language: id }]))

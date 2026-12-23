@@ -71,9 +71,22 @@ export function Section({ children, title, ...props }: Omit<ComponentProps<'sect
 }
 
 /** The coloured square that carries a kind's icon: on cards, in menus, in the inspector head. */
-export function KindTile({ icon, size = 'md', tone }: { icon: string; size?: 'lg' | 'md' | 'sm'; tone: string }) {
-  const box = { lg: 'size-9 rounded-[11px]', md: 'size-8 rounded-[10px]', sm: 'size-6 rounded-[7px]' }[size]
-  const glyph = { lg: '1.0625rem', md: '0.9375rem', sm: '0.75rem' }[size]
+export function KindTile({
+  icon,
+  size = 'md',
+  tone
+}: {
+  icon: string
+  size?: 'lg' | 'md' | 'sm' | 'xl'
+  tone: string
+}) {
+  const box = {
+    lg: 'size-9 rounded-[11px]',
+    md: 'size-8 rounded-[10px]',
+    sm: 'size-6 rounded-[7px]',
+    xl: 'size-12 rounded-[14px]'
+  }[size]
+  const glyph = { lg: '1.0625rem', md: '0.9375rem', sm: '0.75rem', xl: '1.375rem' }[size]
 
   return (
     <span className={cn('wf-tile inline-flex shrink-0 items-center justify-center', box)} style={{ color: tone }}>

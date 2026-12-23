@@ -203,6 +203,8 @@ interface PreviewPaneProps {
    *  (a file that no longer exists) so the way out is not only the strip. */
   onClose?: () => void
   onRestartServer?: (url: string, context?: string) => Promise<string>
+  /** A Browser on a page of its own: no notes for a chat, no window to pop out to. */
+  plain?: boolean
   reloadRequest?: number
   /** The session that owns the tab; a file it names resolves in that session's workspace. */
   sessionId?: string
@@ -424,6 +426,7 @@ export function PreviewPane({
   embedded = false,
   onClose,
   onRestartServer,
+  plain = false,
   reloadRequest = 0,
   sessionId,
   tabId,
@@ -1515,12 +1518,12 @@ export function PreviewPane({
             onOpenExternal={externalOpenerFor(currentUrl)}
             onPopIn={isBrowserWindow() ? () => window.close() : undefined}
             onPopOut={
-              target.kind !== 'url' || isBrowserWindow() || !tabId || !canOpenBrowserWindow()
+              plain || target.kind !== 'url' || isBrowserWindow() || !tabId || !canOpenBrowserWindow()
                 ? undefined
                 : () => popOutBrowserTab(tabId)
             }
             onReload={reloadPreview}
-            onToggleAnnotate={toggleAnnotate}
+            onToggleAnnotate={plain ? undefined : toggleAnnotate}
             onToggleConsole={() => consoleState.setOpen(open => !open)}
             onToggleDevTools={toggleDevTools}
             tabId={tabId}

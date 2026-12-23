@@ -149,7 +149,7 @@ export function TaskRecorderControls({ tabId }: { tabId: string }) {
   const copy = t.composer.taskRecorder
   const state = useStore($taskRecorder)
 
-  if (state.phase === 'armed') {
+  if (state.phase === 'armed' && (!state.tabId || state.tabId === tabId)) {
     return (
       <span className="flex shrink-0 items-center gap-0.5" data-slot="task-recorder">
         <Tip label={copy.recordHint}>
@@ -162,14 +162,17 @@ export function TaskRecorderControls({ tabId }: { tabId: string }) {
             {copy.record}
           </button>
         </Tip>
-        <button
-          aria-label={copy.discard}
-          className="grid size-6 place-items-center rounded-full text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground"
-          onClick={cancelTaskRecording}
-          type="button"
-        >
-          <Codicon name="close" size="0.75rem" />
-        </button>
+        {/* A Browser that is there only to record is closed instead. */}
+        {!state.tabId && (
+          <button
+            aria-label={copy.discard}
+            className="grid size-6 place-items-center rounded-full text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground"
+            onClick={cancelTaskRecording}
+            type="button"
+          >
+            <Codicon name="close" size="0.75rem" />
+          </button>
+        )}
       </span>
     )
   }

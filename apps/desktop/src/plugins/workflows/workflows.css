@@ -27,17 +27,28 @@
   container-type: inline-size;
 }
 
-/* A narrow board keeps its top row on one line: the New buttons drop their words (the tooltip keeps them), then
-   the zoom bar its percentage. */
+/* A narrow board keeps its top row on one line: the New buttons drop their words (the tooltip keeps them). */
 @container (max-width: 36rem) {
   .wf-new-label {
     display: none;
   }
 }
 
-@container (max-width: 24rem) {
-  .wf-zoom-pct {
-    display: none;
+/* Centred in the band the board's content is framed in: SAFE_TOP and SAFE_BOTTOM in canvas.tsx. */
+.wf-view-controls {
+  top: calc(50% - (120px - 64px) / 2);
+  translate: 0 -50%;
+}
+
+/* The three ways to start, side by side; with no room for it, one under another. */
+.wf-start {
+  container-type: inline-size;
+}
+
+@container (max-width: 46rem) {
+  .wf-start-cards {
+    max-width: 28rem;
+    flex-direction: column;
   }
 }
 
@@ -162,13 +173,13 @@
 
 /* A routine on the board: its three steps in a row, drawn as the canvas draws steps and their links. With
    no room for a row they stack. The padding is the canvas's own band (SAFE_TOP, SAFE_BOTTOM in canvas.tsx):
-   clear of the New buttons above and of the chat bar below. */
+   clear of the New buttons above and of the chat bar below; at the sides, clear of the view controls. */
 .wf-routine-flow {
   display: flex;
   width: 100%;
   max-width: 62rem;
   margin: auto;
-  padding: 64px 1.5rem 120px;
+  padding: 64px 4rem 120px;
 }
 
 .wf-routine-slot {
@@ -208,7 +219,7 @@
 
 @container (max-width: 44rem) {
   .wf-routine-flow {
-    max-width: 21rem;
+    max-width: 24rem;
     flex-direction: column;
   }
 
@@ -312,6 +323,15 @@
   min-width: 15rem;
 }
 
+/* The browser a task is shown in takes the panel's place, larger: a page needs the room. */
+[data-showing] .wf-aside:not(.wf-teach) {
+  display: none;
+}
+
+.wf-teach {
+  width: var(--wf-aside-w, clamp(24rem, 52%, 48rem));
+}
+
 .wf-aside-handle {
   position: absolute;
   inset: 0 auto 0 -3px;
@@ -347,6 +367,7 @@
 
 /* The canvas and its settings panel side by side; when the page is too narrow for both, the panel
    goes under the canvas so neither is squeezed and the zoom bar never lands on the panel. */
+.wf-page,
 .wf-editor {
   container-type: inline-size;
 }
@@ -354,6 +375,10 @@
 @container (max-width: 42rem) {
   .wf-body {
     flex-direction: column;
+  }
+
+  .wf-page > .wf-body > main {
+    min-height: 0;
   }
 
   .wf-body .wf-main {
@@ -371,6 +396,11 @@
     max-height: var(--wf-aside-h, 45%);
     border-left: 0;
     border-top: 1px solid var(--card-well-stroke);
+  }
+
+  .wf-body .wf-teach {
+    height: var(--wf-aside-h, 60%);
+    max-height: var(--wf-aside-h, 60%);
   }
 
   .wf-aside-handle {

@@ -27,7 +27,17 @@ export const ro = {
     describe: 'Descrie în cuvinte',
     describeHint: 'Agentul păstrează pașii ca abilitate',
     show: 'Arată-i în browser',
-    showHint: 'Înregistrează ce faci, pas cu pas'
+    showHint: 'Înregistrează ce faci, pas cu pas',
+    hint: 'Îi spui sau îi arăți o dată agentului cum se face, iar el păstrează pașii ca abilitate.',
+    say: 'Modul de învățare e pornit. Spune cum se face sarcina, pas cu pas, apoi trimite.',
+    steps: 'Mergi la pagina de la care pornești, apasă Record, fă sarcina, apoi apasă Stop.',
+    close: 'Închide browserul',
+    learning: 'Învață sarcina',
+    asks: 'Agentul are o întrebare pentru tine.',
+    done: 'A învățat.',
+    failed: 'Sarcina nu a putut fi învățată.',
+    openChat: 'Deschide chatul',
+    stop: 'Oprește'
   },
   /** The Automations page: how a new automation starts, the simple job's form, the chat bar and the panel. */
   automations: {

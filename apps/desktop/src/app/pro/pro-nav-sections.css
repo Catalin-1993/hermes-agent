@@ -47,6 +47,17 @@
   scrollbar-width: none;
 }
 
+/* The menu under your name is open (brain-menu-scroll.tsx): only Brain and New chat stay over it. */
+:root[data-shell='portal'] [data-slot='global-nav'] .brain-menu-scroll[inert] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-shell='portal'] [data-slot='global-nav'] .brain-menu-scroll {
+    transition: opacity var(--portal-motion-fast) var(--portal-ease);
+  }
+}
+
 /* Rows leave in a short fade, under New chat and over the foot, instead of being cut by an edge. A menu that fits has
    nothing to scroll, so neither end fades. */
 @property --brain-menu-fade {
