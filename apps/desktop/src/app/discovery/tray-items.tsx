@@ -15,6 +15,8 @@ import { $checkInReopenable, reopenCheckIn } from '@/store/check-in'
 import { openCrashHelp, openCrashLogs } from '@/store/crash-recovery-notice'
 import { $cronJobs } from '@/store/cron'
 import { $firstTimeSplashReopenable, reopenFirstTimeSplash } from '@/store/first-time-splash'
+import { disableTroubledServer, openMcpServerPage } from '@/store/mcp-health'
+import { $mcpTroubleNews, $mcpTroubles, clearMcpTrouble } from '@/store/mcp-troubles'
 import { $newVersionReady } from '@/store/new-version'
 import { createNotificationTray, type TrayItemSource } from '@/store/notification-tray'
 import { $proMode } from '@/store/pro-mode'
@@ -446,6 +448,62 @@ function StartupNoticesCard({ close, dismiss, unseen }: TrayCardProps) {
   ))
 }
 
+/** The MCP servers that need the person (store/mcp-troubles.ts), only in Brain: the community app shows a toast. */
+const $mcpTroublesItem = computed([$proMode, $mcpTroubles, $mcpTroubleNews], (pro, troubles, news) =>
+  pro && troubles.length > 0 ? { news } : null
+)
+
+function McpTroublesCard({ close, dismiss, unseen }: TrayCardProps) {
+  const words = useI18n().t.notifications.mcp
+  const copy = useDiscoveryCopy()
+  const troubles = useStore($mcpTroubles)
+
+  // The last row takes the whole item with it, and the focus it held.
+  const leave = () => {
+    if (troubles.length === 1) {
+      dismiss()
+    }
+  }
+
+  return troubles.map(trouble => {
+    const { name, status } = trouble
+    const needsAuth = status === 'needs-auth'
+
+    return (
+      <TrayCard
+        actions={[
+          {
+            label: needsAuth ? words.signIn : words.view,
+            run: () => {
+              close()
+              openMcpServerPage(name)
+            }
+          },
+          {
+            label: words.disable,
+            run: () => {
+              leave()
+              void disableTroubledServer(trouble)
+            }
+          }
+        ]}
+        clear={{
+          label: copy.tray.dismiss,
+          run: () => {
+            leave()
+            clearMcpTrouble(trouble)
+          }
+        }}
+        description={needsAuth ? words.needsAuthMessage(name) : words.errorMessage(name)}
+        glyph="warning"
+        key={name}
+        title={needsAuth ? words.needsAuthTitle : words.errorTitle}
+        unseen={unseen}
+      />
+    )
+  })
+}
+
 /** The tray's items, in the order they list. */
 export const TRAY_ITEMS: readonly TrayItemDefinition[] = [
   { id: 'sign-up', $state: $signUpItem, Card: SignUpCard },
@@ -453,6 +511,7 @@ export const TRAY_ITEMS: readonly TrayItemDefinition[] = [
   { id: 'app-update', $state: $pendingUpdate, Card: AppUpdateCard },
   { id: 'backend-update-wait', $state: $backendUpdateWaitItem, Card: BackendUpdateWaitCard },
   { id: 'startup-notices', $state: $startupNoticesItem, Card: StartupNoticesCard },
+  { id: 'mcp-troubles', $state: $mcpTroublesItem, Card: McpTroublesCard },
   { id: 'usage-stats', $state: $usageStatsItem, Card: UsageStatsCard },
   {
     id: 'new-version',

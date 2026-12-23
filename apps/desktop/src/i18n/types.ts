@@ -4332,12 +4332,29 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       folder: string
     }
     status: {
+      connectNous: string
+      connectNousHint: string
       readouts: string
       showWorking: string
       working: (count: number) => string
     }
     tabs: { activity: string; changes: string; progress: string }
     title: string
+    welcome: {
+      afternoon: string[]
+      anytime: string[]
+      evening: string[]
+      friday: string[]
+      monday: string[]
+      morning: string[]
+      next: (title: string, at: string) => string
+      night: string[]
+      prioritiesDone: string
+      priority: (task: string) => string
+      waiting: (title: string) => string
+      weekend: string[]
+      working: (count: number) => string
+    }
   }
   preview: {
     tab: string

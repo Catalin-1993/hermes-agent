@@ -58,6 +58,15 @@ stau sus.
 - Panoul din dreapta se deschide și într-o fereastră îngustă, iar taburile care nu încap se găsesc sub „+N”.
 - Cu multe conversații deschise, tabul ales rămâne la vedere și după repornire. Rândul derulat cu mâna stă unde l-ai lăsat.
 - Două boarduri care lucrează în același dosar rămân la același proiect. Înainte, la fiecare pornire apărea jos eroarea „folder already belongs to project”.
+- **Salutul de pe pagina de start urmează ora calculatorului,** în fusul lui orar, și se schimbă singur dacă fereastra rămâne deschisă.
+  Întrebarea de sub el ține cont de ce se întâmplă: un chat care așteaptă răspuns, unul la lucru, prima prioritate a zilei, următoarea
+  automatizare; altfel, una potrivită cu momentul zilei și cu ziua săptămânii.
+- **Creierul pe tema deschisă are culori noi:** linii albastru-gri în loc de negru, cu punctele luminoase în arămiu. Tema închisă e neschimbată.
+- **„Today’s top three” e cu o cincime mai compact** și stă puțin mai la dreapta.
+- **Problemele serverelor MCP sunt la clopoțel,** cu View și Disable, nu într-o fereastră peste bara de chat. Rândul dispare când
+  serverul răspunde din nou.
+- **„Manage machines” și contul Nous stau în bara de jos a meniului.** „Sign in” se numește acum „Connect Nous”: leagă un cont
+  Nous Research, opțional, și apare doar cât timp nu ai unul legat.
 - **Teach a task, cu totul în Automations.** Cele două feluri de a-l învăța pe agent sunt butoane direct pe Teach a task. „Show me in the browser” deschide browserul în dreapta paginii, mai mare decât
   setările, cu Record lângă adresă. „Describe it” pornește modul de învățare chiar în bara de chat a paginii. Agentul învață
   într-o conversație separată; deasupra barei vezi cum merge și o poți deschide.

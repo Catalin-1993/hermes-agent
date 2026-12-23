@@ -35,7 +35,7 @@ export function DayClock({ date }: { date: number }) {
 
   return (
     <div className="text-right" data-slot="day-clock">
-      <time className="block text-[1.75rem] leading-none font-light tracking-[-0.03em] text-(--ui-text-primary) tabular-nums">
+      <time className="block text-[1.4375rem] leading-none font-light tracking-[-0.03em] text-(--ui-text-primary) tabular-nums">
         {/* The machine's own 12 or 24 hour clock; "AM" is set small beside it. */}
         {fmtClock.formatToParts(now).map((part, index) =>
           part.type === 'dayPeriod' ? (
@@ -47,14 +47,14 @@ export function DayClock({ date }: { date: number }) {
           )
         )}
       </time>
-      <p className="mt-1.5 text-xs whitespace-nowrap text-(--ui-text-tertiary) first-letter:uppercase">
+      <p className="mt-1 text-xs whitespace-nowrap text-(--ui-text-tertiary) first-letter:uppercase">
         {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', weekday: 'long' }).format(date)}
       </p>
     </div>
   )
 }
 
-const RING = { radius: 19, size: 44, stroke: 3.5 }
+const RING = { radius: 16, size: 37, stroke: 3 }
 const RING_LENGTH = 2 * Math.PI * RING.radius
 
 /** The whole day's list as a ring, with the three priorities told apart beside it. */
@@ -93,14 +93,16 @@ export function DayProgress({ tasks }: { tasks: DayTask[] }) {
             strokeWidth={RING.stroke}
           />
         </svg>
-        <span aria-hidden className="text-[0.6875rem] font-medium text-(--ui-text-secondary) tabular-nums">
+        <span aria-hidden className="text-[0.625rem] font-medium text-(--ui-text-secondary) tabular-nums">
           {Math.round(share * 100)}%
         </span>
       </span>
       <div aria-live="polite" className="min-w-0">
         {/* An empty day has no count of its own yet, only the three places to fill. */}
         {tasks.length > 0 && (
-          <p className="mb-0.5 text-sm text-(--ui-text-primary)">{copy.progress(done, tasks.length)}</p>
+          <p className="mb-0.5 text-[0.8125rem] leading-4 text-(--ui-text-primary)">
+            {copy.progress(done, tasks.length)}
+          </p>
         )}
         <p className="text-xs text-(--ui-text-tertiary)">
           {priorities.length === PRIORITY_COUNT && prioritiesDone === PRIORITY_COUNT
@@ -129,7 +131,7 @@ function LiveFigure({ label, tone, value }: { label: string; tone?: string; valu
       <dt className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">{label}</dt>
       <dd
         className={cn(
-          'font-display text-[1.75rem] leading-none italic transition-colors duration-200',
+          'font-display text-[1.4375rem] leading-none italic transition-colors duration-200',
           value === 0 ? 'text-(--ui-text-quaternary)' : (tone ?? 'text-(--ui-text-primary)')
         )}
       >
@@ -152,10 +154,10 @@ function LiveRow({ detail, mark, onClick, title }: LiveRowProps) {
     <li className="group/live relative">
       <span
         aria-hidden
-        className="absolute top-5.5 -bottom-1 left-[0.46875rem] w-px bg-(--ui-stroke-secondary) group-last/live:hidden"
+        className="absolute top-5 -bottom-1 left-[0.46875rem] w-px bg-(--ui-stroke-secondary) group-last/live:hidden"
       />
       <RowButton
-        className="relative flex w-full cursor-pointer items-start gap-3 rounded-lg py-2 pr-2 text-left transition-colors duration-100 hover:bg-(--ui-row-hover-background) hover:transition-none"
+        className="relative flex w-full cursor-pointer items-start gap-3 rounded-lg py-1.5 pr-2 text-left transition-colors duration-100 hover:bg-(--ui-row-hover-background) hover:transition-none"
         onClick={onClick}
       >
         <span className="grid h-5 w-4 shrink-0 place-items-center">{mark}</span>
@@ -180,11 +182,11 @@ export function DayLive({ className }: { className?: string }) {
   const count = (bucket: SessionStatusBucket) => chats.filter(chat => sessionStatusBucket(chat.state) === bucket).length
 
   return (
-    <section aria-labelledby="day-live-title" className={cn('min-w-0 pt-5', className)} data-slot="day-live">
+    <section aria-labelledby="day-live-title" className={cn('min-w-0 pt-4', className)} data-slot="day-live">
       <h2 className="text-xs font-medium text-(--ui-text-tertiary)" id="day-live-title">
         {copy.live}
       </h2>
-      <dl className="mt-3 mb-4 grid grid-cols-3 gap-3 border-b border-(--ui-stroke-tertiary) pb-4">
+      <dl className="mt-2.5 mb-3 grid grid-cols-[repeat(3,auto)] justify-between gap-2.5 border-b border-(--ui-stroke-tertiary) pb-3">
         <LiveFigure label={states.needsInput} tone="text-ds-warning" value={count('needs-input')} />
         <LiveFigure label={states.working} tone="text-(--ui-accent)" value={count('working')} />
         <LiveFigure label={states.unread} value={count('unread')} />

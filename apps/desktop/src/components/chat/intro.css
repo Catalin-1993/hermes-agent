@@ -171,6 +171,30 @@
   mask-size: contain;
 }
 
+/* Brain on a light page: the web in slate rather than black, and the same bright points as on the dark one, in copper
+   instead of light. */
+:root[data-pro-mode]:not(.dark) {
+  --intro-brain-ink: linear-gradient(160deg, #7a8aa3 0%, #4a5d7c 50%, #33415c 100%);
+  --intro-brain-opacity: 0.85;
+  --intro-orbit-ring: #33415c;
+  --intro-orbit-star: #5b6b85;
+
+  & .intro-brain-glints {
+    position: absolute;
+    inset: 0;
+    display: block;
+    filter: url(#intro-brain-glints) drop-shadow(0 0 0.25rem rgb(217 119 40 / 0.35));
+    animation: intro-brain-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+    & > span {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, #e08a3c 0%, #c2611f 100%);
+      mask: var(--intro-brain-art) center / contain no-repeat;
+    }
+  }
+}
+
 .intro-greeting {
   position: relative;
   grid-column: 1 / -1;

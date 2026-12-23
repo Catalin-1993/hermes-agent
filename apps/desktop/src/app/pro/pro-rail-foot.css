@@ -88,15 +88,23 @@
   display: flex;
   block-size: 2.25rem;
   align-items: center;
-  justify-content: flex-end;
   margin-inline: var(--brain-row-start) 0.1875rem;
   border-block-start: 1px solid var(--brain-frame-line);
   color: var(--brain-frame-ink-label);
   font-size: var(--portal-type-meta-size);
 }
 
-.brain-status-working {
-  margin-inline-end: auto;
+/* Its words stand at the start of the line; the icons, from the machines on, at its end. */
+.brain-status > [data-slot='brain-status-machines'] {
+  margin-inline-start: auto;
+}
+
+.brain-status-link {
+  min-inline-size: 0;
+  margin-inline-end: 0.625rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding-block: 0.25rem;
   border-radius: var(--portal-radius-chip);
 

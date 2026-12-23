@@ -95,23 +95,24 @@ export function DayDashboard() {
 
   return (
     <div
-      className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto px-6 pt-12 pb-[calc(var(--composer-resting-height,var(--composer-measured-height))+2rem)]"
+      className="@container absolute inset-0 flex flex-col items-center justify-center overflow-y-auto px-6 pt-12 pb-[calc(var(--composer-resting-height,var(--composer-measured-height))+2rem)]"
       data-slot="day-dashboard"
     >
       <section
         aria-labelledby="day-dashboard-title"
-        className="@container flex min-h-0 w-full max-w-[60rem] flex-col duration-500 animate-in fade-in-0 slide-in-from-bottom-1"
+        // A little right of the middle, as far as the column has room beside it.
+        className="@container flex min-h-0 w-full max-w-[48rem] [translate:clamp(0rem,(100cqi-51rem)/2,4rem)] flex-col duration-500 animate-in fade-in-0 slide-in-from-bottom-1"
       >
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-4 px-1 pb-6 [@media(max-height:46rem)]:pb-4">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 px-1 pb-4.5 [@media(max-height:46rem)]:pb-3">
           <h1
-            className="font-display text-[clamp(1.75rem,6cqi,2.75rem)] leading-none tracking-[-0.03em] whitespace-nowrap text-[color-mix(in_srgb,var(--ui-text-primary)_84%,var(--ui-accent))] italic"
+            className="font-display text-[clamp(1.5rem,5cqi,2.25rem)] leading-none tracking-[-0.03em] whitespace-nowrap text-[color-mix(in_srgb,var(--ui-text-primary)_84%,var(--ui-accent))] italic"
             id="day-dashboard-title"
           >
             {copy.title}
           </h1>
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-5">
             <DayProgress tasks={tasks} />
-            <span aria-hidden className="h-9 w-px bg-(--ui-stroke-tertiary)" />
+            <span aria-hidden className="h-7 w-px bg-(--ui-stroke-tertiary)" />
             <DayClock date={date} />
           </div>
         </header>
@@ -125,7 +126,7 @@ export function DayDashboard() {
         >
           <SortableContext items={tasks.map(task => task.id)}>
             {/* One rule under the header, then two columns on the bare page: the day, and what runs beside it. */}
-            <div className="grid min-h-0 grid-rows-[minmax(0,1fr)] gap-x-12 border-t border-(--ui-stroke-secondary) @2xl:grid-cols-[minmax(0,1fr)_16rem]">
+            <div className="grid min-h-0 grid-rows-[minmax(0,1fr)] gap-x-9 border-t border-(--ui-stroke-secondary) @2xl:grid-cols-[minmax(0,1fr)_13rem]">
               <div className="flex min-h-0 min-w-0 flex-col">
                 <ol className="shrink-0">
                   {priorities.map((task, index) => (
@@ -144,7 +145,7 @@ export function DayDashboard() {
                   ))}
                 </ol>
 
-                <h2 className="flex shrink-0 items-baseline gap-2 px-1 pt-5 pb-1.5 text-xs font-medium text-(--ui-text-tertiary) [@media(max-height:46rem)]:pt-3">
+                <h2 className="flex shrink-0 items-baseline gap-2 px-1 pt-4 pb-1 text-xs font-medium text-(--ui-text-tertiary) [@media(max-height:46rem)]:pt-3">
                   {copy.rest}
                   {rest.length > 0 && <span className="font-normal tabular-nums">{rest.length}</span>}
                 </h2>

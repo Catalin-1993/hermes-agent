@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => {
     gatewayState: makeAtom<'closed' | 'open'>('closed'),
     getHermesConfigRecord: vi.fn(),
     notify: vi.fn(),
+    proMode: makeAtom(false),
     mcpStatus: vi.fn(),
     setMcpServerEnabled: vi.fn().mockResolvedValue({ ok: true })
   }
@@ -69,10 +70,13 @@ vi.mock('@/store/profile', () => ({
   normalizeProfileKey: (name: string | null | undefined) => (name ?? '').trim() || 'default'
 }))
 
+vi.mock('@/store/pro-mode', () => ({ $proMode: mocks.proMode }))
+
 vi.mock('@/store/session', () => ({
   $gatewayState: mocks.gatewayState
 }))
 
+const { $mcpTroubles } = await import('./mcp-troubles')
 const { shouldNotify, startMcpHealthChecker, stopMcpHealthChecker } = await import('./mcp-health')
 
 type Status = 'error' | 'needs-auth' | 'offline' | 'ok'
@@ -308,4 +312,28 @@ it('reads config and runtime status from the same connection as the active windo
   expect(mocks.getHermesConfigRecord).toHaveBeenCalledWith({ connectionId: 'remote-1', profile: 'default' })
   expect(mocks.mcpStatus).toHaveBeenCalledWith('remote-1', 'default')
   expect(mocks.notify.mock.calls[0][0].id).toBe('mcp-health-remote-1::default::remote')
+})
+
+describe('in Brain', () => {
+  it('lists a failing server for the bell instead of a toast, until it answers', async () => {
+    mocks.proMode.set(true)
+
+    try {
+      mocks.getHermesConfigRecord.mockResolvedValue({ mcp_servers: { figma: { url: 'https://mcp.example.com' } } })
+      mocks.mcpStatus.mockResolvedValue(statusOf(['figma', 'failed']))
+      startMcpHealthChecker()
+      mocks.gatewayState.set('open')
+      await flush()
+      expect($mcpTroubles.get()).toMatchObject([{ name: 'figma', status: 'error' }])
+      expect(mocks.notify).not.toHaveBeenCalled()
+
+      mocks.mcpStatus.mockResolvedValue(statusOf(['figma', 'connected']))
+      mocks.gatewayState.set('closed')
+      mocks.gatewayState.set('open')
+      await flush()
+      expect($mcpTroubles.get()).toEqual([])
+    } finally {
+      mocks.proMode.set(false)
+    }
+  })
 })

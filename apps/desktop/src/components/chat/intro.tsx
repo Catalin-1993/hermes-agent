@@ -4,10 +4,12 @@ import { type CSSProperties, useState } from 'react'
 
 import { useI18n } from '@/i18n'
 import { capitalize, normalize } from '@/lib/text'
+import { useProMode } from '@/store/pro-mode'
 
 import introCopyJsonl from './intro-copy.jsonl?raw'
 import { useIntroMemory } from './intro-memory'
 import { IntroOrbit } from './intro-orbit'
+import { dayPart, useLocalHour, useWelcomeLine } from './welcome'
 
 type IntroCopy = {
   headline: string
@@ -160,17 +162,6 @@ const publicAsset = (name: string) => new URL(`${import.meta.env.BASE_URL}${name
 const BRAIN_ART = publicAsset('intro-brain.png')
 const BRAIN_ART_LIGHT = publicAsset('intro-brain-light.png')
 
-export type DayPart = 'afternoon' | 'evening' | 'morning'
-
-/** Which greeting a local hour gets: morning 5–11, afternoon 12–17, else evening. */
-export function dayPart(hour: number): DayPart {
-  if (hour >= 5 && hour < 12) {
-    return 'morning'
-  }
-
-  return hour >= 12 && hour < 18 ? 'afternoon' : 'evening'
-}
-
 function resolveCopy(personality?: string, seed?: number): IntroCopy {
   const personalityKey = normalizeKey(personality)
 
@@ -181,10 +172,14 @@ function resolveCopy(personality?: string, seed?: number): IntroCopy {
   return pickCopy(copies, seed)
 }
 
+function WelcomeLine({ hour, seed }: { hour: number; seed: number }) {
+  return useWelcomeLine(hour, seed)
+}
+
 export function Intro({ personality, seed }: IntroProps) {
   const [mountSeed] = useState(() => Math.floor(Math.random() * 100000))
-  // Fixed for the life of the splash — a greeting that flips mid-glance reads as a glitch.
-  const [part] = useState(() => dayPart(new Date().getHours()))
+  const hour = useLocalHour()
+  const pro = useProMode()
   const { t } = useI18n()
   const memory = useIntroMemory()
   const rotationSeed = mountSeed + (seed ?? 0)
@@ -235,8 +230,11 @@ export function Intro({ personality, seed }: IntroProps) {
           </div>
         </IntroOrbit>
 
-        <p className="intro-greeting">{t.introGreeting[part]}</p>
-        <p className="intro-body m-0 leading-normal tracking-tight">{body}</p>
+        <p className="intro-greeting">{t.introGreeting[dayPart(hour)]}</p>
+        {/* A chosen personality keeps its own lines. */}
+        <p className="intro-body m-0 leading-normal tracking-tight">
+          {pro && NEUTRAL_PERSONALITIES.has(key) ? <WelcomeLine hour={hour} seed={rotationSeed} /> : body}
+        </p>
       </div>
     </div>
   )

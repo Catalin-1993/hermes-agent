@@ -12,9 +12,9 @@ import { type DayTask, removeDayTask } from '@/store/day-plan'
 import { DayAddField, DayTaskCheck, DayTaskGrip, DayTaskWords, holdStill, useDayTaskEditing } from './day-task-parts'
 
 const ROW =
-  'relative flex min-h-18 min-w-0 items-center gap-5 border-b border-(--ui-stroke-tertiary) px-1 py-3 [@media(max-height:46rem)]:min-h-13 [@media(max-height:46rem)]:py-2'
+  'relative flex min-h-14 min-w-0 items-center gap-4 border-b border-(--ui-stroke-tertiary) px-1 py-2 [@media(max-height:46rem)]:min-h-11 [@media(max-height:46rem)]:py-1.5'
 
-const WORDS = 'text-[1.1875rem] leading-6.5 font-medium tracking-[-0.01em]'
+const WORDS = 'text-base leading-5.5 font-medium tracking-[-0.01em]'
 
 /** The rank, in the display face like the page's title. */
 function Rank({ className, value }: { className?: string; value: number }) {
@@ -22,7 +22,7 @@ function Rank({ className, value }: { className?: string; value: number }) {
     <span
       aria-hidden
       className={cn(
-        'w-8 shrink-0 font-display text-[2.5rem] leading-none italic [@media(max-height:46rem)]:text-[2rem]',
+        'w-6.5 shrink-0 font-display text-[2rem] leading-none italic [@media(max-height:46rem)]:text-[1.625rem]',
         className
       )}
     >
@@ -87,7 +87,7 @@ export function PriorityRow({ index, now, task }: PriorityRowProps) {
         >
           <X />
         </Button>
-        <DayTaskCheck className="ml-2 size-5" task={task} />
+        <DayTaskCheck className="ml-2 size-4.5" task={task} />
       </span>
     </li>
   )

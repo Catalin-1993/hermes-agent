@@ -1,6 +1,6 @@
 /**
  * Brain (Pro Mode) at the foot of the community (Portal) rail: Brain's account row (chat/sidebar/account-row.tsx) —
- * the profile button, whose menu holds Sign in, profiles, Personalization, Capabilities, Identity and new / import /
+ * the profile button, whose menu holds the profiles, Personalization, Capabilities, Identity and new / import /
  * manage, with the Settings gear beside it; the menu's rows rise over it on the frame itself
  * (chat/sidebar/account-menu.tsx) — and under it the line of what runs and what it uses (brain-status.tsx).
  * The rail's own Settings row and Sign in row stand down for it

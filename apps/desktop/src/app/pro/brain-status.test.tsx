@@ -1,13 +1,17 @@
 /** Brain: the last line of the left menu, in place of the chips at the window's end. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
 
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { I18nProvider } from '@/i18n'
 import { en } from '@/i18n/en'
 import { createClientSessionState } from '@/lib/chat-runtime'
+import { $freeTierStatus } from '@/store/free-tier'
+import { $freeTierSignIn } from '@/store/free-tier-sign-in'
 import { setInterfaceMode } from '@/store/interface-mode'
 import { $sidebarStatusFilter, setSidebarOpen } from '@/store/layout'
+import { markOnboardingDecided, resetOnboardingDecided } from '@/store/onboarding-presence'
 import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-status-bar'
 import { setProMode } from '@/store/pro-mode'
 import { clearAllSessionStates, publishSessionState } from '@/store/session-states'
@@ -19,11 +23,20 @@ import { BrainStatus } from './brain-status'
 
 const words = en.pro.status
 
+function Where() {
+  const { pathname, search } = useLocation()
+
+  return <output>{pathname + search}</output>
+}
+
 const mount = () =>
   render(
     <I18nProvider configClient={null} initialLocale="en">
       <RootTooltipProvider>
-        <BrainStatus readouts={<p>Context 12%</p>} />
+        <MemoryRouter>
+          <BrainStatus readouts={<p>Context 12%</p>} />
+          <Where />
+        </MemoryRouter>
       </RootTooltipProvider>
     </I18nProvider>
   )
@@ -63,6 +76,25 @@ it('keeps what the chat uses behind one icon, and the strip of chips behind anot
   expect(strip.getAttribute('aria-expanded')).toBe('true')
 })
 
+it('opens the machines, and offers a Nous account by its name only while there is none', () => {
+  mount()
+  expect(screen.queryByRole('button', { name: words.connectNous })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Manage machines' }))
+  expect(screen.getByText('/settings?tab=gateway')).toBeTruthy()
+
+  act(() => {
+    markOnboardingDecided()
+    $freeTierStatus.set({ has_guest: true } as never)
+  })
+  fireEvent.click(screen.getByRole('button', { name: words.connectNous }))
+  expect($freeTierSignIn.get().status).not.toBe('closed')
+  act(() => {
+    $freeTierStatus.set(null)
+    resetOnboardingDecided()
+    $freeTierSignIn.set({ status: 'closed' })
+  })
+})
+
 it('leaves both out of Simple mode', () => {
   act(() => setInterfaceMode('simple'))
   mount()
@@ -78,8 +110,10 @@ it('closes the open strip from the left menu alone, and from the strip itself on
 
   render(
     <RootTooltipProvider>
-      <PortalStatusBar />
-      <BrainStatus readouts={null} />
+      <MemoryRouter>
+        <PortalStatusBar />
+        <BrainStatus readouts={null} />
+      </MemoryRouter>
     </RootTooltipProvider>
   )
 

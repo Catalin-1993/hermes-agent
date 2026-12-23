@@ -5003,12 +5003,66 @@ export const en: Translations = {
     menu: 'Menu',
     project: 'Project',
     status: {
+      connectNous: 'Connect Nous',
+      connectNousHint: 'Optional. Get more models and a larger free allowance.',
       readouts: 'What this chat uses',
       showWorking: 'Show only the chats at work',
       working: count => `${count} working`
     },
     tabs: { activity: 'Activity', changes: 'Changes', progress: 'Progress' },
-    title: 'Brain'
+    title: 'Brain',
+    welcome: {
+      morning: [
+        'What would make today a good day?',
+        'Shall we plan the day, or go straight to the first task?',
+        'What would you like finished before lunch?',
+        'Which task deserves your best hours today?',
+        'Give me the first task and I’ll prepare it while you have your coffee.',
+        'Is there something you want ready before your first meeting?'
+      ],
+      afternoon: [
+        'What can I take off your plate this afternoon?',
+        'What is still open from this morning?',
+        'What needs to be ready by the end of the day?',
+        'Where would a second pair of eyes help?',
+        'If something is stuck, describe it and we’ll work through it together.',
+        'Send me a document, a link or an idea, and tell me what you need from it.'
+      ],
+      evening: [
+        'Shall we wrap up today, or get ahead on tomorrow?',
+        'What is worth finishing tonight?',
+        'What would you like ready by morning?',
+        'What should carry over to tomorrow?',
+        'Is there something I can look into while you rest?',
+        'Shall I put together a short summary of the day?'
+      ],
+      night: [
+        'It’s late. What can I finish for you by morning?',
+        'Write it down here, and we’ll pick it up tomorrow.',
+        'One last thing for tonight, or a head start on tomorrow?'
+      ],
+      monday: ['A new week. What should be done by Friday?', 'What are the three goals for this week?'],
+      friday: [
+        'What would you like closed before the weekend?',
+        'Shall we look back at the week and plan the next one?'
+      ],
+      weekend: ['Something for yourself today, or a quiet start on next week?', 'What have you been wanting to try?'],
+      anytime: [
+        'Describe the result you want, and I’ll suggest the first step.',
+        'What would you like to understand better?',
+        'What are we working on?',
+        'A question, a plan or a rough draft: start wherever you are.',
+        'What decision are you weighing? I can set out the options.'
+      ],
+      waiting: title => `“${title}” is waiting for your answer. Shall we start there?`,
+      working: count =>
+        count === 1
+          ? 'One chat is still at work. What shall we do in the meantime?'
+          : `${count} chats are still at work. What shall we do in the meantime?`,
+      priority: task => `Next on your list: “${task}”. Shall we start?`,
+      prioritiesDone: 'Your top three are done. What comes next?',
+      next: (title, at) => `“${title}” runs at ${at}. Anything to prepare before then?`
+    }
   },
   preview: {
     tab: 'Preview',

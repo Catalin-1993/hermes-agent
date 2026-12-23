@@ -329,8 +329,9 @@ export function ProfileSwitcher({ menuPlace = null }: { menuPlace?: HTMLElement 
             />
           ))}
           <DropdownMenuSeparator />
-          {/* The free tier's standing Sign in rides the account menu, above who you are here. */}
-          {freeTierSignIn && (
+          {/* The free tier's standing Sign in rides the account menu, above who you are here; Brain has it in the line
+              under the menu (app/pro/brain-status.tsx). */}
+          {freeTierSignIn && !pro && (
             <DropdownMenuItem onSelect={() => openFreeTierSignIn()}>
               <AccountMenuIcon name="account" />
               <span className="truncate">{t.freeTier.signIn}</span>

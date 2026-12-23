@@ -1,7 +1,7 @@
 /**
  * Brain (Pro Mode): the agent menu's destinations, one plain row each — the agents, the market, the connected apps and
- * the saved logins (which leave the top of the sidebar for here), then the gateways. Adding, importing and managing
- * agents live on the Agents page.
+ * the saved logins, which leave the top of the sidebar for here. Adding, importing and managing agents live on the
+ * Agents page; the machines and the Nous account stand in the line under the menu (app/pro/brain-status.tsx).
  */
 
 import { useStore } from '@nanostores/react'
@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useConnectionsCopy } from '@/app/capabilities/connectors/redesign/connections-copy'
-import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { PROFILE_IDENTITY_AREA } from '@/contrib/profile-identity'
 import { useContributions } from '@/contrib/react/use-contributions'
 import { useI18n } from '@/i18n'
@@ -43,25 +43,15 @@ function BrainMenuRows() {
     { icon: 'key', label: t.settings.nav.vault, route: `${SETTINGS_ROUTE}?tab=vault` }
   ]
 
-  const gateways = {
-    icon: 'server',
-    label: t.profiles.connectGateway.replace(/…$/, ''),
-    route: `${SETTINGS_ROUTE}?tab=gateway`
-  }
-
-  const row = ({ icon, label, route }: (typeof rows)[number]) => (
-    <DropdownMenuItem key={route} onSelect={() => navigate(route)}>
-      <AccountMenuIcon name={icon} />
-      <span className="truncate">{label}</span>
-    </DropdownMenuItem>
-  )
-
   return (
     <>
-      {rows.map(row)}
+      {rows.map(({ icon, label, route }) => (
+        <DropdownMenuItem key={route} onSelect={() => navigate(route)}>
+          <AccountMenuIcon name={icon} />
+          <span className="truncate">{label}</span>
+        </DropdownMenuItem>
+      ))}
       {(identityTools.length > 0 || Boolean(links?.length)) && <IdentityMenu />}
-      <DropdownMenuSeparator />
-      {row(gateways)}
     </>
   )
 }

@@ -270,19 +270,24 @@ it('offers Sign in at the top of who-you-are-here while the free tier asks for i
 // Agents page already has are gone.
 it('lists the Brain destinations in Pro Mode instead of the profile action icons', async () => {
   act(() => $proMode.set(true))
+  act(() => setFreeTierSignInOpen(true))
 
   try {
     await openMenu()
 
-    for (const name of ['Profiles', 'Hermes Market', 'Connections', 'Passwords & Logins', 'Manage gateways']) {
+    for (const name of ['Profiles', 'Hermes Market', 'Connections', 'Passwords & Logins']) {
       expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
     }
 
     expect(screen.queryByRole('menuitem', { name: 'New profile' })).toBeNull()
+    // They stand in the line under the menu.
+    expect(screen.queryByRole('menuitem', { name: 'Manage gateways' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Sign in' })).toBeNull()
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Passwords & Logins' }))
     expect(navigate).toHaveBeenCalledWith('/settings?tab=vault')
   } finally {
+    act(() => setFreeTierSignInOpen(false))
     act(() => $proMode.set(false))
   }
 })

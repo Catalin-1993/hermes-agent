@@ -4,7 +4,8 @@
  * a server needs re-authentication (expired OAuth token) or a REMOTE server is
  * failing: on the transition, then at most once a day while it stays broken,
  * with a one-click path to the MCP page and a Disable button for servers the
- * user no longer wants.
+ * user no longer wants. In Brain (Pro Mode) it is a row in the bell instead of a
+ * toast, for as long as the server stays broken (store/mcp-troubles.ts).
  *
  * The sweep never connects to anything. It reads `mcp.servers.status`, the
  * backend's cached view of the connections its agents actually use. A probe of
@@ -28,7 +29,15 @@ import { isLoopbackPreviewUrl } from '@/lib/local-preview'
 import { getServers, type McpServerEntry, serverEnabled } from '@/lib/mcp-servers'
 import { persistString, storedString } from '@/lib/storage'
 import { requestGatewayForAgent } from '@/store/gateway'
+import {
+  dropMcpTrouble,
+  leaveMcpSource,
+  type McpTrouble,
+  type McpTroubleStatus,
+  setMcpTroubles
+} from '@/store/mcp-troubles'
 import { notify, notifyError } from '@/store/notifications'
+import { $proMode } from '@/store/pro-mode'
 import { $activeGatewayProfile, normalizeProfileKey } from '@/store/profile'
 import { $gatewayState } from '@/store/session'
 
@@ -128,7 +137,7 @@ let offGatewayState: (() => void) | null = null
 let offProfile: (() => void) | null = null
 let offConnection: (() => void) | null = null
 
-function openMcpServerPage(name: string): void {
+export function openMcpServerPage(name: string): void {
   window.location.hash = `#/capabilities?tab=connectors&server=${encodeURIComponent(name)}`
 }
 
@@ -140,6 +149,7 @@ async function disableServer(sourceKey: string, name: string): Promise<void> {
   try {
     await setMcpServerEnabled(name, false)
     lastStatus.delete(`${sourceKey}::${name}`)
+    dropMcpTrouble(sourceKey, name)
     notify({
       kind: 'success',
       message: translateNow('notifications.mcp.disabledMessage', name)
@@ -149,12 +159,23 @@ async function disableServer(sourceKey: string, name: string): Promise<void> {
   }
 }
 
+export const disableTroubledServer = ({ name, source }: McpTrouble) => disableServer(source, name)
+
+/** What the bell is told of a server: null while it has not settled either way. */
+function troubleOf(row: RuntimeRow, health: McpHealthStatus): McpTroubleStatus | 'none' | null {
+  if (health === 'error' || health === 'needs-auth') {
+    return health
+  }
+
+  return row.status === 'connected' || health === 'offline' ? 'none' : null
+}
+
 function recordResult(sourceKey: string, name: string, status: McpHealthStatus): void {
   const key = `${sourceKey}::${name}`
   const previous = lastStatus.get(key) ?? null
   lastStatus.set(key, status)
 
-  if (!shouldNotify(previous, status, snoozedUntil(key), Date.now())) {
+  if ($proMode.get() || !shouldNotify(previous, status, snoozedUntil(key), Date.now())) {
     return
   }
 
@@ -216,13 +237,24 @@ async function sweep(): Promise<void> {
   // as `null`), so the lookups below never read off a null entry.
   const servers = getServers(config)
 
+  const troubles = new Map<string, McpTroubleStatus | null>()
+
   for (const row of status.servers) {
     const server = servers[row.name]
 
     if (server && serverEnabled(server)) {
-      recordResult(sourceKey, row.name, healthOf(row, server))
+      const health = healthOf(row, server)
+      const trouble = troubleOf(row, health)
+
+      recordResult(sourceKey, row.name, health)
+
+      if (trouble !== 'none') {
+        troubles.set(row.name, trouble)
+      }
     }
   }
+
+  setMcpTroubles(sourceKey, troubles)
 }
 
 function queueSweep(): void {
@@ -289,6 +321,7 @@ export function startMcpHealthChecker(): void {
   // when the user switches back.
   const rearm = () => {
     sweepEpoch += 1
+    leaveMcpSource()
     disarm()
 
     if ($gatewayState.get() === 'open') {
