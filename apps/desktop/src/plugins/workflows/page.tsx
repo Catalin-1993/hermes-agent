@@ -16,6 +16,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   RoutinesWorkspace,
+  Tip,
   useQuery,
   useQueryClient,
   useRoutinesWorkspace,
@@ -95,7 +96,9 @@ function TeachMenu({ children }: { children: ReactNode }) {
 
   return (
     <Popover onOpenChange={setOpen} open={open}>
-      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <Tip className={open ? 'hidden' : undefined} label={texts.title}>
+        <PopoverTrigger asChild>{children}</PopoverTrigger>
+      </Tip>
       <PopoverContent align="start" aria-label={texts.title} className="w-72 p-1">
         <MenuItem
           detail={texts.describeHint}
@@ -124,14 +127,18 @@ function NewButtons({ onCreate, onCreateRoutine }: { onCreate: () => void; onCre
 
   return (
     <div className="flex items-center gap-1.5">
-      <button aria-label={COPY.newRoutine} className={button} onClick={onCreateRoutine} type="button">
-        <Codicon className="text-(--ui-yellow)" name="clock" size="0.8125rem" />
-        <span className="wf-new-label">{COPY.newRoutine}</span>
-      </button>
-      <button aria-label={COPY.newWorkflow} className={button} onClick={onCreate} type="button">
-        <Codicon className="text-(--ui-purple)" name="type-hierarchy-sub" size="0.8125rem" />
-        <span className="wf-new-label">{COPY.newWorkflow}</span>
-      </button>
+      <Tip label={COPY.newRoutine}>
+        <button aria-label={COPY.newRoutine} className={button} onClick={onCreateRoutine} type="button">
+          <Codicon className="text-(--ui-yellow)" name="clock" size="0.8125rem" />
+          <span className="wf-new-label">{COPY.newRoutine}</span>
+        </button>
+      </Tip>
+      <Tip label={COPY.newWorkflow}>
+        <button aria-label={COPY.newWorkflow} className={button} onClick={onCreate} type="button">
+          <Codicon className="text-(--ui-purple)" name="type-hierarchy-sub" size="0.8125rem" />
+          <span className="wf-new-label">{COPY.newWorkflow}</span>
+        </button>
+      </Tip>
       <TeachMenu>
         <button aria-label={COPY.teach.title} className={button} type="button">
           <Codicon className="text-(--ui-blue)" name="mortar-board" size="0.8125rem" />
