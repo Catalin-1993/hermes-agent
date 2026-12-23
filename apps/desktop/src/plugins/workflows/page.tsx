@@ -94,7 +94,7 @@ function TeachCard() {
     <div aria-label={COPY.teach.title} className={START_CARD} role="group">
       <StartCardBody hint={COPY.teach.hint} icon="mortar-board" title={COPY.teach.title} tone="var(--ui-blue)" />
       <span className="wf-teach-ways flex flex-col gap-2">
-        <TeachWays className={cn(BTN, 'w-full min-w-0 justify-start')} />
+        <TeachWays className={cn(BTN, 'w-full min-w-0 shrink justify-start')} />
       </span>
     </div>
   )

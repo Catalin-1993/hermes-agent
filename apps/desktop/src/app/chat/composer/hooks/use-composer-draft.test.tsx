@@ -23,7 +23,13 @@ import { $shellChoice } from '@/store/shell-variant'
 
 import { useComposerActions } from '../../hooks/use-composer-actions'
 import type { QueueEditState } from '../composer-utils'
-import { type ComposerTarget, getActiveComposer, markActiveComposer, requestComposerInsert } from '../focus'
+import {
+  type ComposerTarget,
+  getActiveComposer,
+  markActiveComposer,
+  requestComposerInsert,
+  requestComposerInsertAcked
+} from '../focus'
 import { caretOffsetInEditor, composerPlainText } from '../rich-editor'
 import { type ComposerScope, ComposerScopeProvider, MAIN_COMPOSER_SCOPE } from '../scope'
 
@@ -651,6 +657,16 @@ describe('useComposerDraft — same-draft scope rekey preserves only the focused
     await waitFor(() => expect(composerPlainText(editor)).toBe('/learn '))
 
     expect(caretOffsetInEditor(editor)).toBe('/learn '.length)
+  })
+
+  it('leads the draft with a command once, however often it is asked for', async () => {
+    stashSessionDraft('lineage-root', '/learn my report', [])
+    const view = renderDraft('lineage-root')
+    const editor = view.draft.editorRef.current!
+    const inserted = requestComposerInsertAcked('/learn', { mode: 'prefix', target: 'main' })
+
+    await act(async () => void (await inserted))
+    expect(composerPlainText(editor)).toBe('/learn my report')
   })
 })
 

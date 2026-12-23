@@ -283,7 +283,10 @@ export function useComposerDraft({
       // 'prefix' puts the value at the START of the draft — slash commands
       // only route when they lead the message.
       if (mode === 'prefix') {
-        const rest = draftRef.current.trimStart()
+        const draft = draftRef.current.trimStart()
+        // Already led by it: asked for twice, it still stands there once.
+        const led = draft === value || draft.startsWith(`${value} `)
+        const rest = led ? draft.slice(value.length).trimStart() : draft
 
         // An empty draft keeps the space after the command, so the caret is ready for its words.
         paintDraft(rest ? `${value} ${rest}`.trimEnd() : `${value} `)
