@@ -3,7 +3,7 @@
  * handed to the chosen agent through `team-chat.tsx`.
  */
 
-import { cn, Codicon } from '@hermes/plugin-sdk'
+import { cn, Codicon, useAgentLabel } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import type { ResearchSheet } from './api'
@@ -16,6 +16,7 @@ import { BTN_PRIMARY, CARD, CARD_PAD, FIELD, H2_LARGE, MUTED } from './ui'
 export function AskTeamCard({ dir, sheet }: { dir: string; sheet: ResearchSheet }) {
   const copy = COPY.research.ask
   const { agent, agents, choose } = useTeamAgent()
+  const label = useAgentLabel()
   const [kind, setKind] = useState<AnalysisKind>('full')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -75,7 +76,9 @@ export function AskTeamCard({ dir, sheet }: { dir: string; sheet: ResearchSheet 
         </Step>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--card-well-stroke) pt-[18px]">
-        <span className={cn('text-[0.78125rem]', MUTED)}>{copy.howItWorks(agent || COPY.team.noAgent)}</span>
+        <span className={cn('text-[0.78125rem]', MUTED)}>
+          {copy.howItWorks(agent ? label(agent) : COPY.team.noAgent)}
+        </span>
         <button className={BTN_PRIMARY} disabled={busy || !agent} onClick={() => void prepare()} type="button">
           <Codicon name="comment" size="1rem" />
           {copy.prepare}

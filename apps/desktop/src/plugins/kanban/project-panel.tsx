@@ -1,13 +1,25 @@
 /**
- * The project panel: the side panel beside every chat of a project. In Pro Mode it opens on Overview, and the window's
- * menu leads to Setup and Full Kanban; without it, Overview and Setup are two tabs with Full Kanban beside them. Overview is Home in its compact panel
- * form (the numbers, the objective, what waits on you, the team, the week, the latest work), with Full Kanban beside the tabs for the whole project in the main window; Setup is the
- * project's cards, the same a plain project shows (panel-setup.tsx), whose rows open the rest of the project's pages;
- * every page opens in the panel itself and "‹" leads back. The page shown is the same `$boardView` the full project
- * view uses, so Home's links (all goals, the team, the rules, For you…) land in the panel as they do there.
+ * The project panel: the side panel beside every chat of a project. In Brain's window (Pro Mode) it opens on Overview,
+ * and the window's menu leads to Setup and Full Kanban; elsewhere Overview and Setup are two tabs with Full Kanban beside
+ * them for the whole project in the main window. Overview is Home in its compact panel form (the numbers, the objective,
+ * what waits on you, the team, the week, the latest work); Setup is the project's cards, the same a plain project shows
+ * (panel-setup.tsx), whose rows open the rest of the project's pages; every page opens in the panel itself and "‹" leads
+ * back. The page shown is the same `$boardView` the full project view uses, so Home's links (all goals, the team, the
+ * rules, For you…) land in the panel as they do there.
  */
 
-import { Button, cn, Codicon, Loader, ProjectPanelTabs, Tip, useProMode, useQuery, useValue } from '@hermes/plugin-sdk'
+import {
+  Button,
+  cn,
+  Codicon,
+  Loader,
+  ProjectPanelTabs,
+  Tip,
+  usePortalShell,
+  useProMode,
+  useQuery,
+  useValue
+} from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { AgentFileDialog } from './agent-file'
@@ -16,6 +28,7 @@ import { TaskDrawer } from './drawer'
 import { FaceBoundary } from './face-boundary'
 import { useControls, useInboxExtras } from './inbox'
 import { buildInbox } from './inbox-model'
+import { BrainProjectPage } from './panel-brain'
 import { PANEL } from './panel-copy'
 import { FoldId } from './panel-fold'
 import { Block, openFullBoard, PanelHome } from './panel-home'
@@ -141,15 +154,20 @@ export function ProjectPanel() {
   const page = pageOf(useValue($boardView))
   const [openId, setOpenId] = useState<null | string>(null)
   const tab = useValue($panelTab)
-  const pro = useProMode()
+  const portal = usePortalShell()
+  // Brain's window: its menu leads to Setup and Full Kanban. The classic one keeps the tabs that do.
+  const brain = useProMode() && portal
   const setup = page === 'overview' && tab === 'setup'
 
-  const { data: board } = useQuery({
+  // No slug yet: the project was just opened and its board is being found, or made.
+  const { data } = useQuery({
+    enabled: Boolean(slug),
     queryFn: () => fetchBoard(false),
     queryKey: boardKey(scope, slug, false),
     refetchInterval: 60_000
   })
 
+  const board = slug ? data : undefined
   const { data: controls } = useControls()
   const extras = useInboxExtras()
   const snoozed = useValue($inboxSnoozed)
@@ -162,9 +180,9 @@ export function ProjectPanel() {
         className={cn('kanban-panel flex h-full min-h-0 flex-col bg-(--ui-bg-sidebar)')}
         data-kanban-project-panel=""
       >
-        {pro && setup ? (
+        {brain && setup ? (
           <Header onBack={() => $panelTab.set('overview')} title={PANEL.setupTitle} />
-        ) : pro && page === 'overview' ? null : page === 'overview' ? (
+        ) : brain && page === 'overview' ? null : page === 'overview' ? (
           <ProjectPanelTabs onChange={next => $panelTab.set(next)} trailing={<FullKanbanLink />} value={tab} />
         ) : (
           <Header onBack={() => $boardView.set('overview')} title={TITLES[page]} />
@@ -175,6 +193,8 @@ export function ProjectPanel() {
           </div>
         ) : setup ? (
           <PanelSetup board={board} />
+        ) : brain && page === 'overview' ? (
+          <BrainProjectPage board={board} items={items} onOpen={setOpenId} />
         ) : page === 'overview' ? (
           <PanelHome
             agents={controls?.agents ?? []}

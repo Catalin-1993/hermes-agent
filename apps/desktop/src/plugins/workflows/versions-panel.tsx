@@ -146,7 +146,7 @@ function VersionCard({
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 rounded-[12px] border px-3 py-2.5',
+        'wf-item flex flex-col gap-2 rounded-[12px] border px-3 py-2.5',
         current ? 'border-(--ui-accent)' : 'border-(--card-stroke)'
       )}
     >

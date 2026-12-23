@@ -39,10 +39,11 @@
 /* Docked 30px above the stage floor (491:40634). The band under the card is the stage itself
    (its veiled art, portal-artwork.css) so the transcript never shows through beneath the edge, and it
    fades in over a short run above the card's top edge, so a line scrolling under the composer
-   dissolves instead of being cut mid-glyph (short windows show it most). */
+   dissolves instead of being cut mid-glyph (short windows show it most). A bar a page embeds
+   (`EmbeddedChatBar`) stands in no conversation and keeps the bar's own width. */
 :root[data-shell='portal'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out]) {
   isolation: isolate;
-  width: calc(var(--portal-conversation-text) + 10px);
+  width: calc(var(--portal-conversation-text, min(var(--composer-width), 100% - 2rem)) + 10px);
   padding-top: var(--portal-composer-dock-fade);
   padding-bottom: var(--portal-composer-dock-floor);
 }
@@ -181,10 +182,10 @@
   color: var(--ui-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-caption-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   letter-spacing: var(--portal-tracking-caption);
   text-overflow: ellipsis;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
   white-space: nowrap;
 }
 

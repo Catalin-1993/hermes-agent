@@ -10,7 +10,7 @@ import { HOME } from './home-copy'
 import { MoreLink, Panel } from './home-ui'
 import { outcomeLabel, TYPE_META } from './journal-report'
 import type { JournalEntry, KanbanActivity } from './types'
-import { ago, Avatar, type KanbanText, useKanban } from './ui'
+import { ago, Avatar, type KanbanText, useKanban, useNameOf } from './ui'
 
 const ROWS = 4
 
@@ -69,6 +69,7 @@ function JournalPanel() {
 
 function RecentPanel({ activity, onOpen }: { activity?: KanbanActivity; onOpen: (id: string) => void }) {
   const k = useKanban()
+  const nameOf = useNameOf()
   const events = activity?.events ?? []
   const verb = (kind: string) => k.overview.feed[kind as keyof KanbanText['overview']['feed']] ?? kind
 
@@ -85,7 +86,9 @@ function RecentPanel({ activity, onOpen }: { activity?: KanbanActivity; onOpen: 
                   <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="pulse" size="0.875rem" />
                 )}
                 <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-(--ui-text-tertiary)">
-                  <span className="text-(--ui-text-secondary)">{event.actor || k.overview.someone}</span>{' '}
+                  <span className="text-(--ui-text-secondary)">
+                    {event.actor ? nameOf(event.actor) : k.overview.someone}
+                  </span>{' '}
                   {verb(event.kind)} <span className="text-foreground">{event.task_title}</span>
                 </span>
                 <span className="w-16 shrink-0 text-right text-[0.6875rem] text-(--ui-text-quaternary)">

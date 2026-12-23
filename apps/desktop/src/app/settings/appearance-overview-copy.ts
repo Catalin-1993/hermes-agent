@@ -19,7 +19,7 @@ interface AppearanceOverviewCopy {
 
 const COPY: Record<BundledLocale, AppearanceOverviewCopy> = {
   en: {
-    intro: 'Choose how Hermes looks. The basics are below; everything else lives in Advanced.',
+    intro: 'Choose how Brain looks. The basics are below; everything else lives in Advanced.',
     reading: 'Reading & display',
     size: 'Text size',
     sizeDescription: 'Scales chat text and the composer.',

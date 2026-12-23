@@ -71,6 +71,7 @@ vi.mock('@/store/profile', () => ({
   ]),
   $profileScope: atom('solo'),
   $showAllProfiles: atom(false),
+  agentTitle: (profile: { name: string }) => profile.name,
   ALL_PROFILES: '__all__',
   normalizeProfileKey: (name: string) => name,
   prewarmProfilePick: vi.fn(),

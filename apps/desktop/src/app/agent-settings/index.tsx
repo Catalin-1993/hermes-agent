@@ -21,7 +21,13 @@ import { $agentPlugins, $agentPluginsOwnerKey, $agentPluginsProfile } from '@/st
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $activeConnectionId, selectConnection } from '@/store/connections'
 import { $fleetRoster, agentBackendProfile } from '@/store/fleet-roster'
-import { $activeGatewayProfile, $profiles, defaultAgentDisplayName, ensureGatewayProfile } from '@/store/profile'
+import {
+  $activeGatewayProfile,
+  $profiles,
+  agentTitle,
+  defaultAgentDisplayName,
+  ensureGatewayProfile
+} from '@/store/profile'
 
 import { gatewayLabel } from '../chat/sidebar/gateway-group-model'
 import { useSimplifiedAgents } from '../chat/sidebar/use-simplified-agents'
@@ -31,7 +37,7 @@ import { PageHeader } from '../redesign/page-header'
 import { PageHero } from '../redesign/page-hero'
 import { PageCard, PageSection } from '../redesign/page-section'
 import { PROFILES_ROUTE } from '../routes'
-import { SettingsOwnerContext, settingsScopeLabel } from '../settings/profile-scope'
+import { SettingsOwnerContext } from '../settings/profile-scope'
 import type { SettingsPageProps } from '../settings/types'
 
 import { agentPageHref, type AgentPageRoute, agentPluginSettingsHref, agentSettingsPage } from './agent-page-route'
@@ -307,7 +313,7 @@ function AgentSettingsContent({
     requestComposerFocus()
   }
 
-  const agentName = settingsScopeLabel(profile ?? { name: owner.profile })
+  const agentName = agentTitle(profile ?? { name: owner.profile })
   const subpage = pluginTitle ? { label: pluginTitle } : subpageLabel(route, copy, sectionLabels, editorCopy)
   const breadcrumbItems = agentBreadcrumbItems({
     agentName,

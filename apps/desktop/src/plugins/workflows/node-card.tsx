@@ -99,7 +99,7 @@ function StepCard({ agentLabel, connecting, node, problem, selected, status, ...
       <div className="flex min-w-0 items-center gap-2.5">
         <KindTile icon={icon} tone={tone} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[0.625rem] font-semibold tracking-[0.07em] text-(--ui-text-tertiary) uppercase">
+          <span className="wf-kind truncate text-[0.625rem] font-semibold tracking-[0.07em] text-(--ui-text-tertiary) uppercase">
             {COPY.kinds[node.kind].label}
           </span>
           <span className="truncate text-[0.875rem] leading-snug font-medium text-(--ui-text-primary)">

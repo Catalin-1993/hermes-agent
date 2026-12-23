@@ -117,6 +117,7 @@ import { PaneBody } from './pane-body'
 import { PaneTitlebarContentContext, TitlebarBand, titlebarBandHeading } from './pane-titlebar-content'
 import { usePanelTitlebar } from './panel-titlebar'
 import { resolveDisplayedGroupPanes } from './strip-visibility'
+import { useTabsWithoutRoom } from './tab-strip-fit'
 import { useActiveTabVisible } from './tab-strip-scroll'
 import { dragFoldOf, paneChrome, type TrackContext } from './track-model'
 import { useZoneFrameAttrs, zoneFrameStyle } from './zone-frame'
@@ -728,6 +729,7 @@ export function TreeGroup({
   // The scrolling tab list inside the header (the strip also holds the
   // minimize chevron, which must not scroll away).
   const tabsRef = useRef<HTMLDivElement>(null)
+  const leftOutRef = useRef<HTMLSpanElement>(null)
   // Portal parks the classic titlebar clusters and ignores measuredBelowControls; skip the
   // ResizeObserver and --panel-titlebar-* writes so sash drags never invalidate the pane subtree.
   const measuredBelowControls = usePanelTitlebar(ref, topEdge && !portal, Boolean(node.minimized))
@@ -785,8 +787,6 @@ export function TreeGroup({
     paneFor,
     revealsHidden
   })
-
-  const tabKeyboardProps = usePaneTabKeyboard(shown, activeId, ref)
 
   const active = paneFor(activeId)
   const isEmpty = shown.length === 0
@@ -846,6 +846,7 @@ export function TreeGroup({
   // Portal replaces chat-only tabs with conversation chrome. Other zones
   // retain the shared strip resolver and their persisted visibility choices.
   const zoneHeader = useZoneHeader(node, { active: activeId, isCollapsePane, paneFor, shown })
+  const brain = useProMode()
   const {
     conversationBar,
     conversationHeader,
@@ -853,9 +854,22 @@ export function TreeGroup({
     hideNewTab,
     pinFirstPaneId,
     stripTrailing,
-    stripVisible
+    stripVisible,
+    tabsLeftOut
   } = zoneHeader
   const orderedShown = orderPinnedFirst(shown, pinFirstPaneId)
+  const leftOut = useTabsWithoutRoom({
+    activeId,
+    enabled: Boolean(tabsLeftOut),
+    ids: orderedShown,
+    listRef: leftOutRef,
+    stripRef: tabsRef
+  })
+  const tabKeyboardProps = usePaneTabKeyboard(
+    orderedShown.filter(id => !leftOut.includes(id)),
+    activeId,
+    ref
+  )
   // empty column, so the minimized form is a narrow vertical rail instead
   // (tabs reading top-to-bottom). In a column (stacked zones) the horizontal
   // header IS the collapsed form, exactly as before.
@@ -1052,6 +1066,7 @@ export function TreeGroup({
             <ZoneMenu {...zoneMenu}>
               <PaneTabStrip
                 className={cn('flex-1', tabsBelowControls && 'absolute inset-x-0 bottom-0')}
+                data-whole-tabs={tabsLeftOut ? '' : undefined}
                 // data-zone-tabstrip: a drop over here STACKS (drag-session reads it).
                 data-zone-tabstrip={node.id}
                 listRef={tabsRef}
@@ -1072,6 +1087,11 @@ export function TreeGroup({
                 titlebar={tabsInTitlebar}
                 trailing={
                   <>
+                    {leftOut.length > 0 && (
+                      <span className="flex shrink-0" ref={leftOutRef}>
+                        {tabsLeftOut?.(leftOut.length)}
+                      </span>
+                    )}
                     {stripTrailing}
                     {minimizable && (
                       <button
@@ -1095,7 +1115,7 @@ export function TreeGroup({
 
                   // Sidebar modes (sessions / Bots) are switched from the
                   // titlebar: the strip carries only the panes it cannot reach.
-                  if (chrome.modeIcon) {
+                  if (chrome.modeIcon || leftOut.includes(paneId)) {
                     return null
                   }
 
@@ -1104,6 +1124,7 @@ export function TreeGroup({
                   // A plain tab is a control of its own; it keeps no ✕ to stray onto.
                   const closeable = !plain && tabCloseableFlag(isPinnedFirst, closeableTab(paneId))
                   const title = tabText(paneId)
+                  const lead = chrome.tabLead?.(brain)
                   const isSelected = tabSelection?.groupId === node.id && tabSelection.ids.has(paneId)
 
                   const tab = (
@@ -1194,10 +1215,10 @@ export function TreeGroup({
                       selected={isSelected}
                       style={tabCursorStyle(isPinnedFirst)}
                     >
-                      {chrome.tabLead ? (
+                      {lead ? (
                         <span className="ml-2 -mr-1 flex shrink-0 items-center">
                           <TabKeyHint groupId={node.id} slot={index + 1}>
-                            {chrome.tabLead()}
+                            {lead}
                           </TabKeyHint>
                         </span>
                       ) : null}

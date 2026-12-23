@@ -214,27 +214,31 @@
   line-height: 1.55;
 }
 
-/* A narrow column: figure over copy, centred, the copy riding up over its faded foot. */
+/* A narrow column: figure over copy, centred, the copy riding up over its faded foot. The splash keeps the bar's own
+   width here, past its side padding, and the drawing stands over the middle of the copy, not off to its right. */
 @container (max-width: 30rem) {
   .intro-hero {
     display: flex;
     flex-direction: column;
     align-items: center;
+    width: calc(100cqi + 3rem);
     text-align: center;
   }
 
-  .intro-figure {
+  :root .intro-figure {
     margin: 0 0 calc(var(--intro-brain-size) * -0.1);
     translate: none;
   }
 
+  .intro-brain,
   .intro-greeting,
   .intro-body {
     translate: none;
   }
 
   .intro-greeting {
-    font-size: clamp(2.5rem, 12.5cqi, 3.9rem);
+    font-size: clamp(1.75rem, 14cqi, 3.9rem);
+    text-wrap: balance;
     white-space: normal;
   }
 

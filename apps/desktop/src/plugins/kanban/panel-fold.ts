@@ -36,10 +36,15 @@ export interface Fold {
   toggle: () => void
 }
 
+/** The fold of the block that goes by `id`. */
+export function useFoldOf(id: string): Fold {
+  return { folded: useValue($folded).includes(id), toggle: () => toggle(id) }
+}
+
 /** The fold of the block this component stands in, or null where blocks don't fold. */
 export function useFold(): Fold | null {
   const id = useContext(FoldId)
-  const list = useValue($folded)
+  const fold = useFoldOf(id ?? '')
 
-  return id ? { folded: list.includes(id), toggle: () => toggle(id) } : null
+  return id ? fold : null
 }

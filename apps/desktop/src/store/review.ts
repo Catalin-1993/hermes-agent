@@ -14,7 +14,7 @@ import { noteAreaClosed, recordFeatureUse } from './desktop-metrics'
 import { stampSessionPrBranch } from './pull-requests'
 import { $busy, $currentCwd, $selectedStoredSessionId, $sessions } from './session'
 import { $focusedStoredSessionId } from './session-focus'
-import { $focusedWorkspaceCwd, $sessionStates, $sessionTiles, storedSessionCwd } from './session-states'
+import { $focusedWorkspaceCwd, $sessionStates, $sessionTiles, tileWorkspaceCwd } from './session-states'
 import { $workspaceChangeTick } from './workspace-events'
 
 // State for the review pane: the working-tree changed-file list, the selected
@@ -444,16 +444,9 @@ function pinStillOpen(target: string): boolean {
  *  same-chat fallback as `focusedReviewOrigin`). */
 function reviewOriginForTarget(target: string): { cwd: null | string; target: string } {
   const tile = target.startsWith('tile:') ? target.slice('tile:'.length) : ''
-  const cwd = tile ? sessionWorkspaceCwd(tile) : ''
+  const cwd = tile ? tileWorkspaceCwd(tile) : ''
 
   return cwd ? { cwd, target } : { cwd: null, target: 'main' }
-}
-
-/** A chat's folder for Review: its open tile's live runtime cwd, else its loaded row's. */
-function sessionWorkspaceCwd(storedSessionId: string): string {
-  const runtimeId = $sessionTiles.get().find(tile => tile.storedSessionId === storedSessionId)?.runtimeId
-
-  return storedSessionCwd(storedSessionId, runtimeId ? $sessionStates.get()[runtimeId]?.cwd : undefined)
 }
 
 /** ⌘G: toggle Review for the chat the user is working in. */

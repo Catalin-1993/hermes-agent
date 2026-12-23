@@ -17,6 +17,7 @@ import { $routeCollapsedPanes } from '@/components/pane-shell/tree/store-route-c
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { $fileBrowserOpen } from '@/store/layout'
 import { $rotatedSessionIds } from '@/store/preview-ownership'
+import { $proMode } from '@/store/pro-mode'
 import { $reviewOpen } from '@/store/review'
 import { $selectedStoredSessionId } from '@/store/session'
 import { $shellChoice } from '@/store/shell-variant'
@@ -45,6 +46,7 @@ function reset() {
     $routeCollapsedPanes.set(new Set())
     $hiddenTreePanes.set(new Set())
     $narrowViewport.set(false)
+    $proMode.set(false)
     $activePresetId.set('default')
     $layoutTree.set(null)
     noteActiveTreeGroup(null)
@@ -315,6 +317,30 @@ describe('each chat keeps its own tool panel (redesign)', () => {
     act(() => $narrowViewport.set(false))
 
     expect(findGroupOfPane($layoutTree.get()!, 'sessions')?.panes).toEqual(['sessions', 'files'])
+  })
+
+  it('gathers a tool opened in a narrow Brain window into the panel once the window is wide', () => {
+    reset()
+    act(() => {
+      $proMode.set(true)
+      $narrowViewport.set(true)
+      $hiddenTreePanes.set(new Set(['terminal']))
+      $layoutTree.set(
+        split('row', [
+          group(['workspace'], { id: 'main' }),
+          group(['files', 'review'], { id: 'tools' }),
+          group(['terminal'])
+        ])
+      )
+    })
+    stops.push(bindChatToolPanels())
+    act(() => $narrowViewport.set(false))
+    act(() => $narrowViewport.set(true))
+
+    act(() => $hiddenTreePanes.set(new Set()))
+    act(() => $narrowViewport.set(false))
+
+    expect(findGroupOfPane($layoutTree.get()!, 'terminal')?.panes).toEqual(['files', 'review', 'terminal'])
   })
 
   it('evacuates tools trapped in sessions when switching to a chat with no entry of its own', () => {

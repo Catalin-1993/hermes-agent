@@ -31,6 +31,14 @@ describe('tabStripScrollLeft', () => {
     expect(strip({ scrollLeft: 0, tabEnd: 450, tabStart: 350 })).toBe(150)
   })
 
+  it('keeps a tab clear of what stands over the strip’s ends', () => {
+    const covered = { coveredEnd: 40, coveredStart: 10 }
+
+    expect(strip({ ...covered, scrollLeft: 0, tabEnd: 280, tabStart: 180 })).toBe(20)
+    expect(strip({ ...covered, scrollLeft: 400, tabEnd: 505, tabStart: 405 })).toBe(395)
+    expect(strip({ ...covered, scrollLeft: 100, tabEnd: 340, tabStart: 120 })).toBe(100)
+  })
+
   it('never exceeds the scrollable range', () => {
     expect(strip({ last: true, scrollWidth: 250 })).toBe(0)
     expect(strip({ scrollLeft: 0, tabEnd: 1200, tabStart: 1100 })).toBe(600)

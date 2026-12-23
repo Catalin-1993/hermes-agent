@@ -199,7 +199,7 @@ export const CANONICAL_GROUP_LOCALES = {
     discardPeerUnreachable:
       '{name}’s computer isn’t answering. The turn has been kept. Reconnect that computer, then try Discard again.',
     discardPeerUpdateRequired:
-      'Hermes on {name}’s computer is too old to confirm that this turn never started. The turn has been kept. Update Hermes on that computer, then try Discard again.',
+      'Brain on {name}’s computer is too old to confirm that this turn never started. The turn has been kept. Update Brain on that computer, then try Discard again.',
     confirmDiscard: 'Confirm discard',
     unconfirmedSend: 'The previous send is unconfirmed. Retry its original text before sending another message.',
     restoredPendingSend: 'An unconfirmed send was restored. Retry it before sending another message.',
@@ -303,28 +303,28 @@ export const CANONICAL_GROUP_LOCALES = {
     legacyRoomBlocked:
       'Desktop ran this group chat itself, so it can’t continue on this gateway, and these bots can’t form a group chat hosted on this gateway as they are (the reason is below). Start a new group chat and choose its bots. Earlier messages aren’t copied into it.',
     groupsUnsupported:
-      'Group chats can’t open here: Hermes on this connection’s computer is too old for them. Update Hermes on that computer and reconnect, then try again. Nothing is lost: earlier messages stay where they are.',
+      'Group chats can’t open here: Brain on this connection’s computer is too old for them. Update Brain on that computer and reconnect, then try again. Nothing is lost: earlier messages stay where they are.',
     groupDriverStopped:
-      'Group chats can’t open here right now: group chats aren’t running on this connection’s gateway. Restart or update Hermes on that computer, then try again. Nothing is lost: earlier messages stay where they are.',
+      'Group chats can’t open here right now: group chats aren’t running on this connection’s gateway. Restart or update Brain on that computer, then try again. Nothing is lost: earlier messages stay where they are.',
     groupsUnreachable:
-      'Couldn’t reach this connection’s gateway to open this group chat. Check that Hermes is running there and that you’re connected, then try again. Nothing is lost: earlier messages stay where they are.',
+      'Couldn’t reach this connection’s gateway to open this group chat. Check that Brain is running there and that you’re connected, then try again. Nothing is lost: earlier messages stay where they are.',
     earlierMessages: 'Earlier messages, read only. They stay on this Desktop and aren’t copied into a new group.',
     peerTargetSetup: '{connection} can’t host a bot for a group chat on another computer yet. {reason}',
-    peerSetupUpdate: 'Hermes there is too old for it. Update Hermes on that computer, then check again.',
+    peerSetupUpdate: 'Brain there is too old for it. Update Brain on that computer, then check again.',
     peerSetupApiServer:
-      'Its API server is off. Turn on the API server there (gateway.platforms.api_server), restart Hermes on that computer, then check again.',
+      'Its API server is off. Turn on the API server there (gateway.platforms.api_server), restart Brain on that computer, then check again.',
     peerSetupRunStorage:
-      'Its API server can’t save its run records, so a message could run twice. Make sure Hermes can write to its data folder on that computer, restart Hermes there, then check again.',
+      'Its API server can’t save its run records, so a message could run twice. Make sure Brain can write to its data folder on that computer, restart Brain there, then check again.',
     peerSetupRoomKey:
-      'Hermes there can’t create the key that protects access to group chats. Make sure Hermes can write to its data folder on that computer, restart Hermes there, then check again.',
+      'Brain there can’t create the key that protects access to group chats. Make sure Brain can write to its data folder on that computer, restart Brain there, then check again.',
     peerSetupApprovals:
       'Command approvals are off there, or its settings can’t be read. Set approvals to manual or smart on that computer (approvals.mode), then check again.',
     peerSetupAddress:
-      'It has no address that the computer running this group chat can reach. Set gateway.room_link_url on that computer, restart Hermes there, then check again.',
+      'It has no address that the computer running this group chat can reach. Set gateway.room_link_url on that computer, restart Brain there, then check again.',
     peerSetupBackground:
-      'Hermes there stops when its Desktop closes. Run its gateway on its own there (hermes gateway run, or install it as a service), then check again.',
+      'Brain there stops when its Desktop closes. Run its gateway on its own there (hermes gateway run, or install it as a service), then check again.',
     peerSetupGeneric:
-      'Update Hermes there, turn on its API server with an address the computer running this group chat can reach (gateway.room_link_url), and keep approvals on.',
+      'Update Brain there, turn on its API server with an address the computer running this group chat can reach (gateway.room_link_url), and keep approvals on.',
     peerJoinFailed: '{name} hasn’t joined: {reason}',
     peerJoinUnconfirmed:
       'Could not confirm whether {name} joined. Check the group chat when its computer is reachable.',
@@ -346,9 +346,9 @@ export const CANONICAL_GROUP_LOCALES = {
     disbandInProgress:
       'Disband could not finish. Wait a moment, check the group chat, then try Disband again if needed.',
     disbandRevokeUnsupported:
-      'Its work was stopped. A member cannot remove its access to this group chat. Update Hermes on that member’s computer, then try Disband again.',
+      'Its work was stopped. A member cannot remove its access to this group chat. Update Brain on that member’s computer, then try Disband again.',
     disbandServiceRequired:
-      'Hermes must be running on the computer that runs this group chat to stop its bots and remove their access. Start or reconnect Hermes there, then try Disband again.',
+      'Brain must be running on the computer that runs this group chat to stop its bots and remove their access. Start or reconnect Brain there, then try Disband again.',
     peerStartWithoutRetry: 'Use Retry for these bots in the new group chat.',
     peerStartWithoutKept:
       'The new group chat was created and the original group chat has been kept. {reason} Disband the original when you’re ready.',
@@ -361,7 +361,7 @@ export const CANONICAL_GROUP_LOCALES = {
     peerRejoin:
       '{name}’s access to this group chat ended. To invite it again, use Retry from a Desktop connected to its computer.',
     peerAway: '{name}’s computer could not be reached. The next message to it will try again.',
-    peerRetryFailed: 'We couldn’t reconnect {name}. Check that Hermes is running on its computer, then try again.',
+    peerRetryFailed: 'We couldn’t reconnect {name}. Check that Brain is running on its computer, then try again.',
     peerJoinConnect: '{name} hasn’t joined: connect to the computer it runs on, then choose Retry.',
     peerStartWithout: 'Start new group chat without {name}',
     peerStartWithoutConfirm:

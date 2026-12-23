@@ -5,23 +5,24 @@
  */
 
 import { atom, Button, cn, Codicon } from '@hermes/plugin-sdk'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { INBOX } from './inbox-copy'
 import type { InboxItem } from './inbox-model'
 import type { InboxKind } from './inbox-model'
-import { ago, Avatar, type KanbanText } from './ui'
+import { tint, TONE } from './tones'
+import { AgentName, ago, Avatar, type KanbanText } from './ui'
 
 /** A task the Inbox should open on next (set by the Chat's "Answer in Inbox"); cleared once the Inbox reads it. */
 export const $inboxFocus = atom<null | string>(null)
 
 export const KIND_META: Record<InboxKind, { icon: string; tone: string }> = {
-  blocked: { icon: 'error', tone: '#f87171' },
-  budget: { icon: 'credit-card', tone: '#fb923c' },
-  problem: { icon: 'warning', tone: '#f87171' },
-  question: { icon: 'comment-discussion', tone: '#60a5fa' },
-  review: { icon: 'eye', tone: '#fbbf24' },
-  watch: { icon: 'pulse', tone: '#a78bfa' }
+  blocked: { icon: 'error', tone: TONE.red },
+  budget: { icon: 'credit-card', tone: TONE.orange },
+  problem: { icon: 'warning', tone: TONE.red },
+  question: { icon: 'comment-discussion', tone: TONE.blue },
+  review: { icon: 'eye', tone: TONE.amber },
+  watch: { icon: 'pulse', tone: TONE.violet }
 }
 
 /** One line of the Inbox's to-do list: the title with how long ago, then the kind and who asks, then the question. */
@@ -58,14 +59,11 @@ export function ListRow({
         {active && (
           <span
             aria-hidden
-            className="absolute inset-y-2.5 left-0 w-[3px] rounded-full"
+            className="kanban-side-line absolute inset-y-2.5 left-0 w-[3px] rounded-full"
             style={{ backgroundColor: meta.tone }}
           />
         )}
-        <span
-          className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg"
-          style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 14%, transparent)`, color: meta.tone }}
-        >
+        <span className="mt-0.5 size-7 rounded-lg kanban-disc" style={{ '--kanban-tone': meta.tone } as CSSProperties}>
           <Codicon name={meta.icon} size="0.85rem" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -81,9 +79,13 @@ export function ListRow({
             <span className="shrink-0 font-semibold" style={{ color: meta.tone }}>
               {k.inbox.badge[item.kind]}
             </span>
-            {item.agent && <span className="truncate text-(--ui-text-tertiary)">· {item.agent}</span>}
+            {item.agent && (
+              <span className="truncate text-(--ui-text-tertiary)">
+                · <AgentName profile={item.agent} />
+              </span>
+            )}
             {first && (
-              <span className="ml-auto shrink-0 rounded-md bg-(--kanban-gold) px-1.5 text-[0.625rem] font-semibold text-(--kanban-on-gold)">
+              <span className="kanban-start ml-auto shrink-0 rounded-md bg-(--kanban-gold) px-1.5 text-[0.625rem] font-semibold text-(--kanban-on-gold)">
                 {INBOX.startHere}
               </span>
             )}
@@ -121,13 +123,13 @@ export function DetailPanel({
   return (
     <article className="flex min-h-full flex-col gap-6 rounded-xl kanban-surface p-6" data-inbox-detail={item.id}>
       <header className="flex flex-col gap-3">
-        <span className="text-[0.6875rem] font-semibold tracking-[0.08em] text-(--kanban-gold) uppercase tabular-nums">
+        <span className="kanban-step text-[0.6875rem] font-semibold tracking-[0.08em] text-(--kanban-gold-ink) uppercase tabular-nums">
           {INBOX.step(position.index + 1, position.total)}
         </span>
         <div className="flex flex-wrap items-center gap-2 text-[0.75rem]">
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
-            style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 15%, transparent)`, color: meta.tone }}
+            style={{ backgroundColor: tint(meta.tone), color: meta.tone }}
           >
             <Codicon name={meta.icon} size="0.8rem" />
             {k.inbox.badge[item.kind]}
@@ -135,7 +137,7 @@ export function DetailPanel({
           {item.agent && (
             <span className="kanban-chip">
               <Avatar name={item.agent} size="0.875rem" />
-              {item.agent}
+              <AgentName profile={item.agent} />
             </span>
           )}
           {item.since > 0 && (
@@ -149,7 +151,9 @@ export function DetailPanel({
             {k.inbox.later}
           </Button>
         </div>
-        <h2 className="text-[1.875rem] leading-[1.15] font-semibold tracking-[-0.03em] text-foreground">{title}</h2>
+        <h2 className="kanban-title text-[1.875rem] leading-[1.15] font-semibold tracking-[-0.03em] text-foreground">
+          {title}
+        </h2>
         {item.heldBy && (
           <span className="flex items-center gap-1.5 text-[0.75rem] text-(--ui-text-tertiary)">
             <Codicon name="law" size="0.8rem" />
@@ -167,7 +171,7 @@ export function DetailPanel({
                 className={cn(
                   'h-1 flex-1 rounded-full',
                   step === position.index
-                    ? 'bg-(--kanban-gold)'
+                    ? 'bg-(--kanban-progress)'
                     : step < position.index
                       ? 'bg-(--ui-text-quaternary)'
                       : 'bg-(--ui-bg-quaternary)'
@@ -194,7 +198,10 @@ export function DecisionBox({ children, item }: { children: ReactNode; item: Inb
       className="kanban-surface relative flex flex-col gap-3 overflow-hidden rounded-xl py-4 pr-5 pl-6"
       data-foryou-decision={item.kind}
     >
-      <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-(--kanban-gold)" />
+      <span
+        aria-hidden
+        className="kanban-side-line absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-(--kanban-gold)"
+      />
       <div className="flex flex-col gap-1">
         <span className="kanban-eyebrow flex items-center gap-1.5">
           <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.tone }} />

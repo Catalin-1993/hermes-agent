@@ -9,9 +9,11 @@ import { useStore } from '@nanostores/react'
 import type { ReactNode } from 'react'
 
 import { FoldBody, FoldChevron } from '@/app/pro/activity-folds'
+import { PaneBlock } from '@/app/pro/pane-page'
 import { Codicon } from '@/components/ui/codicon'
 import { persistentAtom } from '@/lib/persisted'
 import { cn } from '@/lib/utils'
+import { useProMode } from '@/store/pro-mode'
 
 import { PROJECT } from './copy'
 import {
@@ -131,6 +133,21 @@ type SectionId = 'abilities' | 'files' | 'runs'
 /** One of Setup's cards under its title, which folds it away as Activity's sections do. */
 function Section({ children, id }: { children: ReactNode; id: SectionId }) {
   const folded = Boolean(useStore($setupFolds)[id])
+  const toggle = () => $setupFolds.set({ ...$setupFolds.get(), [id]: !folded })
+
+  const card = (
+    <div className={CARD} data-project-card="">
+      {children}
+    </div>
+  )
+
+  if (useProMode()) {
+    return (
+      <PaneBlock fold={{ open: !folded, toggle }} title={S[id]}>
+        {card}
+      </PaneBlock>
+    )
+  }
 
   return (
     <section className="mt-2 flex flex-col first:mt-0">
@@ -139,7 +156,7 @@ function Section({ children, id }: { children: ReactNode; id: SectionId }) {
         <button
           aria-expanded={!folded}
           className="-ml-1 flex min-w-0 cursor-pointer items-center gap-1.5 rounded tracking-[inherit] uppercase transition-colors hover:text-foreground"
-          onClick={() => $setupFolds.set({ ...$setupFolds.get(), [id]: !folded })}
+          onClick={toggle}
           type="button"
         >
           <span className="grid size-5 shrink-0 place-items-center">
@@ -149,9 +166,7 @@ function Section({ children, id }: { children: ReactNode; id: SectionId }) {
         </button>
       </h3>
       <FoldBody className="pt-1.5" folded={folded}>
-        <div className={CARD} data-project-card="">
-          {children}
-        </div>
+        {card}
       </FoldBody>
     </section>
   )

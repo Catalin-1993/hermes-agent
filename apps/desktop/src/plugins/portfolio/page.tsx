@@ -33,13 +33,7 @@ import { WatchlistSection } from './watchlist'
 
 type Section = 'backtest' | 'dashboard' | 'plan' | 'research' | 'watchlist'
 
-const SECTIONS: { id: Section; icon: string }[] = [
-  { icon: 'dashboard', id: 'dashboard' },
-  { icon: 'eye', id: 'watchlist' },
-  { icon: 'beaker', id: 'backtest' },
-  { icon: 'search', id: 'research' },
-  { icon: 'checklist', id: 'plan' }
-]
+const SECTIONS: Section[] = ['dashboard', 'watchlist', 'backtest', 'research', 'plan']
 
 function SectionTabs({ active, onSelect }: { active: Section; onSelect: (section: Section) => void }) {
   return (
@@ -47,18 +41,13 @@ function SectionTabs({ active, onSelect }: { active: Section; onSelect: (section
       <PaneTabStrip titlebar>
         {SECTIONS.map(section => (
           <PaneTab
-            active={section.id === active}
-            aria-selected={section.id === active}
-            key={section.id}
-            onClick={() => onSelect(section.id)}
+            active={section === active}
+            aria-selected={section === active}
+            key={section}
+            onClick={() => onSelect(section)}
             role="tab"
           >
-            <PaneTabLabel>
-              <span className="flex min-w-0 items-center gap-1.5">
-                <Codicon className="shrink-0" name={section.icon} size="0.75rem" />
-                <span className="truncate">{COPY.sections[section.id]}</span>
-              </span>
-            </PaneTabLabel>
+            <PaneTabLabel>{COPY.sections[section]}</PaneTabLabel>
           </PaneTab>
         ))}
       </PaneTabStrip>
@@ -137,7 +126,9 @@ function DashboardSection() {
           <Codicon className="mt-0.5 shrink-0 text-(--ui-text-tertiary)" name="info" size="0.875rem" />
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="text-[0.8125rem] font-medium text-foreground">{copy.noJournal}</span>
-            <span className="text-[0.75rem] text-(--ui-text-tertiary)">{copy.noJournalHint(data.journal_dir)}</span>
+            <span className="wrap-anywhere text-[0.75rem] text-(--ui-text-tertiary)">
+              {copy.noJournalHint(data.journal_dir)}
+            </span>
           </div>
         </div>
       )}
@@ -194,13 +185,13 @@ export function PortfolioPage() {
     <div className={cn('relative flex h-full flex-col overflow-hidden', GROUND)} data-portfolio="">
       <SectionTabs active={section} onSelect={select} />
       <div className="relative min-h-0 flex-1">
-        {SECTIONS.filter(entry => opened.includes(entry.id)).map(({ id }) => (
+        {SECTIONS.filter(id => opened.includes(id)).map(id => (
           <div
             className={cn(PAGE_CONTAINER, 'absolute inset-0 overflow-y-auto', id !== section && 'hidden')}
             data-portfolio-section={id}
             key={id}
           >
-            <div className={cn('mx-auto flex w-full flex-col px-1.5 pt-2.5 pb-6', GAP, SECTION_WIDTH[id])}>
+            <div className={cn('pf-column mx-auto flex w-full flex-col px-1.5 pt-2.5 pb-6', GAP, SECTION_WIDTH[id])}>
               {SECTION_VIEWS[id]()}
             </div>
           </div>

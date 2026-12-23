@@ -8,9 +8,10 @@ import {
   $newChatProfile,
   type AgentProfileRoute,
   normalizeProfileKey,
+  resolveActiveSourceOwnerRoute,
   resolveNewChatOwnerRoute
 } from '@/store/profile'
-import { projectIdForCwd, resolveNewSessionCwd } from '@/store/projects'
+import { projectIdForCwd, projectProfile, resolveNewSessionCwd } from '@/store/projects'
 import {
   $activeSessionId,
   $selectedStoredSessionId,
@@ -41,6 +42,17 @@ const draftIsEmpty = (target: string, scope: string): boolean => {
 const sameRoute = (a: AgentProfileRoute, b: AgentProfileRoute): boolean =>
   a.connectionId === b.connectionId && normalizeProfileKey(a.profile) === normalizeProfileKey(b.profile)
 
+/** Who a chat started in a project's folder goes to (`openNewSessionTile` with a `cwd`): the profile its project is
+ *  listed under, else the owner any new chat gets. */
+function projectChatTarget(): { profile: string; route: AgentProfileRoute | null } {
+  const listed = projectProfile()
+
+  return {
+    profile: listed ?? ($newChatProfile.get() || $activeGatewayProfile.get()),
+    route: listed ? resolveActiveSourceOwnerRoute(listed) : resolveNewChatOwnerRoute()
+  }
+}
+
 /**
  * A blank draft is only a stand-in for a new session when it already belongs
  * to the owner a new session would get. Changing the default device/profile
@@ -50,8 +62,8 @@ const sameRoute = (a: AgentProfileRoute, b: AgentProfileRoute): boolean =>
  * `routes` are the draft's exact owners; `legacyProfile` its profile-only
  * owner when it has none.
  */
-function ownedByDefault(routes: AgentProfileRoute[], legacyProfile: string): boolean {
-  const target = defaultNewSessionTarget()
+function ownedByTarget(folder: string | undefined, routes: AgentProfileRoute[], legacyProfile: string): boolean {
+  const target = folder === undefined ? defaultNewSessionTarget() : projectChatTarget()
 
   if (!target) {
     return true
@@ -77,9 +89,10 @@ const projectOf = (cwd: string): null | string => (cwd.trim() ? projectIdForCwd(
  * folder's). A blank draft from a project's "+" is that project's chat:
  * fronting it for the tab-strip "+" would drop the user back into the project.
  * Both a blank project draft and a blank Home draft may therefore be open.
+ * Asked for a chat in `folder`, it is the other way round: only that project's.
  */
-const inNewChatProject = (cwd: string, profile?: string): boolean =>
-  projectOf(cwd) === projectOf(resolveNewSessionCwd(profile))
+const inTargetProject = (folder: string | undefined, cwd: string, profile?: string): boolean =>
+  projectOf(cwd) === projectOf(folder ?? resolveNewSessionCwd(profile))
 
 /**
  * A Sessions tab nobody has used: no listed row, a bound runtime whose state
@@ -87,7 +100,7 @@ const inNewChatProject = (cwd: string, profile?: string): boolean =>
  * state is not known yet (restored, still resuming, failed) is NOT untouched:
  * unknown never reads as empty.
  */
-export function isUntouchedDraftTile(tile: SessionTile): boolean {
+function isUntouchedDraftTile(tile: SessionTile, folder?: string): boolean {
   if ((tile.workspaceMode ?? 'sessions') !== 'sessions' || tile.error || !tile.runtimeId) {
     return false
   }
@@ -98,8 +111,9 @@ export function isUntouchedDraftTile(tile: SessionTile): boolean {
     Boolean(state) &&
     state.messages.length === 0 &&
     !state.busy &&
-    ownedByDefault(getSessionOwnerHints(tile.storedSessionId), tile.ownerProfile || 'default') &&
-    inNewChatProject(
+    ownedByTarget(folder, getSessionOwnerHints(tile.storedSessionId), tile.ownerProfile || 'default') &&
+    inTargetProject(
+      folder,
       draftTabFolder(tile.runtimeId) ?? state.cwd ?? '',
       tile.ownerRoute?.profile || tile.ownerProfile
     ) &&
@@ -110,14 +124,14 @@ export function isUntouchedDraftTile(tile: SessionTile): boolean {
 }
 
 /** Main holds a blank new chat in the new-chat project: no session yet, no page over it, nothing typed. */
-function mainIsUntouchedDraft(): boolean {
+function mainIsUntouchedDraft(folder?: string): boolean {
   const owner = resolveNewChatOwnerRoute()
 
   return (
     !mainChatOccupied($activeSessionId.get(), $selectedStoredSessionId.get()) &&
     !$workspaceIsPage.get() &&
-    ownedByDefault(owner ? [owner] : [], $newChatProfile.get() || $activeGatewayProfile.get()) &&
-    inNewChatProject(resolveFreshDraftCwd()) &&
+    ownedByTarget(folder, owner ? [owner] : [], $newChatProfile.get() || $activeGatewayProfile.get()) &&
+    inTargetProject(folder, resolveFreshDraftCwd()) &&
     draftIsEmpty('main', freshDraftScope())
   )
 }
@@ -127,17 +141,18 @@ function mainIsUntouchedDraft(): boolean {
  * already shows a blank one owned by the default new-session owner, in the
  * project a new chat starts in, front it
  * instead of minting another identical "New session" tab, so repeated clicks land on the one pending draft (#145594).
+ * A click on a project's name does the same with the project's `folder`.
  * Returns true when a draft was fronted and the caller must not create one.
  */
-export function frontUntouchedDraftTab(): boolean {
-  if (mainIsUntouchedDraft()) {
+export function frontUntouchedDraftTab(folder?: string): boolean {
+  if (mainIsUntouchedDraft(folder)) {
     revealTreePane('workspace')
     noteActiveTreeGroup(null)
 
     return true
   }
 
-  const tile = $sessionTiles.get().find(isUntouchedDraftTile)
+  const tile = $sessionTiles.get().find(candidate => isUntouchedDraftTile(candidate, folder))
 
   return Boolean(tile && focusOpenSession(tile.storedSessionId) === 'tile')
 }

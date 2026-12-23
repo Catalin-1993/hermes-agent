@@ -289,6 +289,7 @@
   /* The chat sidebar's edge and header rule (Var1 147:7470: light/10). */
   --portal-stroke-edge: var(--portal-raw-ink-10);
   --portal-stroke-control: color-mix(in srgb, var(--ui-base) 18%, transparent);
+  --portal-scrollbar-ink: var(--portal-stroke-control);
   --portal-stroke-field: color-mix(in srgb, var(--ui-base) 24%, transparent);
   /* Selects, checkbox and radio at rest. */
   --portal-stroke-strong: var(--portal-raw-ink-28);

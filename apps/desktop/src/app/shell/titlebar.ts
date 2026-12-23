@@ -16,8 +16,9 @@ export const PORTAL_RAIL_TOP_DRAG = 79
 const TITLEBAR_DRAG_OVERHANG = 3
 /** The Engineer-mode chat bar at the top of the chat column: 48px, in flow, inside the frame. */
 export const PORTAL_CHAT_BAR_HEIGHT = 48
-/** Brain (Pro Mode): the chat bar is 15% thinner. Mirrors its `--portal-chat-bar-height` (tokens/space.css). */
-export const BRAIN_CHAT_BAR_HEIGHT = 41
+/** Brain (Pro Mode): a 36px tab hanging from the sheet's top edge, 4px of air under it. Mirrors its
+ *  `--portal-chat-bar-height` (tokens/space.css). */
+export const BRAIN_CHAT_BAR_HEIGHT = 40
 export const portalChatBarHeight = (brain: boolean): number => (brain ? BRAIN_CHAT_BAR_HEIGHT : PORTAL_CHAT_BAR_HEIGHT)
 
 /** The trailing footprint of the renderer-drawn caption cluster (app/shell/window-controls.tsx):

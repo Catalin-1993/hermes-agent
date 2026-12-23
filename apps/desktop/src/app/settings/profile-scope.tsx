@@ -7,7 +7,7 @@ import { useI18n } from '@/i18n'
 import { ChevronDown, Search } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { activeGatewayConnectionId } from '@/store/gateway'
-import { $activeGatewayProfile, $profiles, normalizeProfileKey, profileLabel, refreshProfiles } from '@/store/profile'
+import { $activeGatewayProfile, $profiles, agentTitle, normalizeProfileKey, refreshProfiles } from '@/store/profile'
 import { $connection } from '@/store/session'
 import {
   $settingsScopeEditsNonDefault,
@@ -39,14 +39,6 @@ export function useSettingsRequestScope<T extends null | string | undefined>(req
 /** The profile name a settings request scope edits. */
 export function settingsScopeProfile<T extends null | string | undefined>(scope: SettingsOwner | T): string | T {
   return typeof scope === 'object' && scope ? scope.profile : (scope as T)
-}
-
-// Settings-chip label: the Bot Mode title the Bots roster shows when set
-// (ui_meta['hermes-bots'].title), else the app-wide profileLabel
-// (display_name → slug). Scoped to this selector on purpose — the profile
-// rail and Profiles page keep naming profiles by display_name.
-export function settingsScopeLabel(profile: Pick<ProfileInfo, 'bot_title' | 'display_name' | 'name'>): string {
-  return (profile.bot_title ?? '').trim() || profileLabel(profile)
 }
 
 // One chip per profile; every chip is a concrete profile whose config the page edits.
@@ -110,7 +102,7 @@ function AgentScopeSearchList({
     () =>
       needle
         ? profiles.filter(profile => {
-            const label = settingsScopeLabel(profile).toLowerCase()
+            const label = agentTitle(profile).toLowerCase()
 
             return label.includes(needle) || profile.name.toLowerCase().includes(needle)
           })
@@ -175,7 +167,7 @@ function AgentScopeSearchList({
                 type="button"
               >
                 <AgentOrb connectionId={connectionId} profile={profile.name} size={18} />
-                <span className="min-w-0 flex-1 truncate">{settingsScopeLabel(profile)}</span>
+                <span className="min-w-0 flex-1 truncate">{agentTitle(profile)}</span>
                 {badge ? <span className="portal-scope-badge">{badge}</span> : null}
               </button>
             )
@@ -212,7 +204,7 @@ function OverflowAgentPicker({
           active={normalizeProfileKey(profile.name) === selected}
           connectionId={connectionId}
           key={profile.name}
-          label={settingsScopeLabel(profile)}
+          label={agentTitle(profile)}
           onSelect={() => setSettingsScope(profile.name)}
           profileName={profile.name}
         />
@@ -237,8 +229,8 @@ function OverflowAgentPicker({
                 <AgentOrb connectionId={connectionId} profile={selectedOverflow.name} size={18} />
                 <span className="truncate">
                   {remainingCount > 0
-                    ? `${settingsScopeLabel(selectedOverflow)} (+${remainingCount})`
-                    : settingsScopeLabel(selectedOverflow)}
+                    ? `${agentTitle(selectedOverflow)} (+${remainingCount})`
+                    : agentTitle(selectedOverflow)}
                 </span>
               </>
             ) : (
@@ -345,7 +337,7 @@ export function SettingsProfileScope({
   // chip (Bot title → display_name → slug); the slug alone can name a bot the
   // user has never seen called that.
   const selectedLabel = profiles.find(profile => normalizeProfileKey(profile.name) === selected)
-  const selectedName = selectedLabel ? settingsScopeLabel(selectedLabel) : selected
+  const selectedName = selectedLabel ? agentTitle(selectedLabel) : selected
   const selectedProfileName = selectedLabel?.name ?? selected
 
   // Refresh lazily so a profile created elsewhere shows up; the cached list
@@ -372,7 +364,7 @@ export function SettingsProfileScope({
               active={normalizeProfileKey(profile.name) === selected}
               connectionId={activeConnectionId}
               key={profile.name}
-              label={settingsScopeLabel(profile)}
+              label={agentTitle(profile)}
               onSelect={() => setSettingsScope(profile.name)}
               profileName={profile.name}
             />
@@ -429,7 +421,7 @@ export function useScopeConfirmDetails(): { label: string; value: string }[] {
   // $profiles is this window's roster; an agent page's owner may live on another machine.
   const profile = owner ? undefined : profiles.find(candidate => normalizeProfileKey(candidate.name) === key)
 
-  return [{ label: t.settings.profileScope.appliesTo, value: profile ? settingsScopeLabel(profile) : key }]
+  return [{ label: t.settings.profileScope.appliesTo, value: profile ? agentTitle(profile) : key }]
 }
 
 /** Read-only note for Providers pages whose requests carry no settings-scope
@@ -456,7 +448,7 @@ export function ActiveProfileNote({ className }: { className?: string }) {
       )}
       role="status"
     >
-      {t.settings.profileScope.editsProfile(profile ? settingsScopeLabel(profile) : key)}
+      {t.settings.profileScope.editsProfile(profile ? agentTitle(profile) : key)}
     </p>
   )
 }

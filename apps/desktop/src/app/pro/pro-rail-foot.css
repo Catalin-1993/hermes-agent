@@ -1,0 +1,166 @@
+/* Brain (Pro Mode): the foot of the left menu (pro-rail-foot.tsx) — whose chats are shown, with Settings at the end of
+   the row, and under a hairline what runs and what it uses. */
+
+:root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] {
+  /* The foot ends where the window does. Bled past it as every group's focus room is, it made the whole window scroll. */
+  & .portal-rail-foot {
+    padding-block-end: 0;
+    margin-block-end: 0;
+  }
+
+  /* A waiting update or a sign in stands over the foot, never under it. */
+  & .portal-rail-foot > .brain-rail-account {
+    order: 1;
+  }
+
+  & [data-slot='sidebar-account'] {
+    padding: 0.25rem 0;
+  }
+
+  &[data-collapsed='false'] [data-slot='sidebar-account'] {
+    gap: 0;
+
+    & [data-slot='profile-switcher'] > button {
+      block-size: var(--brain-row);
+      gap: var(--brain-row-gap);
+      padding-inline: var(--brain-row-start) 0.5rem;
+      border-radius: var(--brain-row-radius);
+      color: var(--brain-frame-ink);
+
+      &:is(:hover, [data-state='open']) {
+        background: var(--brain-frame-hover);
+      }
+
+      & > :first-child {
+        inline-size: var(--brain-row-mark);
+        block-size: var(--brain-row-mark);
+        font-size: var(--portal-type-meta-size);
+      }
+
+      /* Every agent: the menu's own solid icon, on no ground. */
+      & > :has([data-icon-set]) {
+        background: none;
+        color: var(--brain-frame-ink-glyph);
+        font-size: var(--nav-glyph-size);
+      }
+    }
+
+    & [data-slot='sidebar-settings'] {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+      margin-inline-end: 0.125rem;
+      border-radius: var(--portal-radius-card);
+      color: var(--brain-frame-ink-glyph);
+
+      &:hover {
+        background: var(--brain-frame-hover);
+        color: var(--brain-frame-ink);
+      }
+    }
+  }
+
+  & [data-slot='profile-switcher-name'] {
+    font-family: var(--portal-font-body);
+    font-size: var(--portal-type-body-size);
+    font-style: normal;
+    font-weight: var(--portal-weight-regular);
+    letter-spacing: normal;
+    line-height: 1.43;
+  }
+
+  /* Folded to icons there is no room for a line of them. */
+  &[data-collapsed='true'] .brain-status {
+    display: none;
+  }
+}
+
+/* Its menu: an agent's row keeps the icon column and the gap of the rows under it. */
+:root[data-shell='portal'][data-pro-mode] .profile-menu [role^='menuitem'] > .flex {
+  gap: 0.625rem;
+
+  & > svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+}
+
+.brain-status {
+  display: flex;
+  block-size: 2.25rem;
+  align-items: center;
+  justify-content: flex-end;
+  margin-inline: var(--brain-row-start) 0.1875rem;
+  border-block-start: 1px solid var(--brain-frame-line);
+  color: var(--brain-frame-ink-label);
+  font-size: var(--portal-type-meta-size);
+}
+
+.brain-status-working {
+  margin-inline-end: auto;
+  padding-block: 0.25rem;
+  border-radius: var(--portal-radius-chip);
+
+  &:hover {
+    color: var(--brain-frame-ink);
+  }
+}
+
+:root[data-shell='portal'][data-pro-mode] .brain-status-act {
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+  border-radius: var(--portal-radius-control);
+  color: inherit;
+
+  & svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
+  &:is(:hover, [data-state='open'], [aria-expanded='true']) {
+    background: var(--brain-frame-hover);
+    color: var(--brain-frame-ink);
+  }
+}
+
+/* Every readout as a row: its name, and its value at the end. The glyphs the strip draws have no name to stand by. */
+.brain-readouts {
+  inline-size: 18rem;
+  padding: 0.5rem;
+
+  & [data-slot='portal-system-status'] {
+    padding: 0;
+  }
+
+  & [data-slot='sidebar-status'] > div {
+    min-block-size: 0;
+
+    &:empty {
+      display: none;
+    }
+
+    & > :is(button, a, div) {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: 2rem;
+      gap: 0.5rem;
+      padding-inline: 0.625rem;
+      color: var(--portal-text-primary);
+      font-size: var(--portal-type-compact-size);
+
+      & > :is(svg, .codicon) {
+        display: none;
+      }
+
+      & > span {
+        flex: none;
+        color: var(--portal-text-secondary);
+      }
+
+      & > span:first-of-type {
+        flex: 1;
+        color: inherit;
+        text-align: start;
+      }
+    }
+  }
+}

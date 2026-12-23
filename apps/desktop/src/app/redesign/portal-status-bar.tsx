@@ -38,6 +38,7 @@ import { useRootAttribute } from '@/lib/root-attribute'
 import { $gateway } from '@/store/gateway'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-status-bar'
+import { useProMode } from '@/store/pro-mode'
 import { $gatewayState } from '@/store/session'
 import { $portalShell } from '@/store/shell-variant'
 import {
@@ -189,7 +190,9 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
   const portal = useStore($portalShell)
   const advanced = useStore($showsAdvancedChrome)
   const open = useStore($portalStatusBarOpen)
-  const shown = portal && advanced
+  const pro = useProMode()
+  // Put away in Brain (Pro Mode), its toggle is in the left menu's last line (pro/brain-status.tsx).
+  const shown = portal && advanced && (open || !pro)
   const effectiveOpen = shown && open
   const copy = usePortalStatusBarCopy()
   const label = open ? copy.collapse : copy.open
@@ -442,6 +445,18 @@ export function PortalStatusBarItems(props: { contributed: ReadonlySet<string>; 
       <ContextMenuTrigger asChild>{chips}</ContextMenuTrigger>
       {menu}
     </ContextMenu>
+  )
+}
+
+/** The bar's own readouts as named rows, in the order given to them on the bar (pro/brain-status.tsx). A window has room
+ *  for the ones switched off there to keep the bar short. */
+export function PortalStatusReadouts(props: { contributed: ReadonlySet<string>; items: readonly StatusbarItem[] }) {
+  const order = useStore($statusbarOrder)
+
+  return (
+    <div data-slot="portal-system-status">
+      <StatusbarControls items={statusBarItems(props.items, props.contributed, [], order)} sidebar />
+    </div>
   )
 }
 

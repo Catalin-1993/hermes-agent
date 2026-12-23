@@ -18,7 +18,7 @@ const EXPLAIN: Record<WatchKind, (value: number) => WatchExplained> = {
   }),
   failing: value => ({
     chip: `${Math.round(value)} failed tries`,
-    diagnosis: 'The last tries all failed, so Hermes stopped retrying to save credit.',
+    diagnosis: 'The last tries all failed, so Brain stopped retrying to save credit.',
     next: 'Open the task: it explains what went wrong and what to do, then retry.'
   }),
   slow: value => ({

@@ -9,12 +9,12 @@ import type { ComponentProps, ReactNode } from 'react'
 import type { RunStatus, StepStatus } from './api'
 import { COPY } from './copy'
 
-export const DISPLAY = 'font-[family-name:var(--dt-font-display)] font-normal'
+export const DISPLAY = 'wf-display font-[family-name:var(--dt-font-display)] font-normal'
 
 export const PANEL = 'bg-(--card-surface) border-(--card-stroke)'
 
 export const BTN =
-  'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-(--card-stroke) bg-(--card-well) px-3 text-[0.8125rem] font-medium text-(--ui-text-primary) transition-colors hover:border-(--ui-text-quaternary) disabled:cursor-not-allowed disabled:opacity-50'
+  'wf-btn inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-(--card-stroke) bg-(--card-well) px-3 text-[0.8125rem] font-medium text-(--ui-text-primary) transition-colors hover:border-(--ui-text-quaternary) disabled:cursor-not-allowed disabled:opacity-50'
 
 export const BTN_PRIMARY =
   'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-(--ui-text-primary) px-3.5 text-[0.8125rem] font-semibold text-(--ui-bg-editor,var(--card-surface)) transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
@@ -35,10 +35,10 @@ export const BTN_DANGER =
   'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-[color-mix(in_srgb,var(--ui-red)_35%,transparent)] px-3 text-[0.8125rem] font-medium text-(--ui-red) transition-colors hover:bg-[color-mix(in_srgb,var(--ui-red)_10%,transparent)]'
 
 export const FIELD =
-  'h-[2.125rem] w-full min-w-0 rounded-[10px] border border-(--card-stroke) bg-(--card-well) px-3 text-[0.84375rem] text-(--ui-text-primary) placeholder:text-(--ui-text-tertiary) focus:outline-none focus-visible:border-(--ui-text-tertiary)'
+  'wf-field h-[2.125rem] w-full min-w-0 rounded-[10px] border border-(--card-stroke) bg-(--card-well) px-3 text-[0.84375rem] text-(--ui-text-primary) placeholder:text-(--ui-text-tertiary) focus:outline-none focus-visible:border-(--ui-text-tertiary)'
 
 export const TEXTAREA =
-  'min-h-24 w-full min-w-0 resize-y rounded-[10px] border border-(--card-stroke) bg-(--card-well) px-3 py-2 text-[0.84375rem] leading-relaxed text-(--ui-text-primary) placeholder:text-(--ui-text-tertiary) focus:outline-none focus-visible:border-(--ui-text-tertiary)'
+  'wf-field min-h-24 w-full min-w-0 resize-y rounded-[10px] border border-(--card-stroke) bg-(--card-well) px-3 py-2 text-[0.84375rem] leading-relaxed text-(--ui-text-primary) placeholder:text-(--ui-text-tertiary) focus:outline-none focus-visible:border-(--ui-text-tertiary)'
 
 export const LABEL = 'text-[0.75rem] font-medium text-(--ui-text-secondary)'
 export const HINT = 'm-0 text-[0.71875rem] leading-relaxed text-(--ui-text-tertiary)'
@@ -58,7 +58,7 @@ export function Section({ children, title, ...props }: Omit<ComponentProps<'sect
   return (
     <section
       {...props}
-      className="flex flex-col gap-3.5 border-b border-(--card-well-stroke) px-4 py-4 last:border-b-0"
+      className="wf-section flex flex-col gap-3.5 border-b border-(--card-well-stroke) px-4 py-4 last:border-b-0"
     >
       {title && (
         <h3 className="m-0 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--ui-text-tertiary) uppercase">
@@ -76,14 +76,7 @@ export function KindTile({ icon, size = 'md', tone }: { icon: string; size?: 'lg
   const glyph = { lg: '1.0625rem', md: '0.9375rem', sm: '0.75rem' }[size]
 
   return (
-    <span
-      className={cn('inline-flex shrink-0 items-center justify-center', box)}
-      style={{
-        background: `color-mix(in srgb, ${tone} 16%, transparent)`,
-        boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${tone} 28%, transparent)`,
-        color: tone
-      }}
-    >
+    <span className={cn('wf-tile inline-flex shrink-0 items-center justify-center', box)} style={{ color: tone }}>
       <Codicon name={icon} size={glyph} />
     </span>
   )

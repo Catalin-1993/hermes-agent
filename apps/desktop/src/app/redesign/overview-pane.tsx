@@ -8,15 +8,10 @@ import { useChatItemsCopy } from '@/app/chat/items/chat-items-copy'
 import { useChatItems } from '@/app/chat/items/use-chat-items'
 import { OverviewAgentScreen } from '@/app/chat/sidebar/portal/portal-agent-screen'
 import { useSimplifiedAgents } from '@/app/chat/sidebar/use-simplified-agents'
-import { useChatOwner } from '@/app/chat/use-chat-owner'
+import { type ChatOwner, useChatOwner } from '@/app/chat/use-chat-owner'
 import { mutateAndRefreshCronJobs, refreshCronJobs } from '@/app/cron/cron-actions'
-import { ProFoldBody, ProFoldToggle } from '@/app/pro/activity-folds'
-import { ProActivitySections } from '@/app/pro/activity-sections'
-import { $brainPanelView } from '@/app/pro/brain-panel'
-import { BrainToolsMenu } from '@/app/pro/tools-menu'
 import { CRON_ROUTE } from '@/app/routes'
 import { routinePaused, routineTitle } from '@/app/routines/routine-model'
-import { useAgentLabel } from '@/app/routines/routine-parts'
 import { normalizeRoutineConnectionId } from '@/app/routines/routine-source'
 import { useAgentRoutinesState } from '@/app/routines/routines-by-agent'
 import { openRoutineSheet, refOf, selectRoutine } from '@/app/routines/routines-store'
@@ -35,6 +30,7 @@ import { Plus } from '@/lib/icons'
 import { localPreviewTarget } from '@/lib/local-preview'
 import type { PixelIconName } from '@/lib/pixel-icon-registry'
 import { useStoreSelector, useStoresSelector } from '@/lib/use-session-slice'
+import { useAgentLabel } from '@/store/agent-label'
 import { artifactPreviewTarget, type ArtifactRecord } from '@/store/artifacts'
 import { $clarifyRequests } from '@/store/clarify'
 import { $cloudDialFailures } from '@/store/cloud-dial-failure'
@@ -50,7 +46,6 @@ import { notifyError } from '@/store/notifications'
 import { $activeOverviewContribution } from '@/store/overview-contributions'
 import { machineOrderKey } from '@/store/portal-agent-order'
 import { openPreview } from '@/store/preview'
-import { useProMode } from '@/store/pro-mode'
 import {
   $activeGatewayProfile,
   $sessionListProfileScope,
@@ -82,7 +77,7 @@ const REVIEW_TARGETS = [
   '[data-slot="secret-card"]'
 ] as const
 
-interface NeedsItem {
+export interface NeedsItem {
   key: string
   label: string
 }
@@ -109,7 +104,7 @@ const approvalLabel = (request: {
   return request.description?.trim() || request.command?.trim() || request.risk?.trim() || 'Approval needed'
 }
 
-function useNeedsItems(runtimeId: null | string, focusedId: null | string): NeedsItem[] {
+export function useNeedsItems(runtimeId: null | string, focusedId: null | string): NeedsItem[] {
   const approvals = useStore($approvalRequests)
   const clarify = useStore($clarifyRequests)
   const sudo = useStore($sudoRequests)
@@ -256,7 +251,7 @@ function useAgentStatus(
   })
 }
 
-function focusReviewTarget() {
+export function focusReviewTarget() {
   const target = REVIEW_TARGETS.map(selector => document.querySelector<HTMLElement>(selector)).find(Boolean)
 
   if (!target) {
@@ -293,11 +288,13 @@ function useRoutineToggle(connectionId: null | string | undefined, profile: null
       return next
     })
 
+  const profileOf = (job: CronJob) => job.profile ?? profile ?? 'default'
+  const keyOf = (job: CronJob) => `${profileOf(job)}\u0000${job.id}`
+
   const toggle = async (job: CronJob) => {
-    const targetProfile = job.profile ?? profile ?? 'default'
-    const key = `${targetProfile}\u0000${job.id}`
+    const key = keyOf(job)
     const paused = routinePaused(job)
-    const scope = { connectionId: connectionId ?? null, profile: targetProfile }
+    const scope = { connectionId: connectionId ?? null, profile: profileOf(job) }
     // Re-read the same list the pane was built from, not just this agent's slice, or a toggle
     // would drop every other agent's routines from the shared snapshot.
     const listProfile = getCronJobsSnapshotScope().split('\u0000')[1] || 'all'
@@ -315,7 +312,7 @@ function useRoutineToggle(connectionId: null | string | undefined, profile: null
     }
   }
 
-  return { pending, toggle }
+  return { isPending: (job: CronJob) => pending.has(keyOf(job)), toggle }
 }
 
 /** The side panel's Overview pane (Figma M0/M1/M5/M6 & 3175:11109): the current chat's agent or
@@ -330,11 +327,6 @@ export function OverviewPane() {
 
 function OverviewPaneHost() {
   const activeContribution = useStore($activeOverviewContribution)
-  const menu = useStore($brainPanelView) === 'tools'
-
-  if (useProMode() && menu) {
-    return <BrainToolsMenu />
-  }
 
   if (activeContribution) {
     return <ContribRender render={activeContribution.render} />
@@ -362,37 +354,14 @@ function useOverviewAgent(connectionId: string | undefined, sessionId: null | st
   return { name: agent?.label ?? fallback, orbConnectionId: agent?.connectionId ?? connectionId }
 }
 
-interface OverviewRoutinesSectionProps {
-  authFailed: boolean
-  canCreate: boolean
-  connectionId: null | string
-  failed: boolean
-  onCreate: () => void
-  onOpen: (job: CronJob) => void
-  onOpenPage: () => void
-  onToggle: (job: CronJob) => void
-  pending: ReadonlySet<string>
-  profile: null | string
-  routines: readonly CronJob[]
-}
+/** The routines of this chat's agent, and all that can be done with them from the side panel. */
+export function useOverviewRoutines(owner: ChatOwner, profile: null | string) {
+  const navigate = useNavigate()
+  const { authFailed, failed, jobs } = useAgentRoutinesState(owner)
+  const { isPending, toggle } = useRoutineToggle(owner.connectionId, owner.profile)
+  const ownerKey = `${normalizeRoutineConnectionId(owner.connectionId ?? null) ?? ''}\u0000${profile ?? ''}`
 
-function OverviewRoutinesSection({
-  authFailed,
-  canCreate,
-  connectionId,
-  failed,
-  onCreate,
-  onOpen,
-  onOpenPage,
-  onToggle,
-  pending,
-  profile,
-  routines
-}: OverviewRoutinesSectionProps) {
-  const { t } = useI18n()
-  const ownerKey = `${normalizeRoutineConnectionId(connectionId) ?? ''}\u0000${profile ?? ''}`
-
-  const { retry, retrying: retryingHere } = useRoutinesLoadRetry(ownerKey, async () => {
+  const { retry, retrying } = useRoutinesLoadRetry(ownerKey, async () => {
     const { refreshError, stale } = await refreshCronJobs(sidebarProfileForScope($sessionListProfileScope.get()))
 
     if (!stale && refreshError) {
@@ -400,128 +369,138 @@ function OverviewRoutinesSection({
     }
   })
 
-  const showFailure = failed || (retryingHere !== null && routines.length === 0)
-  const showAuthFailure = failed ? authFailed : retryingHere === 'auth'
+  const openPage = () => void navigate(CRON_ROUTE)
+
+  return {
+    authFailed: failed ? authFailed : retrying === 'auth',
+    /** The Routines page creates on this window's machine. A bot whose owner is another machine
+     *  therefore offers no New routine here: its sheet would write to the wrong backend. */
+    canCreate: normalizeRoutineConnectionId(owner.connectionId) === activeGatewayConnectionId(),
+    /** New routine starts the Routines page's own create sheet for this chat's agent, then lands on
+     *  Routines: the sheet is the one place a routine is made, exactly as an agent's page opens it. */
+    create: () => {
+      openRoutineSheet({ mode: 'create', profile: profile ?? null })
+      openPage()
+    },
+    failed: failed || (retrying !== null && jobs.length === 0),
+    isPending,
+    jobs,
+    open: (job: CronJob) => {
+      selectRoutine(refOf({ ...job, profile: job.profile ?? profile ?? 'default' }))
+      openPage()
+    },
+    openPage,
+    retry: () => void retry(authFailed),
+    retrying: retrying !== null,
+    toggle: (job: CronJob) => void toggle(job)
+  }
+}
+
+export type OverviewRoutines = ReturnType<typeof useOverviewRoutines>
+
+function OverviewRoutinesSection({ routines }: { routines: OverviewRoutines }) {
+  const { t } = useI18n()
 
   return (
     <section className="portal-overview-section" data-section="routines">
       <h3 className="portal-overview-section-label portal-overview-routines-label">
-        <ProFoldToggle id="routines" />
-        <button className="portal-overview-heading-link" onClick={onOpenPage} type="button">
+        <button className="portal-overview-heading-link" onClick={routines.openPage} type="button">
           Routines
           <span aria-hidden className="portal-overview-chevron">
             ›
           </span>
         </button>
-        {canCreate && !showFailure && (
+        {routines.canCreate && !routines.failed && (
           <Tip label={t.cron.newCron}>
-            <button aria-label={t.cron.newCron} className="portal-overview-add" onClick={onCreate} type="button">
+            <button aria-label={t.cron.newCron} className="portal-overview-add" onClick={routines.create} type="button">
               <Plus aria-hidden />
             </button>
           </Tip>
         )}
       </h3>
-      <ProFoldBody id="routines">
-        <div className="portal-overview-card">
-          {showFailure ? (
-            <div className="portal-overview-routines-empty" role="alert">
-              <p className="portal-overview-empty">
-                {showAuthFailure ? t.boot.failure.remoteTitle : t.cron.failedLoad}
-              </p>
-              <button
-                className="portal-overview-new-routine"
-                disabled={retryingHere !== null}
-                onClick={() => void retry(authFailed)}
-                type="button"
-              >
-                {showAuthFailure ? t.prompts.reconnect : t.common.retry}
+      <div className="portal-overview-card">
+        {routines.failed ? (
+          <div className="portal-overview-routines-empty" role="alert">
+            <p className="portal-overview-empty">
+              {routines.authFailed ? t.boot.failure.remoteTitle : t.cron.failedLoad}
+            </p>
+            <button
+              className="portal-overview-new-routine"
+              disabled={routines.retrying}
+              onClick={routines.retry}
+              type="button"
+            >
+              {routines.authFailed ? t.prompts.reconnect : t.common.retry}
+            </button>
+          </div>
+        ) : routines.jobs.length === 0 ? (
+          routines.canCreate ? (
+            <div className="portal-overview-routines-empty">
+              <p className="portal-overview-empty">{t.cron.emptyTitleNew}</p>
+              <button className="portal-overview-new-routine" onClick={routines.create} type="button">
+                <Plus aria-hidden />
+                {t.cron.newCron}
               </button>
             </div>
-          ) : routines.length === 0 ? (
-            canCreate ? (
-              <div className="portal-overview-routines-empty">
-                <p className="portal-overview-empty">{t.cron.emptyTitleNew}</p>
-                <button className="portal-overview-new-routine" onClick={onCreate} type="button">
-                  <Plus aria-hidden />
-                  {t.cron.newCron}
-                </button>
-              </div>
-            ) : (
-              <p className="portal-overview-empty">{t.cron.emptyTitleNew}</p>
-            )
           ) : (
-            routines.map(job => {
-              const paused = routinePaused(job)
-              const key = `${job.profile ?? profile ?? 'default'}\u0000${job.id}`
+            <p className="portal-overview-empty">{t.cron.emptyTitleNew}</p>
+          )
+        ) : (
+          routines.jobs.map(job => {
+            const paused = routinePaused(job)
 
-              return (
-                <div className="portal-overview-row" key={key}>
-                  <PixelIcon className="portal-overview-row-icon" name="clock" />
-                  <button className="portal-overview-row-main" onClick={() => onOpen(job)} type="button">
-                    {routineTitle(job)}
-                  </button>
-                  <Switch
-                    aria-label={`${paused ? 'Enable' : 'Disable'} ${routineTitle(job)}`}
-                    checked={!paused}
-                    className="portal-overview-switch"
-                    disabled={pending.has(key)}
-                    onCheckedChange={() => void onToggle(job)}
-                    size="xs"
-                  />
-                </div>
-              )
-            })
-          )}
-        </div>
-      </ProFoldBody>
+            return (
+              <div className="portal-overview-row" key={`${job.profile ?? ''}\u0000${job.id}`}>
+                <PixelIcon className="portal-overview-row-icon" name="clock" />
+                <button className="portal-overview-row-main" onClick={() => routines.open(job)} type="button">
+                  {routineTitle(job)}
+                </button>
+                <Switch
+                  aria-label={`${paused ? 'Enable' : 'Disable'} ${routineTitle(job)}`}
+                  checked={!paused}
+                  className="portal-overview-switch"
+                  disabled={routines.isPending(job)}
+                  onCheckedChange={() => routines.toggle(job)}
+                  size="xs"
+                />
+              </div>
+            )
+          })
+        )}
+      </div>
     </section>
   )
 }
 
-function OverviewPaneContent() {
-  const advancedChrome = useStore($showsAdvancedChrome)
+export type OutputKind = 'artifacts' | 'files' | 'links'
+
+export interface OutputRow {
+  /** When it was made or last changed, in ms. */
+  at: number
+  icon: PixelIconName
+  key: string
+  kind: OutputKind
+  meta: string
+  onOpen: () => void
+  title: string
+}
+
+/** What this chat made or found, newest first in each kind, and the kinds there are. */
+export function useOutputs(sessionId: null | string, owner: ChatOwner) {
   const copy = useChatItemsCopy()
-  const navigate = useNavigate()
-  const focusedId = useStore($focusedStoredSessionId)
-  const runtimeId = useStore($activeSessionId)
-  const ambientProfile = useStore($activeGatewayProfile)
-  const owner = useChatOwner(focusedId)
-  const { authFailed: routinesAuthFailed, failed: routinesFailed, jobs: routines } = useAgentRoutinesState(owner)
-  const items = useChatItems(focusedId, owner)
-  const needs = useNeedsItems(runtimeId, focusedId)
-  const status = useAgentStatus(owner.connectionId, runtimeId, focusedId, needs.length > 0)
-  const { pending, toggle } = useRoutineToggle(owner.connectionId, owner.profile)
-  const profile = owner.profile ?? ambientProfile
-  const { name, orbConnectionId } = useOverviewAgent(owner.connectionId, focusedId, profile)
-  const [itemFilter, setItemFilter] = useState<'all' | 'artifacts' | 'files' | 'links'>('all')
-  const pro = useProMode()
+  const items = useChatItems(sessionId, owner)
 
-  const openRoutine = (job: (typeof routines)[number]) => {
-    selectRoutine(refOf({ ...job, profile: job.profile ?? profile ?? 'default' }))
-    navigate(CRON_ROUTE)
-  }
-
-  /** The Routines page creates on this window's machine. A bot whose owner is another machine
-   *  therefore offers no New routine here: its sheet would write to the wrong backend. */
-  const canCreateRoutine = normalizeRoutineConnectionId(owner.connectionId) === activeGatewayConnectionId()
-
-  /** New routine starts the Routines page's own create sheet for this chat's agent, then lands on
-   *  Routines: the sheet is the one place a routine is made, exactly as an agent's page opens it. */
-  const createRoutine = () => {
-    openRoutineSheet({ mode: 'create', profile: profile ?? null })
-    void navigate(CRON_ROUTE)
-  }
-
-  const openItem = (item: { value: string }) => {
-    const target = localPreviewTarget(item.value)
+  const openItem = (value: string) => {
+    const target = localPreviewTarget(value)
 
     if (target) {
       openPreview(target)
     }
   }
 
-  const itemRows = [
+  const rows: OutputRow[] = [
     ...items.artifacts.map(artifact => ({
+      at: artifact.updatedAt,
       icon: ARTIFACT_ICONS[artifact.kind],
       key: `artifact:${artifact.id}`,
       kind: 'artifacts' as const,
@@ -530,14 +509,16 @@ function OverviewPaneContent() {
       title: artifact.title
     })),
     ...items.files.map(item => ({
+      at: item.timestamp,
       icon: (item.kind === 'image' ? 'image' : 'file') as PixelIconName,
       key: `item:${item.id}`,
       kind: 'files' as const,
       meta: itemType(item),
-      onOpen: () => openItem(item),
+      onOpen: () => openItem(item.value),
       title: item.label
     })),
     ...items.links.map(item => ({
+      at: item.timestamp,
       icon: 'globe' as PixelIconName,
       key: `item:${item.id}`,
       kind: 'links' as const,
@@ -547,18 +528,31 @@ function OverviewPaneContent() {
     }))
   ]
 
-  const itemKinds = [
-    items.artifacts.length > 0 && {
-      count: items.artifacts.length,
-      id: 'artifacts' as const,
-      label: copy.tabs.artifacts
-    },
-    items.files.length > 0 && { count: items.files.length, id: 'files' as const, label: copy.tabs.files },
-    items.links.length > 0 && { count: items.links.length, id: 'links' as const, label: copy.tabs.web }
-  ].filter((entry): entry is { count: number; id: 'artifacts' | 'files' | 'links'; label: string } => Boolean(entry))
+  const kinds: { count: number; id: OutputKind; label: string }[] = [
+    { count: items.artifacts.length, id: 'artifacts' as const, label: copy.tabs.artifacts },
+    { count: items.files.length, id: 'files' as const, label: copy.tabs.files },
+    { count: items.links.length, id: 'links' as const, label: copy.tabs.web }
+  ].filter(kind => kind.count > 0)
 
-  const activeFilter = itemFilter !== 'all' && itemKinds.some(kind => kind.id === itemFilter) ? itemFilter : 'all'
-  const visibleItems = activeFilter === 'all' ? itemRows : itemRows.filter(row => row.kind === activeFilter)
+  return { kinds, rows }
+}
+
+function OverviewPaneContent() {
+  const advancedChrome = useStore($showsAdvancedChrome)
+  const copy = useChatItemsCopy()
+  const focusedId = useStore($focusedStoredSessionId)
+  const runtimeId = useStore($activeSessionId)
+  const ambientProfile = useStore($activeGatewayProfile)
+  const owner = useChatOwner(focusedId)
+  const needs = useNeedsItems(runtimeId, focusedId)
+  const status = useAgentStatus(owner.connectionId, runtimeId, focusedId, needs.length > 0)
+  const profile = owner.profile ?? ambientProfile
+  const { name, orbConnectionId } = useOverviewAgent(owner.connectionId, focusedId, profile)
+  const routines = useOverviewRoutines(owner, profile)
+  const { kinds, rows } = useOutputs(focusedId, owner)
+  const [itemFilter, setItemFilter] = useState<'all' | OutputKind>('all')
+  const activeFilter = itemFilter !== 'all' && kinds.some(kind => kind.id === itemFilter) ? itemFilter : 'all'
+  const visibleItems = activeFilter === 'all' ? rows : rows.filter(row => row.kind === activeFilter)
 
   return (
     <section
@@ -601,66 +595,50 @@ function OverviewPaneContent() {
 
         <OverviewAgentScreen connectionId={owner.connectionId ?? null} profile={profile || 'default'} />
 
-        <OverviewRoutinesSection
-          authFailed={routinesAuthFailed}
-          canCreate={canCreateRoutine}
-          connectionId={owner.connectionId ?? null}
-          failed={routinesFailed}
-          onCreate={createRoutine}
-          onOpen={openRoutine}
-          onOpenPage={() => navigate(CRON_ROUTE)}
-          onToggle={toggle}
-          pending={pending}
-          profile={profile}
-          routines={routines}
-        />
+        <OverviewRoutinesSection routines={routines} />
 
         <section className="portal-overview-section" data-section="items">
           <h3 className="portal-overview-section-label">
-            <ProFoldToggle id="outputs" />
-            <span className="portal-overview-section-title">{pro ? 'Outputs' : copy.pane}</span>
-            {itemRows.length > 0 && <span className="portal-overview-count">{itemRows.length}</span>}
+            {copy.pane}
+            {rows.length > 0 && <span className="portal-overview-count">{rows.length}</span>}
           </h3>
-          <ProFoldBody id="outputs">
-            {itemKinds.length > 1 && (
-              <div aria-label={copy.tabsLabel} className="portal-overview-item-filters" role="group">
+          {kinds.length > 1 && (
+            <div aria-label={copy.tabsLabel} className="portal-overview-item-filters" role="group">
+              <button
+                aria-pressed={activeFilter === 'all'}
+                className="portal-overview-filter-chip"
+                onClick={() => setItemFilter('all')}
+                type="button"
+              >
+                {copy.tabs.all}
+              </button>
+              {kinds.map(kind => (
                 <button
-                  aria-pressed={activeFilter === 'all'}
+                  aria-pressed={activeFilter === kind.id}
                   className="portal-overview-filter-chip"
-                  onClick={() => setItemFilter('all')}
+                  key={kind.id}
+                  onClick={() => setItemFilter(kind.id)}
                   type="button"
                 >
-                  {copy.tabs.all}
+                  {kind.label} <span>{kind.count}</span>
                 </button>
-                {itemKinds.map(kind => (
-                  <button
-                    aria-pressed={activeFilter === kind.id}
-                    className="portal-overview-filter-chip"
-                    key={kind.id}
-                    onClick={() => setItemFilter(kind.id)}
-                    type="button"
-                  >
-                    {kind.label} <span>{kind.count}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="portal-overview-card">
-              {visibleItems.length === 0 ? (
-                <p className="portal-overview-empty">Files from this chat show up here</p>
-              ) : (
-                visibleItems.map(row => (
-                  <button className="portal-overview-row" key={row.key} onClick={row.onOpen} type="button">
-                    <PixelIcon className="portal-overview-row-icon" name={row.icon} />
-                    <span className="portal-overview-row-title">{row.title}</span>
-                    <span className="portal-overview-row-meta">{row.meta}</span>
-                  </button>
-                ))
-              )}
+              ))}
             </div>
-          </ProFoldBody>
+          )}
+          <div className="portal-overview-card">
+            {visibleItems.length === 0 ? (
+              <p className="portal-overview-empty">Files from this chat show up here</p>
+            ) : (
+              visibleItems.map(row => (
+                <button className="portal-overview-row" key={row.key} onClick={row.onOpen} type="button">
+                  <PixelIcon className="portal-overview-row-icon" name={row.icon} />
+                  <span className="portal-overview-row-title">{row.title}</span>
+                  <span className="portal-overview-row-meta">{row.meta}</span>
+                </button>
+              ))
+            )}
+          </div>
         </section>
-        <ProActivitySections />
       </div>
     </section>
   )

@@ -376,9 +376,9 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
     <button
       aria-pressed={filter === id}
       className={cn(
-        'inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[0.6875rem] transition-colors',
+        'kanban-filter inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[0.6875rem] transition-colors',
         filter === id
-          ? 'bg-(--kanban-gold)/15 font-medium text-(--kanban-gold)'
+          ? 'bg-(--kanban-gold)/15 font-medium text-(--kanban-gold-ink)'
           : 'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground'
       )}
       key={id}
@@ -394,7 +394,7 @@ export function BoardInbox({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
   if (!items.length) {
     return (
       <div className="grid flex-1 place-items-center px-4" data-kanban-inbox="">
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-(--ui-stroke-secondary) px-10 py-12 text-center">
+        <div className="kanban-empty flex flex-col items-center gap-2 rounded-2xl border border-dashed border-(--ui-stroke-secondary) px-10 py-12 text-center">
           <span className="grid size-10 place-items-center rounded-full bg-(--ui-green)/12 text-(--ui-green)">
             <Codicon name="check-all" size="1.1rem" />
           </span>

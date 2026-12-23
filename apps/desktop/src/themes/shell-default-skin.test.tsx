@@ -77,6 +77,7 @@ it("lists main's skins in main's order, then Brain's own, in classic and adds Po
     'slate',
     'cyberpunk',
     // Brain's own skins follow main's.
+    'frost',
     'graphite',
     'aurora',
     'obsidian',

@@ -13,6 +13,7 @@ import { SearchField } from '@/components/ui/search-field'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
+import { useAgentLabel } from '@/store/agent-label'
 import { setSessionOwnerHint } from '@/store/session'
 import type { SessionOwnerRoute } from '@/store/session-request-router'
 
@@ -51,6 +52,7 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
     return () => controller.abort()
   }, [])
   const scope = [owner.connectionId, owner.profile]
+  const agentLabel = useAgentLabel()
 
   const sessions = useInfiniteQuery({
     queryKey: ['foreign-sessions', ...scope, source],
@@ -151,7 +153,7 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
             </span>
             <span className="inline-flex items-center gap-2">
               <Codicon name="account" />
-              {copy.destination} {owner.targetProfile ?? owner.profile}
+              {copy.destination} {agentLabel(owner.targetProfile ?? owner.profile)}
             </span>
           </div>
         </header>

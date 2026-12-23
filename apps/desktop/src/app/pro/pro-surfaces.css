@@ -1,89 +1,16 @@
-/* Brain (Pro Mode) over the community (Portal) interface: Brain's left rail wears Brain's own gradient again — lit at
-   the top and deepening toward the bottom, in every theme. It is the same paint as Brain's classic shell
-   (shell/shell-surfaces.css, "One background"): a theme's own stops (`--theme-rail-top/bottom`, from its
-   `sidebarTop/Bottom`), or the stops derived from its sidebar colour (`--shell-rail-top/bottom`). Here it replaces
-   the community artwork on the window canvas the left rail sits on. The chat and the right side panels, Activity
-   and Projects alike, keep the one plain surface. Gated on `<html data-pro-mode>` (store/pro-mode.ts), so with Pro
-   Mode off the community paint is untouched. */
-
-:root[data-shell='portal'][data-pro-mode] {
-  /* A theme's own two stops, or two made of its sidebar colour with a breath of its accent: pale in light, lit from
-     the top in dark. */
-  --brain-rail-top: var(--theme-rail-top, color-mix(in oklab, var(--ui-bg-sidebar) 96%, var(--ui-accent)));
-  --brain-rail-bottom: var(
-    --theme-rail-bottom,
-    color-mix(in oklab, color-mix(in oklab, var(--ui-bg-sidebar) 91%, #000) 94%, var(--ui-accent))
-  );
-  /* The light a pane of glass catches: a glow falling from its top corner, and its polished edge. */
-  --brain-rail-glow: rgb(255 255 255 / 0.55);
-  --brain-rail-edge: rgb(255 255 255 / 0.7);
-  --brain-rail-sheen: radial-gradient(20rem 16rem at 0 0, var(--brain-rail-glow), transparent);
-
-  &.dark {
-    --brain-rail-top: var(--theme-rail-top, color-mix(in oklab, var(--shell-rail-top) 90%, var(--ui-accent)));
-    --brain-rail-bottom: var(--theme-rail-bottom, var(--shell-rail-bottom));
-    --brain-rail-glow: rgb(255 255 255 / 0.07);
-    --brain-rail-edge: rgb(255 255 255 / 0.09);
-  }
-
-  & [data-contrib-shell] {
-    background: var(--brain-rail-sheen), linear-gradient(to bottom, var(--brain-rail-top), var(--brain-rail-bottom));
-    background-color: var(--ui-bg-sidebar);
-    background-blend-mode: normal;
-  }
-
-  & [data-slot='global-nav'] {
-    box-shadow: inset -1px 0 0 var(--brain-rail-edge);
-  }
-}
-
-/* ── Glass ── With Window Translucency on Glass over the sidebar, the menu is the system's own frosted glass
-   (store/translucency.ts): what is behind the window shows through, tinted by the theme's rail colours as strongly as
-   the Tint slider says. The page beside it stays solid. */
-:root[data-shell='portal'][data-pro-mode][data-hermes-glass][data-hermes-glass-scope='sidebar'] {
-  /* Only a breath of what is behind it, whatever the Tint: a third of the way the community's glass goes. */
-  --brain-glass-keep: calc(65% + 0.35 * var(--translucency-glass-keep, 100%));
-
-  & body {
-    background: linear-gradient(
-      to right,
-      transparent var(--glass-rail-edge, 0px),
-      var(--portal-surface-canvas) var(--glass-rail-edge, 0px)
-    );
-  }
-
-  &[dir='rtl'] body {
-    background: linear-gradient(
-      to left,
-      transparent var(--glass-rail-edge, 0px),
-      var(--portal-surface-canvas) var(--glass-rail-edge, 0px)
-    );
-  }
-
-  & [data-contrib-shell] {
-    background: none;
-  }
-
-  & [data-slot='global-nav'] {
-    background:
-      var(--brain-rail-sheen),
-      linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--brain-rail-top) var(--brain-glass-keep), transparent),
-        color-mix(in srgb, var(--brain-rail-bottom) var(--brain-glass-keep), transparent)
-      );
-  }
-}
+/* Brain (Pro Mode) over the community (Portal) interface: the left rail's own name and folded column, Settings as a
+   card over the app, and the chat bar's menus. The window's frame and its sheets are pro-frame.css. Gated on
+   `<html data-pro-mode>` (store/pro-mode.ts), so with Pro Mode off the community look is untouched. */
 
 /* The rail wears Brain's name in the display voice of the account's name below it (styles.css, `display-italic`),
    larger, as in Brain's classic sidebar. */
 :root[data-shell='portal'][data-pro-mode] .portal-nav-brand {
   color: color-mix(in srgb, var(--ui-text-primary) 84%, var(--ui-accent));
   font-family: var(--dt-font-display);
-  font-size: var(--portal-type-display-lg-size);
+  font-size: var(--brain-wordmark-size);
   font-style: italic;
   font-weight: var(--portal-weight-display);
-  letter-spacing: var(--portal-tracking-title);
+  letter-spacing: var(--brain-wordmark-tracking);
   line-height: 1.15;
 }
 
@@ -114,56 +41,6 @@
     inline-size: var(--nav-glyph-size);
     block-size: var(--nav-glyph-size);
   }
-}
-
-/* ── No frame ── the community card (margins, round corners, stroke, shadow) around the chat and the pages stands
-   down: content runs square to the window's edges, and the colour change beside the rail is the only edge, as in
-   Brain's classic shell. The gaps themselves are zeroed in redesign/tokens/space.css. */
-@media (min-width: 640px) {
-  /* The strip along the window's top still drags it. */
-  :root[data-shell='portal'][data-pro-mode] [data-contrib-shell]::before {
-    block-size: 0.375rem;
-  }
-
-  :root[data-shell='portal'][data-pro-mode] [data-slot='layout-cover']::before,
-  :root[data-shell='portal'][data-pro-mode] [data-slot='layout-cover']::after,
-  :root[data-shell='portal'][data-pro-mode] [data-overlay-surface][data-page-surface] [data-glass-raised]::after {
-    content: none;
-  }
-
-  /* The open status bar stands on the content's own surface: the rail's paint does not wrap under the chat. */
-  :root[data-shell='portal'][data-pro-mode][data-portal-status-bar] [data-slot='layout-cover']::before {
-    content: '';
-    inset-block-end: calc(-1 * var(--portal-workspace-inset-bottom));
-    border-radius: 0;
-    background: var(--ui-chat-surface-background);
-    box-shadow: none;
-  }
-
-  :root[data-shell='portal'][data-pro-mode] [data-slot='layout-tree'],
-  :root[data-shell='portal'][data-pro-mode] [data-overlay-surface][data-page-surface] [data-glass-raised] {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  :root[data-shell='portal'][data-pro-mode] [data-page-surface] :is([data-tour='overlay-nav'], .page-sidebar-panel) {
-    border-start-start-radius: 0;
-  }
-
-  /* The folded rail is 68px, 15% under the community's 80: it may end where the macOS traffic lights end. */
-  :root[data-shell='portal'][data-pro-mode] {
-    --global-nav-width: max(var(--portal-rail-reserve), calc(var(--window-native-start, 0px) * 0.85));
-  }
-
-  :root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'][data-collapsed].portal-rail {
-    min-inline-size: calc(var(--window-native-start, 0px) * 0.85);
-  }
-}
-
-/* No line under the top bar: the tabs and their tools stand on the surface below them. */
-:root[data-shell='portal'][data-pro-mode] [data-tree-group] > [data-panel-header]::after {
-  content: none;
 }
 
 /* The rail's glyphs and badge stay centred on the narrower strip. */
@@ -272,43 +149,67 @@
   font-size: var(--portal-type-micro-size);
 }
 
-/* Activity (the side panel's first tab, Overview renamed): the agent's screen first, then what needs you, the board
-   and its steps, the outputs, where the agent works, what it is doing, and its routines last. The agent's name and
-   status card stands down: the screen and the steps already say it. */
-:root[data-pro-mode] .portal-overview-agent {
-  display: none;
+/* ── An agent's face (New agent, Edit agent) ── one soft card, with no frame inside it; the colours and what can be done
+   to the picture share a row. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='avatar-picker'] {
+  border-color: transparent;
+  border-radius: var(--portal-radius-card);
+  background-color: var(--portal-surface-card);
+
+  & :is(.portal-orb-picker-controls, .portal-orb-mask-row) {
+    flex-wrap: nowrap;
+  }
+
+  & .portal-orb-mask-row {
+    gap: 0;
+  }
+
+  & .portal-orb-picker-actions > button {
+    padding-inline: 0.5rem;
+  }
+
+  & .portal-orb-grid {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
 }
 
-:root[data-pro-mode] .portal-overview-section[data-section='activity-tools'] {
-  order: 0;
-  margin-block: -0.5rem 0;
+/* ── A routine's form ── a choice is a switch, one name raised off a soft track; what is ticked stands on a soft card, and
+   the templates are a plain list on the form's own edge. */
+:root[data-shell='portal'][data-pro-mode] {
+  & .routines-tiles {
+    gap: 0;
+    padding: 0.1875rem;
+    border-radius: var(--portal-radius-card);
+    background-color: var(--brain-sheet-veil);
+  }
+
+  & .routines-tile {
+    border-color: transparent;
+    border-radius: var(--portal-radius-control);
+    background-color: transparent;
+
+    &[data-checked] {
+      background-color: var(--brain-sheet-raised);
+      box-shadow: var(--brain-frame-pill-shadow);
+    }
+  }
+
+  & .routines-checks {
+    border-color: transparent;
+    background-color: var(--portal-surface-card);
+  }
+
+  & .routines-templates-list {
+    margin-inline: -0.5rem;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+  }
 }
 
-:root[data-pro-mode] .portal-overview-section[data-section='screen'],
-:root[data-pro-mode] .portal-overview-section[data-section='brain-screen'] {
-  order: 1;
-}
-
-:root[data-pro-mode] .portal-overview-section[data-section='needs'] {
-  order: 2;
-}
-
-:root[data-pro-mode] .portal-overview-section[data-section='brain-progress'] {
-  order: 3;
-}
-
-:root[data-pro-mode] .portal-overview-section[data-section='items'] {
-  order: 4;
-}
-
-:root[data-pro-mode] .portal-overview-section[data-section='environment'] {
-  order: 5;
-}
-
-:root[data-pro-mode] .portal-overview-section[data-section='brain-activity'] {
-  order: 6;
-}
-
-:root[data-pro-mode] .portal-overview-section[data-section='routines'] {
-  order: 7;
+/* ── The start-up screen ── a line of plain ink under its drawing. */
+:root[data-shell='portal'][data-pro-mode] .portal-connecting-headline {
+  color: var(--portal-text-primary);
 }

@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { PageStickyControls } from '../page-search-shell'
 import { PageCard, PageSection } from '../redesign/page-section'
 
+import { platformDescription } from './platform-copy'
 import { PlatformAvatar } from './platform-icon'
 
 /** The Messaging page's status filter: every platform tone, or all of them. */
@@ -283,7 +284,7 @@ function MessagingRow({
             {/* A "Not set up" row is its own state: its Set up button is the only cue it needs. */}
             {setup ? <MessagingChips pending={pending} platform={platform} /> : null}
           </span>
-          <span className="conn-app-desc msg-app-desc">{platform.description}</span>
+          <span className="conn-app-desc msg-app-desc">{platformDescription(platform)}</span>
         </span>
       </button>
       <button className="conn-cta-btn is-manage msg-row-action" onClick={onOpen} type="button">

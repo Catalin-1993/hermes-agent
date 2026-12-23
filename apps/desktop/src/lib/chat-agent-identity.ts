@@ -1,5 +1,5 @@
 import type { DesktopAgentRoster } from '@/global'
-import { defaultAgentDisplayName, profileLabel } from '@/store/profile'
+import { agentTitle, defaultAgentDisplayName } from '@/store/profile'
 import { sessionMatchesStoredId } from '@/store/session'
 import type { ProfileInfo, SessionInfo } from '@/types/hermes'
 
@@ -55,7 +55,7 @@ function profileTitle(
   const local = profiles.find(candidate => candidate.name === profile)
 
   if (local) {
-    return (local.bot_title || '').trim() || profileLabel(local)
+    return agentTitle(local)
   }
 
   const rosterConnectionId = connectionId ?? activeConnectionId
@@ -66,19 +66,29 @@ function profileTitle(
   return rosterTitle(fallback || roster?.agents.find(agent => agent.profile === profile)) || defaultAgentDisplayName(profile)
 }
 
+interface KnownAgents {
+  activeConnectionId?: null | string
+  profiles: readonly ProfileInfo[]
+  roster: DesktopAgentRoster | null | undefined
+}
+
+/** The agent behind a profile, by the name a person reads. */
+export function chatAgentOf(
+  { connectionId, profile }: Omit<ChatAgentIdentity, 'title'>,
+  { activeConnectionId = null, profiles, roster }: KnownAgents
+): ChatAgentIdentity {
+  return { profile, connectionId, title: profileTitle(profile, connectionId, profiles, roster, activeConnectionId) }
+}
+
 /**
  * Resolve the agent that owns a listed chat. Canonical Bot Chats are `hidden`
  * and absent from `$sessions`, so this deliberately returns null when no row
  * matches — the plugin's `chat.header.identity` contribution owns those.
  */
-export function resolveChatAgent(input: {
-  activeConnectionId?: null | string
-  sessionId: string
-  sessions: readonly SessionInfo[]
-  profiles: readonly ProfileInfo[]
-  roster: DesktopAgentRoster | null | undefined
-}): ChatAgentIdentity | null {
-  const { activeConnectionId = null, profiles, roster, sessionId, sessions } = input
+export function resolveChatAgent(
+  input: KnownAgents & { sessionId: string; sessions: readonly SessionInfo[] }
+): ChatAgentIdentity | null {
+  const { sessionId, sessions } = input
 
   if (!sessionId) {
     return null
@@ -90,12 +100,8 @@ export function resolveChatAgent(input: {
     return null
   }
 
-  const profile = (row.profile || 'default').trim() || 'default'
-  const connectionId = row.connection_id || null
-
-  return {
-    profile,
-    connectionId,
-    title: profileTitle(profile, connectionId, profiles, roster, activeConnectionId)
-  }
+  return chatAgentOf(
+    { connectionId: row.connection_id || null, profile: (row.profile || 'default').trim() || 'default' },
+    input
+  )
 }

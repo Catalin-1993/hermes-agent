@@ -23,7 +23,7 @@ const COPY: Record<FailureCause, { headline: string; steps: string[]; why: strin
       'If you use OpenRouter, check the key still has credit.',
       'Then retry the task.'
     ],
-    why: 'Hermes tried every model it had for this agent and each one failed. This usually means a limit was reached, the balance is empty, or the model refuses a setting it was sent.'
+    why: 'Brain tried every model it had for this agent and each one failed. This usually means a limit was reached, the balance is empty, or the model refuses a setting it was sent.'
   },
   timeout: {
     headline: 'It ran out of time',
@@ -32,7 +32,7 @@ const COPY: Record<FailureCause, { headline: string; steps: string[]; why: strin
   },
   start: {
     headline: 'The agent could not start',
-    steps: ['Check that the agent exists in the Agents page and that Hermes is installed.', 'Then retry the task.'],
+    steps: ['Check that the agent exists in the Agents page and that Brain is installed.', 'Then retry the task.'],
     why: 'The worker process never got going, so no work was done.'
   },
   crash: {
@@ -43,7 +43,7 @@ const COPY: Record<FailureCause, { headline: string; steps: string[]; why: strin
   unknown: {
     headline: 'The task failed',
     steps: ['Open the “Worker log” tab to see what happened.', 'Then retry the task.'],
-    why: 'Hermes has no more specific reason for this failure.'
+    why: 'Brain has no more specific reason for this failure.'
   }
 }
 

@@ -1,8 +1,32 @@
-import { Codecs, persistentAtom } from '@/lib/persisted'
+import { type Codec, Codecs, persistentAtom } from '@/lib/persisted'
 
-/** Brain's left menu (Pro Mode): Chats is one list, newest first; on, its chats sit under the agent each was held
+import { $sidebarStatusFilter, SIDEBAR_SORT_KEYS, type SidebarSortKey } from './layout'
+import type { SessionStatusBucket } from './session-dot-state'
+
+/** Brain's left menu (Pro Mode): Chats is one list by day; on, its chats sit under the agent each was held
  *  with instead. Chosen in the section's options and remembered. */
 export const $brainChatsByAgent = persistentAtom<boolean>('hermes.desktop.brainChatsByAgent.v1', false, Codecs.bool)
 
 /** Brain's Chats section is unfolded, as Pinned above it. */
 export const $brainChatsOpen = persistentAtom('hermes.desktop.brainChatsOpen.v1', true, Codecs.bool)
+
+/** Lists the chats in one state alone, unfolding the section they are in. */
+export function showOnlyChats(status: SessionStatusBucket) {
+  $sidebarStatusFilter.set([status])
+  $brainChatsOpen.set(true)
+}
+
+const sortKey: Codec<SidebarSortKey> = {
+  decode: raw => SIDEBAR_SORT_KEYS.find(key => key === raw) ?? 'updated',
+  encode: value => value
+}
+
+/** What ranks Brain's chats. Its own choice, apart from the community sidebar's, because only the default lets the
+ *  list be read by day. */
+export const $brainChatsOrder = persistentAtom<SidebarSortKey>('hermes.desktop.brainChatsOrder.v1', 'updated', sortKey)
+
+/** Brain's Projects section is unfolded. */
+export const $brainProjectsOpen = persistentAtom('hermes.desktop.brainProjectsOpen.v1', true, Codecs.bool)
+
+/** Every project is listed, not only the first few. */
+export const $brainProjectsAll = persistentAtom('hermes.desktop.brainProjectsAll.v1', false, Codecs.bool)

@@ -602,7 +602,7 @@ describe('ConnectionSheet', () => {
 
     await openAccountMenu()
     const confirm = screen.getByRole('alertdialog', { name: 'Remove “Work”?' })
-    expect(confirm.textContent).toContain('Disconnecting deletes nothing in Hermes')
+    expect(confirm.textContent).toContain('Disconnecting deletes nothing in Brain')
     fireEvent.click(within(confirm).getByRole('button', { name: 'Remove' }))
 
     expect(onRemoveAccount).toHaveBeenCalledWith(WORK)
@@ -654,7 +654,7 @@ describe('ConnectionSheet', () => {
 
     const confirm = screen.getByRole('alertdialog', { name: 'Disconnect Gmail?' })
     expect(confirm.textContent).toContain('Accounts that stop working: “Work” and “Personal”.')
-    expect(confirm.textContent).toContain('Disconnecting deletes nothing in Hermes')
+    expect(confirm.textContent).toContain('Disconnecting deletes nothing in Brain')
     expect(confirm.textContent).not.toMatch(/erased|wiped|history (is|was) deleted/i)
 
     fireEvent.click(within(confirm).getByRole('button', { name: 'Remove one account instead' }))

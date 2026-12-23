@@ -6,7 +6,7 @@
 
 import { useStore } from '@nanostores/react'
 
-import { $messages } from '@/store/session'
+import { $chatMessages } from './chat-on-screen'
 
 export interface ToolAction {
   done: boolean
@@ -176,7 +176,7 @@ interface ToolPart {
 
 /** The newest `limit` tool calls of the chat on screen, newest first. */
 export function useRecentActions(limit = 8): ToolAction[] {
-  const messages = useStore($messages)
+  const messages = useStore($chatMessages)
   const actions: ToolAction[] = []
 
   for (let i = messages.length - 1; i >= 0 && actions.length < limit; i -= 1) {

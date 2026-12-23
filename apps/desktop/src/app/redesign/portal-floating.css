@@ -164,7 +164,7 @@
   font-weight: var(--portal-weight-regular);
   letter-spacing: var(--portal-tracking-caption);
   line-height: 1.4;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 /* Portal model-picker headings (both label rows like Favorites/downloads/Options/Effort and

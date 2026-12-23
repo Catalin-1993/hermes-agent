@@ -152,7 +152,7 @@
   color: var(--portal-text-primary);
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-xl-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-overview);
   line-height: 1.05;
   overflow-wrap: anywhere;
@@ -339,7 +339,7 @@
   color: var(--portal-text-brand);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.25;
 }
 
@@ -654,7 +654,7 @@
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1;
   white-space: nowrap;
 }

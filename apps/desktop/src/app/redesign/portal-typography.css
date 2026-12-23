@@ -30,14 +30,14 @@
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-xl-size);
   line-height: 1.1;
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-title);
 }
 
 :root[data-shell='portal'] [data-slot='dialog-title'] {
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-lg-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.1;
 }

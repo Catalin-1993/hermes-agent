@@ -14,6 +14,7 @@
 import './kanban.css'
 
 import {
+  $askedProject,
   $focusedProject,
   $namedProjects,
   AGENT_PAGE_SECTIONS_AREA,
@@ -46,7 +47,7 @@ import { PANEL } from './panel-copy'
 import { openFullBoard } from './panel-home'
 import { $panelTab } from './panel-setup'
 import { ProjectLauncher } from './project-launcher'
-import { boardForProject, linkProjects } from './project-link'
+import { $projectBoards, boardForProject, linkProjects } from './project-link'
 import { ProjectPanel } from './project-panel'
 import { ProjectPill } from './project-pill'
 import { TEAM } from './team-copy'
@@ -89,6 +90,7 @@ function KanbanCount() {
         type="button"
       >
         <Codicon name="project" size="0.7rem" />
+        <span className="kanban-count-name">{k.title}</span>
         <span>{active}</span>
       </button>
     </Tip>
@@ -249,8 +251,24 @@ const plugin: HermesPlugin = {
       const lead = leadBoardOf(host.state.focusedStoredSessionId.get())
       const project = $focusedProject.get()
 
-      return lead ?? (project ? (project.boardSlug ?? '') : null)
+      return lead ?? (project ? (project.boardSlug ?? $projectBoards.get()[project.id] ?? '') : null)
     }
+
+    // Entering a project brings its page to the front of the side panel, once the chat's own panel is back (the wait).
+    // A click on the project's name opens a closed panel; a chat where it was closed keeps it closed.
+    const frontPage = () =>
+      queueMicrotask(() => {
+        const asked = $askedProject.get() !== null && $askedProject.get() === $focusedProject.get()?.id
+
+        if (asked) {
+          $askedProject.set(null)
+        }
+
+        if (disposePane) {
+          host.undismissPane(PROJECT_PANE_ID)
+          host.revealPane(PROJECT_PANE_ID, { open: asked })
+        }
+      })
 
     const syncPane = () => {
       const board = focusedBoard()
@@ -268,11 +286,15 @@ const plugin: HermesPlugin = {
         void boardForProject(project).catch(report)
       }
 
-      if (board && $boardSlug.get() !== board) {
+      if ($boardSlug.get() !== board) {
         $boardSlug.set(board)
       }
 
       if (disposePane) {
+        if ($askedProject.get() === project?.id) {
+          frontPage()
+        }
+
         return
       }
 
@@ -281,8 +303,14 @@ const plugin: HermesPlugin = {
           id: 'project',
           area: 'panes',
           title: PANEL.title,
-          // Close only hides the panel; opening a project brings it back (host.revealPane).
-          data: { closeDismisses: true, minWidth: '17.5rem', placement: 'right', tabTitleText: () => PANEL.title },
+          // Close only hides the page; entering a project brings it back (frontPage).
+          data: {
+            closeDismisses: true,
+            minWidth: '17.5rem',
+            placement: 'right',
+            tabLead: () => <Codicon name="project" size="0.8125rem" />,
+            tabTitleText: () => PANEL.title
+          },
           render: () => <ProjectPanel />
         },
         {
@@ -295,13 +323,14 @@ const plugin: HermesPlugin = {
           render: () => <ProjectPill />
         }
       ])
-      // Entering a project brings its panel to the front of the side panel.
-      host.revealPane(PROJECT_PANE_ID)
+      frontPage()
     }
 
     syncPane()
     ctx.onDispose(host.state.focusedStoredSessionId.listen(syncPane))
     ctx.onDispose($focusedProject.listen(syncPane))
+    ctx.onDispose($askedProject.listen(syncPane))
+    ctx.onDispose($projectBoards.listen(syncPane))
     ctx.onDispose($leadSessions.listen(syncPane))
     ctx.onDispose(() => disposePane?.())
 

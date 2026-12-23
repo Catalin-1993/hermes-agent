@@ -337,7 +337,7 @@ function AddSymbol({
           placeholder={kind === 'crypto' ? copy.addPlaceholder : copy.addStockPlaceholder}
           value={value}
         />
-        <button className={cn(BTN, 'h-10 px-3.5')} disabled={checking || !value.trim()} type="submit">
+        <button className={BTN} disabled={checking || !value.trim()} type="submit">
           {copy.add}
         </button>
       </div>

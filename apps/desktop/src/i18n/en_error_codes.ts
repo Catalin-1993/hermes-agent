@@ -78,7 +78,7 @@ export const enErrorCodes: ThreadCopy['errorCodes'] = {
   data_policy_denied: {
     title: "This chat needs a model that doesn't train on your data",
     body: (provider, model) =>
-      `This chat holds a result from a connected app. ${model || 'This model'} on ${provider} may train on your data, so Hermes didn't send it. Choose a model that doesn't, or start a new chat.`
+      `This chat holds a result from a connected app. ${model || 'This model'} on ${provider} may train on your data, so Brain didn't send it. Choose a model that doesn't, or start a new chat.`
   },
   content_policy_blocked: {
     title: provider => `${provider} declined this message`,

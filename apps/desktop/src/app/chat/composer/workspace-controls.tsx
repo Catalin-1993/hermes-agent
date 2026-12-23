@@ -117,8 +117,8 @@ export function ComposerProjectPill({
   const effectiveCwd = (cwdProp || viewCwd || globalCwd || '').trim()
 
   const isHome = !effectiveCwd
-  const projectName = isHome ? '' : projectNameForCwd(effectiveCwd)
-  const activeProjectId = projectIdForCwd(effectiveCwd)
+  const projectName = isHome ? '' : projectNameForCwd(effectiveCwd, projects)
+  const activeProjectId = projectIdForCwd(effectiveCwd, projects)
   const activeProject = activeProjectId ? projects.find(project => project.id === activeProjectId) : undefined
   const label = isHome ? t.sidebar.projects.home : projectName || pathLeaf(effectiveCwd)
   const fullPath = isHome ? t.sidebar.projects.home : displayPath(effectiveCwd)

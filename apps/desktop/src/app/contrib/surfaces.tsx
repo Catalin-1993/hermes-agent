@@ -36,7 +36,7 @@ import {
   InboxView,
   MessagingView
 } from '../page-views'
-import { PortalStatusBarItems, PortalSystemStatus } from '../redesign/portal-status-bar'
+import { PortalStatusBarItems, PortalStatusReadouts, PortalSystemStatus } from '../redesign/portal-status-bar'
 import { TerminalPaneChrome } from '../right-sidebar/terminal/chrome'
 import {
   CAPABILITIES_ROUTE,
@@ -170,8 +170,8 @@ export const StatusbarSurface = memo(function StatusbarSurface({
   /** The redesign's status bar chips, in place of the classic bar. */
   chatStatus?: boolean
   commandCenterOpen: boolean
-  /** The Settings ▸ System readout: the status items only, without the bar's chrome. */
-  variant?: 'system'
+  /** The items as rows, without the bar's chrome: the redesign's status bar's own, or Settings ▸ System's. */
+  variant?: 'readouts' | 'system'
 }) {
   const portal = usePortalShell()
   const activeConnectionId = useStore($activeConnectionId)
@@ -215,6 +215,10 @@ export const StatusbarSurface = memo(function StatusbarSurface({
 
   if (chatStatus) {
     return <PortalStatusBarItems contributed={contributed} items={portalItems} />
+  }
+
+  if (variant === 'readouts') {
+    return <PortalStatusReadouts contributed={contributed} items={portalItems} />
   }
 
   if (variant === 'system') {

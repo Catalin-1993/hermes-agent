@@ -291,7 +291,7 @@ export function SimplifiedAgentList(props: SimplifiedAgentListProps) {
   // so only a search needs a match to draw one.
   const rowsShown =
     emptyMachine || (query ? props.agents.agents.some(agent => agentMatches(props.agents, agent, query)) : listed > 0)
-  // Brain's menu with only this computer, and it answering: no machine heading, Chats' own "+" makes its agents. A
+  // Brain's menu with only this computer, and it answering: no machine heading, New chat's arrow makes its agents. A
   // second machine, or this one down, brings the headings (and their status) back.
   const [onlyOffer] = offers
   const soleMachine = Boolean(props.embedded) && offers.length === 1 && !['closed', 'error'].includes(onlyOffer.state)

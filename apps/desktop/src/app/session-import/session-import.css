@@ -15,3 +15,30 @@
     overflow: visible;
   }
 }
+
+/* Brain (Pro Mode): the page is one sheet, its two columns parted by a line, under the title every page has. */
+:root[data-shell='portal'][data-pro-mode] .session-import {
+  & > header {
+    padding: var(--portal-page-top) 1.5rem 1.25rem;
+  }
+
+  & > header h1 {
+    font-size: var(--portal-type-display-xl-size);
+    font-weight: var(--portal-weight-title);
+    line-height: var(--portal-page-title-block);
+    letter-spacing: var(--portal-tracking-title);
+  }
+
+  & > header p {
+    margin-block-start: 0.125rem;
+  }
+
+  & > header p + div {
+    margin-block-start: 0.875rem;
+  }
+
+  & > .session-import-body > aside {
+    border-inline-end: 1px solid var(--ui-stroke-tertiary);
+    background-color: transparent;
+  }
+}

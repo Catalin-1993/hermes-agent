@@ -43,6 +43,7 @@ import { $gatewaySwitching } from '@/store/gateway-switch'
 import { noteDesktopChatSession } from '@/store/native-notifications'
 import { setNewSessionTitle } from '@/store/new-session-title'
 import { clearNotifications, notify, notifyError } from '@/store/notifications'
+import { $proMode } from '@/store/pro-mode'
 import {
   $activeGatewayProfile,
   $gatewaySwapTarget,
@@ -857,7 +858,7 @@ export function useSessionActions({
   /** Create a fresh session and open it as a tile — leaves the primary chat alone.
    *  Used by the New session row's "Open in split" menu and the tab-strip "+".
    *
-   *  `listed` (default true) controls sidebar visibility. A brand-new backend
+   *  `listed` (default true, false in Brain) controls sidebar visibility. A brand-new backend
    *  session is IN-MEMORY only until its first turn persists a row, so
    *  `listSessions(min_messages=1)` already hides an unused one — the sidebar
    *  pollution comes solely from the optimistic upsert here. The tab-strip "+"
@@ -883,7 +884,9 @@ export function useSessionActions({
         workspaceScope?: SessionTileWorkspaceScope
       }
     ) => {
-      const listed = options?.listed ?? true
+      // Brain's list draws a chat nothing was said in yet from its open tab; listed, the next change
+      // notice would take its row away, and with it the tab's face.
+      const listed = options?.listed ?? !$proMode.get()
 
       try {
         // A tile anchored at a project path belongs to the profile the project

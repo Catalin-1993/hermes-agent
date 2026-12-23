@@ -47,7 +47,7 @@
   color: var(--portal-text-primary);
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-lg-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.1;
 }
@@ -80,7 +80,7 @@
   font-size: var(--portal-type-caption-size);
   letter-spacing: var(--portal-tracking-caption);
   line-height: 1.4;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 /* ── Preview: the real mode and accent switches ── */
@@ -377,7 +377,7 @@
   color: var(--portal-text-quaternary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-micro-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -613,7 +613,7 @@
   font-weight: var(--portal-weight-regular);
   letter-spacing: var(--portal-tracking-caption);
   text-align: start;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 .ds-table td {

@@ -49,8 +49,7 @@ export interface SettingsHomeCopy {
 const COPY: Record<BundledLocale, SettingsHomeCopy> = {
   en: {
     description: {
-      firstVisit:
-        'How Hermes works for you, across every agent. Settings for a single agent live on that agent’s page.',
+      firstVisit: 'How Brain works for you, across every agent. Settings for a single agent live on that agent’s page.',
       dismissed:
         'These settings apply to all your agents. Each agent has its own settings for the model it uses and the providers it connects to.'
     },
@@ -72,11 +71,11 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       },
       look: {
         title: 'Look and feel',
-        description: 'How Hermes looks, and how it gets your attention.'
+        description: 'How Brain looks, and how it gets your attention.'
       },
       computers: {
         title: 'Your computers',
-        description: 'Where your agents run, and whether Hermes is running well there.'
+        description: 'Where your agents run, and whether Brain is running well there.'
       },
       help: {
         title: 'Help and advanced',
@@ -92,10 +91,10 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       backup: 'Back up your settings, or move them to another computer',
       providers: 'Manage the accounts and API keys the active agent uses to access AI models.',
       appearance: 'Light or dark, text size, language and background',
-      notifications: 'Alerts when Hermes needs you, and its sounds',
+      notifications: 'Alerts when Brain needs you, and its sounds',
       keybinds: 'Keys for common actions, and how to change them',
       gateway: 'Computers your agents run on, and connecting more of them',
-      system: 'Check that Hermes is running well on this computer, and fix problems',
+      system: 'Check that Brain is running well on this computer, and fix problems',
       about: 'Your version, and getting the latest one',
       documentation: 'Guides and answers on the Hermes website',
       plugins: 'Settings pages added by your installed plugins',

@@ -228,7 +228,10 @@ export function AvatarPicker({
   }
 
   return (
-    <div className="grid w-full justify-items-center gap-3.5 rounded-lg border border-(--ui-stroke-secondary) p-3.5">
+    <div
+      className="grid w-full justify-items-center gap-3.5 rounded-lg border border-(--ui-stroke-secondary) p-3.5"
+      data-slot="avatar-picker"
+    >
       <SegmentedControl
         className="[&_button]:text-sm"
         onChange={goTab}

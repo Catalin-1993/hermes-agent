@@ -78,7 +78,7 @@
   color: var(--portal-text-primary);
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-lg-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.05;
   /* An unbroken app name wraps inside the drawer instead of widening the header, and stops at two
@@ -233,7 +233,7 @@
   margin: 0;
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-lg-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.15;
 }
@@ -296,7 +296,7 @@
   color: var(--portal-text-primary);
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-xl-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.1;
   text-overflow: ellipsis;
@@ -613,7 +613,7 @@
   font-weight: var(--portal-weight-semibold);
   letter-spacing: var(--portal-tracking-chip);
   line-height: 1;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
   white-space: nowrap;
 }
 

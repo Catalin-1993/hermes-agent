@@ -34,9 +34,14 @@ export function provideBrainPresentation(store: ReadableAtom<boolean>): void {
   brainSource = store
 }
 
-/** Whether icons are drawn in Brain's outline set instead of the redesign's pixel one. */
+/** Whether icons are drawn in Brain's outline set instead of the redesign's pixel one, and names are Brain's. */
 export function useBrainPresentation(): boolean {
   return useStore(brainSource)
+}
+
+/** The current value, for code outside React (the runtime translator). */
+export function brainPresentation(): boolean {
+  return brainSource.get()
 }
 
 export function usePortalPresentation(): boolean {

@@ -199,8 +199,8 @@ describe('MaintenancePanel debug share', () => {
   })
 
   // An older backend only knows the public-paste `consent` field and refuses `nous_consent`
-  // with this exact 400: nothing was sent, and the user must update Hermes, not retry.
-  it('says the connected Hermes is too old when it refuses the private share', async () => {
+  // with this exact 400: nothing was sent, and the user must update Brain, not retry.
+  it('says the connected Brain is too old when it refuses the private share', async () => {
     vi.mocked(runDebugShare).mockRejectedValueOnce(
       new Error('400: {"detail":"Debug share requires explicit consent (consent: true)"}')
     )
@@ -209,7 +209,7 @@ describe('MaintenancePanel debug share', () => {
     await act(async () => void fireEvent.click(button('Debug share')))
     await act(async () => settleConfirm(true))
 
-    expect(await screen.findByText(/too old for private debug sharing\. Update Hermes/)).toBeTruthy()
+    expect(await screen.findByText(/too old for private debug sharing\. Update Brain/)).toBeTruthy()
     expect(screen.queryByText(/requires explicit consent/)).toBeNull()
   })
 

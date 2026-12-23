@@ -86,6 +86,10 @@
   /* Weights (HADESK-332): Oswald display headers stay Regular 400; Mona Sans shifts up one step
      (400 -> 500, 500 -> 600, 600/700 unchanged) for legibility on dark surfaces. */
   --portal-weight-display: 400;
+  /* A title set in the display face, and signal text in the mono one; Brain sets both in the body face and gives them
+     its weights (below). */
+  --portal-weight-title: var(--portal-weight-display);
+  --portal-weight-signal: var(--portal-weight-display);
   --portal-weight-light: 300;
   --portal-weight-regular: 500;
   --portal-weight-medium: 600;
@@ -101,4 +105,27 @@
   --portal-tracking-ui: 0.01em;
   --portal-tracking-chip: 0.04em;
   --portal-tracking-caption: 0.06em;
+  /* A small label over a group: spaced capitals. Brain writes it like the rest of the page (below). */
+  --portal-caption-case: uppercase;
+}
+
+/* Brain sets every word in one face, its wordmark and its greeting aside: a title is told by weight and size, not by
+   another letter, and what is only quieter (a count, a state, a time) is quieter in ink. */
+:root[data-shell='portal'][data-pro-mode] {
+  --portal-font-display: var(--portal-font-body);
+  --portal-font-signal: var(--portal-font-body);
+  --portal-weight-title: var(--portal-weight-semibold);
+  --portal-weight-signal: var(--portal-weight-regular);
+  --portal-type-display-xl-size: 1.25rem;
+  --portal-type-display-md-size: 1.0625rem;
+  --portal-type-display-lg-size: 1.0625rem;
+  --portal-type-loading-headline-size: 1.25rem;
+  --portal-tracking-loading-headline: -0.01em;
+  --portal-tracking-title: -0.01em;
+  --portal-tracking-overview: -0.01em;
+  --portal-tracking-display: -0.01em;
+  --portal-tracking-chip: 0em;
+  --portal-tracking-caption: 0em;
+  --portal-caption-case: none;
+  --portal-settings-h1-line: 2.125rem;
 }

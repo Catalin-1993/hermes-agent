@@ -20,19 +20,20 @@ import {
   useQueryClient,
   useValue
 } from '@hermes/plugin-sdk'
-import { useState } from 'react'
+import { type CSSProperties, useState } from 'react'
 
 import { $boardSlug, $boardView, deleteRule, rulesKey, saveRule, useKanbanScope } from './api'
 import { useRoster } from './org-view'
 import { useRules } from './team-queries'
+import { tint, TONE } from './tones'
 import type { BoardRule, KanbanBoard, RuleDraft, RulesState } from './types'
-import { Avatar, errText, FIELD_LABEL, type KanbanText, useKanban } from './ui'
+import { AgentName, Avatar, errText, FIELD_LABEL, type KanbanText, useKanban } from './ui'
 
 /** The words a buy/sell preset watches for; the owner's agents write in English or Romanian. */
 const TRADE_WORDS = ['buy', 'sell', 'rebalance', 'allocate', 'cumpăr', 'vând', 'rebalans', 'alocare']
 
-const OWNER_TONE = '#fbbf24'
-const VERIFIER_TONE = '#60a5fa'
+const OWNER_TONE = TONE.amber
+const VERIFIER_TONE = TONE.blue
 
 type PresetId = 'everything' | 'priority' | 'trades' | 'verifier'
 
@@ -86,7 +87,7 @@ function Chip({ children, tone }: { children: React.ReactNode; tone?: string }) 
   return (
     <span
       className="inline-flex items-center gap-1 rounded-md bg-(--ui-bg-quaternary) px-1.5 py-0.5 text-[0.6875rem] text-(--ui-text-secondary)"
-      style={tone ? { backgroundColor: `color-mix(in srgb, ${tone} 14%, transparent)`, color: tone } : undefined}
+      style={tone ? { backgroundColor: tint(tone), color: tone } : undefined}
     >
       {children}
     </span>
@@ -115,11 +116,8 @@ function RuleCard({ k, onEdit, rule }: { k: KanbanText; onEdit: () => void; rule
     >
       <header className="flex items-center gap-2.5">
         <span
-          className="grid size-8 shrink-0 place-items-center rounded-full"
-          style={{
-            backgroundColor: `color-mix(in srgb, ${owner ? OWNER_TONE : VERIFIER_TONE} 14%, transparent)`,
-            color: owner ? OWNER_TONE : VERIFIER_TONE
-          }}
+          className="size-8 rounded-full kanban-disc"
+          style={{ '--kanban-tone': owner ? OWNER_TONE : VERIFIER_TONE } as CSSProperties}
         >
           <Codicon name={owner ? 'person' : 'verified'} size="0.95rem" />
         </span>
@@ -137,7 +135,7 @@ function RuleCard({ k, onEdit, rule }: { k: KanbanText; onEdit: () => void; rule
             rule.agents.map(name => (
               <Chip key={name}>
                 <Avatar name={name} size="0.875rem" />
-                {name}
+                <AgentName profile={name} />
               </Chip>
             ))
           ) : (
@@ -150,7 +148,7 @@ function RuleCard({ k, onEdit, rule }: { k: KanbanText; onEdit: () => void; rule
           ) : (
             <Chip>{k.rules.anyCard}</Chip>
           )}
-          {rule.min_priority !== null && <Chip tone="#f59e0b">{k.rules.priorityAtLeast(rule.min_priority)}</Chip>}
+          {rule.min_priority !== null && <Chip tone={TONE.amber}>{k.rules.priorityAtLeast(rule.min_priority)}</Chip>}
         </Condition>
         <Condition label={k.rules.checkedBy}>
           {owner ? (
@@ -158,7 +156,7 @@ function RuleCard({ k, onEdit, rule }: { k: KanbanText; onEdit: () => void; rule
           ) : (
             <Chip tone={VERIFIER_TONE}>
               <Avatar name={rule.verifier ?? ''} size="0.875rem" />
-              {rule.verifier}
+              <AgentName profile={rule.verifier ?? ''} />
             </Chip>
           )}
         </Condition>
@@ -225,7 +223,7 @@ function AgentPicker({
               type="button"
             >
               <Avatar name={name} size="1.1rem" />
-              {name}
+              <AgentName profile={name} />
             </button>
           )
         })}
@@ -295,7 +293,7 @@ function RuleEditor({
                     className={cn(
                       'inline-flex cursor-pointer items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-[0.75rem]',
                       draft.verifier === name
-                        ? 'border-[#60a5fa] text-foreground'
+                        ? 'border-[var(--kanban-blue,#60a5fa)] text-foreground'
                         : 'border-(--ui-stroke-tertiary) text-(--ui-text-tertiary) hover:text-foreground'
                     )}
                     key={name}
@@ -303,7 +301,7 @@ function RuleEditor({
                     type="button"
                   >
                     <Avatar name={name} size="1.1rem" />
-                    {name}
+                    <AgentName profile={name} />
                   </button>
                 ))}
               </div>
@@ -359,7 +357,7 @@ export function BoardRules(_props: { board: KanbanBoard; onOpen: (id: string) =>
   const presets = (Object.keys(PRESETS) as PresetId[]).filter(id => !taken.has(PRESETS[id](k).name))
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-1 pb-4" data-kanban-rules="">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-1 pb-4 @container" data-kanban-rules="">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-[0.8125rem] text-(--ui-text-secondary)">{k.rules.intro}</p>
         <Button onClick={() => setEditing({ draft: blank() })} size="sm">
@@ -383,7 +381,7 @@ export function BoardRules(_props: { board: KanbanBoard; onOpen: (id: string) =>
       {presets.length > 0 && (
         <section className="flex flex-col gap-2">
           <div className="kanban-eyebrow">{k.rules.quickStart}</div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 @lg:grid-cols-2 @4xl:grid-cols-4" data-kanban-presets="">
             {presets.map(id => (
               <button
                 className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-dashed border-(--ui-stroke-secondary) px-3 py-2.5 text-left text-[0.8125rem] text-(--ui-text-secondary) hover:border-(--ui-text-tertiary) hover:text-foreground"
@@ -399,7 +397,7 @@ export function BoardRules(_props: { board: KanbanBoard; onOpen: (id: string) =>
         </section>
       )}
       {data.rules.length ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
           {data.rules.map(rule => (
             <RuleCard
               k={k}

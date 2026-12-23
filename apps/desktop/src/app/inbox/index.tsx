@@ -152,7 +152,7 @@ export function InboxView(props: InboxViewProps) {
       </div>
     ) : (
       <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
-        <ul className="mx-auto flex max-w-3xl flex-col gap-2 px-3 pt-1 pb-3">
+        <ul className="mx-auto flex max-w-3xl flex-col gap-2 px-3 pt-1 pb-3" data-slot="inbox-list">
           {items.map(item => (
             <li key={item.session_id}>
               <RowButton

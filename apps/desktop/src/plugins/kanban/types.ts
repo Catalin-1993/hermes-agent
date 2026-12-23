@@ -2,6 +2,8 @@
  *  (`plugins/kanban/dashboard/plugin_api.py`) returns much more per task; we
  *  type only what the UI reads so a schema addition never breaks the build. */
 
+import { TONE } from './tones'
+
 /** One card. `status` is the column id (see COLUMN_META). */
 export interface KanbanTask {
   id: string
@@ -367,11 +369,11 @@ export interface AgentFile {
 export const COLUMN_META: Record<string, { codicon: string; tone: string }> = {
   triage: { codicon: 'inbox', tone: 'var(--ui-text-tertiary)' },
   todo: { codicon: 'circle-outline', tone: 'var(--ui-text-secondary)' },
-  scheduled: { codicon: 'watch', tone: '#a78bfa' },
-  ready: { codicon: 'play-circle', tone: '#60a5fa' },
-  running: { codicon: 'sync', tone: '#34d399' },
-  blocked: { codicon: 'error', tone: '#f87171' },
-  review: { codicon: 'eye', tone: '#fbbf24' },
+  scheduled: { codicon: 'watch', tone: TONE.violet },
+  ready: { codicon: 'play-circle', tone: TONE.blue },
+  running: { codicon: 'sync', tone: TONE.green },
+  blocked: { codicon: 'error', tone: TONE.red },
+  review: { codicon: 'eye', tone: TONE.amber },
   done: { codicon: 'pass', tone: 'var(--ui-text-tertiary)' },
   archived: { codicon: 'archive', tone: 'var(--ui-text-quaternary)' }
 }
@@ -382,7 +384,7 @@ export const columnMeta = (name: string) =>
 export const SEVERITY_TONE: Record<Diagnostic['severity'], string> = {
   critical: 'var(--destructive, #f87171)',
   error: 'var(--destructive, #f87171)',
-  warning: '#fbbf24'
+  warning: TONE.amber
 }
 
 /** One file of a project's journal (GET /journal): what its header says, newest first. */

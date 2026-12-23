@@ -1,0 +1,89 @@
+/* Brain (Pro Mode): a chat's row in the left menu (brain-row.tsx). The face stands in the destinations' own icon
+   column, so every name in the menu starts on one line; the state stands at the end, where the row's menu comes in
+   under the pointer. */
+
+.brain-row-face {
+  position: relative;
+  display: grid;
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  place-items: center;
+
+  & .portal-agent-orb {
+    inline-size: 100% !important;
+    block-size: 100% !important;
+  }
+
+  &[data-colored] {
+    & > .portal-agent-orb {
+      box-shadow: 0 0 0 1.5px var(--brain-row-color);
+    }
+
+    &:empty::before {
+      content: '';
+      inline-size: 0.4375rem;
+      block-size: 0.4375rem;
+      border-radius: var(--portal-radius-round);
+      background: var(--brain-row-color);
+    }
+  }
+}
+
+.brain-row-end {
+  gap: 0.25rem;
+}
+
+.brain-row-state {
+  display: grid;
+  flex: none;
+  inline-size: 0.8125rem;
+  block-size: 0.8125rem;
+  place-items: center;
+
+  /* In a row, the middle of the room its menu takes. */
+  .brain-row-end > & {
+    inline-size: 1.75rem;
+  }
+
+  &:empty {
+    display: none;
+  }
+
+  & .portal-indicator-glyph {
+    inline-size: 0.8125rem;
+    block-size: 0.8125rem;
+  }
+
+  & .portal-indicator-dot {
+    inline-size: 0.4375rem;
+    block-size: 0.4375rem;
+  }
+
+  & .portal-indicator-dot--unread {
+    background: var(--portal-text-brand);
+  }
+}
+
+/* The day a run of chats belongs to. */
+.brain-chats-day {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  block-size: 1.625rem;
+  padding: 0 0.625rem 0.25rem;
+  color: var(--brain-frame-ink-label);
+  font-size: var(--portal-type-meta-size);
+  line-height: 1.333;
+}
+
+.brain-row-tip {
+  display: grid;
+  gap: 0.125rem;
+  max-inline-size: 18rem;
+
+  & > :last-child {
+    font-weight: var(--portal-weight-regular);
+    opacity: 0.72;
+  }
+}

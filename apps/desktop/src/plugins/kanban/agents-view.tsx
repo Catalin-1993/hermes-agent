@@ -22,8 +22,9 @@ import { useState } from 'react'
 import { setControl, stopAgentWork } from './api'
 import { useControls } from './inbox'
 import { type TeamRow } from './overview-model'
+import { tint, TONE } from './tones'
 import type { AgentControl, KanbanBoard, KanbanControls } from './types'
-import { errText, type KanbanText, usd, useKanban } from './ui'
+import { AgentName, errText, type KanbanText, usd, useKanban, useNameOf } from './ui'
 
 /** Chart colours, one per agent and distinct from each other (avatar hues can repeat). */
 export const AGENT_PALETTE = ['#60a5fa', '#34d399', '#f472b6', '#fbbf24', '#a78bfa', '#22d3ee', '#fb923c', '#f87171']
@@ -40,11 +41,11 @@ const CARD = 'flex min-w-0 flex-col gap-3 rounded-lg kanban-surface p-3.5'
 export type Status = 'boardPaused' | 'budget' | 'idle' | 'paused' | 'working'
 
 export const STATUS_TONE: Record<Status, string> = {
-  boardPaused: '#fbbf24',
-  budget: '#f87171',
+  boardPaused: TONE.amber,
+  budget: TONE.red,
   idle: 'var(--ui-text-quaternary)',
-  paused: '#fbbf24',
-  working: '#34d399'
+  paused: TONE.amber,
+  working: TONE.green
 }
 
 export function statusOf(agent: AgentControl, row: TeamRow | undefined, allPaused: boolean): Status {
@@ -124,14 +125,14 @@ export function MasterControl({ board, controls, k }: { board: KanbanBoard; cont
   return (
     <section
       className={cn(CARD, 'justify-between sm:flex-row sm:flex-wrap sm:items-center')}
-      style={paused ? { borderColor: 'color-mix(in srgb, #fbbf24 45%, transparent)' } : undefined}
+      style={paused ? { borderColor: `color-mix(in srgb, ${TONE.amber} 45%, transparent)` } : undefined}
     >
       <div className="flex items-center gap-3">
         <span
           className="grid size-10 place-items-center rounded-full"
           style={{
-            backgroundColor: `color-mix(in srgb, ${paused ? '#fbbf24' : '#34d399'} 14%, transparent)`,
-            color: paused ? '#fbbf24' : '#34d399'
+            backgroundColor: tint(paused ? TONE.amber : TONE.green),
+            color: paused ? TONE.amber : TONE.green
           }}
         >
           <Codicon name={paused ? 'debug-pause' : 'pulse'} size="1.1rem" />
@@ -148,7 +149,10 @@ export function MasterControl({ board, controls, k }: { board: KanbanBoard; cont
       <div className="flex items-center gap-3">
         <StopButton count={running} k={k} label={k.agents.stopAll} profile="*" title={k.agents.stopAllTitle} />
         <Button
-          className={cn(!paused && 'border-[#fbbf24]/50 text-[#fbbf24] hover:bg-[#fbbf24]/10')}
+          className={cn(
+            !paused &&
+              'border-[var(--kanban-amber,#fbbf24)]/50 text-[var(--kanban-amber,#fbbf24)] hover:bg-[var(--kanban-amber,#fbbf24)]/10'
+          )}
           onClick={() =>
             void write(
               () => setControl({ paused: !paused, profile: '*' }),
@@ -220,7 +224,7 @@ export function SpendRing({
           {spent.map(agent => (
             <li className="inline-flex items-center gap-1.5" key={agent.profile}>
               <span className="size-2 rounded-full" style={{ backgroundColor: colors.get(agent.profile) }} />
-              {agent.profile}
+              <AgentName profile={agent.profile} />
               <span className="tabular-nums text-(--ui-text-tertiary)">{usd(agent.month_spend_usd ?? 0)}</span>
             </li>
           ))}
@@ -259,7 +263,7 @@ export function BudgetMeter({ agent, k }: { agent: AgentControl; k: KanbanText }
   }
 
   const share = budget ? spend / budget : 0
-  const tone = share >= 1 ? '#f87171' : share >= 0.75 ? '#fbbf24' : '#34d399'
+  const tone = share >= 1 ? TONE.red : share >= 0.75 ? TONE.amber : TONE.green
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -349,6 +353,7 @@ export function AgentActions({
   status: Status
 }) {
   const write = useControlWrite()
+  const name = useNameOf()(agent.profile)
 
   return (
     <>
@@ -358,7 +363,7 @@ export function AgentActions({
           onClick={() =>
             void write(
               () => setControl({ paused: !agent.paused, profile: agent.profile }),
-              agent.paused ? k.agents.resumedToast(agent.profile) : k.agents.pausedToast(agent.profile)
+              agent.paused ? k.agents.resumedToast(name) : k.agents.pausedToast(name)
             )
           }
           size="sm"
@@ -373,7 +378,7 @@ export function AgentActions({
         k={k}
         label={k.agents.stop}
         profile={agent.profile}
-        title={k.agents.stopTitle(agent.profile)}
+        title={k.agents.stopTitle(name)}
       />
       <span className="ml-auto">
         <BudgetEditor agent={agent} k={k} key={agent.monthly_budget_usd ?? 'none'} raise={status === 'budget'} />
@@ -395,7 +400,7 @@ export function PauseBanner() {
     <div
       className="mx-4 mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-[0.8125rem]"
       role="status"
-      style={{ backgroundColor: 'color-mix(in srgb, #fbbf24 12%, transparent)', color: '#fbbf24' }}
+      style={{ backgroundColor: `color-mix(in srgb, ${TONE.amber} 12%, transparent)`, color: TONE.amber }}
     >
       <Codicon name="debug-pause" size="0.9rem" />
       <span className="flex-1 text-foreground">{k.agents.bannerText}</span>

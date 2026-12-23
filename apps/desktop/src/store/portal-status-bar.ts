@@ -3,6 +3,7 @@ import { computed } from 'nanostores'
 import { Codecs, persistentAtom } from '@/lib/persisted'
 
 import { modeBound } from './interface-mode'
+import { $proMode } from './pro-mode'
 import { $portalShell } from './shell-variant'
 
 // The redesign's status bar (Figma "status bar", rev 11/16: 1262:39850 open, 1264:40699 collapsed):
@@ -17,13 +18,25 @@ const $portalStatusBarChoice = modeBound('portalStatusBarOpen', $portalStatusBar
   $portalStatusBarPref.set(open)
 )
 
+// Brain (Pro Mode) keeps it put away until it is asked for: the last line of its left menu stands in for it
+// (app/pro/brain-status.tsx). A choice of its own, so the community's is as it was when Pro Mode goes off.
+const $brainStatusBar = persistentAtom('hermes.desktop.brainStatusBar.v1', false, Codecs.bool)
+
+const $choice = computed([$proMode, $brainStatusBar, $portalStatusBarChoice], (pro, brain, community) =>
+  pro ? brain : community
+)
+
 /** The bar is open on screen: the redesigned shell, and the mode-resolved choice. */
-export const $portalStatusBarOpen = computed([$portalShell, $portalStatusBarChoice], (portal, open) => portal && open)
+export const $portalStatusBarOpen = computed([$portalShell, $choice], (portal, open) => portal && open)
 
 export function setPortalStatusBarOpen(open: boolean) {
-  $portalStatusBarChoice.set(open)
+  if ($proMode.get()) {
+    $brainStatusBar.set(open)
+  } else {
+    $portalStatusBarChoice.set(open)
+  }
 }
 
 export function togglePortalStatusBarOpen() {
-  $portalStatusBarChoice.set(!$portalStatusBarChoice.get())
+  setPortalStatusBarOpen(!$choice.get())
 }

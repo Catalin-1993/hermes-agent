@@ -18,4 +18,14 @@ describe('the localized untitled-chat label (HADESK-587)', () => {
     expect(resolveTranslations('en', 'redesign').sidebar.row.untitledPlaceholder).toBe('Untitled chat')
     expect(resolveTranslations('en', 'classic').sidebar.row.untitledPlaceholder).toBe('Untitled session')
   })
+
+  it('calls it "New chat" in Brain, in English alone: other languages keep the redesign’s word', () => {
+    expect(resolveTranslations('en', 'brain').sidebar.row.untitledPlaceholder).toBe('New chat')
+
+    for (const locale of BUNDLED_LOCALES.filter(id => id !== 'en')) {
+      expect(resolveTranslations(locale, 'brain').sidebar.row.untitledPlaceholder, locale).toBe(
+        resolveTranslations(locale, 'redesign').sidebar.row.untitledPlaceholder
+      )
+    }
+  })
 })

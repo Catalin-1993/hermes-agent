@@ -64,7 +64,7 @@ describe('useCyclingPlaceholder', () => {
   it('starts settled on the first phrase and only animates a real cycle', () => {
     vi.useFakeTimers()
 
-    const { result } = renderHook(() => useCyclingPlaceholder({ agent: 'Hermes', scopeKey: 'a', stopped: false }), {
+    const { result } = renderHook(() => useCyclingPlaceholder({ agent: 'Brain', scopeKey: 'a', stopped: false }), {
       wrapper
     })
 
@@ -87,7 +87,7 @@ describe('useCyclingPlaceholder', () => {
     vi.useFakeTimers()
 
     const { result, rerender } = renderHook(
-      ({ stopped }: { stopped: boolean }) => useCyclingPlaceholder({ agent: 'Hermes', scopeKey: 'a', stopped }),
+      ({ stopped }: { stopped: boolean }) => useCyclingPlaceholder({ agent: 'Brain', scopeKey: 'a', stopped }),
       { initialProps: { stopped: false }, wrapper }
     )
 
@@ -101,7 +101,7 @@ describe('useCyclingPlaceholder', () => {
     vi.useFakeTimers()
 
     const { result, rerender } = renderHook(
-      ({ scopeKey }: { scopeKey: string }) => useCyclingPlaceholder({ agent: 'Hermes', scopeKey, stopped: false }),
+      ({ scopeKey }: { scopeKey: string }) => useCyclingPlaceholder({ agent: 'Brain', scopeKey, stopped: false }),
       { initialProps: { scopeKey: 'a' }, wrapper }
     )
 
@@ -116,7 +116,7 @@ describe('useCyclingPlaceholder', () => {
     mockMotion(true)
     vi.useFakeTimers()
 
-    const { result } = renderHook(() => useCyclingPlaceholder({ agent: 'Hermes', scopeKey: 'a', stopped: false }), {
+    const { result } = renderHook(() => useCyclingPlaceholder({ agent: 'Brain', scopeKey: 'a', stopped: false }), {
       wrapper
     })
 
@@ -129,7 +129,7 @@ describe('useCyclingPlaceholder', () => {
     window.document.documentElement.setAttribute('data-renderer-animations-paused', '')
     vi.useFakeTimers()
 
-    const { result } = renderHook(() => useCyclingPlaceholder({ agent: 'Hermes', scopeKey: 'a', stopped: false }), {
+    const { result } = renderHook(() => useCyclingPlaceholder({ agent: 'Brain', scopeKey: 'a', stopped: false }), {
       wrapper
     })
 
@@ -157,9 +157,12 @@ describe('the chat agent’s name in the rotating placeholder', () => {
   })
 
   it('reads “Brain” for the default agent', () => {
-    const { result } = renderHook(() => useCyclingPlaceholder({ agent: 'Hermes', scopeKey: 'a', stopped: false }), {
-      wrapper
-    })
+    const { result } = renderHook(
+      () => useCyclingPlaceholder({ agent: useAgentName('default'), scopeKey: 'a', stopped: false }),
+      {
+        wrapper
+      }
+    )
 
     expect(result.current.phrase).toBe('Ask Brain anything')
   })
@@ -173,7 +176,7 @@ describe('the chat agent’s name in the rotating placeholder', () => {
 
     expect(result.current.phrase).toBe('Ask Research anything')
 
-    rerender({ agent: 'Hermes', scopeKey: 'session-tile:second' })
+    rerender({ agent: 'Brain', scopeKey: 'session-tile:second' })
     expect(result.current).toMatchObject({ leaving: null, phrase: 'Ask Brain anything' })
   })
 

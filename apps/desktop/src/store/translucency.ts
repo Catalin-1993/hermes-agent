@@ -49,6 +49,8 @@ import { hostHas } from '@/lib/host-capabilities'
 import { isMacPlatform, isWindowsPlatform } from '@/lib/platform'
 import { readJson, readKey, writeJson, writeKey } from '@/lib/storage'
 
+import { $proMode } from './pro-mode'
+
 export {
   defaultTranslucencyValues,
   GLASS_MATERIALS,
@@ -140,10 +142,16 @@ export function setAppearance(appearance: Appearance): void {
  * handed that value. Resolving to off also rewrites a value an earlier build
  * persisted, so a stuck profile heals on its first launch.
  */
-export const $translucency = computed([$translucencyBook, $appearance], (book, appearance) => {
+export const $translucency = computed([$translucencyBook, $appearance, $proMode], (book, appearance, pro) => {
   const state = resolveTranslucency(book, appearance, isWindowsPlatform())
 
-  return TRANSLUCENCY_SUPPORTED ? state : { ...state, intensity: 0, fade: 0 }
+  if (!TRANSLUCENCY_SUPPORTED) {
+    return { ...state, intensity: 0, fade: 0 }
+  }
+
+  // Brain paints its frame (app/pro/pro-frame.css): what the community's glass rail would show of the desktop, and
+  // the fade of the whole window that comes with it, stays off. The glass is the HUD bar's, or the whole window's.
+  return pro && state.scope === 'sidebar' ? { ...state, scope: 'hud' as const } : state
 })
 
 /** Write an edit against the appearance being painted. */
@@ -202,10 +210,7 @@ let railTrackingOn = false
 
 const measureRailEdge = (): void => {
   const root = document.documentElement
-  // Brain's whole left menu is the rail; its chat list (a sidebar of its own) stands inside it.
-  const rail =
-    document.querySelector(':root[data-pro-mode] [data-slot="global-nav"]') ??
-    document.querySelector('[data-slot="sidebar"]')
+  const rail = document.querySelector('[data-slot="sidebar"]')
 
   if (rail !== railTarget) {
     if (railObserver && railTarget) {

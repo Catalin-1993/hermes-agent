@@ -23,8 +23,9 @@ import { PROJECT_PANEL_AREA } from '@/contrib/project-panel'
 import { useContributions } from '@/contrib/react/use-contributions'
 import { useTrackedSpot } from '@/lib/tracked-spot'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
+import { projectForCwd } from '@/store/project-cwd-match'
 import { $projectHubOpen, setProjectHubOpen } from '@/store/project-hub'
-import { $projectTree, projectIdForCwd } from '@/store/projects'
+import { $projectTree } from '@/store/projects'
 import { $portalShell } from '@/store/shell-variant'
 
 import { AgentMenuRows } from './agent-menu-rows'
@@ -166,8 +167,7 @@ function ProjectBar({
 export function ProjectChatDock({ cwd, onPage = false }: { cwd: string; onPage?: boolean }) {
   const tree = useStore($projectTree)
   const open = useStore($projectHubOpen)
-  const id = projectIdForCwd(cwd || '')
-  const project = tree.find(node => node.id === id)
+  const project = projectForCwd(tree, cwd)
   const named = project && !project.isAuto && !project.isNoProject ? project : null
   // A plugin drawing the project's panel in the side panel takes the hub's place.
   const hub = useContributions(PROJECT_PANEL_AREA).length === 0

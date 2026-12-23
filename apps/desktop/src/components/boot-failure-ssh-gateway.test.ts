@@ -151,7 +151,7 @@ describe('a gateway socket failure on an SSH connection', () => {
   it('a dial that never opened fails as not connected, kept as is', async () => {
     const message = await readinessFailure(gate => gate.fail())
 
-    expect(sshBootFailureHeadline(ssh, message, copy)).toBe('Hermes gateway is not connected')
+    expect(sshBootFailureHeadline(ssh, message, copy)).toBe('Brain gateway is not connected')
   })
 
   it.each([

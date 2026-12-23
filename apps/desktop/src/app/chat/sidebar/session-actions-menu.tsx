@@ -273,7 +273,7 @@ function MoveToProjectItems({ kit, sessionId, profile }: { kit: MenuKit; session
   const tree = useStore($projectTree)
   const session = useStore($sessions).find(s => sessionMatchesStoredId(s, sessionId))
   const cwd = session?.cwd?.trim() || ''
-  const currentProjectId = cwd ? projectIdForCwd(cwd) : null
+  const currentProjectId = cwd ? projectIdForCwd(cwd, tree) : null
   const targets = tree.filter(node => node.id !== currentProjectId && !node.isNoProject && projectRootCwd(node))
 
   // The flat (non-grouped) sidebar view only warms $projectTree on a

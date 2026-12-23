@@ -960,6 +960,8 @@ export function TreeSplit({
         return (
           <div
             className="relative flex min-h-0 min-w-0"
+            // A column after a visible one: the seam between them lies on its leading edge.
+            data-track-seam={partner < 0 ? undefined : horizontal ? 'x' : 'y'}
             key={child.id}
             style={trackStyle({ collapsed, minimized, sizing, track }, horizontal, absorbs, grow(i))}
           >

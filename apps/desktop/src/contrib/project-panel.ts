@@ -5,11 +5,12 @@
  * Register a data contribution on `PROJECT_PANEL_AREA`: while it stands, core's own project panel steps aside (the
  * Project hub button on a project's chats and the rail beside its empty chat). With a `menu` (`ProjectPanelMenu`),
  * Brain's tools menu lists the panel's doors while the chat works in a project, in Pro Mode. `$focusedProject`
- * names the project the focused chat works in, `$namedProjects` lists them all with the board tied to each, and
+ * names the project the focused chat works in, `$askedProject` the one whose name was just clicked (the panel opens
+ * for it, wherever it was left closed), `$namedProjects` lists them all with the board tied to each, and
  * `projectsApi` makes one, adds a folder to one or ties its board.
  */
 
-import { computed } from 'nanostores'
+import { atom, computed } from 'nanostores'
 
 import {
   $projects,
@@ -58,6 +59,9 @@ export const $namedProjects = computed($projects, (projects): NamedProject[] =>
     }))
 )
 
+// Read again with every refresh of the tree; the same project keeps its object, so only a real change is heard.
+let lastFocused: NamedProject | null = null
+
 /** The named project the focused chat works in (by its folder), or null outside one. */
 export const $focusedProject = computed(
   [$focusedWorkspaceCwd, $projectTree, $namedProjects],
@@ -69,21 +73,27 @@ export const $focusedProject = computed(
       return null
     }
 
-    const row = named.find(project => project.id === node.id)
+    // The list holds one agent's projects; with everyone's shown it is not read, and the tree's own words stand in.
+    const project: NamedProject = named.find(row => row.id === node.id) ?? {
+      boardSlug: null,
+      color: node.color ?? null,
+      folder: projectRootCwd(node),
+      folders: node.folders ?? [],
+      icon: node.icon ?? null,
+      id: node.id,
+      name: node.label
+    }
 
-    return (
-      row ?? {
-        boardSlug: null,
-        color: node.color ?? null,
-        folder: projectRootCwd(node),
-        folders: [],
-        icon: node.icon ?? null,
-        id: node.id,
-        name: node.label
-      }
-    )
+    if (JSON.stringify(project) !== JSON.stringify(lastFocused)) {
+      lastFocused = project
+    }
+
+    return lastFocused
   }
 )
+
+/** Set by a click on a project's name, and cleared by the panel that opened for it. */
+export const $askedProject = atom<null | string>(null)
 
 export const projectsApi = {
   addFolder: (id: string, path: string, label?: string) => addProjectFolder(id, path, { label }),

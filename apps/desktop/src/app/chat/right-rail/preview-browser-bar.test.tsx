@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { $proMode } from '@/store/pro-mode'
 import { $shellChoice } from '@/store/shell-variant'
 
 import { normalizePreviewAddress, PreviewBrowserBar } from './preview-browser-bar'
@@ -37,6 +38,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  $proMode.set(false)
   $shellChoice.set(null)
   delete desktopWindow.hermesDesktop
 })
@@ -166,6 +168,17 @@ describe('PreviewBrowserBar', () => {
 
   // The page can navigate itself (redirect, pushState) while the user is
   // mid-address; their keystrokes must survive it.
+  it('leaves the field to its own hint while no page is open, in Brain alone', () => {
+    const community = render(<PreviewBrowserBar {...baseProps} url="about:blank" />)
+    expect(address(community).value).toBe('about:blank')
+    community.unmount()
+
+    $proMode.set(true)
+    const brain = render(<PreviewBrowserBar {...baseProps} url="about:blank" />)
+    expect(address(brain).value).toBe('')
+    expect(address(brain).placeholder).not.toBe('')
+  })
+
   it('does not clobber the draft while the user is typing', () => {
     const rendered = render(<PreviewBrowserBar {...baseProps} />)
     const input = address(rendered)

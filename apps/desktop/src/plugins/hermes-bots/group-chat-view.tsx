@@ -107,6 +107,7 @@ import { GroupMemberPicker } from './group-chat-view-members'
 import { compressGroupMemberHistory } from './group-compress'
 import { gatewayGroupEngine, type GatewayGroupEngine } from './group-engine'
 import { sweepExternalGroupWrites } from './group-external-writes'
+import { GroupTabFace } from './group-faces'
 import { GroupHoldStatus } from './group-hold-status'
 import {
   botGroups,
@@ -2032,6 +2033,8 @@ export function openGroupChat(group: string, origin: CanonicalGroupOrigin): void
         title,
         minWidth: '24rem',
         render: () => <GroupChatMainView group={group} origin={origin} />,
+        // The community's tab is the group's name alone.
+        tabLead: brain => (brain ? <GroupTabFace group={group} /> : null),
         onClose: () => {
           dropGroupMainTab(group)
 

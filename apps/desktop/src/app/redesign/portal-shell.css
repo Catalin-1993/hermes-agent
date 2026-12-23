@@ -412,7 +412,7 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal']
   color: var(--portal-nav-brand-ink);
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-sm-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.6;
   opacity: var(--nav-label-opacity);
@@ -843,7 +843,7 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal']
 }
 @supports not selector(::-webkit-scrollbar) {
   :root[data-shell='portal'] [data-slot='global-nav'] .portal-rail-plugins {
-    scrollbar-color: var(--portal-stroke-control) transparent;
+    scrollbar-color: var(--portal-scrollbar-ink) transparent;
     scrollbar-width: thin;
   }
 }
@@ -855,7 +855,7 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal']
 :root[data-shell='portal'] [data-slot='global-nav'] .portal-rail-plugins::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: var(--portal-radius-round);
-  background: var(--portal-stroke-control);
+  background: var(--portal-scrollbar-ink);
   background-clip: content-box;
 }
 
@@ -1003,7 +1003,7 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal']
   [data-slot='panel-label'] {
   padding-inline-start: 0;
   color: var(--ui-text-primary);
-  font: 400 var(--portal-type-display-lg-size) / 1.1 var(--portal-font-display);
+  font: var(--portal-weight-title) var(--portal-type-display-lg-size) / 1.1 var(--portal-font-display);
   letter-spacing: var(--portal-tracking-display);
   text-transform: none;
 }
@@ -1816,6 +1816,13 @@ html[data-hermes-desktop-host='browser']:root[data-shell='portal']
   overscroll-behavior: contain;
 }
 
+/* A kept page (the Browser) is drawn over its sheet, not in it (keep-alive-panes.tsx): fixed like the sheet, or the
+   anchor it stands on is out of its reach and the sheet stays blank. */
+:root[data-shell='portal'] [data-pane-overlay] {
+  position: fixed;
+  z-index: var(--portal-layer-sheet);
+}
+
 :root[data-shell='portal'] [data-narrow-overlay-side='left'] {
   inset-inline-start: var(--portal-rail-width);
 }
@@ -1988,7 +1995,7 @@ html[data-hermes-desktop-host='browser'][data-shell='portal'][data-portal-safe-a
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-micro-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
 }
 
 :root[data-shell='portal'] [data-slot='bot-screen-badge'] {
@@ -2094,7 +2101,7 @@ html[data-hermes-desktop-host='browser'][data-shell='portal'][data-portal-safe-a
 :root[data-shell='portal'] [data-slot='bot-screen-hero-sub'] {
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-caption-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
 }
 
 :root[data-shell='portal'] [data-slot='bot-screen-hero-cta'] {
@@ -2132,7 +2139,7 @@ html[data-hermes-desktop-host='browser'][data-shell='portal'][data-portal-safe-a
   color: var(--portal-text-primary);
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-lg-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.15;
   mix-blend-mode: normal;
@@ -2163,7 +2170,7 @@ html[data-hermes-desktop-host='browser'][data-shell='portal'][data-portal-safe-a
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   letter-spacing: var(--portal-tracking-ui);
   line-height: 1.4;
   text-align: center;

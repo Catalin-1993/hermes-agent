@@ -9,19 +9,11 @@ import type { SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { runtimeTranslations } from '@/i18n/runtime'
 import { sessionTitle } from '@/lib/chat-runtime'
+import { type DraftOwner, draftOwnerFromRoute, useDraftOwner } from '@/lib/use-draft-owner'
 import { useStoresSelector } from '@/lib/use-session-slice'
 import { confirm } from '@/store/confirm'
-import { $activeConnectionId } from '@/store/connections'
 import { $draftTabFolders, draftTabFolder, resolveFreshDraftCwd } from '@/store/fresh-draft-cwd'
-import {
-  $activeGatewayProfile,
-  $newChatConnectionId,
-  $newChatProfile,
-  $newChatRoute,
-  type AgentProfileRoute,
-  normalizeProfileKey,
-  resolveNewChatOwnerRoute
-} from '@/store/profile'
+import { $activeGatewayProfile, $newChatProfile, resolveNewChatOwnerRoute } from '@/store/profile'
 import { $projectScope } from '@/store/project-scope'
 import {
   $activeSessionId,
@@ -33,7 +25,8 @@ import {
   $newChatWorkspaceTarget,
   $selectedStoredSessionId,
   $sessions,
-  $unlistedSessionOwnerRows
+  $unlistedSessionOwnerRows,
+  isUnsentSession
 } from '@/store/session'
 import { TILE_PANE_PREFIX } from '@/store/session-focus'
 import { $removedSessionIds } from '@/store/session-removal'
@@ -55,11 +48,6 @@ export const $dismissedMainDraftKey = atom<null | string>(null)
 const mainDraftDismissed = (dismissedKey: null | string, freshDraftKey: string) =>
   dismissedKey !== null && dismissedKey === freshDraftKey
 
-interface DraftOwner {
-  connectionId: string | null
-  profile: string
-}
-
 /** The main draft's owner plus the folder its first send runs in, so its row
  *  is filed where the chat will live (a project's "+" → that project). */
 interface MainDraft extends DraftOwner {
@@ -77,18 +65,6 @@ interface ProvisionalChatInput {
   tiles: readonly SessionTile[]
   /** The localized "Untitled chat" copy for this shell. */
   untitledLabel: string
-}
-
-/** One owner resolution for every provisional row: the exact registry route
- *  `resolveNewChatOwnerRoute` reports, with the route's backend alias
- *  (`targetProfile`) winning over its display name. A row keyed by the alias
- *  lands under the agent card the backend serves; keying it by the display
- *  name would mint a phantom second card for the same agent. */
-function ownerFromRoute(route: AgentProfileRoute | null, fallbackProfile: null | string): DraftOwner {
-  return {
-    connectionId: route?.connectionId ?? null,
-    profile: normalizeProfileKey(route?.targetProfile || route?.profile || fallbackProfile)
-  }
 }
 
 /** The provisional rows a new-chat state contributes to the sidebar:
@@ -140,15 +116,7 @@ export function collectProvisionalChats(input: ProvisionalChatInput): SessionInf
       continue
     }
 
-    if (
-      stub.hidden ||
-      stub.is_internal_child ||
-      stub.archived ||
-      stub.title?.trim() ||
-      stub.preview?.trim() ||
-      stub.message_count > 0 ||
-      stub.tool_call_count > 0
-    ) {
+    if (stub.hidden || stub.is_internal_child || stub.archived || !isUnsentSession(stub)) {
       continue
     }
 
@@ -182,7 +150,10 @@ export function mainDraftOwner(): MainDraft | null {
 
   const route = resolveNewChatOwnerRoute()
 
-  return { ...ownerFromRoute(route, $newChatProfile.get() || $activeGatewayProfile.get()), cwd: resolveFreshDraftCwd() }
+  return {
+    ...draftOwnerFromRoute(route, $newChatProfile.get() || $activeGatewayProfile.get()),
+    cwd: resolveFreshDraftCwd()
+  }
 }
 
 /** Live store snapshot for non-React callers and tests. */
@@ -198,27 +169,6 @@ export function collectCurrentProvisionalChats(untitledLabel: string): SessionIn
     tiles: $sessionTiles.get(),
     untitledLabel
   })
-}
-
-/** The current draft owner, subscribed to every input `resolveNewChatOwnerRoute`
- *  reads: the explicit agent route, the profile pick, the source captured with
- *  that pick (`$newChatConnectionId`), and the ambient gateway/profile. */
-function useDraftOwner(): DraftOwner {
-  const route = useStore($newChatRoute)
-  const newChatProfile = useStore($newChatProfile)
-  const newChatConnection = useStore($newChatConnectionId)
-  const activeProfile = useStore($activeGatewayProfile)
-  const activeConnection = useStore($activeConnectionId)
-
-  return useMemo(() => {
-    // These subscribed values all feed `resolveNewChatOwnerRoute()`; naming
-    // them here keys the memo on an intent the resolver reads without params.
-    void route
-    void newChatConnection
-    void activeConnection
-
-    return ownerFromRoute(resolveNewChatOwnerRoute(), newChatProfile || activeProfile)
-  }, [activeConnection, activeProfile, newChatConnection, newChatProfile, route])
 }
 
 /** The main draft's folder, computed FROM the subscribed values: the React

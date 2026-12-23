@@ -41,6 +41,19 @@
   --portal-raw-accent-on: var(--portal-raw-white);
   --portal-raw-accent-ink-light: var(--portal-raw-blue);
   --portal-raw-accent-ink-dark: var(--portal-raw-blue-ink-dark);
+  /* Brain (Pro Mode, store/pro-mode.ts) marks what is new and what is at work in a calmer blue than the brand's,
+     4.5:1 on every sheet and frame it stands on, and what waits for the person in an amber read as a dot. */
+  --portal-raw-brain-blue: #1f6fb5;
+  --portal-raw-brain-blue-ink-dark: #67b0f0;
+  --portal-raw-brain-amber-light: #d58014;
+  --portal-raw-brain-amber-dark: #e9a640;
+  /* The states it writes in words as well: an amber, an orange and a violet deep enough to read on a light sheet,
+     and an amber and a green that keep their calm on a dark one. */
+  --portal-raw-brain-amber-ink-light: #8a5d08;
+  --portal-raw-brain-amber-ink-dark: #e0b15c;
+  --portal-raw-brain-orange-ink-light: #a64d18;
+  --portal-raw-brain-violet-ink-light: #6a55c0;
+  --portal-raw-brain-green-ink-dark: #52c493;
   /* Figma primary/white: ink on the brand fill. */
   --portal-raw-white: #f2f2f2;
   --portal-raw-pure-white: #fff;
@@ -169,6 +182,14 @@
   --portal-raw-slate-selected: #1f202c;
   --portal-raw-slate-selected-highlight: color-mix(in srgb, var(--portal-raw-white) 14%, transparent);
   --portal-raw-slate-selected-shadow: color-mix(in srgb, var(--portal-raw-black) 45%, transparent);
+}
+
+/* Brain wears its own blue until the person picks a colour. */
+:root[data-shell='portal'][data-pro-mode]:not([data-portal-accent]) {
+  --portal-raw-accent: var(--portal-raw-brain-blue);
+  --portal-raw-accent-on: var(--portal-raw-white);
+  --portal-raw-accent-ink-light: var(--portal-raw-brain-blue);
+  --portal-raw-accent-ink-dark: var(--portal-raw-brain-blue-ink-dark);
 }
 
 /* The accent picked in "Make it yours" (store/portal-accent.ts). Blue sets no attribute. A block names

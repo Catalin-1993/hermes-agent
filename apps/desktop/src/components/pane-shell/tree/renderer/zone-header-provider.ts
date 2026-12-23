@@ -25,6 +25,9 @@ export interface ZoneHeaderChrome {
   pinFirstPaneId?: string
   /** Trailing controls rendered at the far end of the tab strip (e.g. side panel `+` tool picker). */
   stripTrailing?: ReactNode
+  /** Given, the strip's tabs stand in it whole or not at all (tab-strip-fit.ts), and this closes the
+   *  row with a list of them all when some are left out. */
+  tabsLeftOut?: (count: number) => ReactNode
   /** The shell decides this zone's strip itself and ignores its strip mode, so the zone menu drops
    *  the strip toggle (it would be a no-op) and the dead tab rows. */
   stripless?: boolean
@@ -55,12 +58,29 @@ export function useZoneHeader(node: GroupNode, zone: ZoneStripInput): ZoneHeader
   return useProvidedZoneHeader(node, zone)
 }
 
-let ProvidedSheetTools: ComponentType | null = null
-
-/** The shell's own buttons for the head of a narrow window's right-hand sheet, which covers the header
- *  they otherwise stand in. Installed once at boot, like the zone header. */
-export function provideSheetTools(tools: ComponentType): void {
-  ProvidedSheetTools = tools
+/** A tab of a narrow window's sheet, as the shell's list of them shows it. */
+export interface SheetTab {
+  active: boolean
+  icon?: ReactNode
+  id: string
+  label: string
+  onSelect: () => void
 }
 
-export const sheetTools = (): ComponentType | null => ProvidedSheetTools
+/** What the shell puts at the head of a narrow window's right-hand sheet, which covers the header it
+ *  otherwise stands in. */
+export interface SheetHead {
+  /** Closes the sheet's row of tabs with a list of them all when some have no room in it, as a zone's does. */
+  tabsLeftOut: (count: number, tabs: readonly SheetTab[]) => ReactNode
+  /** The shell's own buttons. */
+  Tools: ComponentType
+}
+
+let providedSheetHead: SheetHead | null = null
+
+/** Installed once at boot, like the zone header. */
+export function provideSheetHead(head: SheetHead): void {
+  providedSheetHead = head
+}
+
+export const sheetHead = (): SheetHead | null => providedSheetHead

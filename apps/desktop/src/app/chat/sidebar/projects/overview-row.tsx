@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 
 import { type NewSessionSplitHandler, startNewSessionDrag } from '@/app/chat/new-session-drag'
 import { IdleChatGlyphContext } from '@/app/chat/session-status-dot'
+import { ProjectTile } from '@/app/project/project-tile'
 import { Codicon } from '@/components/ui/codicon'
 import { DisclosureCaret } from '@/components/ui/disclosure-caret'
 import { Tip } from '@/components/ui/tooltip'
@@ -25,7 +26,7 @@ import {
   SidebarRowNest,
   SidebarRowShell
 } from '../chrome'
-import { shellOwnsPress } from '../reorderable-list'
+import { shellOwnsPress, useSortableBindings } from '../reorderable-list'
 
 import { ownedNewSessionHandlers } from './gateway-project-rows'
 import {
@@ -83,6 +84,9 @@ export function ProjectBackRow({ label, onClick }: { label: string; onClick: () 
 }
 
 interface ProjectOverviewRowProps {
+  /** Brain's left menu (pro/pro-nav-sections.css): the project's face leads the row and turns into the fold's arrow
+   *  under the pointer, and its chats stay folded until asked for. */
+  brain?: boolean
   project: SidebarProjectTree
   onEnter?: (id: string) => void
   /** `owner` is set for a project another gateway owns: the session starts there. */
@@ -165,11 +169,13 @@ function ProjectRowActions({
 /** The caret leads the row; a project keeps a glyph only if someone gave it its own look. The row reorders by dragging
  *  its name; the keyboard reaches the same handle through a focusable that stays out of sight. */
 function ProjectRowLead({
+  brain,
   dragHandleProps,
   onToggle,
   open,
   project
 }: {
+  brain: boolean
   dragHandleProps?: React.HTMLAttributes<HTMLElement>
   onToggle: () => void
   open: boolean
@@ -184,12 +190,14 @@ function ProjectRowLead({
       <SidebarRowLead>
         <Tip label={label}>
           <button
+            aria-expanded={open}
             aria-label={label}
             className="grid size-full cursor-pointer place-items-center bg-transparent p-0 text-(--ui-text-tertiary) hover:text-foreground"
             data-row-actions
             onClick={onToggle}
             type="button"
           >
+            {brain && <ProjectTile project={project} />}
             <DisclosureCaret open={open} />
           </button>
         </Tip>
@@ -202,7 +210,7 @@ function ProjectRowLead({
           data-reorder-handle
         />
       )}
-      {(project.color || project.icon) && <SidebarRowLead>{projectIcon(project)}</SidebarRowLead>}
+      {!brain && (project.color || project.icon) && <SidebarRowLead>{projectIcon(project)}</SidebarRowLead>}
     </>
   )
 }
@@ -287,6 +295,7 @@ function OverviewLoadOlderRow({
 }
 
 export function ProjectOverviewRow({
+  brain = false,
   project,
   onEnter,
   onNewSession: onNewSessionIn,
@@ -306,7 +315,7 @@ export function ProjectOverviewRow({
   const s = t.sidebar
   const isActive = project.id === activeProjectId
   const { onNewSession, onNewSessionSplit } = ownedNewSessionHandlers(project, onNewSessionIn, onNewSessionSplitIn)
-  const [open, toggleOpen] = useWorkspaceNodeOpen(project.id)
+  const [open, toggleOpen] = useWorkspaceNodeOpen(project.id, !brain)
   // The appearance popover anchors here (the full row) so it opens flush with
   // the sidebar's content edge regardless of which side the sidebar is on.
   const rowRef = useRef<HTMLDivElement>(null)
@@ -346,6 +355,7 @@ export function ProjectOverviewRow({
 
   const lead = (
     <ProjectRowLead
+      brain={brain}
       dragHandleProps={reorderable ? dragHandleProps : undefined}
       onToggle={toggleOpen}
       open={open}
@@ -439,12 +449,12 @@ export function ProjectOverviewRow({
         </ProjectContextMenu>
       )}
       {open && preview.length === 0 && onNewSession && (
-        <SidebarRowNest>
+        <SidebarRowNest className={brain ? 'brain-project-chats' : undefined}>
           <WorkspaceShowMoreRow label={s.newSessionIn(project.label)} onClick={() => onNewSession(newSessionPath)} />
         </SidebarRowNest>
       )}
       {open && preview.length > 0 && (
-        <SidebarRowNest className="pl-3">
+        <SidebarRowNest className={brain ? 'brain-project-chats' : 'pl-3'}>
           <IdleChatGlyphContext value>{renderRows?.(rows)}</IdleChatGlyphContext>
           {offerShowAll && (
             <WorkspaceShowMoreRow disabled={expanding} label={s.projects.showAllCount(total)} onClick={showAll} />
@@ -465,4 +475,8 @@ export function ProjectOverviewRow({
       )}
     </div>
   )
+}
+
+export function SortableProjectOverviewRow(props: ProjectOverviewRowProps) {
+  return <ProjectOverviewRow {...props} {...useSortableBindings(props.project.id)} />
 }

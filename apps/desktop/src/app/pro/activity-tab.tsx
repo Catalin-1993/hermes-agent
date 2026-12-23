@@ -13,8 +13,7 @@ import { useRecentActions } from './activity-model'
 import { Card, Dot, Empty } from './pro-ui'
 import { ScreenCard } from './screen-card'
 
-/** `screen` off where the panel already shows the agent's screen above (the side panel's Activity tab). */
-export function ActivityTab({ screen = true }: { screen?: boolean }) {
+export function ActivityTab() {
   const { t } = useI18n()
   const copy = t.pro.activity
   const page = useStore($visiblePreviewTabs).find(tab => tab.target.kind === 'url')
@@ -24,7 +23,7 @@ export function ActivityTab({ screen = true }: { screen?: boolean }) {
 
   return (
     <div className="brain-sections flex flex-col">
-      {screen && <ScreenCard />}
+      <ScreenCard />
       <Card fold="browser" label={copy.sees}>
         <button
           className="-mx-2 flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-(--chrome-action-hover)"

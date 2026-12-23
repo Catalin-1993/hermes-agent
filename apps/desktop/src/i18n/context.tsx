@@ -12,7 +12,7 @@ import {
 } from 'react'
 
 import { getHermesConfigRecord, type HermesConfigRecord, retainConfigReadOrigin, saveHermesConfig } from '@/hermes'
-import { usePortalPresentation } from '@/store/shell-presentation'
+import { useBrainPresentation, usePortalPresentation } from '@/store/shell-presentation'
 
 import { TRANSLATIONS } from './catalog'
 import {
@@ -148,7 +148,7 @@ export function I18nProvider({
   // catalog without a locale change; the version keys re-resolution.
   const registryVersion = useLocaleRegistryVersion()
   // The shell picks the wording (classic vs the redesign overlay); a toggle flip re-resolves `t`.
-  const shell = shellWordingFor(usePortalPresentation())
+  const shell = shellWordingFor(usePortalPresentation(), useBrainPresentation())
   // The language THIS scope's config asked for (what $requestedLocale was last
   // set to from here). A ref, not the atom: another provider's or an earlier
   // scope's ask must never be promoted into this one.

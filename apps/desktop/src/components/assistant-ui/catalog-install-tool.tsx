@@ -12,6 +12,7 @@ import { Progress } from '@/components/ui/progress'
 import { useI18n } from '@/i18n'
 import { Book, Loader2, Plug } from '@/lib/icons'
 import { cn } from '@/lib/utils'
+import { useAgentLabel } from '@/store/agent-label'
 import { type AgentPluginInstallResult, installAgentPlugin } from '@/store/agent-plugins'
 import {
   type CatalogEntry,
@@ -25,7 +26,6 @@ import {
 } from '@/store/connection-request'
 import { requestGatewayForAgent } from '@/store/gateway'
 import { notifyError } from '@/store/notifications'
-import { profileLabel } from '@/store/profile'
 
 type CatalogCopy = ReturnType<typeof useI18n>['t']['assistant']['catalogInstall']
 type CatalogTarget = ConnectionTarget & { catalog: CatalogEntry; kind: 'plugin' | 'skill' }
@@ -120,6 +120,7 @@ export function CatalogInstallCard({ request }: { request: ConnectionRequest }) 
   const rows = request.targets.filter(isCatalogTarget)
   const unresolved = rows.some(target => !target.catalog.resolved)
   const profile = rows[0]?.catalog.targetProfile
+  const nameOf = useAgentLabel()
 
   useConnectorFocusHandoff(request.targets, cardRef)
 
@@ -136,7 +137,7 @@ export function CatalogInstallCard({ request }: { request: ConnectionRequest }) 
         ) : null}
         {profile ? (
           <span className={cn(CAPTION, 'text-(--ui-text-tertiary)')}>
-            {t.assistant.catalogInstall.targetProfile(profileLabel({ name: profile }))}
+            {t.assistant.catalogInstall.targetProfile(nameOf(profile))}
           </span>
         ) : null}
       </div>

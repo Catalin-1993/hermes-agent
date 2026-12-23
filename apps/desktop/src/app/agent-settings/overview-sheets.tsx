@@ -28,7 +28,7 @@ import { asText } from '@/lib/text'
 import { setMainModelAssignment } from '@/store/model-assignment'
 import { $portalAgentAvatars, resolvePortalAgentAvatar } from '@/store/portal-agent-avatar'
 import { persistPortalAgentAppearance } from '@/store/portal-agent-avatar-sync'
-import { $profileColors, profileLabel } from '@/store/profile'
+import { $profileColors, agentTitle } from '@/store/profile'
 import type { ProfileInfo } from '@/types/hermes'
 
 import { enumOptionsFor } from '../settings/helpers'
@@ -448,7 +448,7 @@ export function NameColorSheet({
       <section aria-label={copy.nameColor} className="agent-sheet-card agent-name-color-card">
         <div className="agent-name-row">
           <span className="agent-choice-text">
-            <span className="agent-choice-title">{profile ? profileLabel(profile) : owner.profile}</span>
+            <span className="agent-choice-title">{profile ? agentTitle(profile) : owner.profile}</span>
             <span className="agent-choice-description">{owner.profile}</span>
           </span>
           <Button

@@ -45,10 +45,11 @@ import {
   clampGlobalNavWidth,
   GLOBAL_NAV_COLLAPSE_SNAP_PX,
   GLOBAL_NAV_EXPAND_SNAP_PX,
-  GLOBAL_NAV_MIN_WIDTH,
   globalNavCollapsedWidth,
   globalNavMaxWidth,
+  globalNavMinWidth,
   globalNavProgress,
+  globalNavRestWidth,
   setGlobalNavCollapsed,
   setGlobalNavWidth
 } from '@/store/global-nav'
@@ -66,8 +67,10 @@ import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-na
 import { useConnectionsCopy } from '../../capabilities/connectors/redesign/connections-copy'
 import { $pageHasSidebar, togglePageSidebar } from '../../overlays/page-sidebar'
 import { preloadRailPage } from '../../page-views'
+import { BrainMenuScroll } from '../../pro/brain-menu-scroll'
 import { BrainNewChat } from '../../pro/brain-new-chat'
 import { BrainRailList, BrainRailProjects } from '../../pro/brain-rail-list'
+import { SolidGlyph } from '../../pro/solid-glyph'
 import { $widthClass } from '../../redesign/breakpoints'
 import { PortalSettingsMenu } from '../../redesign/portal-settings-menu'
 import { PortalUpdateRow } from '../../redesign/portal-update-row'
@@ -623,7 +626,7 @@ function useGlobalNavResize() {
     }
 
     if (globalNavProgress($globalNavEffectiveWidth.get()) === 0) {
-      settle(false, $globalNavWidth.get())
+      settle(false, globalNavRestWidth($globalNavWidth.get()))
     } else {
       settle(true, globalNavCollapsedWidth())
     }
@@ -815,7 +818,7 @@ function useGlobalNavResize() {
 
       if (!drag.moved) {
         if (wasCollapsed) {
-          settle(false, $globalNavWidth.get())
+          settle(false, globalNavRestWidth($globalNavWidth.get()))
         } else {
           settle(true, globalNavCollapsedWidth())
         }
@@ -825,7 +828,7 @@ function useGlobalNavResize() {
 
       if (wasCollapsed) {
         if (finalWidth > GLOBAL_NAV_EXPAND_SNAP_PX) {
-          settle(false, Math.max(GLOBAL_NAV_MIN_WIDTH, finalWidth))
+          settle(false, finalWidth)
         } else {
           settle(true, globalNavCollapsedWidth())
         }
@@ -866,12 +869,12 @@ function useGlobalNavResize() {
     } else if (event.key === 'ArrowRight') {
       event.preventDefault()
       event.stopPropagation()
-      settle(false, isCollapsed ? $globalNavWidth.get() : clampGlobalNavWidth(current + 8))
+      settle(false, isCollapsed ? globalNavRestWidth($globalNavWidth.get()) : clampGlobalNavWidth(current + 8))
     } else if (event.key === 'ArrowLeft' && !isCollapsed) {
       event.preventDefault()
       event.stopPropagation()
 
-      if (current <= GLOBAL_NAV_MIN_WIDTH) {
+      if (current <= globalNavMinWidth()) {
         settle(true, globalNavCollapsedWidth())
       } else {
         settle(false, clampGlobalNavWidth(current - 8))
@@ -1083,6 +1086,7 @@ export function SimplifiedGlobalNav({
 
   const coreItem = ({ icon, ...item }: (typeof anchored)[number] | (typeof movable)[number]) => ({
     ...item,
+    codicon: icon as string,
     // Figma's rail robot (906:19430) fills the glyph box on the other glyphs' pixel grid; the agent
     // tile's robot is the same drawing at three quarters, so the rail keeps its own asset.
     icon: (props: { className?: string }) =>
@@ -1121,6 +1125,7 @@ export function SimplifiedGlobalNav({
         }),
         {
           ...INBOX_NAV_ITEM,
+          codicon: 'inbox',
           label: t.sidebar.nav.inbox,
           area: 'inbox',
           active: view === 'inbox',
@@ -1175,7 +1180,7 @@ export function SimplifiedGlobalNav({
         spot={item.spot}
         unreadCount={item.area === 'inbox' ? inboxUnreadCount : undefined}
       >
-        <item.icon />
+        {pro ? <SolidGlyph name={item.codicon} /> : <item.icon />}
       </RailButton>
     )
 
@@ -1245,7 +1250,7 @@ export function SimplifiedGlobalNav({
         <>
           {/* Brain (Pro Mode): New chat stays put above the menu; everything under it scrolls as one list. */}
           {!collapsed && chatItem && renderRailItem(chatItem)}
-          <div className="brain-menu-scroll" data-slot="brain-menu-scroll">
+          <BrainMenuScroll>
             <BrainRailList
               collapsed={collapsed}
               items={defaultRailNavOrder(items)}
@@ -1256,7 +1261,7 @@ export function SimplifiedGlobalNav({
               <BrainRailProjects shown={collapsed} />
             </BrainRailList>
             {!collapsed && brainSections}
-          </div>
+          </BrainMenuScroll>
         </>
       ) : (
         <>

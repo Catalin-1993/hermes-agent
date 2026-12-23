@@ -20,7 +20,7 @@ import { ExternalLink } from '@/lib/external-link'
 import { cn } from '@/lib/utils'
 import { COMMIT_SHA_RE } from '@/store/agent-plugins'
 import type { CatalogEntry } from '@/store/connection-request'
-import { $profiles, normalizeProfileKey, profileLabel } from '@/store/profile'
+import { $profiles, agentTitle, normalizeProfileKey } from '@/store/profile'
 
 interface CatalogAdvancedDialogProps {
   entry: CatalogEntry
@@ -161,7 +161,7 @@ function CatalogAdvancedForm({ entry, fields, kind, onCancel, onInstall }: Catal
       <SelectContent>
         {profileOptions.map(profile => (
           <SelectItem key={profile.name} value={normalizeProfileKey(profile.name)}>
-            {profileLabel(profile)}
+            {agentTitle(profile)}
           </SelectItem>
         ))}
       </SelectContent>

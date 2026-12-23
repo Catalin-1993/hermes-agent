@@ -204,7 +204,7 @@ const en: RoutinesCopy = {
     },
     failedStreak: runs => `The last ${runs} runs failed`,
     overdue: 'It hasn’t run since it was due',
-    overdueHint: 'Hermes may not be running on this machine.',
+    overdueHint: 'Brain may not be running on this machine.',
     retryAt: when => `It will try again ${when}.`,
     agentNotRunning: agent => `${agent} isn’t running on this machine right now.`,
     details: 'Details'
@@ -293,7 +293,7 @@ const en: RoutinesCopy = {
   lastRan: 'Last ran',
   nextRunLabel: 'Next run',
   notScheduled: 'Not scheduled',
-  missedRunsHint: 'What to do with runs missed while Hermes was not running.',
+  missedRunsHint: 'What to do with runs missed while Brain was not running.',
   aboutField: label => `About ${label}`,
   runColumns: { when: 'When', duration: 'Duration', outcome: 'Outcome' },
   loadingMoreRuns: 'Loading more runs…',

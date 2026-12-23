@@ -7,11 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { en } from '@/i18n/en'
+import { createClientSessionState } from '@/lib/chat-runtime'
 import { $brainChatsByAgent, $brainChatsOpen } from '@/store/brain-chats'
+import { $sidebarStatusFilter } from '@/store/layout'
 import { $proMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 import { $sessions } from '@/store/session'
 import { $removedSessionIds } from '@/store/session-removal'
+import { clearAllSessionStates, publishSessionState } from '@/store/session-states'
 import { setPortalPreferred } from '@/store/shell-variant'
 import { makeSessionInfo } from '@/test/session-info'
 
@@ -48,6 +51,15 @@ const show = (handlers: SidebarActions, path = '/') =>
     </MemoryRouter>
   )
 
+/** The one window with all the list's choices, from the button beside Chats. */
+const options = () => {
+  fireEvent.click(screen.getByRole('button', { name: en.pro.chats.options }))
+
+  return within(screen.getByRole('dialog', { name: en.pro.chats.options }))
+}
+
+const chatsSection = () => within(screen.getByRole('region', { name: en.simplifiedAgents.chats }))
+
 describe('ProNavSections', () => {
   beforeEach(() => {
     act(() => {
@@ -67,6 +79,8 @@ describe('ProNavSections', () => {
       $proMode.set(false)
       $brainChatsByAgent.set(false)
       $brainChatsOpen.set(true)
+      $sidebarStatusFilter.set([])
+      clearAllSessionStates()
       $sessions.set([])
     })
   })
@@ -83,13 +97,10 @@ describe('ProNavSections', () => {
     const { container } = show(handlers)
 
     expect(container.querySelector('.brain-agents [data-slot="agent-section"]')).not.toBeNull()
-    // One "⋯" at the end of the Chats header holds search, filters, grouping and mark all read; no buttons above.
+    // Search, filters, order and grouping wait in one window; no buttons above the list.
     expect(screen.queryByRole('button', { name: en.sidebar.filter.filters })).toBeNull()
     expect(screen.queryByRole('button', { name: en.sidebar.searchAria })).toBeNull()
-    fireEvent.keyDown(screen.getByRole('button', { name: en.composer.moreOptions }), { key: 'Enter' })
-    expect(screen.getByRole('menuitem', { name: en.sidebar.searchAria })).toBeTruthy()
-    expect(screen.getByRole('menuitem', { name: en.sidebar.filter.filters })).toBeTruthy()
-    fireEvent.click(screen.getByRole('menuitem', { name: en.sidebar.searchAria }))
+    fireEvent.click(options().getByRole('button', { name: en.sidebar.searchAria }))
     expect(container.querySelector('.portal-sidebar-search-row input')).not.toBeNull()
     expect(container.querySelector('.portal-sidebar-wordmark')).toBeNull()
     expect(container.querySelector('[data-slot="new-session-split"]')).toBeNull()
@@ -113,16 +124,26 @@ describe('ProNavSections', () => {
     expect(container.querySelector('[data-slot="agent-heading"]')).toBeNull()
     expect(chats.textContent!.indexOf('Weekly report')).toBeLessThan(chats.textContent!.indexOf('Plan the launch'))
 
-    const more = () =>
-      fireEvent.keyDown(screen.getByRole('button', { name: en.composer.moreOptions }), { key: 'Enter' })
-    more()
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: en.sidebar.filter.groupByAgent }))
+    fireEvent.click(options().getByRole('button', { name: en.pro.chats.byAgent }))
     expect(container.querySelectorAll('[data-slot="agent-heading"]')).toHaveLength(2)
     expect(screen.getByRole('region', { name: en.simplifiedAgents.chats })).toBeTruthy()
 
-    more()
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: en.sidebar.filter.groupByAgent }))
+    fireEvent.click(screen.getByRole('button', { name: en.pro.chats.recent }))
     expect(container.querySelector('[data-slot="agent-heading"]')).toBeNull()
+  })
+
+  it('counts the chats that wait for you beside Chats, and lists those alone at a press', () => {
+    act(() => $proMode.set(true))
+    show(actions())
+    expect(chatsSection().queryByText(en.pro.chats.waiting(1))).toBeNull()
+
+    act(() => publishSessionState('rt-s2', { ...createClientSessionState('s2'), needsInput: true }))
+    fireEvent.click(chatsSection().getByRole('button', { name: en.pro.chats.waiting(1) }))
+    expect(chatsSection().getByText('Weekly report')).toBeTruthy()
+    expect(chatsSection().queryByText('Plan the launch')).toBeNull()
+
+    fireEvent.click(chatsSection().getByRole('button', { name: new RegExp(en.pro.chats.showAll) }))
+    expect(chatsSection().getByText('Plan the launch')).toBeTruthy()
   })
 
   it('folds Chats from its title, as Pinned folds', () => {
@@ -136,17 +157,6 @@ describe('ProNavSections', () => {
     expect(within(section).queryByText('Plan the launch')).toBeNull()
     fireEvent.click(title)
     expect(within(section).getByText('Plan the launch')).toBeTruthy()
-  })
-
-  it('starts a chat from the "+" beside Chats', () => {
-    act(() => $proMode.set(true))
-    const handlers = actions()
-    show(handlers)
-
-    const chats = within(screen.getByRole('region', { name: en.simplifiedAgents.chats }))
-    fireEvent.keyDown(chats.getByRole('button', { name: en.library.create.create }), { key: 'Enter' })
-    fireEvent.click(screen.getByRole('menuitem', { name: en.sidebar.nav['new-session'] }))
-    expect(handlers.onNavigate).toHaveBeenCalledWith(expect.objectContaining({ action: 'new-session' }))
   })
 
   it('keeps the sections in the rail while Settings is open: Settings is a card over it, not a list in it', () => {

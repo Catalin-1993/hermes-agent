@@ -18,6 +18,7 @@ import {
   displayedPaneInGroup,
   isPaneVisible,
   moveTreePane,
+  noteActiveTreeGroup,
   registerPaneCloser,
   registerPaneOpener,
   revealTreePane,
@@ -36,6 +37,7 @@ import { $fileBrowserOpen, setFileBrowserOpen } from '@/store/layout'
 import { closeOverviewPane } from '@/store/overview-pane'
 import { $paneStates, clearAllPaneSizeOverrides, clearPaneWidthOverride, setPaneWidthOverride } from '@/store/panes'
 import { closeRightRail } from '@/store/preview'
+import { $proMode } from '@/store/pro-mode'
 import { $selectedStoredSessionId } from '@/store/session'
 import { $shellChoice } from '@/store/shell-variant'
 import { registerToolOpenState } from '@/store/tool-panel-panes'
@@ -47,8 +49,10 @@ import {
   $developerToolShown,
   $windowToolsZone,
   evacuateToolsFromSessions,
+  hiddenByPanelToggle,
   hideDeveloperToolPanel,
   installDeveloperToolPanelWidth,
+  portalPreviewHostPane,
   prepareDeveloperToolPanel,
   toggleDeveloperToolPanel
 } from './developer-tool-panel'
@@ -60,7 +64,9 @@ afterEach(() => {
   $hiddenTreePanes.set(new Set())
   $userPlacedPanes.set(new Set())
   $narrowViewport.set(false)
+  $proMode.set(false)
   $shellChoice.set(null)
+  noteActiveTreeGroup(null)
   closeOverviewPane()
   closeRightRail()
   setInterfaceMode('advanced')
@@ -949,4 +955,41 @@ it('hands the window buttons to the side panel only while it stands in the windo
   // Its contribution gone, the zone draws nothing, so it cannot hold the buttons.
   stop()
   expect($windowToolsZone.get()).toBeNull()
+})
+
+it('hides the one panel chats standing side by side share for both, and either brings it back', () => {
+  $shellChoice.set(true)
+  $selectedStoredSessionId.set('chat-a')
+  $layoutTree.set(
+    split('row', [
+      group(['workspace'], { id: 'left' }),
+      group(['session-tile:chat-b'], { id: 'right' }),
+      group(['files', 'review'], { active: 'review', id: 'tools' })
+    ])
+  )
+
+  noteActiveTreeGroup('left')
+  expect(toggleDeveloperToolPanel()).toBe(true)
+  expect(isPaneVisible('review')).toBe(false)
+
+  // The passive re-select of the other chat's own tabs must leave the panel closed, too.
+  noteActiveTreeGroup('right')
+  expect(hiddenByPanelToggle('review')).toBe(true)
+
+  expect(toggleDeveloperToolPanel()).toBe(true)
+  expect(isPaneVisible('review')).toBe(true)
+  noteActiveTreeGroup('left')
+  expect(hiddenByPanelToggle('review')).toBe(false)
+  $selectedStoredSessionId.set(null)
+})
+
+it('docks a page in Brain’s panel at every width, and in the community’s only where it stands beside the chat', () => {
+  $shellChoice.set(true)
+  $layoutTree.set(split('row', [group(['workspace']), group(['files', 'review'], { active: 'review' })]))
+  expect(portalPreviewHostPane()).toBe('review')
+
+  $narrowViewport.set(true)
+  expect(portalPreviewHostPane()).toBeNull()
+  $proMode.set(true)
+  expect(portalPreviewHostPane()).toBe('review')
 })

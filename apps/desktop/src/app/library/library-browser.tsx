@@ -26,6 +26,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Loader } from '@/components/ui/loader'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
@@ -258,7 +259,7 @@ interface LibraryBrowserProps {
 
 interface EmptyListingProps {
   clear: string
-  copy: { body?: string; icon: string; title: string }
+  copy: { body?: string; title: string }
   filtering: boolean
   onClear: () => void
 }
@@ -266,18 +267,18 @@ interface EmptyListingProps {
 /** What the listing says when it has nothing to show: why, and a way out of a filter that hides everything. */
 function EmptyListing({ clear, copy, filtering, onClear }: EmptyListingProps) {
   return (
-    <div className="flex flex-col items-center gap-1 py-20 text-center">
-      <span className="mb-3 grid size-12 place-items-center rounded-2xl bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)">
-        <Codicon name={filtering ? 'list-filter' : copy.icon} size="1.375rem" />
-      </span>
-      <p className="m-0 text-sm font-medium text-(--ui-text-primary)">{copy.title}</p>
-      {copy.body && <p className="m-0 max-w-xs text-xs text-(--ui-text-tertiary)">{copy.body}</p>}
-      {filtering && (
-        <Button className="mt-3" onClick={onClear} size="sm" variant="secondary">
-          {clear}
-        </Button>
-      )}
-    </div>
+    <EmptyState
+      action={
+        filtering && (
+          <Button onClick={onClear} size="sm" variant="outline">
+            {clear}
+          </Button>
+        )
+      }
+      className="py-20"
+      description={copy.body}
+      title={copy.title}
+    />
   )
 }
 
@@ -673,12 +674,12 @@ export function LibraryBrowser({
   }
 
   const emptyCopy = trash
-    ? { body: copy.empty.trashBody, icon: 'trash', title: copy.empty.trashTitle }
+    ? { body: copy.empty.trashBody, title: copy.empty.trashTitle }
     : query
-      ? { body: '', icon: 'search', title: copy.empty.search(query) }
+      ? { body: '', title: copy.empty.search(query) }
       : browsing && folderId
-        ? { body: ws.folderEmptyBody, icon: 'folder-opened', title: ws.folderEmptyTitle }
-        : { body: copy.empty.allBody, icon: 'library', title: copy.empty.allTitle }
+        ? { body: ws.folderEmptyBody, title: ws.folderEmptyTitle }
+        : { body: copy.empty.allBody, title: copy.empty.allTitle }
 
   const crumbs =
     browsing && folderId ? (

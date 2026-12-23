@@ -25,32 +25,7 @@ import { ProgressTab } from './progress-tab'
 
 type ProTab = 'activity' | 'changes' | 'progress'
 
-const TABS: { icon: string; id: ProTab }[] = [
-  { icon: 'checklist', id: 'progress' },
-  { icon: 'pulse', id: 'activity' },
-  { icon: 'git-compare', id: 'changes' }
-]
-
-function IconTabs({ onChange, value }: { onChange: (tab: ProTab) => void; value: ProTab }) {
-  const { t } = useI18n()
-
-  return (
-    <div className="flex w-full min-w-0" data-dot-tabs="" data-slot="pro-tabs" role="tablist">
-      {TABS.map(tab => (
-        <button
-          aria-selected={tab.id === value}
-          className="h-7 min-w-0 cursor-pointer truncate"
-          key={tab.id}
-          onClick={() => onChange(tab.id)}
-          role="tab"
-          type="button"
-        >
-          {t.pro.tabs[tab.id]}
-        </button>
-      ))}
-    </div>
-  )
-}
+const TABS: readonly ProTab[] = ['progress', 'activity', 'changes']
 
 type ChangesView = 'branch' | 'files' | 'lastTurn' | 'uncommitted'
 
@@ -89,6 +64,7 @@ function ChangesTab() {
 }
 
 export function ProPanel() {
+  const { t } = useI18n()
   const [tab, setTab] = useState<ProTab>('progress')
 
   return (
@@ -98,7 +74,11 @@ export function ProPanel() {
     >
       <AgentHeader />
       <div className="shrink-0 px-3 pt-1.5 pb-2">
-        <IconTabs onChange={setTab} value={tab} />
+        <Segmented<ProTab>
+          onChange={setTab}
+          options={TABS.map(id => ({ label: t.pro.tabs[id], value: id }))}
+          value={tab}
+        />
       </div>
       {tab === 'changes' ? (
         <ChangesTab />

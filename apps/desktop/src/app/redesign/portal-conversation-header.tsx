@@ -11,7 +11,7 @@ import { TitlebarIcon } from '@/app/shell/titlebar-icon'
 import { $narrowOverlayPaneIds } from '@/components/pane-shell/narrow-overlay-state'
 import { tabStripVisibleForZone } from '@/components/pane-shell/tree/renderer/strip-visibility'
 import { paneChrome } from '@/components/pane-shell/tree/renderer/track-model'
-import type { ZoneHeaderHook } from '@/components/pane-shell/tree/renderer/zone-header-provider'
+import type { SheetHead, ZoneHeaderHook } from '@/components/pane-shell/tree/renderer/zone-header-provider'
 import { $layoutTree, $narrowViewport, activateTreePane, closeTabPane } from '@/components/pane-shell/tree/store'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/ui/tooltip'
@@ -105,7 +105,7 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
       return {
         active: id === options.active,
         closeable,
-        icon: chrome.tabLead?.(),
+        icon: chrome.tabLead?.(pro),
         id,
         label,
         onClose: closeable ? () => closeTabPane(id) : undefined,
@@ -142,21 +142,15 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
       stripless: true,
       stripTrailing: (
         <>
-          {overflowCount > 0 && <PortalTabOverflowChip hiddenCount={overflowCount} tabs={toOverflowEntries()} />}
-          {advanced || pro ? (
-            advanced && holdsWindowTools ? (
-              <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools" data-window-tools="">
-                <PortalWindowTools groupId={node.id} shownPanes={options.shown} />
-              </div>
-            ) : (
-              <BrainPanelButton view="tools" />
-            )
-          ) : (
-            <PortalPanelNewTabButton />
+          {!pro && overflowCount > 0 && (
+            <PortalTabOverflowChip hiddenCount={overflowCount} tabs={toOverflowEntries()} />
           )}
+          <SidePanelRowEnd corner={holdsWindowTools} groupId={node.id} shownPanes={options.shown} />
         </>
       ),
-      stripVisible
+      stripVisible,
+      // Brain counts what its panel has no room for, instead of every tab past the third.
+      tabsLeftOut: pro ? count => <PortalTabOverflowChip hiddenCount={count} tabs={toOverflowEntries()} /> : undefined
     }
   }
 
@@ -203,7 +197,7 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
       headerLeading: (
         <>
           {compact && <PortalCompactNavToggle paneId={options.active} />}
-          <ProjectTabLead />
+          <ProjectTabLead paneId={options.active} />
         </>
       ),
       stripless: true,
@@ -259,7 +253,8 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
     conversationBar: false,
     conversationHeader: null,
     // Brain's chat column names its project first in the tab row (nothing outside a project).
-    headerLeading: !portal && strip && options.shown.some(isConversationPane) ? <ProjectTabLead /> : null,
+    headerLeading:
+      !portal && strip && options.shown.some(isConversationPane) ? <ProjectTabLead paneId={options.active} /> : null,
     stripVisible: strip
   }
 }
@@ -394,8 +389,37 @@ function PortalWindowTools({ groupId, shownPanes }: { groupId?: string; shownPan
   )
 }
 
+interface SidePanelRowEndProps {
+  /** The panel stands in the window's corner. */
+  corner: boolean
+  groupId: string
+  shownPanes: readonly string[]
+}
+
+/** What closes a side panel's tab row: in the window's corner, the window's buttons. Elsewhere (a terminal under the
+ *  chat) they stand over the zone that is there, so Brain adds nothing and the community keeps its "+". Simple mode
+ *  has no window buttons: its panel carries its own door. */
+function SidePanelRowEnd({ corner, groupId, shownPanes }: SidePanelRowEndProps) {
+  const advanced = useStore($showsAdvancedChrome)
+  const pro = useProMode()
+
+  if (!advanced) {
+    return pro ? <BrainPanelButton view="tools" /> : <PortalPanelNewTabButton />
+  }
+
+  if (corner) {
+    return (
+      <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools" data-window-tools="">
+        <PortalWindowTools groupId={groupId} shownPanes={shownPanes} />
+      </div>
+    )
+  }
+
+  return pro ? null : <PortalPanelAddToolMenu groupId={groupId} shownPanes={shownPanes} />
+}
+
 /** The same buttons at the head of a narrow window's tool sheet, which covers the chat bar they stand in. */
-export function PortalSheetTools() {
+function PortalSheetTools() {
   const advanced = useStore($showsAdvancedChrome)
 
   if (!advanced) {
@@ -407,6 +431,11 @@ export function PortalSheetTools() {
       <PortalWindowTools />
     </div>
   )
+}
+
+export const portalSheetHead: SheetHead = {
+  tabsLeftOut: (count, tabs) => <PortalTabOverflowChip hiddenCount={count} tabs={tabs} />,
+  Tools: PortalSheetTools
 }
 
 /** Chrome stays outside the chat host, so mode/theme changes cannot discard its draft.

@@ -32,13 +32,13 @@ export const CROSS_GATEWAY_GROUP_LOCALES = {
     gatewayMembership: 'Membership is saved with this group chat on its computer.',
     checkingPeers: 'Checking that every computer in this group chat is ready…',
     peerCheckFailed: (connection, local = false) =>
-      `Could not check ${local ? 'this device' : connection}. Make sure Hermes is running there, then retry.`,
-    ownerUpdateRequired: place => `Hermes on ${place} is too old to run group chats. Update Hermes there, then retry.`,
+      `Could not check ${local ? 'this device' : connection}. Make sure Brain is running there, then retry.`,
+    ownerUpdateRequired: place => `Brain on ${place} is too old to run group chats. Update Brain there, then retry.`,
     ownerCannotSeatPeers: place =>
-      `Hermes on ${place} can’t seat bots from other computers yet. Update Hermes there and run its gateway (hermes gateway run), then retry.`,
+      `Brain on ${place} can’t seat bots from other computers yet. Update Brain there and run its gateway (hermes gateway run), then retry.`,
     peerRouteMissing: 'A selected bot’s computer isn’t connected. Reconnect it, then retry.',
     peerGatewayChanged: place =>
-      `${place} now runs a different Hermes installation than this bot came from. Reconnect it, then retry.`,
+      `${place} now runs a different Brain installation than this bot came from. Reconnect it, then retry.`,
     groupsOffline: (connection, bot) => `${connection} is offline — reconnect to change ${bot}’s groups.`,
     memberOffline: (connection, bot) => `${connection} is offline — reconnect to remove ${bot}.`,
     memberSaveFailed: (connection, bot) =>

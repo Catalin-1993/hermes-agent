@@ -78,7 +78,7 @@
   color: var(--ui-text-primary);
   font-family: var(--portal-font-display);
   font-size: var(--portal-sidebar-wordmark-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-sidebar-wordmark-tracking);
   line-height: var(--portal-sidebar-wordmark-line);
   text-overflow: ellipsis;
@@ -276,7 +276,7 @@
   font-size: var(--portal-type-caption-size);
   font-weight: var(--portal-weight-medium);
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 :root[data-shell='portal'] .new-session-option {
@@ -1040,7 +1040,7 @@ button.portal-section-title:hover {
 /* Machine connection status ("CONNECTED") keeps tracked uppercase; row timestamps stay natural case. */
 .portal-machine-status {
   letter-spacing: var(--portal-sidebar-caption-tracking);
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 /* A row's meta shows an age, or on Pinned rows an agent name + age where the agent name ellipsizes first. */
@@ -1127,7 +1127,7 @@ button.portal-section-title:hover {
   flex-shrink: 0;
 }
 
-.portal-session-meta time {
+.portal-session-meta time:not(.sr-only) {
   min-width: 1.5rem;
   text-align: end;
 }
@@ -1320,7 +1320,7 @@ button.portal-section-title:hover {
   font-size: var(--portal-sidebar-caption);
   letter-spacing: var(--portal-sidebar-caption-tracking);
   text-overflow: ellipsis;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
   white-space: nowrap;
 }
 

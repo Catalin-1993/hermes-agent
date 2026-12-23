@@ -1,7 +1,8 @@
 /**
  * A row of options, one selected — the chart's mode, range and interval switches, the page's variant.
  * In the design's sizes: a 10px well with a hairline holding 28px options; `large` is the 12px, 30px one
- * a page uses for its own choice (the variant), and `fill` makes the options share the row.
+ * a page uses for its own choice (the variant), and `fill` makes the options share the row. In Brain it is the app's
+ * own switch.
  */
 
 import { cn, Tip } from '@hermes/plugin-sdk'
@@ -25,8 +26,11 @@ export function Segmented<T extends string>({
   return (
     <div
       aria-label={label}
-      className={cn('flex max-w-full gap-0.5 overflow-x-auto bg-(--card-well)', 'rounded-md p-0.5', fill && 'w-full')}
-      data-dot-tabs=""
+      className={cn(
+        'flex max-w-full gap-0.5 overflow-x-auto rounded-md bg-(--card-well) p-0.5 [scrollbar-width:none]',
+        fill && 'w-full'
+      )}
+      data-slot="segmented-control"
       role="radiogroup"
     >
       {options.map(option => {

@@ -25,6 +25,7 @@ import { mutateSessionFenced } from '@/api/sessions'
 import type { EmbeddedChatBarProps } from '@/app/chat/composer/embedded-chat-bar'
 import { PRIMARY_SESSION_VIEW } from '@/app/chat/session-view'
 import { openSession, type OpenSessionIntent } from '@/app/open-session'
+import { dockReady } from '@/app/pro/plugin-pane-dock'
 import { $activeOverviewKey, $overviewPaneVisible, toggleOverviewPane } from '@/app/redesign/developer-tool-panel'
 import { syncWorkspaceRoute } from '@/app/routes'
 import type { ClientSessionState } from '@/app/types'
@@ -1239,15 +1240,18 @@ export const host = {
     adoptContributedPanes()
   },
 
-  /** Reveal a contributed pane and its zone from an explicit user action. */
-  revealPane: (paneId: string): void => {
+  /** Reveal a contributed pane and its zone from an explicit user action. A page docked in Brain's side panel (Pro
+   *  Mode) opens that panel too; with `open: false` it comes to the front only where the panel is already open. */
+  revealPane: (paneId: string, { open = true }: { open?: boolean } = {}): void => {
     const id = (paneId ?? '').trim()
 
     if (!id) {
       return
     }
 
-    revealTreePane(id)
+    if (dockReady(id, open)) {
+      revealTreePane(id)
+    }
   },
 
   /** HEAR the gateway stream (message deltas, session lifecycle, tool
@@ -1554,6 +1558,19 @@ export {
   PanelRowMenu,
   PanelSectionLabel
 } from '@/app/overlays/panel'
+/** Brain (Pro Mode): what a page of the side panel is made of, so a plugin's page there reads as the app's own. */
+export {
+  PaneAct,
+  PaneBlock,
+  PaneLine,
+  PaneLines,
+  PaneLink,
+  PaneMeter,
+  type PaneOpen,
+  PanePage,
+  PaneRow,
+  PaneRows
+} from '@/app/pro/pane-page'
 /** A project's panel tabs (Overview | Setup) and its Setup cards (Files & memory, Abilities, How it runs): the same
  *  in a plain project and the Kanban project panel, which fills the slots with its own brief, files and pages. */
 export {
@@ -1653,6 +1670,7 @@ export { StatusDot, type StatusTone } from '@/components/status-dot'
 export { AgentMark } from '@/components/ui/agent-mark'
 export { AgentOrb } from '@/components/ui/agent-orb'
 export { AgentOrbPicker } from '@/components/ui/agent-orb-picker'
+export { AgentTeamFace } from '@/components/ui/agent-team-face'
 export { Badge } from '@/components/ui/badge'
 export { Button } from '@/components/ui/button'
 export { Checkbox } from '@/components/ui/checkbox'
@@ -1707,6 +1725,7 @@ export { Kbd, KbdGroup } from '@/components/ui/kbd'
 export { LogView } from '@/components/ui/log-view'
 export { PixelIcon } from '@/components/ui/pixel-icon'
 export { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+export { type PortalGlyphState, PortalStatusGlyph } from '@/components/ui/portal-status-glyph'
 /** Full-row / region click target. Imposes NO styling — the caller keeps its own
  *  layout classes — it just bakes in `type="button"` and a stable `data-slot`.
  *  Use it for rows and regions; `Button` is for ordinary compact actions. */
@@ -1887,6 +1906,8 @@ export {
   type TranscriptDirectiveProps
 } from '@/lib/transcript-directives'
 export { cn } from '@/lib/utils'
+/** Every agent by the name its person knows it by: `useAgentLabel()('writer')`. */
+export { useAgentLabel } from '@/store/agent-label'
 export { $artifactRegistry, artifactPreviewTarget, type ArtifactRecord } from '@/store/artifacts'
 export { gatewayActivationEpoch, useGatewayActivationEpoch } from '@/store/gateway'
 export {

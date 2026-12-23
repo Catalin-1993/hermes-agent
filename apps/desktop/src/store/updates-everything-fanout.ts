@@ -62,7 +62,7 @@ async function fanOutOne(
     const locale = getRuntimeI18nLocale()
     const copy = machinePlanCopy(
       locale,
-      currentShellWording() === 'redesign',
+      currentShellWording() !== 'classic',
       resolveTranslations(locale).settings.connections
     )
 

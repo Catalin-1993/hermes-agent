@@ -28,9 +28,10 @@ vi.mock('@/components/pane-shell/tree/store', async importOriginal => ({
 
 import { createClientSessionState } from '@/lib/chat-runtime'
 import { requestGatewayForAgent } from '@/store/gateway'
+import { $proMode } from '@/store/pro-mode'
 import { $activeGatewayProfile, $newChatProfile, $profiles } from '@/store/profile'
 import { $projectScope, ALL_PROJECTS } from '@/store/project-scope'
-import { setConnection } from '@/store/session'
+import { $sessions, $unlistedSessionOwnerRows, setConnection } from '@/store/session'
 import { $sessionTiles } from '@/store/session-states'
 
 import type { ClientSessionState } from '../../../types'
@@ -90,6 +91,9 @@ describe('openNewSessionTile owner route', () => {
 
   afterEach(() => {
     cleanup()
+    $proMode.set(false)
+    $sessions.set([])
+    $unlistedSessionOwnerRows.set([])
     $sessionTiles.set([])
     $newChatProfile.set(null)
     $activeGatewayProfile.set('default')
@@ -124,5 +128,32 @@ describe('openNewSessionTile owner route', () => {
     })
 
     expect($sessionTiles.get()).toContainEqual(expect.objectContaining({ ownerRoute: route, storedSessionId }))
+  })
+
+  it.each([
+    { brain: false, listed: true },
+    { brain: true, listed: false }
+  ])('puts a chat nothing was said in on the list: $listed, with Brain on: $brain', async ({ brain, listed }) => {
+    $proMode.set(brain)
+
+    const requestGateway = vi.fn(
+      async () =>
+        ({
+          info: { cwd: '', model: 'test-model', skills: {}, tools: {} },
+          session_id: RUNTIME_SESSION_ID,
+          stored_session_id: 'blank-tab'
+        }) as never
+    )
+
+    let handle: Actions | null = null
+    render(<Harness onReady={value => (handle = value)} requestGateway={requestGateway} />)
+    await waitFor(() => expect(handle).not.toBeNull())
+    await act(async () => {
+      await handle!.openNewSessionTile('center')
+    })
+
+    expect($sessionTiles.get()).toContainEqual(expect.objectContaining({ storedSessionId: 'blank-tab' }))
+    expect($sessions.get().some(({ id }) => id === 'blank-tab')).toBe(listed)
+    expect($unlistedSessionOwnerRows.get().some(({ id }) => id === 'blank-tab')).toBe(!listed)
   })
 })

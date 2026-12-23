@@ -15,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@hermes/plugin-sdk'
-import type { HTMLAttributes } from 'react'
+import type { CSSProperties, HTMLAttributes } from 'react'
 
 import { AgentActions, BudgetMeter, Sparkline, type Status, STATUS_TONE } from './agents-view'
 import { $agentFile } from './api'
@@ -24,8 +24,9 @@ import { type AgentWork, type OrgLevel } from './org-model'
 import type { TeamRow } from './overview-model'
 import { cadenceLabel } from './rhythm-tab'
 import { TEAM } from './team-copy'
+import { tint } from './tones'
 import type { AgentControl, AgentRhythm, KanbanProfile } from './types'
-import { ago, Avatar, type KanbanText } from './ui'
+import { AgentName, ago, Avatar, type KanbanText } from './ui'
 
 export interface MemberProps {
   color: string
@@ -78,7 +79,7 @@ function MoveMenu({ managers, onMove, profile }: Pick<MemberProps, 'managers' | 
         {managers.map(manager => (
           <DropdownMenuItem key={manager.name} onSelect={() => onMove(manager.name)}>
             <Avatar name={manager.name} size="1rem" />
-            {manager.name}
+            <AgentName profile={manager.name} />
           </DropdownMenuItem>
         ))}
         {!profile.reports_to && managers.length === 0 && <DropdownMenuItem disabled>{TEAM.menu.none}</DropdownMenuItem>}
@@ -115,7 +116,7 @@ export function MemberCard(props: MemberProps) {
   return (
     <div
       className={cn(
-        'group/member flex flex-col gap-3 rounded-2xl border bg-(--ui-bg-elevated) p-3.5 shadow-[0_1px_0_rgb(255_255_255/0.03)_inset] transition-[box-shadow,opacity,border-color,transform]',
+        'kanban-member group/member flex flex-col gap-3 rounded-2xl border bg-(--ui-bg-elevated) p-3.5 shadow-[0_1px_0_rgb(255_255_255/0.03)_inset] transition-[box-shadow,opacity,border-color,transform]',
         'border-(--ui-stroke-tertiary) hover:border-(--ui-stroke-secondary)',
         dense ? 'w-60 gap-2.5 p-3' : 'w-80',
         dragging && 'opacity-50'
@@ -125,10 +126,12 @@ export function MemberCard(props: MemberProps) {
       onClick={event =>
         !(event.target as HTMLElement).closest('button, a, input, [role="menuitem"]') && $agentFile.set(profile.name)
       }
-      style={{
-        backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${color} 9%, transparent), transparent 55%)`,
-        boxShadow: highlight ? `0 0 0 2px ${color}` : undefined
-      }}
+      style={
+        {
+          '--kanban-member': color,
+          boxShadow: highlight ? `0 0 0 2px ${color}` : undefined
+        } as CSSProperties
+      }
       {...dnd}
     >
       <div className="flex items-start gap-3">
@@ -155,7 +158,7 @@ export function MemberCard(props: MemberProps) {
               </span>
             )}
             <span className="block truncate text-[1rem] leading-tight font-semibold text-foreground">
-              {profile.name}
+              <AgentName profile={profile.name} />
             </span>
             <span
               className={cn(
@@ -173,7 +176,7 @@ export function MemberCard(props: MemberProps) {
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium"
           style={{
-            backgroundColor: `color-mix(in srgb, ${STATUS_TONE[status]} 14%, transparent)`,
+            backgroundColor: tint(STATUS_TONE[status]),
             color: STATUS_TONE[status]
           }}
         >

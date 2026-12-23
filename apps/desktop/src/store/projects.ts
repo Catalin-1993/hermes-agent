@@ -206,8 +206,9 @@ export function followEnteredProjectCwd(cwd: string): void {
 
 // The project (explicit or auto) that owns `cwd` (projectForCwd). Null when no
 // project covers it (it'll surface as a fresh auto-project on the next tree refresh).
-export function projectIdForCwd(cwd: string): null | string {
-  return projectForCwd($projectTree.get(), cwd)?.id ?? null
+// A component passes the tree it follows: read in here, the answer would be kept from before the tree loaded.
+export function projectIdForCwd(cwd: string, tree = $projectTree.get()): null | string {
+  return projectForCwd(tree, cwd)?.id ?? null
 }
 
 // The display NAME of the explicit, named project owning `cwd`, or null when the
@@ -218,8 +219,8 @@ export function projectIdForCwd(cwd: string): null | string {
 // the backend `_project_info_for_cwd`, which only resolves projects.db rows, so
 // the desktop and TUI name the same session identically without threading a
 // second per-session copy through session.info.
-export function projectNameForCwd(cwd: string): null | string {
-  const named = $projectTree.get().filter(project => !project.isAuto && !project.isNoProject)
+export function projectNameForCwd(cwd: string, tree = $projectTree.get()): null | string {
+  const named = tree.filter(project => !project.isAuto && !project.isNoProject)
 
   return projectForCwd(named, cwd)?.label ?? null
 }
@@ -913,7 +914,7 @@ export async function moveSessionToProject(
       // A null id is the window's own route, which the REST helper resolves when it sends: after a
       // machine switch that is the other machine, so the write cannot follow the move.
       if (!owner.connectionId && activeGatewayConnectionId() !== owner.connectionId) {
-        throw new Error('Active Hermes connection changed during the move')
+        throw new Error('Active Brain connection changed during the move')
       }
 
       const updated = await setSessionProjectMembershipRemote(sessionId, membership, {

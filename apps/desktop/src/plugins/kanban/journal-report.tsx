@@ -10,20 +10,21 @@ import type { ReactNode } from 'react'
 
 import { JOURNAL } from './journal-copy'
 import { journalSummary, type JournalType, messagesOf, parseEntry, type Series, tableSeries } from './journal-model'
+import { tint, TONE } from './tones'
 import type { JournalEntry } from './types'
-import { Avatar } from './ui'
+import { AgentName, Avatar } from './ui'
 
 export const TYPE_META: Record<string, { icon: string; tone: string }> = {
-  conversation: { icon: 'comment-discussion', tone: '#a78bfa' },
-  decision: { icon: 'verified', tone: '#60a5fa' },
-  report: { icon: 'file-text', tone: '#34d399' }
+  conversation: { icon: 'comment-discussion', tone: TONE.violet },
+  decision: { icon: 'verified', tone: TONE.blue },
+  report: { icon: 'file-text', tone: TONE.green }
 }
 
 export const OUTCOME_TONE: Record<string, string> = {
-  answered: '#60a5fa',
-  approved: '#34d399',
-  changes_requested: '#fbbf24',
-  unblocked: '#a78bfa'
+  answered: TONE.blue,
+  approved: TONE.green,
+  changes_requested: TONE.amber,
+  unblocked: TONE.violet
 }
 
 export const outcomeLabel = (outcome: string) =>
@@ -209,7 +210,7 @@ function Bars({ series }: { series: Series }) {
             <span
               className="block h-full rounded-full"
               style={{
-                backgroundColor: point.value < 0 ? '#f87171' : '#60a5fa',
+                backgroundColor: point.value < 0 ? TONE.red : TONE.blue,
                 width: `${(Math.abs(point.value) / most) * 100}%`
               }}
             />
@@ -292,7 +293,7 @@ export function EntryReport({ content, entry }: { content: string; entry: Journa
         <div className="flex flex-wrap items-center gap-2 text-[0.75rem]">
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold"
-            style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 14%, transparent)`, color: meta.tone }}
+            style={{ backgroundColor: tint(meta.tone), color: meta.tone }}
           >
             <Codicon name={meta.icon} size="0.8rem" />
             {JOURNAL.types[entry.type as keyof typeof JOURNAL.types] ?? entry.type}
@@ -301,7 +302,7 @@ export function EntryReport({ content, entry }: { content: string; entry: Journa
             <span
               className="rounded-full px-2.5 py-0.5 font-medium"
               style={{
-                backgroundColor: `color-mix(in srgb, ${OUTCOME_TONE[entry.outcome] ?? 'var(--ui-text-tertiary)'} 14%, transparent)`,
+                backgroundColor: tint(OUTCOME_TONE[entry.outcome] ?? 'var(--ui-text-tertiary)'),
                 color: OUTCOME_TONE[entry.outcome] ?? 'var(--ui-text-secondary)'
               }}
             >
@@ -311,7 +312,7 @@ export function EntryReport({ content, entry }: { content: string; entry: Journa
           {entry.agent && (
             <span className="inline-flex items-center gap-1 text-(--ui-text-secondary)">
               <Avatar name={entry.agent} size="1rem" />
-              {entry.agent}
+              <AgentName profile={entry.agent} />
             </span>
           )}
           <span className="text-(--ui-text-tertiary)">

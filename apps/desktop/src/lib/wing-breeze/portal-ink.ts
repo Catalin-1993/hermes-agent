@@ -10,8 +10,8 @@ import { useEffect, useState } from 'react'
 const FALLBACK_DARK = '#8585ff'
 const FALLBACK_LIGHT = '#0000f2'
 
-/** The root attributes a colour change arrives on: mode, shell, accent pick, custom skin. */
-const INK_ATTRIBUTES = ['class', 'style', 'data-shell', 'data-portal-accent', 'data-custom-skin']
+/** The root attributes a colour change arrives on: mode, shell, accent pick, custom skin, Pro Mode. */
+const INK_ATTRIBUTES = ['class', 'style', 'data-shell', 'data-portal-accent', 'data-custom-skin', 'data-pro-mode']
 
 /** Resolve the brand ink through an actual element's `color` property when mounted so `color-mix()`,
  *  `hsl()`, or `oklch()` skins resolve to an `rgb(...)` / `color(srgb ...)` value the engine parses;

@@ -92,7 +92,7 @@ const en = {
   workspacePageDescription: 'Where this agent works and how its code runs.',
   limitsPageDescription: 'Where this agent’s commands run, and how far a run can go.',
   providersPageDescription: 'Accounts and keys this agent uses to reach models.',
-  messagingPageDescription: 'Channels where you can talk to this agent outside Hermes.',
+  messagingPageDescription: 'Channels where you can talk to this agent outside Brain.',
   deleteAgentTitle: (name: string) => `Delete ${name}?`,
   deleteAgentDescription:
     'This deletes the agent and its folder, with its chats, memory and skills. This can’t be undone.',

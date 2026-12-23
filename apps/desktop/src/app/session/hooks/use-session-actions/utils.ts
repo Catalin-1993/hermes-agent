@@ -26,6 +26,7 @@ import {
   $sessions,
   commitWorkspaceCwdForSelectedSession,
   getSessionOwnerHint,
+  isUnsentSession,
   knownSessionOwner,
   ownerLookupSessionRows,
   releaseWorkspaceCwdOwner,
@@ -1815,8 +1816,10 @@ function upsertResolvedSession(
   // inserting it into $sessions paints a sidebar row until the next refresh,
   // and the keep-list then holds it there (#113273). Park it on the off-list
   // owner atom the draft stubs ride — owner resolution still finds it via
-  // ownerLookupSessionRows, the sidebar never does.
-  if (session.hidden) {
+  // ownerLookupSessionRows, the sidebar never does. A chat nothing was said in
+  // yet waits there too, as it did before the app was closed: the next refresh
+  // leaves it out of $sessions, and its open tab would lose its row and face.
+  if (session.hidden || isUnsentSession(session)) {
     setUnlistedSessionOwnerRows(prev => [
       session,
       ...prev.filter(existing => (existing._lineage_root_id ?? existing.id) !== lineage)

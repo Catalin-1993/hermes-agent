@@ -8,7 +8,7 @@ export {
   sortProjectsForOverview,
   useRepoWorktreeMap
 } from './model'
-export { ProjectBackRow, ProjectOverviewRow } from './overview-row'
+export { ProjectBackRow, ProjectOverviewRow, SortableProjectOverviewRow } from './overview-row'
 export { ProjectMenu } from './project-menu'
 export { useGatewayProjectTree } from './use-gateway-project-tree'
 export { SidebarWorkspaceGroup } from './workspace-group'

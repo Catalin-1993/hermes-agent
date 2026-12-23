@@ -89,7 +89,7 @@ export class FaceBoundary extends Component<Props, State> {
     return (
       <div className="grid flex-1 place-items-center p-6" data-kanban-face-error={this.props.view}>
         <div className="flex max-w-md flex-col items-center gap-2 text-center">
-          <Codicon className="text-[#f87171]" name="warning" size="1.2rem" />
+          <Codicon className="text-[var(--kanban-red,#f87171)]" name="warning" size="1.2rem" />
           <p className="text-[0.9375rem] font-medium text-foreground">This view hit a problem</p>
           <p className="text-[0.8125rem] break-words text-(--ui-text-tertiary)">{error.message}</p>
           <div className="flex items-center gap-2">

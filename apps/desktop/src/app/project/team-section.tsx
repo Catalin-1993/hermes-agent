@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
 import { profileColor, profileColorSoft } from '@/lib/profile-color'
-import { $profiles, profileLabel } from '@/store/profile'
+import { $profiles, agentTitle } from '@/store/profile'
 import { requestStartWorkSession } from '@/store/projects'
 
 import { mentionOf } from './agent-menu-rows'
@@ -35,7 +35,7 @@ export function TeamSection({ folder, listOpen = true }: { folder: null | string
       {listOpen && (
         <ul className="flex flex-col gap-1.5">
           {agents.map(agent => {
-            const name = profileLabel(agent)
+            const name = agentTitle(agent)
 
             return (
               <li

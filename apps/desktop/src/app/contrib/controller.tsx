@@ -4,24 +4,23 @@ import { useStore } from '@nanostores/react'
 import { atom, computed } from 'nanostores'
 import type { CSSProperties, ReactElement, PointerEvent as ReactPointerEvent } from 'react'
 
-import { SessionDraftTitle } from '@/app/chat/session-draft-title'
+import { SessionDraftTitle, sessionDraftTitleText } from '@/app/chat/session-draft-title'
 import { SessionStatusDot } from '@/app/chat/session-status-dot'
 import { PALETTE_AREA, type PaletteContribution, paletteToggle } from '@/app/command-palette/contrib'
 import { closeFilesPane } from '@/app/contrib/close-files-pane'
-import { OverviewTabTitle } from '@/app/pro/activity-sections'
 import { bindBrainPanelView } from '@/app/pro/brain-panel'
+import { SidePanelPage, SidePanelTitle } from '@/app/pro/brain-panel-pane'
 import { bindChatToolPanels, bindChatToolRouteCollapse } from '@/app/redesign/chat-tool-panel'
 import { developerToolSizing, installDeveloperToolPanelWidth } from '@/app/redesign/developer-tool-panel'
-import { OverviewPane } from '@/app/redesign/overview-pane'
-import { PortalSheetTools, usePortalZoneHeader } from '@/app/redesign/portal-conversation-header'
+import { portalSheetHead, usePortalZoneHeader } from '@/app/redesign/portal-conversation-header'
 import { type StatusbarItem } from '@/app/shell/statusbar-controls'
 import { InlinePreviewDirective } from '@/components/assistant-ui/inline-preview-directive'
-import { BotChatTabLead, isCanonicalBotChatSession } from '@/components/chat-agent-tab'
+import { BotChatTabLead, DraftChatTabLead, isCanonicalBotChatSession } from '@/components/chat-agent-tab'
 import { FloatingVideoHost } from '@/components/floating-video/floating-video-host'
 import { IdleMount } from '@/components/idle-mount'
 import { $layoutEditMode, toggleLayoutEditMode } from '@/components/pane-shell/edit-mode'
 import { allPaneIds } from '@/components/pane-shell/tree/model'
-import { provideSheetTools, provideZoneHeader } from '@/components/pane-shell/tree/renderer/zone-header-provider'
+import { provideSheetHead, provideZoneHeader } from '@/components/pane-shell/tree/renderer/zone-header-provider'
 import {
   $layoutTree,
   bindPaneVisibility,
@@ -263,7 +262,7 @@ registry.registerMany([
 // tool panel has one shared width (redesign/developer-tool-panel.ts), classic sizes each pane on its
 // own. A shell flip re-registers them in place; the render functions are shared constants, so the
 // panes keep their mounted bodies.
-const renderOverviewPane = () => idle(<OverviewPane />)
+const renderOverviewPane = () => idle(<SidePanelPage />)
 const renderTerminalPane = () => <WiredPane part="terminal" />
 const renderFilesPane = () => idle(<FilesPane />)
 const renderReviewPane = () => idle(<ReviewPaneContent />)
@@ -285,7 +284,7 @@ const toolPanes = (portal: boolean) => [
         : { width: FILE_BROWSER_DEFAULT_WIDTH, minWidth: FILE_BROWSER_MIN_WIDTH, maxWidth: FILE_BROWSER_MAX_WIDTH }),
       tabLead: portal ? () => <Codicon name="dashboard" size="0.8125rem" /> : undefined,
       // Brain (Pro Mode) folds its own tab into this one, so it is named for what it now holds.
-      tabTitle: () => <OverviewTabTitle />,
+      tabTitle: () => <SidePanelTitle />,
       tabTitleText: () => ($proMode.get() ? 'Activity' : 'Overview')
     },
     render: renderOverviewPane
@@ -565,8 +564,8 @@ const syncWorkspaceTitle = () => {
     : undefined
   // A canonical bot chat's face lives in its tab, so only that main tab gets a
   // lead; every other Portal main tab keeps today's icon-less width.
-  // In Brain every chat names its agent there.
-  const agentFace = Boolean(selected && ($proMode.get() || isCanonicalBotChatSession(selected)))
+  // In Brain every chat names its agent there, one not sent yet included.
+  const agentFace = $proMode.get() || Boolean(selected && isCanonicalBotChatSession(selected))
 
   registry.register({
     id: 'workspace',
@@ -584,17 +583,20 @@ const syncWorkspaceTitle = () => {
       // A bot-mode agent chat's tab is the one exception: its face replaces
       // the floating identity pill so Advanced mode names the agent once.
       tabLead: $portalShell.get()
-        ? agentFace && selected
-          ? () => (
-              <BotChatTabLead
-                sessionId={selected}
-                title={
-                  stored
-                    ? storedSessionTitle(stored)
-                    : ($botChatScopes.get()[selected]?.workspaceTabTitle ?? NEW_SESSION_TITLE)
-                }
-              />
-            )
+        ? agentFace
+          ? () =>
+              selected ? (
+                <BotChatTabLead
+                  sessionId={selected}
+                  title={
+                    stored
+                      ? storedSessionTitle(stored)
+                      : ($botChatScopes.get()[selected]?.workspaceTabTitle ?? NEW_SESSION_TITLE)
+                  }
+                />
+              ) : (
+                <DraftChatTabLead />
+              )
           : undefined
         : () => <SessionStatusDot session={stored} storedSessionId={selected} />,
       // A draft's name lives in its composer, not in any session row, so the
@@ -604,6 +606,7 @@ const syncWorkspaceTitle = () => {
         : stored
           ? undefined
           : () => <SessionDraftTitle scope={selected} />,
+      tabTitleText: owned || stored ? undefined : () => sessionDraftTitleText(selected),
       // That control stands on its own in the strip, not dressed as a tab.
       tabPlain: Boolean(owned),
       // Pages aren't tab-able: the main zone's bar stands down while one shows.
@@ -883,7 +886,7 @@ registerPaneOpener('sessions', () => {
 registerPaneCloser('files', closeFilesPane)
 // The redesign's conversation header stands in for chat-only tab strips in every zone.
 provideZoneHeader(usePortalZoneHeader)
-provideSheetTools(PortalSheetTools)
+provideSheetHead(portalSheetHead)
 
 // ---------------------------------------------------------------------------
 

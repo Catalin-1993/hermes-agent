@@ -46,24 +46,25 @@ import { canReportTo } from './org-model'
 import { useOrgMove, useRoster } from './org-view'
 import { teamRows } from './overview-model'
 import { RhythmTab } from './rhythm-tab'
+import { tint, TONE } from './tones'
 import type { AgentControl, AgentFile, KanbanBoard, KanbanProfile } from './types'
-import { ago, Avatar, columnLabel, duration, errText, FIELD_LABEL, type KanbanText, useKanban } from './ui'
+import { AgentName, ago, Avatar, columnLabel, duration, errText, FIELD_LABEL, type KanbanText, useKanban } from './ui'
 
 type Tab = 'instructions' | 'overview' | 'rhythm' | 'schedule' | 'work'
 
 const OUTCOME_TONE: Record<string, string> = {
-  blocked: '#fb923c',
-  completed: '#34d399',
-  crashed: '#f87171',
-  gave_up: '#f87171',
-  running: '#60a5fa',
-  spawn_failed: '#f87171',
-  timed_out: '#f87171'
+  blocked: TONE.orange,
+  completed: TONE.green,
+  crashed: TONE.red,
+  gave_up: TONE.red,
+  running: TONE.blue,
+  spawn_failed: TONE.red,
+  timed_out: TONE.red
 }
 
 const TILE = 'flex min-w-0 flex-col gap-1.5 rounded-lg bg-(--ui-bg-quinary) p-3'
 
-const rateTone = (rate: number) => (rate >= 80 ? '#34d399' : rate >= 50 ? '#fbbf24' : '#f87171')
+const rateTone = (rate: number) => (rate >= 80 ? TONE.green : rate >= 50 ? TONE.amber : TONE.red)
 
 /** Seconds as the owner reads a run: "42s", "6m", "1h 20m". */
 function runLength(seconds: null | number): string {
@@ -121,9 +122,9 @@ function Tile({ children, label }: { children: ReactNode; label: string }) {
 /** Completed / failed / blocked over the window, as one split bar with the counts under it. */
 function RunSplit({ file, k }: { file: AgentFile; k: KanbanText }) {
   const parts = [
-    ['completed', file.stats.completed, '#34d399'],
-    ['failed', file.stats.failed, '#f87171'],
-    ['blocked', file.stats.blocked, '#fb923c']
+    ['completed', file.stats.completed, TONE.green],
+    ['failed', file.stats.failed, TONE.red],
+    ['blocked', file.stats.blocked, TONE.orange]
   ] as const
 
   const total = parts.reduce((sum, [, n]) => sum + n, 0)
@@ -417,7 +418,7 @@ export function ManagerMenu({
       <DropdownMenuTrigger asChild>
         <Button size="sm" variant="outline">
           {boss ? <Avatar name={boss} size="1rem" /> : <Codicon name="arrow-up" size="0.8rem" />}
-          {boss || k.file.nobody}
+          {boss ? <AgentName profile={boss} /> : k.file.nobody}
           <Codicon name="chevron-down" size="0.7rem" />
         </Button>
       </DropdownMenuTrigger>
@@ -434,7 +435,7 @@ export function ManagerMenu({
         {options.map(other => (
           <DropdownMenuItem key={other.name} onSelect={() => void move(profile.name, other.name)}>
             <Avatar name={other.name} size="0.875rem" />
-            {other.name}
+            <AgentName profile={other.name} />
             {other.title && <span className="text-(--ui-text-tertiary)">· {other.title}</span>}
           </DropdownMenuItem>
         ))}
@@ -466,11 +467,13 @@ function Header({
         <Avatar name={profile.name} size="3rem" />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <DialogTitle className="truncate text-lg font-semibold">{profile.name}</DialogTitle>
+            <DialogTitle className="truncate text-lg font-semibold">
+              <AgentName profile={profile.name} />
+            </DialogTitle>
             <span
               className="inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[0.625rem] font-medium"
               style={{
-                backgroundColor: `color-mix(in srgb, ${STATUS_TONE[status]} 14%, transparent)`,
+                backgroundColor: tint(STATUS_TONE[status]),
                 color: STATUS_TONE[status]
               }}
             >
@@ -500,7 +503,7 @@ function Header({
                 type="button"
               >
                 <Avatar name={name} size="1.1rem" />
-                {name}
+                <AgentName profile={name} />
               </button>
             ))}
           </span>

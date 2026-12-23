@@ -73,8 +73,8 @@ export function useWorkspaceStatusbarItem({
   const projectTree = useStore($projectTree)
 
   const isHome = !currentCwd
-  const projectName = isHome ? '' : projectNameForCwd(currentCwd)
-  const activeProjectId = isHome ? null : projectIdForCwd(currentCwd)
+  const projectName = isHome ? '' : projectNameForCwd(currentCwd, projectTree)
+  const activeProjectId = isHome ? null : projectIdForCwd(currentCwd, projectTree)
 
   const targetId = primaryFocused ? undefined : focusedRuntimeId || null
   const canChangeWorkspace = targetId !== null && !focusedOnOtherGateway

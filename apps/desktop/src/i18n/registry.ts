@@ -9,9 +9,9 @@
  * has a function is wrapped into a positional `{0}`/`{1}` formatter.
  *
  * Resolution order for one id: bundled <id> (or en) → the redesigned shell's
- * wording overlay when this window renders that shell (`./redesign`) →
- * registrations in the order they arrived (last wins per key), so packs win
- * over both shells' wording. `$appLocaleVersion` bumps on every change so
+ * wording overlay when this window renders that shell (`./redesign`), and
+ * Brain's few words over it (`./brain-wording`) → registrations in the order
+ * they arrived (last wins per key), so packs win over every shell's wording. `$appLocaleVersion` bumps on every change so
  * React translators re-resolve; the shell is read per call from the
  * presentation leaf, so a toggle flip re-resolves without a reload. Picker
  * metadata (endonym, English name, direction) is composed with the bundled
@@ -28,8 +28,9 @@ import {
 } from '@hermes/shared/i18n'
 import { atom } from 'nanostores'
 
-import { portalPresentation } from '@/store/shell-presentation'
+import { brainPresentation, portalPresentation } from '@/store/shell-presentation'
 
+import { brainWording } from './brain-wording'
 import { isBundledLocale, TRANSLATIONS } from './catalog'
 import { redesignCatalog } from './redesign'
 import type { Locale, Translations } from './types'
@@ -65,8 +66,9 @@ interface Entry extends RegisteredLocaleMeta {
   translations?: Record<string, unknown>
 }
 
-/** Which shell's wording a catalog is in. Classic is the base catalog verbatim. */
-export type ShellWording = 'classic' | 'redesign'
+/** Which shell's wording a catalog is in. Classic is the base catalog verbatim; Brain (Pro Mode) is the redesign's
+ *  with its own few words over it (`./brain-wording`). */
+export type ShellWording = 'brain' | 'classic' | 'redesign'
 
 const entries = new Map<Locale, Entry[]>()
 const resolved = new Map<string, { version: number; value: Translations }>()
@@ -259,13 +261,13 @@ export function registeredLocaleMeta(locale: Locale): RegisteredLocaleMeta[] {
 
 /** The wording a window renders: the redesign's when it shows the portal shell (never a popped-out
  *  Browser, which always renders classic). */
-export function shellWordingFor(portalShell: boolean): ShellWording {
-  return portalShell ? 'redesign' : 'classic'
+export function shellWordingFor(portalShell: boolean, brain: boolean): ShellWording {
+  return portalShell ? (brain ? 'brain' : 'redesign') : 'classic'
 }
 
 /** THIS window's wording right now, for translators outside React. */
 export function currentShellWording(): ShellWording {
-  return shellWordingFor(portalPresentation())
+  return shellWordingFor(portalPresentation(), brainPresentation())
 }
 
 /** The merged catalog for `locale` in `shell`'s wording: bundled (or English),
@@ -280,7 +282,11 @@ export function resolveTranslations(locale: Locale, shell: ShellWording = curren
     return cached.value
   }
 
-  let value = shell === 'redesign' ? redesignCatalog(locale, baseCatalog(locale)) : baseCatalog(locale)
+  let value = shell === 'classic' ? baseCatalog(locale) : redesignCatalog(locale, baseCatalog(locale))
+
+  if (shell === 'brain') {
+    value = mergeTranslations<Translations>(value, brainWording(locale))
+  }
 
   for (const entry of entries.get(locale) ?? []) {
     if (entry.translations) {

@@ -52,10 +52,10 @@ function useCanRevealLocally(storedSession: null | string): boolean {
 }
 
 /** The folder's label for a chip or a menu row: the project's name, else the folder's own name. */
-export function workspaceLabel(cwd: string, fallback: string): string {
+export function workspaceLabel(cwd: string, fallback: string, projects: SidebarProjectTree[]): string {
   const current = cwd.trim()
 
-  return current ? projectNameForCwd(current) || pathLeaf(current) : fallback
+  return current ? projectNameForCwd(current, projects) || pathLeaf(current) : fallback
 }
 
 /**
@@ -68,7 +68,7 @@ export function WorkspaceMenuItems({ cwd }: { cwd: string }) {
   const storedSession = useStore($selectedStoredSessionId)
   const current = cwd.trim()
   const canRevealLocally = useCanRevealLocally(storedSession)
-  const currentId = current ? projectIdForCwd(current) : null
+  const currentId = current ? projectIdForCwd(current, projects) : null
 
   const choices = projects
     .filter(project => !project.isNoProject && !project.archived && projectRootCwd(project))
@@ -143,7 +143,7 @@ export function WorkspaceMenuItems({ cwd }: { cwd: string }) {
 export function WorkspaceChip({ cwd }: { cwd: string }) {
   const { t } = useI18n()
   const current = cwd.trim()
-  const label = workspaceLabel(cwd, t.rightSidebar.openFolder)
+  const label = workspaceLabel(cwd, t.rightSidebar.openFolder, useStore($projectTree))
 
   return (
     <DropdownMenu>

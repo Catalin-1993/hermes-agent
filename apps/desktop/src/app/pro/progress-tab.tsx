@@ -12,12 +12,17 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { chatMessageText } from '@/lib/chat-messages/parts'
 import { cn } from '@/lib/utils'
-import { $busy, $currentCwd, $messages } from '@/store/session'
-import { $activeSessionId } from '@/store/session'
 import { $focusedStoredSessionId } from '@/store/session-focus'
 import { $todosBySession } from '@/store/todos'
 
-import type { CatchUp, CatchUpStatus, ChatBoard, NoteStatus, ProjectMap } from './board-model'
+import {
+  type CatchUp,
+  type CatchUpStatus,
+  type ChatBoard,
+  NOTE_ORDER,
+  type NoteStatus,
+  type ProjectMap
+} from './board-model'
 import {
   $boardErrors,
   $boardWriting,
@@ -28,13 +33,12 @@ import {
   writeChatBoard,
   writeProjectMap
 } from './board-store'
+import { $chatBusy, $chatCwd, $chatMessages, $chatRuntimeId } from './chat-on-screen'
 import { Card, Dot, Empty, useAgo } from './pro-ui'
 
-const NOTE_ORDER: readonly NoteStatus[] = ['done', 'now', 'next', 'talked', 'failed']
-
 function useChatSource() {
-  const messages = useStore($messages)
-  const runtimeId = useStore($activeSessionId)
+  const messages = useStore($chatMessages)
+  const runtimeId = useStore($chatRuntimeId)
   const storedId = useStore($focusedStoredSessionId)
   const todos = useStore($todosBySession)[runtimeId ?? ''] ?? []
 
@@ -68,7 +72,7 @@ function ChatView({ catchUp }: { catchUp: ReactNode }) {
   const { t } = useI18n()
   const copy = t.pro.board
   const { key, lines, steps, todos } = useChatSource()
-  const busy = useStore($busy)
+  const busy = useStore($chatBusy)
   const board: ChatBoard | undefined = useStore($chatBoards)[key]
   const writingNow = Boolean(useStore($boardWriting)[`chat:${key}`])
   const error = useStore($boardErrors)[`chat:${key}`]
@@ -176,7 +180,7 @@ function NotesBoard({ board }: { board: ChatBoard }) {
 function ProjectView({ boardWhere }: { boardWhere: string }) {
   const { t } = useI18n()
   const copy = t.pro.board
-  const path = useStore($currentCwd) ?? ''
+  const path = useStore($chatCwd)
   const map: ProjectMap | undefined = useStore($projectMaps)[path]
   const writingNow = Boolean(useStore($boardWriting)[`map:${path}`])
   const error = useStore($boardErrors)[`map:${path}`]
@@ -341,7 +345,7 @@ function ProjectCard({ boardWhere }: { boardWhere: string }) {
   const { t } = useI18n()
   const copy = t.pro.board
   const [open, setOpen] = useState(false)
-  const path = useStore($currentCwd) ?? ''
+  const path = useStore($chatCwd)
   const map: ProjectMap | undefined = useStore($projectMaps)[path]
   const done = map?.milestones.filter(step => step.done).length ?? 0
   const total = map?.milestones.length ?? 0
@@ -390,7 +394,7 @@ export function ProgressTab() {
   const { t } = useI18n()
   const copy = t.pro.board
   const [catchUpOpen, setCatchUpOpen] = useState(false)
-  const path = useStore($currentCwd) ?? ''
+  const path = useStore($chatCwd)
   const { key } = useChatSource()
   const board = useStore($chatBoards)[key]
   const catchUp = useStore($catchUps)[path]

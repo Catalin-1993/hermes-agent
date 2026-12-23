@@ -5,6 +5,8 @@
  * own process. On by default.
  */
 
+import './portfolio.css'
+
 import {
   type HermesPlugin,
   host,

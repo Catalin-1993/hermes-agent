@@ -1,20 +1,28 @@
 import { atom, computed, type WritableAtom } from 'nanostores'
 
-import { allPaneIds, type LayoutNode } from '@/components/pane-shell/tree/model'
-import { $hiddenTreePanes, $layoutTree, $narrowViewport } from '@/components/pane-shell/tree/store'
+import { allPaneIds } from '@/components/pane-shell/tree/model'
+import { $layoutTree, $narrowViewport } from '@/components/pane-shell/tree/store'
 import { $routeCollapsedPanes, setPaneRouteCollapsed } from '@/components/pane-shell/tree/store-route-collapse'
 import { persistentAtom } from '@/lib/persisted'
 import { $fileBrowserOpen } from '@/store/layout'
 import { $overviewOpen } from '@/store/overview-pane'
 import { currentSessionId } from '@/store/preview-ownership'
+import { $proMode } from '@/store/pro-mode'
 import { $reviewOpen } from '@/store/review'
-import { $focusedStoredSessionId, TILE_PANE_PREFIX } from '@/store/session-focus'
+import { $focusedStoredSessionId } from '@/store/session-focus'
 import { $portalShell } from '@/store/shell-variant'
 import { registerToolOpenState } from '@/store/tool-panel-panes'
 
 import { $terminalTakeover } from '../right-sidebar/store'
 
-import { evacuateToolsFromSessions, isTool, moveHiddenPanel } from './developer-tool-panel'
+import { chatPanesOnScreen } from './chats-on-screen'
+import {
+  evacuateToolsFromSessions,
+  isTool,
+  moveHiddenPanel,
+  prepareDeveloperToolPanel,
+  toolsApart
+} from './developer-tool-panel'
 /**
  * The redesign's right-hand panel belongs to the chat on screen (design review 2026-11-17): no page
  * shows it, and every chat comes back to the panel it had.
@@ -122,47 +130,6 @@ export function adoptDraftToolPanel(storedSessionId: string): void {
   draftTools = null
 }
 
-const isChatPaneId = (paneId?: string): boolean =>
-  paneId === 'workspace' || Boolean(paneId?.startsWith(TILE_PANE_PREFIX))
-
-/** Count chat panes currently visible side-by-side in the layout tree. When more than one chat
- *  pane is on screen at once, they share the window's right-hand tool panel: hovering or clicking
- *  between visible split panes must not open/close that panel and shift the split divider under
- *  the pointer (which causes a rapid open/close feedback loop and closes Terminal mid-reach). */
-function visibleChatPaneCount(): number {
-  const tree = $layoutTree.get()
-
-  if (!tree) {
-    return 0
-  }
-
-  const hidden = $hiddenTreePanes.get()
-  const routeCollapsed = $routeCollapsedPanes.get()
-  let count = 0
-
-  const visit = (node: LayoutNode) => {
-    if (node.type === 'split') {
-      node.children.forEach(visit)
-
-      return
-    }
-
-    if (node.minimized) {
-      return
-    }
-
-    const active = node.active ?? node.panes[0]
-
-    if (active && isChatPaneId(active) && !hidden.has(active) && !routeCollapsed.has(active)) {
-      count += 1
-    }
-  }
-
-  visit(tree)
-
-  return count
-}
-
 /** Follow the focused chat: record its tools while it is focused, put them back when it returns.
  *  Redesign only; classic keeps one panel for the whole window. */
 export function bindChatToolPanels(): () => void {
@@ -242,7 +209,10 @@ export function bindChatToolPanels(): () => void {
     }
     shown = chat
 
-    if (visibleChatPaneCount() > 1) {
+    // Side by side, chats share the window's panel: hovering or clicking from one to the other must not
+    // open or close it and shift the divider under the pointer (a rapid open/close loop that closed
+    // Terminal mid-reach).
+    if (chatPanesOnScreen().length > 1) {
       return
     }
 
@@ -257,9 +227,21 @@ export function bindChatToolPanels(): () => void {
       remember(chat, tools)
     }
   }
+
+  // Brain (Pro Mode): a narrow window has no panel to gather a tool into, so one opened there joins it once the window
+  // is wide again. A tool that stood apart before is where the user put it.
+  let apart: readonly string[] = []
+
   const onViewportChange = (narrow: boolean) => {
-    if (!narrow && $portalShell.get()) {
+    if (narrow) {
+      apart = toolsApart()
+    } else if ($portalShell.get()) {
       evacuateToolsFromSessions()
+      const opened = $proMode.get() ? toolsApart().find(id => !apart.includes(id)) : undefined
+
+      if (opened) {
+        prepareDeveloperToolPanel(opened)
+      }
     }
   }
 

@@ -24,6 +24,37 @@ stau sus.
 
 ## Nelansat
 
+### Un design nou, mai simplu — 23 decembrie 2026
+
+**Adăugat (Pro Mode):**
+- **Tema Frost**, deschisă și închisă: fundal albastru ca sticla mată, foi albe (sau închise) peste el. Se alege din
+  Settings → Appearance → Advanced → This device → Theme.
+- **Lista „Details” în Activity**: ecranul, dosarul, browserul, rutinele, harta proiectului, ultimii pași și uneltele,
+  fiecare pe un rând care se deschide pe loc.
+- **Un singur buton lângă Chats** pentru căutare, filtre, ordine și grupare pe agenți.
+
+**Schimbat (Pro Mode):**
+- **Fereastra nu mai e transparentă**, nici mică, nici pe tot ecranul. Meniul din stânga are un efect de sticlă mată
+  desenat, prin care nu se vede desktopul. (Window Translucency rămâne în Appearance, pentru cine îl vrea.)
+- **Taburile atârnă de sus în jos.** Tabul ales are culoarea ramei și își arată numele întreg, cu fața agentului în față.
+- **Conversațiile stau pe zile**: cele de azi, apoi Yesterday și Earlier, cu fața agentului și un semn când agentul lucrează
+  sau te așteaptă. Proiectele au secțiunea lor.
+- **Un agent are un singur nume peste tot**, cel pe care i l-ai dat („Analist cripto”, nu „analist-cripto”).
+- **Meniul din dreapta e exact în mijlocul panoului.** Activity începe cu ce te așteaptă, iar Project cu obiectivul. Ce e
+  gol ocupă un singur rând.
+- **Toate paginile au același titlu, aceleași margini și un singur buton colorat**: Library, Automations, Routines, Inbox,
+  Board, Settings.
+- **O conversație fără nume se numește „New chat”**, iar textele spun „Brain”, nu „Hermes”.
+- **Iconițele de stare din colțul din dreapta jos** stau acum la baza meniului din stânga.
+- **În conversația unei rutine se văd cuvintele tale**, nu și instrucțiunile tehnice pe care le adaugă aplicația.
+
+**Reparat:**
+- În meniu nu mai apar două rânduri alese deodată (de exemplu Library și Inbox).
+- Stările „On”, „Succeeded” și „Failed” se citesc bine și în tema închisă.
+- Bara de scris de pe Automations nu mai e strânsă când Pro Mode e oprit.
+- Panoul din dreapta se deschide și într-o fereastră îngustă, iar taburile care nu încap se găsesc sub „+N”.
+- Cu multe conversații deschise, tabul ales rămâne la vedere și după repornire. Rândul derulat cu mâna stă unde l-ai lăsat.
+
 ### Meniul din stânga și panoul din dreapta — 21 decembrie 2026
 
 **Adăugat (Pro Mode):**

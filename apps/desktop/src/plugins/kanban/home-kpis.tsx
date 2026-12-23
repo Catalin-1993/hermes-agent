@@ -17,7 +17,7 @@ import { agentsAtWork } from './overview-model'
 import { usePanelMode } from './panel-mode'
 import { useRules } from './team-queries'
 import { type AgentControl, columnMeta, type KanbanActivity, type KanbanBoard } from './types'
-import { ago, Avatar, usd, useKanban } from './ui'
+import { AgentName, ago, Avatar, usd, useKanban } from './ui'
 
 const RUNNING = columnMeta('running').tone
 
@@ -56,7 +56,7 @@ function Cell({
       <span
         className={cn(
           'mt-auto text-[1.0625rem] font-semibold tabular-nums',
-          highlight ? 'text-(--kanban-gold)' : 'text-foreground'
+          highlight ? 'text-(--kanban-gold-ink)' : 'text-foreground'
         )}
       >
         {value}
@@ -82,9 +82,9 @@ function Cell({
   const cell = panel
     ? cn('flex min-w-0 flex-col gap-1 rounded-lg px-2 py-2 text-left', highlight && 'bg-(--kanban-gold)/[0.07]')
     : cn(
-        'flex min-w-0 flex-col gap-2 rounded-xl border px-3.5 py-3 text-left',
+        'kanban-kpi flex min-w-0 flex-col gap-2 rounded-xl border px-3.5 py-3 text-left',
         highlight
-          ? 'border-(--kanban-gold)/45 bg-(--kanban-gold)/[0.07]'
+          ? 'kanban-kpi-asks border-(--kanban-gold)/45 bg-(--kanban-gold)/[0.07]'
           : 'border-(--ui-stroke-tertiary) bg-(--ui-bg-elevated)'
       )
 
@@ -217,7 +217,7 @@ function Budget({ agents }: { agents: AgentControl[] }) {
         parts={summary.agents.map(agent => ({
           key: agent.profile,
           tip: (
-            <TipCard title={agent.profile}>
+            <TipCard title={<AgentName profile={agent.profile} />}>
               <TipRow label={tip.spent} value={usd(agent.month_spend_usd ?? 0)} />
               <TipRow label={tip.limit} value={agent.monthly_budget_usd ? usd(agent.monthly_budget_usd) : tip.none} />
               <TipRow label={tip.state} value={agentState(agent)} />

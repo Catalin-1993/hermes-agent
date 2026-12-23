@@ -1,0 +1,344 @@
+/* The window's tabs (Pro Mode): the chats' and the side panel's. The open one hangs from its sheet's top edge in the
+   frame's own paint (pro-frame.css), 36px deep, round at the bottom and curved into the edge at the top, as if the
+   frame ran down into it. The others are their names alone. Every tab keeps the same room at its sides, so a name does
+   not move when another is picked, and the open one always shows its name whole. */
+
+:root[data-shell='portal'][data-pro-mode] {
+  /* The curve where the open tab meets the edge; it stands in the room its neighbours keep. */
+  --brain-tab-shoulder: 0.625rem;
+
+  /* A page's own strip (Portfolio's sections, the Library's open files) is the sheet itself, not a bar on it. */
+  & [data-panel-page-header] > [data-window-drag] {
+    background: none;
+  }
+
+  /* 36px of tab, then air: what stands beside the tabs is level with them. */
+  & :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header] {
+    block-size: var(--portal-chat-bar-height);
+    align-items: stretch;
+    gap: 0;
+    padding: 0 0.75rem 0.25rem 0.75rem;
+  }
+
+  &
+    :is([data-tree-group], [data-narrow-overlay])
+    > [data-panel-header]
+    :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs]) {
+    block-size: 100%;
+    align-items: stretch;
+    gap: 0.25rem;
+
+    & [role='tablist'] {
+      align-items: stretch;
+      gap: 0;
+      padding-inline: var(--brain-tab-shoulder);
+    }
+  }
+
+  &
+    :is([data-tree-group], [data-narrow-overlay])
+    > [data-panel-header]
+    :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs])
+    [role='tab']:not([data-vertical]) {
+    position: relative;
+    block-size: auto;
+    flex: 0 1 auto;
+    align-self: stretch;
+    /* Crowded, a name keeps this much of itself, or all of it when it is shorter; past that the row scrolls. */
+    min-inline-size: calc-size(max-content, min(size, 7.5rem));
+    max-inline-size: 13rem;
+    padding-inline: 0.875rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--brain-tab-ink);
+    font-size: var(--portal-type-body-size);
+    font-weight: var(--portal-weight-regular);
+
+    &::before {
+      content: none;
+    }
+
+    &:hover {
+      background: none;
+      color: var(--portal-text-primary);
+    }
+
+    & [data-slot='pane-tab-label'] > span {
+      font-weight: inherit;
+    }
+
+    &[data-active='true'],
+    &[data-active='true']:hover {
+      z-index: 1;
+      flex: 0 0 auto;
+      max-inline-size: min(22rem, 100% - 2 * var(--brain-tab-shoulder));
+      border-end-start-radius: var(--portal-radius-floating);
+      border-end-end-radius: var(--portal-radius-floating);
+      background: var(--brain-frame-paint);
+      color: var(--brain-frame-ink);
+      font-weight: var(--portal-weight-semibold);
+
+      &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 0 calc(-1 * var(--brain-tab-shoulder)) auto;
+        block-size: var(--brain-tab-shoulder);
+        border-radius: 0;
+        background: var(--brain-frame-paint);
+        opacity: 1;
+        pointer-events: none;
+        transform: none;
+        transition: none;
+        mask:
+          radial-gradient(
+              circle at 0 100%,
+              transparent calc(var(--brain-tab-shoulder) - 0.5px),
+              var(--portal-raw-black) var(--brain-tab-shoulder)
+            )
+            left / var(--brain-tab-shoulder) 100% no-repeat,
+          radial-gradient(
+              circle at 100% 100%,
+              transparent calc(var(--brain-tab-shoulder) - 0.5px),
+              var(--portal-raw-black) var(--brain-tab-shoulder)
+            )
+            right / var(--brain-tab-shoulder) 100% no-repeat;
+      }
+    }
+
+    /* The open chat's × stands at the end of its name; another's comes over the end of its own under the pointer. */
+    &[data-active='true'][data-closeable] {
+      & > .pane-tab-content {
+        padding-inline-end: 1.125rem;
+        mask-image: none;
+      }
+
+      & [data-slot='pane-tab-close'] {
+        inset-inline: auto 0.375rem;
+        opacity: 1;
+        pointer-events: auto;
+
+        & > button {
+          inline-size: 1.25rem;
+          color: var(--brain-frame-ink-label);
+
+          &:hover {
+            color: var(--brain-frame-ink);
+          }
+        }
+      }
+    }
+
+    &:not([data-active='true']) [data-slot='pane-tab-close'] {
+      inset-inline: auto 0;
+      inline-size: auto;
+    }
+  }
+
+  /* A face or a page's own mark stands before the name, never cut and never swapped for the ×. */
+  &
+    :is([data-tree-group], [data-narrow-overlay])
+    > [data-panel-header]
+    :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs])
+    [role='tab']:not([data-vertical])
+    > .pane-tab-content
+    > span:first-child:not(:last-child) {
+    margin-inline: 0;
+    opacity: 1;
+  }
+
+  /* The side panel's tools are named; their glyphs stand in its menu. */
+  &
+    [data-zone-tabstrip]
+    [role='tab']:not([data-tree-tab^='preview-tile:'], [data-vertical]):not(
+      :has(.chat-agent-tab-avatar, .agent-team-face)
+    ):has(> .pane-tab-content > span:first-child:not(:last-child)) {
+    & > .pane-tab-content > span:first-child {
+      display: none;
+    }
+
+    & > .pane-tab-content > [data-slot='pane-tab-label'] {
+      padding-inline-start: 0;
+    }
+  }
+
+  /* The panel's tabs a step smaller than the chats', and each of them whole: the ones there is no room for stand in
+     the list at the row's end (tab-strip-fit.ts), so nothing scrolls it. */
+  & :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header] {
+    & [data-whole-tabs] [role='tab']:not([data-vertical]) {
+      flex: none;
+      padding-inline: 0.6875rem;
+      font-size: var(--portal-type-compact-size);
+    }
+
+    & [data-whole-tabs] > :is([data-slot='pane-tab-scroll-left'], [data-slot='pane-tab-scroll-right']) {
+      display: none;
+    }
+  }
+
+  /* Names that run past their row fade into the sheet at its ends, under the open tab, whose curves stay whole. One
+     layer as wide as the row, which stays put while the names pass: it comes first, so what is lifted as high as it is
+     (the open tab, the +) stands over it. */
+  &
+    :is([data-tree-group], [data-narrow-overlay])
+    > [data-panel-header]
+    :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs])
+    [role='tablist'] {
+    mask: none;
+
+    &[data-overflow-left='true'] {
+      --brain-tab-fade-start: var(--brain-sheet);
+    }
+
+    &[data-overflow-right='true'] {
+      --brain-tab-fade-end: var(--brain-sheet);
+    }
+
+    &:is([data-overflow-left='true'], [data-overflow-right='true'])::before {
+      content: '';
+      position: sticky;
+      z-index: 1;
+      inset-inline-start: calc(-1 * var(--brain-tab-shoulder));
+      inline-size: calc(100% + 2 * var(--brain-tab-shoulder));
+      flex: none;
+      margin-inline: calc(-1 * var(--brain-tab-shoulder)) calc(-100% - var(--brain-tab-shoulder));
+      background:
+        linear-gradient(to left, transparent, var(--brain-tab-fade-start, transparent)) left / var(--brain-tab-shoulder)
+          100% no-repeat,
+        linear-gradient(to right, transparent, var(--brain-tab-fade-end, transparent)) right
+          var(--brain-tab-covered, 0rem) top / var(--brain-tab-shoulder) 100% no-repeat;
+      pointer-events: none;
+    }
+  }
+
+  /* However many chats stand open, the + stays in sight at the row's end, and the names pass under it. */
+  &
+    :is([data-tree-group], [data-narrow-overlay])
+    > [data-panel-header]
+    :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs])
+    [role='tablist']:has(> span > button) {
+    --brain-tab-covered: 1.5rem;
+
+    /* What a name keeps clear of at the row's ends (tab-strip-scroll.ts): the curve's room, and the + at the end. */
+    scroll-padding-inline: var(--brain-tab-shoulder) calc(var(--brain-tab-shoulder) + var(--brain-tab-covered));
+
+    /* The open one fits between them, both its curves in sight, down to its face and the start of its name. */
+    & [role='tab'][data-active='true']:not([data-vertical]) {
+      min-inline-size: 0;
+      max-inline-size: max(5.5rem, min(22rem, 100% - var(--brain-tab-covered)));
+    }
+
+    & > span:has(> button) {
+      position: sticky;
+      z-index: 1;
+      /* The row's own room at its end is under it too. */
+      inset-inline-end: calc(-1 * var(--brain-tab-shoulder));
+    }
+
+    &[data-overflow-right='true'] > span:has(> button) {
+      background: var(--brain-sheet);
+    }
+  }
+
+  & :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header] .portal-tab-overflow-chip {
+    align-self: center;
+    font-size: var(--portal-type-meta-size);
+
+    /* Its number says there are more; the room goes to the names. */
+    & > span + .codicon {
+      display: none;
+    }
+  }
+
+  & .portal-tab-overflow-icon {
+    display: grid;
+    inline-size: 1.125rem;
+    place-items: center;
+  }
+
+  /* Under the names, past the faces' column. */
+  & .portal-tab-overflow-close-all {
+    padding-inline-start: 2.125rem;
+  }
+
+  /* The project a chat works in, ahead of its tabs and parted from them by a short rule. */
+  & [data-project-tab-lead]::after {
+    content: '';
+    inline-size: 1px;
+    block-size: 1rem;
+    flex: none;
+    margin-inline-start: 0.25rem;
+    background-color: var(--ui-stroke-secondary);
+  }
+
+  /* In a narrow column the project is its face alone and a tab keeps less room at its sides, so the open chat's name
+     stands whole, clear of the +. */
+  & [data-tree-group] > [data-panel-header]:has([role='tablist'] > span > button) {
+    container-type: inline-size;
+  }
+
+  @container (inline-size < 31rem) {
+    & [data-project-tab-lead] {
+      gap: 0.125rem;
+
+      & > span:not([data-slot='project-tile']) {
+        inline-size: 0;
+        flex: none;
+      }
+    }
+
+    &
+      :is([data-tree-group], [data-narrow-overlay])
+      > [data-panel-header]
+      [data-zone-tabstrip]
+      [role='tab']:not([data-vertical]) {
+      padding-inline: 0.625rem;
+    }
+  }
+
+  /* ── The corner ── bell, Activity and the menu, level with the tabs, with no rule before them. */
+  & [data-slot='portal-chat-bar-tools'] {
+    gap: 0.125rem;
+  }
+
+  & [data-slot='portal-chat-bar-tools'][data-window-tools] {
+    align-self: stretch;
+    border-inline-start: 0;
+  }
+
+  /* Over a narrow window the panel's row is the one it has when docked, so the buttons stay where they were. */
+  & [data-slot='portal-chat-bar-tools'].portal-sheet-tools {
+    block-size: auto;
+    flex: none;
+    margin-inline-start: auto;
+    padding-inline-end: 0;
+  }
+
+  /* With the whole window as glass the open tab is the frame's tint alone. */
+  &[data-hermes-glass]
+    :is([data-tree-group], [data-narrow-overlay])
+    > [data-panel-header]
+    :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs])
+    [role='tab'][data-active='true'] {
+    &,
+    &:hover,
+    &::before {
+      background: color-mix(in srgb, var(--brain-frame-top) 72%, transparent);
+    }
+  }
+}
+
+@media (min-width: 640px) {
+  :root[data-shell='portal'][data-pro-mode] {
+    /* The first tab stands 32px in from its sheet's corner. */
+    & :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header] {
+      padding-inline-start: 1.375rem;
+    }
+
+    & :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header]:has(> [data-project-tab-lead]) {
+      padding-inline-start: 0.5rem;
+    }
+  }
+}

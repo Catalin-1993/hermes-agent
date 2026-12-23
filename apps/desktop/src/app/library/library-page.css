@@ -196,7 +196,7 @@
   font-weight: var(--portal-weight-regular);
   letter-spacing: var(--portal-tracking-caption);
   text-align: start;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 .library-table td {
@@ -237,7 +237,7 @@
   font-family: var(--portal-font-body);
   font-size: var(--portal-type-chip-size);
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 .library-row-open {
@@ -497,7 +497,7 @@
   font-family: var(--portal-font-body);
   font-size: var(--portal-type-caption-size);
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 /* Every value is one line that truncates, so a long chat title or path can never

@@ -1,9 +1,7 @@
-import { useStore } from '@nanostores/react'
-
 import { Button } from '@/components/ui/button'
 import type { CronJob } from '@/hermes'
 import { useI18n } from '@/i18n'
-import { $profiles, profileLabel } from '@/store/profile'
+import { useAgentLabel } from '@/store/agent-label'
 
 import { StatusLabel, type StatusLabelTone } from '../redesign/status-label'
 
@@ -11,17 +9,6 @@ import { plainRunError, routineErrorText } from './routine-error'
 import { type RoutineIssue, routineIssue, routinePaused, type RoutineStatus, type STATUS_TONE } from './routine-model'
 import { capitalized, formatMoment, runDay } from './routine-schedule'
 import { type RoutinesCopy, useRoutinesCopy } from './routines-copy'
-
-/** An agent's display name by profile key, from this machine's profile list. */
-export function useAgentLabel(): (profile: string) => string {
-  const profiles = useStore($profiles)
-
-  return profile => {
-    const found = profiles.find(candidate => candidate.name === profile)
-
-    return found ? profileLabel(found) : profile || 'default'
-  }
-}
 
 /** Each routine status in the label's four tones: a failure is an error, anything healthy (on, or a
  *  live run) is ok, paused and attention are warn, finished is neutral. */

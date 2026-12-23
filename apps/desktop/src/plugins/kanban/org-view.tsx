@@ -12,7 +12,7 @@ import { fetchProfiles, profilesKey, saveProfileOrg, useKanbanScope } from './ap
 import { MemberCard, type MemberProps } from './member-card'
 import { canReportTo, moveInChart } from './org-model'
 import type { KanbanProfile } from './types'
-import { errText, type KanbanText, useKanban } from './ui'
+import { errText, type KanbanText, useKanban, useNameOf } from './ui'
 
 /** The roster with its org fields, shared by the chart and the agent file. */
 export function useRoster() {
@@ -24,6 +24,7 @@ export function useRoster() {
 /** Move `name` under `manager` (`''` = to the top): painted at once, rolled back with a toast if refused. */
 export function useOrgMove() {
   const k = useKanban()
+  const nameOf = useNameOf()
   const qc = useQueryClient()
   const key = profilesKey(useKanbanScope())
 
@@ -36,7 +37,10 @@ export function useOrgMove() {
 
     try {
       await saveProfileOrg(name, { reports_to: manager })
-      host.notify({ kind: 'success', message: manager ? k.org.moved(name, manager) : k.org.movedTop(name) })
+      host.notify({
+        kind: 'success',
+        message: manager ? k.org.moved(nameOf(name), nameOf(manager)) : k.org.movedTop(nameOf(name))
+      })
     } catch (error) {
       if (before) {
         qc.setQueryData(key, before)

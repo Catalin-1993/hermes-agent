@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useI18n } from '@/i18n'
 import { en } from '@/i18n/en'
-import { DEFAULT_AGENT_DISPLAY_NAME } from '@/store/profile'
+import { defaultAgentDisplayName } from '@/store/profile'
 import { usePortalShell } from '@/store/shell-variant'
 
 /** True when motion is off for this window: the OS preference OR the renderer's own pause switch. */
@@ -96,8 +96,6 @@ function portalStarterLines(configured: unknown, name: string): string[] {
   return en.composer.portalPlaceholders.map(starter => starter(name))
 }
 
-const BRAIN_AGENT_NAME = 'Brain'
-
 /**
  * The composer's resting headline. Three phrases hold 9.6s each; the outgoing line fades as a
  * whole while the incoming one rises word by word (260ms first-word delay, 45ms stagger), so the
@@ -111,8 +109,7 @@ export function useCyclingPlaceholder({
   const { t } = useI18n()
   const redesign = usePortalShell()
   const motionDisabled = useAnimationsDisabled(redesign && !stopped)
-  // Brain: the default agent's starter lines name Brain; any other agent is named as itself.
-  const name = agent.trim() && agent.trim() !== DEFAULT_AGENT_DISPLAY_NAME ? agent.trim() : BRAIN_AGENT_NAME
+  const name = agent.trim() || defaultAgentDisplayName('default')
   const configuredPlaceholders = t.composer.portalPlaceholders as unknown
   const phrases = useMemo(() => portalStarterLines(configuredPlaceholders, name), [configuredPlaceholders, name])
   const [index, setIndex] = useState(0)

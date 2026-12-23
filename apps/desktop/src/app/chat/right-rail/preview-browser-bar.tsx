@@ -38,6 +38,7 @@ import { isSubmitEnter } from '@/lib/ime'
 import { ANNOTATE_BLUE } from '@/lib/preview-annotate'
 import { cn } from '@/lib/utils'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
+import { useProMode } from '@/store/pro-mode'
 import { usePortalShell } from '@/store/shell-variant'
 import { canOpenBrowserWindow, isBrowserWindow } from '@/store/windows'
 
@@ -166,7 +167,9 @@ export function PreviewBrowserBar({
   // Only while the user is typing: a page that navigates itself is never the
   // user's mistake to flag.
   const invalid = draft !== null && draft.trim().length > 0 && !normalizePreviewAddress(draft)
-  const shown = draft ?? pending ?? url
+  // Brain (Pro Mode): a page not opened yet has no address to read, only the field's own hint.
+  const blank = useProMode() && url === 'about:blank'
+  const shown = draft ?? pending ?? (blank ? '' : url)
 
   // The page moved (or a redirect landed somewhere else entirely), so the real
   // address supersedes what we asked for.

@@ -7,7 +7,7 @@ import { ExternalLink } from '@/lib/external-link'
 import { resolvePluginSourceLinks } from '@/lib/plugin-source-urls'
 import { cn } from '@/lib/utils'
 import type { PluginInstallRequest } from '@/store/plugin-install-request'
-import { normalizeProfileKey, profileLabel } from '@/store/profile'
+import { agentTitle, normalizeProfileKey } from '@/store/profile'
 import type { ProfileInfo } from '@/types/hermes'
 
 import {
@@ -29,7 +29,7 @@ export interface PinState {
 export interface ProfileState {
   value: string
   label: string
-  options: Pick<ProfileInfo, 'display_name' | 'name'>[]
+  options: Pick<ProfileInfo, 'bot_title' | 'display_name' | 'name'>[]
   onChange: (value: string) => void
 }
 
@@ -174,7 +174,7 @@ export function PluginInstallDetails(props: PluginInstallDetailsProps) {
           <SelectContent>
             {profile.options.map(option => (
               <SelectItem key={option.name} value={normalizeProfileKey(option.name)}>
-                {profileLabel(option)}
+                {agentTitle(option)}
               </SelectItem>
             ))}
           </SelectContent>

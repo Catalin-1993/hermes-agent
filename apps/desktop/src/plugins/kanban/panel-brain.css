@@ -1,0 +1,84 @@
+/* The project's page in Brain (panel-brain.tsx): only what its own parts add to the side panel's shared pieces. */
+
+.kanban-page-lanes {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  padding-block-start: 0.25rem;
+
+  & > button {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 0;
+    border-radius: var(--portal-radius-chip);
+    background: none;
+    color: var(--portal-text-tertiary);
+    font: inherit;
+    font-size: var(--portal-type-meta-size);
+    text-align: start;
+
+    &:hover {
+      color: var(--portal-text-primary);
+    }
+
+    &:focus-visible {
+      outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
+      outline-offset: var(--portal-focus-ring-offset);
+    }
+  }
+
+  & strong {
+    color: var(--portal-text-primary);
+    font-size: 1.25rem;
+    font-weight: var(--portal-weight-medium);
+    line-height: 1.625rem;
+  }
+}
+
+/* Who is on the project: a face, their name over what they are doing. */
+[data-kanban-page-team] {
+  & .pane-line {
+    padding-block: 0.3125rem;
+  }
+
+  & .pane-line-mark,
+  & .pane-line-mark > .portal-agent-orb {
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+    align-self: center;
+  }
+}
+
+.kanban-page-member {
+  line-height: 1.0625rem;
+}
+
+.kanban-page-rhythm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding-block-start: 0.25rem;
+}
+
+.kanban-page-faces {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-block: 0.375rem;
+
+  & > span:first-child {
+    display: flex;
+  }
+
+  & .portal-agent-orb {
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+    border-radius: var(--portal-radius-round);
+    box-shadow: 0 0 0 2px var(--brain-sheet);
+
+    & + & {
+      margin-inline-start: -0.5rem;
+    }
+  }
+}

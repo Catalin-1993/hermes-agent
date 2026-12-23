@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { group } from '@/components/pane-shell/tree/model'
 import { $activeTreeGroup, $layoutTree } from '@/components/pane-shell/tree/store'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
+import { registry } from '@/contrib/registry'
 import { MessageSquarePlus, MoreHorizontal, Plus } from '@/lib/icons'
 import type * as GroupRegistry from '@/plugins/hermes-bots/canonical-group-registry'
 import { useGatewayGroupRooms } from '@/plugins/hermes-bots/canonical-group-registry'
@@ -424,7 +425,7 @@ it('swaps a Desktop group chat’s member count for the row ellipsis in the same
   )
 })
 
-it('selects the group chat whose tab is in front, and none while a chat covers it', () => {
+it('selects the group chat whose tab is in front, and none while a chat covers it or it is not open yet', () => {
   vi.mocked(useGatewayGroupRooms).mockReturnValue([])
   const members = ['one', 'two'].map(name => ({ connectionId: 'local', name, sourceScoped: true }))
   $lastRoster.set(members)
@@ -441,7 +442,16 @@ it('selects the group chat whose tab is in front, and none while a chat covers i
   const tabs = ['workspace', `${GROUP_CHAT_PANE_PREFIX}design`, `${GROUP_CHAT_PANE_PREFIX}launch`]
   const front = (active: string) => act(() => $layoutTree.set(group(tabs, { active, id: 'main' })))
 
+  // After a restart the layout remembers the tab's place before its chat is open.
   front(tabs[1])
+  expect(selected()).toBeUndefined()
+
+  let close = () => {}
+  act(() => {
+    close = registry.registerMany(tabs.slice(1).map(id => ({ area: 'panes', id, render: () => null })))
+  })
+  onTestFinished(() => close())
+
   expect(selected()).toBe('Design')
   front(tabs[2])
   expect(selected()).toBe('Launch')

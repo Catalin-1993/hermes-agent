@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { hudTargetSessionId } from '@/app/hud/handoff'
 import { toggleTerminalPane } from '@/app/right-sidebar/terminal/reveal-focus'
+import { closeOpenSheet } from '@/app/shell/shell-sheet'
 import { togglePaneReveal } from '@/components/pane-shell'
 import { toggleLayoutEditMode } from '@/components/pane-shell/edit-mode'
 import {
@@ -38,7 +39,7 @@ import { prepareDeveloperToolPanel } from './developer-tool-panel'
 
 export interface OverflowTabEntry {
   active: boolean
-  closeable: boolean
+  closeable?: boolean
   icon?: React.ReactNode
   id: string
   label: string
@@ -54,13 +55,15 @@ interface PortalTabOverflowChipProps {
   onCloseAll?: () => void
 }
 
-/** `+N ▾` overflow trigger and popover list matching Figma F1 / G1 / M3. */
+/** `+N ▾` overflow trigger and popover list matching Figma F1 / G1 / M3. Brain's row of chats scrolls instead of leaving
+ *  tabs out, so its trigger is the arrow alone: the list of all of them, to find one by name. */
 export function PortalTabOverflowChip({
   hiddenCount,
   onCloseAll,
   searchable = false,
   tabs
 }: PortalTabOverflowChipProps) {
+  const pro = useProMode()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
@@ -98,22 +101,35 @@ export function PortalTabOverflowChip({
     setOpen(false)
   }
 
+  const listsAll = pro && searchable
+  const label = listsAll ? `Search ${tabs.length} tabs` : `${hiddenCount} more tabs`
+
+  const trigger = (
+    <DropdownMenuTrigger asChild>
+      <button
+        aria-expanded={open}
+        aria-label={label}
+        className="portal-tab-overflow-chip [-webkit-app-region:no-drag]"
+        data-open={open || undefined}
+        data-slot="portal-tab-overflow-chip"
+        onPointerDown={event => event.stopPropagation()}
+        type="button"
+      >
+        {!listsAll && <span>+{hiddenCount}</span>}
+        <Codicon name="chevron-down" size={listsAll ? '1rem' : '0.6875rem'} />
+      </button>
+    </DropdownMenuTrigger>
+  )
+
   return (
     <DropdownMenu onOpenChange={setOpen} open={open}>
-      <DropdownMenuTrigger asChild>
-        <button
-          aria-expanded={open}
-          aria-label={`${hiddenCount} more tabs`}
-          className="portal-tab-overflow-chip [-webkit-app-region:no-drag]"
-          data-open={open || undefined}
-          data-slot="portal-tab-overflow-chip"
-          onPointerDown={event => event.stopPropagation()}
-          type="button"
-        >
-          <span>+{hiddenCount}</span>
-          <Codicon name="chevron-down" size="0.6875rem" />
-        </button>
-      </DropdownMenuTrigger>
+      {listsAll ? (
+        <Tip label={label} placement="toolbar">
+          {trigger}
+        </Tip>
+      ) : (
+        trigger
+      )}
       <DropdownMenuContent
         align="end"
         className="portal-tab-overflow-menu"
@@ -159,10 +175,15 @@ export function PortalTabOverflowChip({
               onMouseEnter={() => setHighlight(idx)}
               role="option"
             >
-              {searchable ? (
+              {searchable && !pro ? (
                 <span className="portal-tab-overflow-dot" data-current={entry.active || undefined} />
               ) : (
-                entry.icon && <span className="portal-tab-overflow-icon">{entry.icon}</span>
+                // The tab's own face, whose click here is the row's.
+                entry.icon && (
+                  <span className="portal-tab-overflow-icon" inert>
+                    {entry.icon}
+                  </span>
+                )
               )}
               <span className="portal-tab-overflow-name">{entry.label}</span>
               <span className="portal-tab-overflow-actions">
@@ -351,7 +372,11 @@ export function usePanelTools({ groupId, shownPanes = [] }: PanelToolsPlace): Pa
       id: 'terminal',
       label: t.sidebar.terminal,
       open: terminalOpen,
-      onSelect: () => openOrFocus('terminal', terminalOpen, () => toggleTerminalPane())
+      onSelect: () => {
+        openOrFocus('terminal', terminalOpen, () => toggleTerminalPane())
+        // Below wide it opens by the chat, under the sheet this may be picked from.
+        closeOpenSheet()
+      }
     },
     {
       icon: 'git-compare',

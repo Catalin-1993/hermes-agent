@@ -284,7 +284,17 @@ function useStatusbarSurfaces(
           brainSections={<ProNavSections actions={actions} />}
           footer={
             <>
-              <ProRailFoot />
+              <ProRailFoot
+                readouts={
+                  <StatusbarSurface
+                    actions={actions}
+                    agentsOpen={agentsOpen}
+                    chatOpen={chatOpen}
+                    commandCenterOpen={commandCenterOpen}
+                    variant="readouts"
+                  />
+                }
+              />
               <NewVersionNotice />
               <PortalFreeTierSignIn />
               <PortalStatusBarSource
@@ -731,11 +741,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
       setWorkspaceScope('sessions')
 
       if (options?.openTab && mainChatOccupied(activeSessionIdRef.current, $selectedStoredSessionId.get())) {
-        void openNewSessionTile('center', {
-          cwd: path,
-          listed: false,
-          ...(owner && { profile: owner.profile, route: owner })
-        })
+        openNewSessionTabFor(openNewSessionTile, { cwd: path, ...(owner && { profile: owner.profile, route: owner }) })
 
         return
       }

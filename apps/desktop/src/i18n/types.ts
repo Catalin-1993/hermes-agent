@@ -4212,15 +4212,34 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
 
   pro: {
     activity: {
+      browser: string
+      details: string
       doing: string
       empty: string
+      latestSteps: string
+      map: string
+      none: string
+      noneYet: string
       noPage: string
+      notes: string
+      notLoaded: string
+      on: (count: number) => string
       openBrowser: string
+      outputs: string
+      review: string
+      seeAll: string
       sees: string
+      toolsInUse: string
       using: string
     }
     agent: { choose: string; stop: string; waiting: string; working: string }
+    projects: {
+      more: (count: number) => string
+      none: string
+      showFewer: string
+    }
     screen: {
+      agent: string
       frameAlt: string
       hint: string
       live: string
@@ -4230,6 +4249,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       openSettings: string
       outcome: Record<'declined' | 'no-composer' | 'permission' | 'shared' | 'unavailable', string>
       permission: string
+      row: string
       share: string
       title: string
       toggle: string
@@ -4245,6 +4265,20 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       title: string
     }
     allFiles: string
+    chats: {
+      byAgent: string
+      earlier: string
+      filters: (count: number) => string
+      lastMessage: string
+      needsYou: string
+      options: string
+      order: string
+      recent: string
+      showAll: string
+      showOnly: string
+      showWaiting: string
+      waiting: (count: number) => string
+    }
     board: {
       branchState: Record<'abandoned' | 'active' | 'merged' | 'unfinished', string>
       branches: string
@@ -4268,12 +4302,12 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       refresh: string
       sinceAway: (ago: string) => string
       status: Record<'done' | 'failed' | 'next' | 'now' | 'talked', string>
+      stepNow: string
       steps: (done: number, total: number) => string
       updated: (ago: string) => string
       where: string
       writing: string
     }
-    changed: string
     settings: {
       description: string
       rows: Record<
@@ -4291,14 +4325,16 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     }
     menu: string
     project: string
-    folds: { fold: string; foldAll: string; open: string; openAll: string }
+    folds: { foldAll: string; openAll: string }
     environment: {
-      branch: string
       changes: (count: number) => string
       clean: string
       folder: string
-      noFolder: string
-      title: string
+    }
+    status: {
+      readouts: string
+      showWorking: string
+      working: (count: number) => string
     }
     tabs: { activity: string; changes: string; progress: string }
     title: string

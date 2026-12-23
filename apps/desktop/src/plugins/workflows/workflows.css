@@ -61,6 +61,12 @@
   cursor: grabbing;
 }
 
+/* The square a kind's glyph stands on, in the kind's own colour. */
+.wf-tile {
+  background: color-mix(in srgb, currentcolor 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentcolor 28%, transparent);
+}
+
 .wf-card {
   background: var(--wf-panel);
   border-color: var(--card-stroke);
@@ -378,5 +384,147 @@
     inset: 2px 0 auto;
     width: auto;
     height: 2px;
+  }
+}
+
+/* ── Brain ── the page in the sheet's own terms: one typeface, soft shapes with no outline, a hairline only on what is
+   written in. */
+:root[data-shell='portal'][data-pro-mode] {
+  & [data-workflows] {
+    --wf-board: var(--portal-surface-card);
+    --wf-panel: var(--brain-sheet);
+    /* What stands on the board: the steps, and the buttons over it. */
+    --wf-raised: var(--brain-sheet);
+  }
+
+  /* In the dark, what is raised is lit. */
+  &.dark [data-workflows] {
+    --wf-board: var(--brain-sheet);
+    --wf-raised: var(--portal-surface-card);
+  }
+
+  /* The bar over it is the sheet itself. */
+  & :has(> :not(.wf-editor) > header.wf-top),
+  & .wf-editor > .wf-top {
+    background-color: var(--brain-sheet);
+  }
+
+  & .wf-display {
+    font-family: inherit;
+    font-weight: var(--portal-weight-title);
+  }
+
+  /* "Automations / name" reads as a tab does: where you are, then what is open. */
+  & .wf-top .wf-display {
+    font-size: var(--portal-type-ui-size);
+    line-height: 1.43;
+
+    &.wf-prefix {
+      font-weight: var(--portal-weight-regular);
+    }
+  }
+
+  & h1.wf-display {
+    font-size: var(--portal-type-display-xl-size);
+    line-height: 1.4;
+  }
+
+  & .wf-tile {
+    background: color-mix(in srgb, currentcolor 13%, transparent);
+    box-shadow: none;
+  }
+
+  /* A step's card is as tall as the board lays it out (CARD_H): its two lines of detail fit whole under the name. */
+  & .wf-card {
+    gap: 0.3125rem;
+    padding-block: 0.5625rem;
+    background-color: var(--wf-raised);
+  }
+
+  & .wf-kind {
+    font-size: var(--portal-type-micro-size);
+    font-weight: var(--portal-weight-regular);
+    letter-spacing: normal;
+    line-height: 1.25;
+  }
+
+  & .wf-start-card {
+    border-color: transparent;
+    background-color: var(--wf-raised);
+    box-shadow: var(--brain-frame-pill-shadow);
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--brain-sheet-tint) 4%, var(--wf-raised));
+    }
+  }
+
+  & .wf-start-chip {
+    background-color: var(--brain-sheet-veil);
+    color: var(--portal-text-secondary);
+    font-size: var(--portal-type-caption-size);
+  }
+
+  & .wf-float {
+    border-color: transparent;
+    background-color: var(--wf-raised);
+    box-shadow: var(--brain-frame-pill-shadow);
+  }
+
+  /* A run and a version: one soft card each, outlined only while a run waits for you. */
+  & .wf-item {
+    background-color: var(--portal-surface-card);
+
+    &:not(.wf-item-waiting) {
+      border-color: transparent;
+    }
+  }
+
+  & .wf-btn {
+    border-color: transparent;
+    border-radius: var(--portal-radius-control);
+    background-color: var(--portal-surface-control);
+
+    &:hover:not(:disabled) {
+      background-color: var(--portal-surface-control-hover);
+    }
+
+    &[aria-pressed='true'] {
+      background-color: var(--portal-surface-control-pressed);
+    }
+  }
+
+  & .wf-field {
+    border-color: var(--portal-stroke-field);
+    border-radius: var(--portal-radius-control);
+    background-color: var(--portal-surface-field);
+  }
+
+  /* The panel's tabs: named, at their own widths, the first name on the edge the panel's content keeps. */
+  & .wf-aside-tabs {
+    border-color: transparent;
+    padding-block-end: 0;
+
+    & > [role='tablist'] {
+      margin-inline-start: calc(0.25rem - var(--brain-dot-lane));
+      padding: 0;
+    }
+
+    & [role='tab'] {
+      flex: none;
+
+      & > .codicon {
+        display: none;
+      }
+    }
+  }
+
+  & .wf-section {
+    border-color: transparent;
+
+    & > h3 {
+      color: var(--portal-text-primary);
+      font-size: var(--portal-type-ui-size);
+      font-weight: var(--portal-weight-title);
+    }
   }
 }

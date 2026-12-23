@@ -388,7 +388,7 @@ export const SETTINGS_MANIFEST = {
     sidebarStyle: {
       subpage: 'general',
       keywords: ['sidebar', 'view', 'default', 'compact', 'extra compact', 'dense', 'agents', 'cramped', 'layout'],
-      available: portal => portal,
+      available: portal => portal && !$proMode.get(),
       copy: (_t, _portal, locale) => {
         const theme = appearanceThemeCopy(locale)
 

@@ -3,6 +3,7 @@ import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'rea
 
 import { requestComposerFocus } from '@/app/chat/composer/focus'
 import { $contextMenu } from '@/app/context-menu/store'
+import { ProjectTile } from '@/app/project/project-tile'
 import { ActionsContextMenu, ActionsMenu, type MenuKit } from '@/components/ui/actions-menu'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -54,6 +55,7 @@ import {
   renamePortalProjectSynced,
   setPortalProjectAppearanceSynced
 } from '@/store/portal-projects-sync'
+import { useProMode } from '@/store/pro-mode'
 import {
   $activeProjectId,
   copyPath,
@@ -266,6 +268,23 @@ function PortalProjectMenu(props: PortalProjectMenuProps) {
   )
 }
 
+/** What stands before a project's name: its own face in Brain, the community's plain glyph elsewhere. */
+function ProjectGlyph({ project }: { project: PortalProject }) {
+  if (useProMode()) {
+    return <ProjectTile project={{ ...project, label: project.name }} />
+  }
+
+  return (
+    <Codicon
+      aria-hidden
+      className="portal-project-icon"
+      name={drawableProjectIcon(project.icon) ?? DEFAULT_PROJECT_ICON}
+      size="0.875rem"
+      style={project.color ? { color: project.color } : undefined}
+    />
+  )
+}
+
 interface ProjectRowHeaderProps {
   checkTruncation: (node: HTMLSpanElement | null) => void
   collapsedLive: ReturnType<typeof useCollapsedLiveSummary>
@@ -302,8 +321,6 @@ function ProjectRowHeader({
 }: ProjectRowHeaderProps) {
   const { t } = useI18n()
   const cancelMenuFocusRestoreRef = useRef<(() => void) | null>(null)
-  const iconName = drawableProjectIcon(project.icon) ?? DEFAULT_PROJECT_ICON
-  const iconStyle = project.color ? { color: project.color } : undefined
   const rollupSpoken = formatCollapsedRollupSpoken(collapsedLive.summary, t.sidebar.row)
   const labelSpan = (
     <span className="portal-project-name" onMouseEnter={event => checkTruncation(event.currentTarget)}>
@@ -322,7 +339,7 @@ function ProjectRowHeader({
   if (renaming) {
     return (
       <div className="portal-project-row is-renaming">
-        <Codicon aria-hidden className="portal-project-icon" name={iconName} size="0.875rem" style={iconStyle} />
+        <ProjectGlyph project={project} />
         <input
           aria-label={renameLabel}
           autoFocus
@@ -395,7 +412,7 @@ function ProjectRowHeader({
       onFocus={event => checkTruncation(event.currentTarget.querySelector('.portal-project-name'))}
       type="button"
     >
-      <Codicon aria-hidden className="portal-project-icon" name={iconName} size="0.875rem" style={iconStyle} />
+      <ProjectGlyph project={project} />
       {truncated || project.path ? (
         <Tip label={rowTooltip} placement="row">
           {labelSpan}

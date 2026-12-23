@@ -1,11 +1,12 @@
-/** Where the project panel's Setup stands: over the project's page with its own way back in Pro Mode, a tab beside
- *  Overview without it. Real components, only the REST layer mocked. */
+/** Where the project panel's Setup stands: over the project's page with its own way back in Brain's window, a tab beside
+ *  Overview elsewhere. Real components, only the REST layer mocked. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { setProMode } from '@/store/pro-mode'
+import { $shellChoice } from '@/store/shell-variant'
 
 import type * as KanbanApi from './api'
 import { $boardSlug, $boardView } from './api'
@@ -34,11 +35,13 @@ const show = () => {
 afterEach(() => {
   cleanup()
   setProMode(false)
+  $shellChoice.set(null)
   $panelTab.set('overview')
   $boardView.set('overview')
 })
 
-it('Pro Mode: the project page has no row of its own, and Setup opens over it with a way back', () => {
+it('in Brain’s window the project page has no row of its own, and Setup opens over it with a way back', () => {
+  $shellChoice.set(true)
   setProMode(true)
   show()
 
@@ -53,7 +56,12 @@ it('Pro Mode: the project page has no row of its own, and Setup opens over it wi
   expect(screen.queryByText(PANEL.setupTitle)).toBeNull()
 })
 
-it('without it, Overview and Setup stay beside Full Kanban', () => {
+it.each([
+  { pro: false, shell: 'the community’s window' },
+  { pro: true, shell: 'the classic shell with Pro Mode on' }
+])('in $shell, Overview and Setup stay beside Full Kanban', ({ pro }) => {
+  $shellChoice.set(!pro)
+  setProMode(pro)
   show()
 
   screen.getByRole('button', { name: new RegExp(PANEL.fullKanban) })

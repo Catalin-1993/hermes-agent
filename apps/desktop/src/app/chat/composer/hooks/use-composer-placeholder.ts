@@ -13,6 +13,8 @@ import { $landingMoment, $starterIdeas } from '@/store/starter-ideas'
 import { pickPlaceholder } from '../composer-utils'
 
 interface UseComposerPlaceholderOptions {
+  /** Nothing was said in this chat yet: opened in a tab it is a stored one already, and still a new chat. */
+  blank?: boolean
   disabled: boolean
   /** The composer's profile; the active gateway profile when absent. */
   profile?: null | string
@@ -67,6 +69,7 @@ function movedConversation(prev: Identity, next: Identity, created: null | strin
  * give Hermes a task before their first finished one, else to give the agent a task.
  */
 export function useComposerPlaceholder({
+  blank = false,
   disabled,
   profile,
   reconnecting,
@@ -87,6 +90,8 @@ export function useComposerPlaceholder({
   const moment = useStore($landingMoment)
   const newcomerCopy = useFirstTimeCopy().landing
 
+  const started = inConversation(identity, redesign) && !(redesign && blank)
+
   const newcomerPlaceholder =
     redesign && ideas !== 'none' && !inConversation(identity, redesign)
       ? moment === 'first' && ideas === 'ideas'
@@ -95,12 +100,13 @@ export function useComposerPlaceholder({
       : null
 
   const [restingPlaceholder, setRestingPlaceholder] = useState(() =>
-    pickPlaceholder(inConversation(identity, redesign) ? followUpPlaceholders : newSessionPlaceholders)
+    pickPlaceholder(started ? followUpPlaceholders : newSessionPlaceholders)
   )
 
   const prevIdentityRef = useRef(identity)
   const prevSessionIdRef = useRef(sessionId)
   const createdScopeRef = useRef<null | string>(null)
+  const wasBlankRef = useRef(blank)
 
   // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
@@ -123,10 +129,20 @@ export function useComposerPlaceholder({
 
     createdScopeRef.current = null
 
-    setRestingPlaceholder(
-      pickPlaceholder(inConversation(identity, redesign) ? followUpPlaceholders : newSessionPlaceholders)
-    )
-  }, [followUpPlaceholders, newSessionPlaceholders, identity, redesign])
+    setRestingPlaceholder(pickPlaceholder(started ? followUpPlaceholders : newSessionPlaceholders))
+  }, [followUpPlaceholders, newSessionPlaceholders, identity, redesign, started])
+
+  // A blank tab brought back with the window is known to be one only once its chat is open again. The other way
+  // round, its first message, keeps the starter as a new chat's does.
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- legitimate non-atom ref write (see eslint rule comment)
+  useEffect(() => {
+    const was = wasBlankRef.current
+    wasBlankRef.current = blank
+
+    if (redesign && blank && !was) {
+      setRestingPlaceholder(pickPlaceholder(newSessionPlaceholders))
+    }
+  }, [blank, newSessionPlaceholders, redesign])
 
   // When the transport is disabled it's because the gateway isn't open.
   // Distinguish a cold start ("Starting Hermes...") from a dropped connection

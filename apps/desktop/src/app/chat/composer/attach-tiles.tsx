@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
+import { $projectTree } from '@/store/projects'
 import { $currentCwd } from '@/store/session'
 
 import { requestComposerFocus, requestComposerInsert } from './focus'
@@ -93,7 +94,7 @@ export const ATTACH_ROW = "gap-2.5 px-2 py-1.5 text-[0.8125rem] [&_svg:not([clas
 export function AttachWorkingFolderRow() {
   const { t } = useI18n()
   const cwd = useStore($currentCwd) ?? ''
-  const label = workspaceLabel(cwd, t.composer.workingFolderNone)
+  const label = workspaceLabel(cwd, t.composer.workingFolderNone, useStore($projectTree))
 
   return (
     <DropdownMenuSub>

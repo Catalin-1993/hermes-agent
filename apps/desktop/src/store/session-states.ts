@@ -2802,6 +2802,13 @@ export function storedSessionCwd(storedSessionId: string, liveCwd: string | unde
   return (liveCwd || loadedSessionRow(storedSessionId)?.cwd || '').trim()
 }
 
+/** The folder of a chat open in a tab of its own: its live runtime's, else its loaded row's. */
+export function tileWorkspaceCwd(storedSessionId: string): string {
+  const runtimeId = $sessionTiles.get().find(tile => tile.storedSessionId === storedSessionId)?.runtimeId
+
+  return storedSessionCwd(storedSessionId, runtimeId ? $sessionStates.get()[runtimeId]?.cwd : undefined)
+}
+
 /** The workspace CWD of the currently focused session (the focused tile's cwd,
  *  else the primary session's confirmed workspace cwd, with fallback to historical session cwd). */
 export const $focusedWorkspaceCwd = computed(

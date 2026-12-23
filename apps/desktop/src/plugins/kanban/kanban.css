@@ -35,7 +35,7 @@
 
 /* Running but no heartbeat: amber crawl — still claimed, health unknown. */
 .kanban-arc--stale {
-  --kanban-tone: #fbbf24;
+  --kanban-tone: var(--kanban-amber, #fbbf24);
   animation-duration: 6s;
 }
 
@@ -107,6 +107,22 @@
 :root {
   --kanban-gold: color-mix(in srgb, var(--ui-yellow) 70%, #f4d38a);
   --kanban-on-gold: color-mix(in srgb, var(--ui-yellow) 22%, #0b0904);
+  --kanban-gold-ink: var(--kanban-gold);
+  --kanban-progress: var(--kanban-gold);
+}
+
+/* Brain (Pro Mode): every state wears the app's own hue for it, legible as a word, over a fainter ground. */
+:root[data-shell='portal'][data-pro-mode] {
+  --kanban-amber: var(--ui-yellow);
+  --kanban-blue: var(--ui-blue);
+  --kanban-green: var(--ui-green);
+  --kanban-orange: var(--ui-orange);
+  --kanban-red: var(--ui-red);
+  --kanban-violet: var(--ui-purple);
+  --kanban-tint: 7%;
+  --kanban-gold: var(--brain-waiting);
+  --kanban-gold-ink: var(--ui-yellow);
+  --kanban-progress: var(--portal-text-brand);
 }
 
 /* The primary action on a Projects page: gold, dark text, a quiet lift on hover. */
@@ -182,10 +198,352 @@
   }
 }
 
-/* Brain (Pro Mode): the project panel is one page on the chat's own ground. Its groups are titles over rows, parted by
-   hairlines, with no card under them. Unlayered, so it settles over each block's own utilities. */
+/* An agent's card, washed from the top in the agent's own colour. */
+.kanban-member {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--kanban-member) 9%, transparent), transparent 55%);
+}
+
+/* A glyph on a soft ground of its state's colour. */
+.kanban-disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+  background-color: color-mix(in srgb, var(--kanban-tone) var(--kanban-tint, 14%), transparent);
+  color: var(--kanban-tone);
+}
+
+/* Brain (Pro Mode): an agent's own face, at whatever size its row gives it. */
+.kanban-face {
+  display: grid;
+  flex: none;
+
+  & > .portal-agent-orb {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+/* Brain (Pro Mode): the full project's pages speak the app's own language. A block is a soft card with no edge and no
+   shadow, and what stands on a soft ground is the sheet again. Captions are plain words, a way into a deeper page is
+   plain ink, and nothing swells under the pointer. A state keeps its colour in its dot, its chip and its bar. */
+@layer components {
+  :root[data-shell='portal'][data-pro-mode] {
+    & .kanban-surface {
+      border-color: transparent;
+      background-color: var(--portal-surface-card);
+      box-shadow: none;
+    }
+
+    & .kanban-lift:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* A page with nothing on it yet says so in its middle, in no box. */
+    & .kanban-empty {
+      border-color: transparent;
+    }
+
+    & .kanban-eyebrow {
+      font-size: var(--portal-type-caption-size);
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    & .kanban-chip {
+      border-color: transparent;
+      background-color: var(--brain-sheet-veil);
+    }
+  }
+}
+
+:root[data-shell='portal'][data-pro-mode] {
+  & .kanban-tab,
+  & .kanban-tab:is(:hover, :active, [data-state='open']) {
+    transform: none;
+  }
+
+  /* The tabs give way before the project's name, and where even they have little room its mark says it alone. */
+  & [data-kanban-project-pill] {
+    flex: none;
+  }
+
+  @container (inline-size < 30rem) {
+    & [data-kanban-project-pill] > .truncate {
+      display: none;
+    }
+  }
+
+  & .kanban-waiting {
+    display: inline-grid;
+    min-inline-size: 1.125rem;
+    block-size: 1.125rem;
+    flex: none;
+    place-items: center;
+    padding-inline: 0.25rem;
+    border-radius: var(--portal-radius-round);
+    background-color: var(--kanban-gold);
+    color: var(--kanban-on-gold);
+    font-size: var(--portal-type-micro-size);
+    font-weight: var(--portal-weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .kanban-panel-icon,
+  & .kanban-side-line {
+    display: none;
+  }
+
+  & .kanban-more {
+    color: var(--portal-text-secondary);
+
+    &:hover {
+      color: var(--portal-text-primary);
+    }
+  }
+
+  & .kanban-kpi {
+    border-color: transparent;
+    background-color: var(--portal-surface-card);
+
+    &:is(button):hover {
+      background-color: var(--brain-sheet-veil);
+    }
+
+    &.kanban-kpi-asks {
+      background-color: color-mix(in srgb, var(--kanban-gold) 9%, transparent);
+    }
+  }
+
+  & .kanban-member {
+    border-color: transparent;
+    border-radius: var(--portal-radius-card);
+    background: var(--portal-surface-card);
+    box-shadow: none;
+
+    &:hover {
+      border-color: var(--ui-stroke-secondary);
+    }
+  }
+
+  /* The lanes are one ground; a card on it is the sheet, lifted as the app's own chosen things are. */
+  & .kanban-lane-tint {
+    background-color: var(--portal-surface-card);
+    box-shadow: none;
+
+    & .kanban-surface {
+      box-shadow: var(--brain-frame-pill-shadow);
+
+      &:not(.kanban-picked) {
+        background-color: var(--brain-sheet-raised);
+
+        &:hover {
+          border-color: var(--ui-stroke-secondary);
+        }
+      }
+    }
+  }
+
+  /* For you: the queue and the decision stand on the sheet itself; only their own boxes are cards. */
+  & [data-kanban-inbox] {
+    --ui-bg-quinary: var(--portal-surface-card);
+
+    & > aside {
+      padding: 0;
+      background: none;
+    }
+
+    & [data-inbox-detail] {
+      padding: 0 0.5rem;
+      background: none;
+    }
+
+    & [data-foryou-decision] {
+      padding-inline: 1.25rem;
+    }
+
+    & dl > div {
+      border-color: transparent;
+      background-color: var(--portal-surface-card);
+    }
+  }
+
+  & .kanban-title {
+    font-size: var(--portal-type-display-xl-size);
+    letter-spacing: var(--portal-tracking-title);
+    line-height: 1.3;
+  }
+
+  & .kanban-step {
+    color: var(--portal-text-tertiary);
+  }
+
+  & .kanban-start {
+    background-color: color-mix(in srgb, var(--kanban-gold) 14%, transparent);
+    color: var(--kanban-gold-ink);
+  }
+
+  & .kanban-filter[aria-pressed='true'] {
+    background-color: var(--brain-sheet-veil);
+    color: var(--portal-text-primary);
+  }
+}
+
+/* Brain (Pro Mode): every page of the project panel stands on the side panel's own sheet. Its groups are titles over
+   rows, parted by hairlines, with no card under them. Unlayered, so it settles over each block's own utilities. */
 :root[data-pro-mode] .kanban-panel {
-  background-color: var(--background);
+  background-color: transparent;
+
+  /* One column for them all, where the panel's own pages have theirs. */
+  & > [data-kanban-panel-header] {
+    border: 0;
+    padding-inline: 1.375rem;
+
+    & > button {
+      margin-inline-start: -0.375rem;
+    }
+  }
+
+  & > :not([data-kanban-panel-header]) {
+    scrollbar-gutter: stable;
+  }
+
+  & > :is([data-kanban-goals], [data-kanban-rules], [data-kanban-journal]),
+  &
+    > :is(
+      [data-kanban-panel-team],
+      [data-kanban-context],
+      [data-kanban-automations],
+      [data-kanban-settings],
+      [data-kanban-panel-setup]
+    )
+    > div {
+    padding: 0.5rem calc(1.375rem - var(--portal-scrollbar-size)) 1.75rem 1.375rem;
+  }
+
+  /* What a row is made of starts on that column; only its hover reaches past it. */
+  & > [data-kanban-panel-team] > div {
+    & > p {
+      padding-inline: 0;
+    }
+
+    & li > button {
+      inline-size: calc(100% + 0.75rem);
+      margin-inline: -0.375rem;
+    }
+
+    & > button {
+      margin-inline-start: -0.5rem;
+    }
+  }
+
+  /* What the page is for, and beside it the one thing to press. */
+  & > :is([data-kanban-goals], [data-kanban-rules]) > div:first-child {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+
+    & > p {
+      min-inline-size: 0;
+      flex: 1;
+      color: var(--portal-text-tertiary);
+      font-size: var(--portal-type-meta-size);
+    }
+  }
+
+  /* A row's glyph is only that here; its words say the state. */
+  & .kanban-disc {
+    inline-size: 1.125rem;
+    background: none;
+  }
+
+  & [data-goal] {
+    & h3 {
+      font-size: var(--portal-type-ui-size);
+    }
+
+    & + [data-goal] {
+      margin-block-start: 0.375rem;
+      padding-block-start: 1.125rem;
+      border-block-start: 1px solid var(--portal-stroke-hairline);
+    }
+
+    & > footer {
+      margin-inline: 0;
+
+      & > button:first-child {
+        margin-inline-start: -0.5rem;
+      }
+    }
+  }
+
+  & [data-kanban-journal] {
+    & h3 {
+      padding-inline: 0;
+    }
+
+    & [data-journal-entry] > button {
+      inline-size: calc(100% + 0.75rem);
+      margin-inline: -0.375rem;
+      padding: 0.375rem;
+    }
+  }
+
+  /* For you: what waits, on the panel's column; the one shown under the list stands on the soft ground. */
+  & [data-kanban-inbox] {
+    padding: 0.5rem calc(1.375rem - var(--portal-scrollbar-size)) 1.75rem 1.375rem;
+    scrollbar-gutter: stable;
+
+    & > aside > header {
+      padding: 0;
+
+      & > h2 {
+        display: none;
+      }
+    }
+
+    & [data-inbox-item] > button {
+      inline-size: calc(100% + 1.25rem);
+      margin-inline: -0.625rem;
+      padding: 0.5625rem 0.625rem;
+
+      &[aria-current] {
+        border-radius: var(--portal-radius-control);
+        background-color: var(--brain-sheet-veil);
+      }
+    }
+  }
+
+  /* A ready-made rule is a line to press; the rules in force follow one another, parted as those lines are. */
+  & [data-kanban-presets] {
+    gap: 0;
+
+    & > button {
+      padding: 0.5625rem 0;
+      border: 0;
+      border-radius: 0;
+      color: var(--portal-text-primary);
+
+      & + button {
+        border-block-start: 1px solid var(--portal-stroke-hairline);
+      }
+
+      & > svg {
+        color: var(--portal-text-tertiary);
+      }
+    }
+  }
+
+  & [data-rule] {
+    & > footer {
+      padding: 0;
+      border: 0;
+    }
+
+    & + [data-rule] {
+      padding-block-start: 0.75rem;
+      border-block-start: 1px solid var(--portal-stroke-hairline);
+    }
+  }
 }
 
 :root[data-pro-mode] .kanban-panel .kanban-surface {
@@ -203,10 +561,13 @@
   text-transform: none;
 }
 
-:root[data-pro-mode] .kanban-panel [data-kanban-panel-home] > div {
-  gap: 0;
+/* The count of tasks: in the bar its icon says what it counts, in a list of readouts its name does. */
+.kanban-count-name {
+  display: none;
 }
 
-:root[data-pro-mode] .kanban-panel [data-kanban-panel-home] section[data-kanban-block] {
-  padding-block: 0.375rem;
+:root[data-pro-mode] [data-slot='sidebar-status'] .kanban-count-name {
+  display: block;
+  flex: 1;
+  text-align: start;
 }

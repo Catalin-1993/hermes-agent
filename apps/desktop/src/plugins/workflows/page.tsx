@@ -55,7 +55,7 @@ function StartCard({
   return (
     <button
       className={cn(
-        'group flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-[14px] border p-4 text-left transition-colors',
+        'wf-start-card group flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-[14px] border p-4 text-left transition-colors',
         recommended
           ? 'border-[color-mix(in_srgb,var(--ui-accent)_45%,var(--card-stroke))] bg-[color-mix(in_srgb,var(--ui-accent)_6%,var(--card-surface))] hover:border-(--ui-accent)'
           : 'border-(--card-stroke) bg-(--card-surface) hover:border-(--ui-text-quaternary)'
@@ -66,7 +66,7 @@ function StartCard({
       <span className="flex items-center justify-between gap-2">
         <KindTile icon={icon} size="lg" tone={tone} />
         {recommended && (
-          <span className="rounded-full bg-[color-mix(in_srgb,var(--ui-accent)_14%,transparent)] px-2 py-0.5 text-[0.65625rem] font-medium text-(--ui-accent)">
+          <span className="wf-start-chip rounded-full bg-[color-mix(in_srgb,var(--ui-accent)_14%,transparent)] px-2 py-0.5 text-[0.65625rem] font-medium text-(--ui-accent)">
             {COPY.automations.start.recommended}
           </span>
         )}
@@ -82,7 +82,7 @@ function StartCard({
 /** Over the canvas, right under the page title: a new routine (first, the simple one) or a new workflow. */
 function NewButtons({ onCreate, onCreateRoutine }: { onCreate: () => void; onCreateRoutine: () => void }) {
   const button =
-    'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-(--card-stroke) bg-(--wf-panel) px-2.5 text-[0.75rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow) transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
+    'wf-float inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-(--card-stroke) bg-(--wf-panel) px-2.5 text-[0.75rem] font-medium text-(--ui-text-secondary) shadow-(--card-shadow) transition-colors hover:border-(--ui-text-quaternary) hover:text-(--ui-text-primary)'
 
   return (
     <div className="flex items-center gap-1.5">

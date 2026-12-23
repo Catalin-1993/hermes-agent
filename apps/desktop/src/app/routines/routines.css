@@ -172,11 +172,11 @@
   color: var(--portal-text-quaternary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-micro-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   letter-spacing: var(--portal-tracking-ui);
   line-height: 1.2;
   text-overflow: ellipsis;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
   white-space: nowrap;
 }
 
@@ -280,7 +280,7 @@
   color: var(--ui-text-secondary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -345,7 +345,7 @@
   color: var(--ui-text-secondary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-body-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.55;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -371,7 +371,7 @@
   color: var(--ui-text-secondary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-body-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -401,11 +401,11 @@
   color: var(--ui-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-caption-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   letter-spacing: var(--portal-tracking-caption);
   line-height: 1.4;
   text-align: start;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
   white-space: nowrap;
 }
 
@@ -482,7 +482,7 @@
   color: var(--ui-text-secondary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   overflow-wrap: anywhere;
 }
 
@@ -552,7 +552,7 @@
   color: var(--ui-text-primary);
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-lg-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -606,7 +606,7 @@
   color: var(--ui-text-secondary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.4;
 }
 
@@ -725,7 +725,7 @@
   color: var(--ui-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -837,7 +837,7 @@ button.routines-template:focus-visible {
   color: var(--ui-text-secondary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.4;
 }
 

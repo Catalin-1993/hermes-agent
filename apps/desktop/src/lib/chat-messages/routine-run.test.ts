@@ -20,4 +20,19 @@ describe('a routine run in its conversation', () => {
     expect([line.role, chatMessageText(line)]).toEqual(['system', 'Daily brief · 2026-12-10 09:00'])
     expect([reply.role, chatMessageText(reply)]).toEqual(['assistant', 'Rain until noon.'])
   })
+
+  it("shows the routine's own words, not what the scheduler tells the agent before them", () => {
+    const [prompt] = toChatMessages([
+      {
+        content:
+          '[IMPORTANT: You are running as a scheduled cron job. SILENT: respond with exactly "[SILENT]" (nothing else). ' +
+          'Put [CRON_FAILURE] on the first line by itself.]\n\n[CURRENT RUN TIME: Monday, 2026-12-21 08:00 EET]\n\n' +
+          'Summarize my unread email.\n\nList anything urgent.',
+        role: 'user',
+        timestamp: 1
+      }
+    ])
+
+    expect(chatMessageText(prompt)).toBe('Summarize my unread email.\n\nList anything urgent.')
+  })
 })

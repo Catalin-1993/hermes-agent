@@ -1,0 +1,162 @@
+/* Brain's window (Pro Mode): one painted frame, and the work on sheets laid over it. The frame is the window's own
+   ground, from its theme's two rail stops (`sidebarTop/Bottom`, else made of its sidebar colour): flat along the top,
+   deepening toward the floor, with a few soft patches of light and shade so it reads as frosted glass. It is paint:
+   nothing behind the window shows through it. The left menu and the side panel's menu stand on it; every other column
+   and every page is a sheet with the frame around it. The open tab hangs from the sheet's top edge in the frame's own
+   paint, as if the frame ran down into it. Gated on `<html data-pro-mode>` (store/pro-mode.ts), so with Pro Mode off
+   the community paint is untouched. */
+
+:root[data-shell='portal'][data-pro-mode] {
+  & [data-contrib-shell],
+  & [data-overlay-surface][data-page-surface] {
+    background: var(--brain-frame-paint);
+    background-color: var(--brain-frame-bottom);
+    background-blend-mode: normal;
+  }
+
+  /* ── Sheets ── */
+
+  & [data-tree-group]:not([data-pane-host], [data-composer-owner]),
+  &
+    [data-tree-group]:not([data-pane-host], [data-composer-owner]):is(
+      [data-zone-pane='files'],
+      [data-zone-pane='review'],
+      [data-zone-pane^='preview-tile']
+    ),
+  & [data-overlay-surface][data-page-surface] [data-glass-raised],
+  & [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before,
+  & [data-slot='aui_sticky-prompt-edge'] {
+    background: var(--brain-sheet);
+  }
+
+  /* A tab row stands on its sheet, with no rule under it. */
+  & [data-tree-group] > [data-panel-header]::after {
+    content: none;
+  }
+
+  /* The whole window as glass (Settings › Appearance) is the owner's own pick: the frame gives way to the material and
+     the sheets thin with it. */
+  &[data-hermes-glass] {
+    & [data-contrib-shell],
+    & [data-overlay-surface][data-page-surface] {
+      background: none;
+    }
+
+    & [data-tree-group]:not([data-pane-host], [data-composer-owner]),
+    & [data-overlay-surface][data-page-surface] [data-glass-raised] {
+      background: color-mix(in srgb, var(--brain-sheet) 72%, transparent);
+    }
+  }
+}
+
+@media (min-width: 640px) {
+  :root[data-shell='portal'][data-pro-mode] {
+    --brain-sheet-gap: 0.5rem;
+
+    /* The community's one card around every column gives way to a sheet a column. */
+    & [data-slot='layout-cover']::before,
+    & [data-slot='layout-cover']::after,
+    & [data-overlay-surface][data-page-surface] [data-glass-raised]::after {
+      content: none;
+    }
+
+    & [data-slot='layout-tree'] {
+      overflow: visible;
+      border: 0;
+      border-radius: 0;
+    }
+
+    & [data-slot='layout-tree'] [data-tree-group]:not([data-pane-host], [data-composer-owner]),
+    & [data-overlay-surface][data-page-surface] [data-glass-raised] {
+      border: 0;
+      border-radius: var(--portal-radius-frame);
+      box-shadow: var(--portal-shadow-workspace);
+    }
+
+    /* A page's own menu keeps to its sheet's corner. */
+    & [data-page-surface] :is([data-tour='overlay-nav'], .page-sidebar-panel) {
+      border-start-start-radius: var(--portal-radius-frame);
+      border-end-start-radius: var(--portal-radius-frame);
+    }
+
+    /* A kept pane's body floats over its column: it takes the column's corners. */
+    & [data-pane-host] {
+      border-end-start-radius: var(--portal-radius-frame);
+      border-end-end-radius: var(--portal-radius-frame);
+
+      &:not([data-zone-header]) {
+        border-radius: var(--portal-radius-frame);
+      }
+    }
+
+    /* So does the terminal, whose layer is rounded out to whole pixels: up to one is cut back to the column's edges. */
+    & [data-persistent-terminal] {
+      clip-path: inset(0 1px 1px round 0 0 var(--portal-radius-frame) var(--portal-radius-frame));
+    }
+
+    /* Between two sheets the frame shows, as wide as it does around them; there it is dragged to share the room. */
+    & [data-track-seam='x'] {
+      padding-inline-start: var(--brain-sheet-gap);
+    }
+
+    & [data-track-seam='y'] {
+      padding-block-start: var(--brain-sheet-gap);
+    }
+
+    & [data-track-seam] > [data-sash-overlap] > span {
+      inset: 0;
+      margin: auto;
+      border-radius: var(--portal-radius-round);
+      background-color: var(--brain-frame-ink-label);
+      transform: none;
+      translate: none;
+
+      &:first-child {
+        display: none;
+      }
+    }
+
+    & [data-track-seam='x'] > [data-sash-overlap] > span {
+      inline-size: 0.25rem;
+      block-size: 2.5rem;
+    }
+
+    & [data-track-seam='y'] > [data-sash-overlap] > span {
+      inline-size: 2.5rem;
+      block-size: 0.25rem;
+    }
+
+    /* In a narrow window the side panel slides over the chat, and is still the sheet it is beside it. */
+    & [data-narrow-overlay] {
+      inset-block: var(--portal-workspace-inset-top) var(--portal-workspace-inset-bottom);
+      border: 0;
+      border-radius: var(--portal-radius-frame);
+      background-color: var(--brain-sheet);
+    }
+
+    & [data-narrow-overlay-side='right'] {
+      inset-inline-end: var(--portal-workspace-inset-end);
+    }
+
+    &:not([data-window-controls-end]) [data-narrow-overlay-side='right'] {
+      padding-block-start: 0;
+    }
+
+    /* Beside no menu, a sheet keeps the frame at its start too. */
+    &[data-brain-nav-hidden] [data-slot='layout-cover'],
+    & [data-contrib-shell][data-auxiliary-window] [data-slot='layout-cover'] {
+      margin-inline-start: var(--brain-sheet-gap);
+    }
+
+    &[data-brain-nav-hidden] [data-overlay-surface][data-page-surface]:not([data-overlay-card]) {
+      padding-inline-start: var(--brain-sheet-gap);
+    }
+
+    /* Folded, the menu is its own 68px: the macOS buttons step away from it (window-nav.tsx). */
+    --global-nav-width: var(--portal-rail-reserve);
+
+    & [data-slot='global-nav'][data-collapsed].portal-rail {
+      min-inline-size: 0;
+    }
+  }
+}

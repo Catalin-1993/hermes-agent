@@ -1092,6 +1092,15 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-raw-accent-on` | `var(--portal-raw-white)` | ″ |  |
 | `--portal-raw-accent-ink-light` | `var(--portal-raw-blue)` | ″ |  |
 | `--portal-raw-accent-ink-dark` | `var(--portal-raw-blue-ink-dark)` | ″ |  |
+| `--portal-raw-brain-blue` | `#1f6fb5` | ″ | Brain (Pro Mode, store/pro-mode.ts) marks what is new and what is at work in a calmer blue than the brand's, 4.5:1 on every sheet and frame it stands on, and what waits for the person in an amber read as a dot. |
+| `--portal-raw-brain-blue-ink-dark` | `#67b0f0` | ″ |  |
+| `--portal-raw-brain-amber-light` | `#d58014` | ″ |  |
+| `--portal-raw-brain-amber-dark` | `#e9a640` | ″ |  |
+| `--portal-raw-brain-amber-ink-light` | `#8a5d08` | ″ | The states it writes in words as well: an amber, an orange and a violet deep enough to read on a light sheet, and an amber and a green that keep their calm on a dark one. |
+| `--portal-raw-brain-amber-ink-dark` | `#e0b15c` | ″ |  |
+| `--portal-raw-brain-orange-ink-light` | `#a64d18` | ″ |  |
+| `--portal-raw-brain-violet-ink-light` | `#6a55c0` | ″ |  |
+| `--portal-raw-brain-green-ink-dark` | `#52c493` | ″ |  |
 | `--portal-raw-white` | `#f2f2f2` | ″ | Figma primary/white: ink on the brand fill. |
 | `--portal-raw-pure-white` | `#fff` | ″ |  |
 | `--portal-raw-black` | `#000` | ″ |  |
@@ -1282,6 +1291,7 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-stroke-divider` | `var(--portal-raw-ink-10)` | ″ | Between rows inside a card and under the page tabs (877:4229, 1038:7499): one level, 10% (LB-08). |
 | `--portal-stroke-edge` | `var(--portal-raw-ink-10)` | ″ | The chat sidebar's edge and header rule (Var1 147:7470: light/10). |
 | `--portal-stroke-control` | `color-mix(in srgb, var(--ui-base) 18%, transparent)` | `color-mix(in srgb, var(--ui-base) 26%, transparent)` |  |
+| `--portal-scrollbar-ink` | `var(--portal-stroke-control)` | ″ |  |
 | `--portal-stroke-field` | `color-mix(in srgb, var(--ui-base) 24%, transparent)` | `color-mix(in srgb, var(--ui-base) 32%, transparent)` |  |
 | `--portal-stroke-strong` | `var(--portal-raw-ink-28)` | ″ | Selects, checkbox and radio at rest. |
 | `--portal-stroke-selected` | `var(--portal-raw-ink-5)` | ″ |  |
@@ -1380,6 +1390,8 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-settings-section-line` | `1.25rem` | ″ | Section heads: Nous/Compact SemiBold on a 20px line, at the UI step (Figma's 13 drawn at 14). |
 | `--portal-settings-meta-font` | `var(--portal-font-body)` | ″ |  |
 | `--portal-weight-display` | `400` | ″ | Weights (HADESK-332): Oswald display headers stay Regular 400; Mona Sans shifts up one step (400 -> 500, 500 -> 600, 600/700 unchanged) for legibility on dark surfaces. |
+| `--portal-weight-title` | `var(--portal-weight-display)` | ″ | A title set in the display face, and signal text in the mono one; Brain sets both in the body face and gives them its weights (below). |
+| `--portal-weight-signal` | `var(--portal-weight-display)` | ″ |  |
 | `--portal-weight-light` | `300` | ″ |  |
 | `--portal-weight-regular` | `500` | ″ |  |
 | `--portal-weight-medium` | `600` | ″ |  |
@@ -1392,6 +1404,7 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-tracking-ui` | `0.01em` | ″ |  |
 | `--portal-tracking-chip` | `0.04em` | ″ |  |
 | `--portal-tracking-caption` | `0.06em` | ″ |  |
+| `--portal-caption-case` | `uppercase` | ″ | A small label over a group: spaced capitals. Brain writes it like the rest of the page (below). |
 
 #### Space and layout (`space.css`)
 
@@ -1428,9 +1441,9 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-settings-card-width` | `50rem` | ″ | A page of one column shown as a card over the app (Brain's Settings, app/pro/pro-surfaces.css). |
 | `--portal-panel-width-compact` | `clamp(11rem, 34cqi, 13rem)` | ″ | Narrow split route tiles (portal-layout.css <= 48rem): keep list panels readable without crushing detail panes. |
 | `--portal-frame-inset` | `1.25rem` | ″ | The page-frame contract: a page's content column sits centred in its stage (the frame past the page's sidebar panel, where it has one), as the chat column does, and never closer to the stage's edges than this inset. Figma left-anchors the column; the owner centres it. `(max-width: 639.98px)`: `1rem`. |
-| `--portal-workspace-inset-top` | `0.375rem` | ″ | The workspace frame's gaps: the content container sits 6px from the window's top, end and floor and flush against the global rail's edge on the leading side. Only that outer container rounds (15px, --portal-radius-frame); the columns inside it keep square corners and are divided by 1px hairlines. The same gaps apply on every section, chat or not. `(min-width: 640px)` on `:root[data-shell='portal'][data-pro-mode]`: `0px`. |
-| `--portal-workspace-inset-end` | `0.375rem` | ″ | `(min-width: 640px)` on `:root[data-shell='portal'][data-pro-mode]`: `0px`. |
-| `--portal-workspace-inset-bottom` | `0.375rem` | ″ | `(min-width: 640px)` on `:root[data-shell='portal'][data-pro-mode]:not([data-portal-status-bar])`: `0px`. |
+| `--portal-workspace-inset-top` | `0.375rem` | ″ | The workspace frame's gaps: the content container sits 6px from the window's top, end and floor and flush against the global rail's edge on the leading side. Only that outer container rounds (15px, --portal-radius-frame); the columns inside it keep square corners and are divided by 1px hairlines. The same gaps apply on every section, chat or not. `(min-width: 640px)` on `:root[data-shell='portal'][data-pro-mode]`: `0.5rem`. |
+| `--portal-workspace-inset-end` | `0.375rem` | ″ | `(min-width: 640px)` on `:root[data-shell='portal'][data-pro-mode]`: `0.5rem`. |
+| `--portal-workspace-inset-bottom` | `0.375rem` | ″ | `(min-width: 640px)` on `:root[data-shell='portal'][data-pro-mode]`: `0.5rem`. |
 | `--portal-status-bar-rest-opacity` | `0.95` | ″ | The status bar ("status bar", rev 11/16: Frame 403 1262:39850) stands in the floor under the frame: 20px chips 9px apart, 12px off the window's floor and 8px under the frame, whose floor gap grows to 40px while the bar is open. Collapsed (1264:40699), its toggle floats 7px inside the frame's end corner. Open, it rests a step back so the floor stays quiet, and comes to full under the pointer or the keyboard. The step is small: at half ink the readouts could not be read over the artwork until the pointer found them. |
 | `--portal-status-bar-height` | `1.25rem` | ″ |  |
 | `--portal-status-bar-gap` | `0.5625rem` | ″ |  |
@@ -1479,6 +1492,7 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-settings-link-width` | `17.125rem` | ″ |  |
 | `--portal-settings-nav-title-line` | `2.25rem` | ″ | Its title is Nous/Identity: 30px on a 36px line (16292:16363). The rows start 122px down: Figma's "// META INFO" caption under the title is placeholder copy and not built, its room is kept. |
 | `--portal-settings-nav-head-gap` | `3.5rem` | ″ |  |
+| `--portal-control-height` | `2.25rem` | ″ | A page's and a dialog's buttons, fields and pickers (pages.md §4). |
 | `--portal-dialog-action-height` | `2.75rem` | ″ | The actions of a dialog or drawer footer (1038:7792): taller than the page's 36px buttons. |
 | `--portal-session-tab-inset` | `1.5625rem` | ″ | The band's title pill starts 25px past the stage's leading edge (tab 16292:15297 at x 425, the stage at 400), after the Back/Forward group. |
 | `--portal-band-trail-inset` | `0.8125rem` | ″ | The band's trailing Agent settings (settings-2 16292:15303) steps 13px in from the trailing cluster's end, which stands 12px off the window or beside the native caption buttons: 25px from the window's end, 10px inside a frame that ends 15px from it. |
@@ -2677,44 +2691,63 @@ ink beside the brand pixel.
   line — read from the stores the sidebar keeps, never polled. A task drags by any part: the place that would take it
   shows an accent line and nothing else moves; an arrow sends one to the top, and the third priority makes room. A new
   day (4 AM) drops what was finished and keeps the rest in order. In a narrow pane the overview steps aside.
-- **Brain's chrome (Pro Mode)** is one stylesheet, `app/pro/pro-chrome.css`, over the community's own controls. A button
-  is its glyph or its words, with a ground only under the pointer; what is on reads by full ink. A tab is its words: the
-  open one brighter, a step heavier, with a dot in the room ahead of it, so no name moves when another is picked. A
-  strip written by hand joins with `data-dot-tabs`. A section is a sentence-case title over rows, parted by air:
-  no card, no tile behind a glyph (`data-row-icon`), no chip behind a value (`data-row-value`).
-- **The window's top-right corner in Pro Mode** is always the bell, Activity (three lines), the side panel's button;
-  of two chats side by side, only the one in the corner carries them. Activity and the menu are two views of the
-  panel's first tab (`app/pro/brain-panel.ts`): each button opens its own, swaps to it, or closes the panel when its
-  view is already up. The menu (`app/pro/tools-menu.tsx`) is the left menu's twin over the panel's whole height — its
-  rows, captions and ground — grouped in the middle: Open (Files, Browser, Terminal, Review, Side conversation), the
-  project's own doors while the chat works in one (a plugin lists them as `ProjectPanelMenu` on `PROJECT_PANEL_AREA`),
-  and Window (layout editor, HUD, close the tool tabs). What is already open carries the tabs' dot.
-- **The side panel reads at the size of the left menu's history** (13px, details at 12): Activity, Project and Setup
-  are titles over rows, parted by air, never a line.
-- **Files, Browser, Terminal and Review keep that measure too** (`pro-chrome.css`, "The side panel's tools"): the chat's
+- **Brain's window (Pro Mode) is one painted frame with sheets on it** (`app/pro/pro-frame.css`, its values in
+  `tokens/brain.css`). The frame is the window's own ground: a theme's two rail stops (`sidebarTop/Bottom`), or two made
+  of its sidebar colour and a breath of its accent, flat along the top and deepening toward the floor, with a few soft
+  patches of light and shade so it reads as frosted glass. It is paint and it is opaque: the desktop shows through only
+  when the owner turns Window Translucency on for the whole window. The left menu and the panel's Menu stand on the
+  frame; every other column and every page is a sheet (`--brain-sheet`), its corners round, the frame 8px wide around it.
+  The Frost theme (`themes/presets.ts`) was drawn for it; every other theme keeps its own colours in the same shape.
+- **A tab hangs** (`app/pro/pro-tabs.css`): at the top of a sheet the open tab is the frame running down into it, round
+  at the bottom and curved into the edge at the top. A chat's tab carries its agent's face and its whole name. Tabs
+  shrink to a floor and then scroll, with "+" always in sight; past five chats a chevron lists all of them. Names fade
+  into the sheet at the row's ends, under the open tab, which is never faded: both its curves stay in sight, and it
+  stays there as names and room change, until the user scrolls the row (`tab-strip-scroll.ts`). In the side panel a tab
+  stands whole or not at all: the ones without room wait behind "+N" (`tab-strip-fit.ts`). Under a page's title a tab is
+  its words, the open one brighter and a step heavier, with a dot in the room ahead of it, so no name moves when another
+  is picked; a strip written by hand joins with `data-dot-tabs`.
+- **Brain's chrome** is one stylesheet, `app/pro/pro-chrome.css`, over the community's own controls: one filled button a
+  page; every other button with words, a chip and a select is a soft shape with no outline; a lone glyph has a ground
+  only under the pointer; what is written in keeps a hairline, and a search field shows it only in use. A choice of two
+  or three values is a switch (`[data-slot='segmented-control']`). A section is a sentence-case title over rows, parted
+  by air: no card, no tile behind a glyph (`data-row-icon`), no chip behind a value (`data-row-value`). What waits for the
+  person is one amber dot everywhere, what works a blue one, what is new a blue count.
+- **The window's top-right corner** is always the bell, Activity (three lines) and Menu, at the window's edge; of two
+  chats side by side, only the one in the corner carries them. Activity and Menu are two views of the panel's first tab
+  (`app/pro/brain-panel.ts`): each button opens its own, swaps to it, or closes the panel when its view is already up.
+  Menu (`app/pro/tools-menu.tsx`) stands in the middle of the panel, on the frame, as three groups of rows: Open (Files,
+  Browser, Terminal, Review, Side conversation), the project's own doors while the chat works in one (a plugin lists them
+  as `ProjectPanelMenu` on `PROJECT_PANEL_AREA`), and Window (layout editor, HUD, close the tool tabs). What is already
+  open carries the tabs' dot. The panel belongs to the window, not to one chat: chats side by side share it.
+- **Activity** (`app/pro/brain-activity.tsx`) begins with what waits for you, then where the work stands and what
+  it made. What is empty takes one line. The rest of what the chat uses (screens, folder, browser, routines, the
+  project's map, notes, latest steps, tools) is a row each under Details (`activity-details.tsx`): the row says how the
+  thing stands and opens it right under itself, and stays as it was left. It always speaks about the chat in front,
+  whichever tab it stands in (`chat-on-screen.ts`). A project's page is made of the same parts (`pane-page.tsx`,
+  `plugins/kanban/panel-brain.tsx`): its goal, Working and Needs you from the board, spend and rules as rows. A group
+  chat in front shows no project.
+- **Files, Browser, Terminal and Review keep that measure too** (`pro-chrome.css`, "The side panel's tools"): the sheet's
   own ground (`--brain-panel-ground` where a tool needs it opaque), one 44px row under the tabs — a title with its path,
-  the address, the shells, what is compared — on the panel's 20px inset, and no line between a tool's parts. A tool is
+  the address, the shells, what is compared — on the panel's 22px inset, and no line between a tool's parts. A tool is
   closed from its tab, so none carries a second ×. The menu brings back what is already open, never a second copy.
 - **Settings has one menu: its home** (`settings/settings-home.tsx`), in Brain's card as everywhere in the redesign. No
   list stands beside a page; its trail leads back. Pro Mode adds "How Brain works" (`settings/pro-settings-section.ts`)
   for the pages the community keeps on each agent's own page.
-- **Brain's rails follow the theme.** `--brain-rail-top` / `--brain-rail-bottom` (`pro-surfaces.css`) are the theme's
-  own two stops, or two made of its sidebar colour and its accent; a soft light falls from the top corner. With Window
-  Translucency on Glass over the Sidebar area, the desktop shows through the left one under the same tint, faintly:
-  a third as clear as the community's glass at any Tint.
 - **Whose chat it is stands in its tab** (`components/chat-agent-tab.tsx`): with more than one agent, the agent's face
-  leads the name and its tip says who. Nothing floats over a conversation in Brain's Advanced view.
-- Brain's left menu (Pro Mode) opens with New chat, a plain row whose arrow opens the agents, and under the projects
-  carries two sections, Pinned and Chats: the community's components, `embedded` (`app/pro/pro-nav-sections.tsx`),
-  never copies. Chats (`portal/brain-chats-section.tsx`) is the history as one list, newest first, with the group chats
-  among the chats by last activity, and folds from its title as Pinned does (a search shows what it found either way). Names stand on one
-  line down the menu, marks and arrows in the icon column; the history is a step smaller and quieter than the
-  destinations. Its header has the Projects header's own two buttons in the same place: "+" (new
-  chat, group chat or agent) and three lines (search, filters, Group by agent, mark all read). Grouped, the group chats and
-  then the agents stand under the same header, each agent one plain row — face, name, actions on hover — with agent
-  groups folded at first, showing what still works inside them; the only machine has no heading while it answers. Under
-  New chat the whole menu is one scroll that only its owner moves; nothing in it scrolls by itself. A new
-  chat with a named agent opens on its face, name and question (`components/chat/agent-intro.tsx`).
+  leads the name and its tip says who; a group's tab carries its members' faces (`components/ui/agent-team-face.tsx`).
+  Nothing floats over a conversation in Brain's Advanced view. An agent has one name wherever it is said (`agentTitle`,
+  `useAgentLabel`): its Bot Mode title, else its display name, and the main one is Brain until it is renamed.
+- **Brain's left menu** opens with its name and search, then New chat, whose arrow opens the rest (a chat with a named
+  agent, a group chat, a new agent), and the destinations. Under them Projects, Pinned and Chats are one scroll that only
+  its owner moves (`app/pro/brain-menu-scroll.tsx`). Chats (`portal/brain-chats-section.tsx`) is the history by day, group
+  chats among the chats by last activity: each row a face, the name on one line and, at its end, what it is doing now; who
+  it is with and when, its tip says. The button beside its title is the one place for search, filters, order, what to
+  show and Group by agent (`portal/brain-chats-options.tsx`). One row is selected at a time, in the menu as a whole.
+  At its foot stand the account and the window's states as glyphs (`app/pro/brain-status.tsx`), which the community shows
+  in the bottom-right corner. A new chat with a named agent opens on its face, name and question
+  (`components/chat/agent-intro.tsx`), and a chat is New chat until it has a name.
+- **All of this is Brain's window alone**: its rules carry both `data-shell='portal'` and `data-pro-mode`. The community
+  look (Pro Mode off) and the classic shell with Pro Mode on (`app/pro/pro-panel.tsx`) read none of its tokens.
 - **Menus open, they don't pop.** Every DropdownMenu and Select (`components/ui/menu.ts`, `.menu-motion` in
   styles.css) fades in with a small rise from its trigger in 160ms and fades out faster; the surface has a
   hairline edge (stroke-tertiary) and a soft wide shadow, and rows ease their highlight.

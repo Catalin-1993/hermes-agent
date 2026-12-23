@@ -232,7 +232,9 @@ export function ProjectDialog() {
 
         {mode === 'create' && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">{p.foldersLabel}</span>
+            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)" data-slot="project-dialog-label">
+              {p.foldersLabel}
+            </span>
             {folders.length === 0 ? (
               <span className="text-[0.75rem] text-(--ui-text-quaternary)">{p.autoFolderHint(name)}</span>
             ) : (
@@ -285,7 +287,9 @@ export function ProjectDialog() {
 
         {mode === 'create' && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">{p.ideaLabel}</span>
+            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)" data-slot="project-dialog-label">
+              {p.ideaLabel}
+            </span>
             <div className="relative">
               <Textarea
                 className="min-h-20 pr-8 text-[0.8125rem]"
@@ -307,6 +311,7 @@ export function ProjectDialog() {
               {templates.map(template => (
                 <button
                   className="flex items-center gap-1 rounded-full border border-(--ui-stroke-tertiary) px-2 py-0.5 text-[0.6875rem] text-(--ui-text-secondary) transition-colors hover:border-(--ui-stroke-secondary) hover:bg-(--ui-control-hover-background) hover:text-foreground disabled:opacity-50"
+                  data-slot="project-idea"
                   disabled={submitting}
                   key={template.label}
                   onClick={() => setIdea(template.idea)}

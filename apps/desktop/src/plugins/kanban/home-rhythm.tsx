@@ -12,7 +12,7 @@ import { HOME } from './home-copy'
 import { type RhythmDay, rhythmDays, rhythmStats } from './home-model'
 import { Dot, Panel, TipCard, TipRow } from './home-ui'
 import type { KanbanActivity } from './types'
-import { Avatar, useKanban } from './ui'
+import { Avatar, useKanban, useNameOf } from './ui'
 
 export type Span = '7' | '14' | '30'
 
@@ -37,6 +37,7 @@ const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' })
 const fullDay = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', weekday: 'long' })
 
 function DayTip({ day }: { day: RhythmDay }) {
+  const nameOf = useNameOf()
   const tip = HOME.rhythm.tip
 
   return (
@@ -48,7 +49,7 @@ function DayTip({ day }: { day: RhythmDay }) {
       {day.agents.map(agent => (
         <TipRow
           key={agent.name}
-          label={agent.name}
+          label={nameOf(agent.name)}
           lead={<Avatar name={agent.name} size="1rem" />}
           value={agent.count}
         />
@@ -88,7 +89,7 @@ function Bars({ compact, days }: { compact: boolean; days: RhythmDay[] }) {
               <Tip key={day.date} label={<DayTip day={day} />}>
                 <div className="group/day flex h-full min-w-0 flex-1 cursor-help flex-col items-center justify-end gap-1">
                   {today && day.total > 0 && (
-                    <span className="rounded-md bg-(--ui-bg-quaternary) px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap text-foreground tabular-nums">
+                    <span className="self-end rounded-md bg-(--ui-bg-quaternary) px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap text-foreground tabular-nums">
                       {HOME.rhythm.today(day.completed, day.total)}
                     </span>
                   )}

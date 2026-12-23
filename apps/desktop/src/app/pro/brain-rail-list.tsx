@@ -22,7 +22,6 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useStore } from '@nanostores/react'
 import { type ComponentType, type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react'
 
-import { $projectsWanted } from '@/app/chat/sidebar/brief-section'
 import { Codicon } from '@/components/ui/codicon'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import {
@@ -35,6 +34,7 @@ import {
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
+import { $brainProjectsOpen } from '@/store/brain-chats'
 import { setGlobalNavCollapsed } from '@/store/global-nav'
 import {
   $railNavPrefs,
@@ -48,6 +48,8 @@ import {
 } from '@/store/rail-nav'
 
 import { useSortableBindings } from '../chat/sidebar/reorderable-list'
+
+import { SolidGlyph } from './solid-glyph'
 
 const MORE = 'brain-rail:more'
 
@@ -171,13 +173,13 @@ export function BrainRailProjects({ shown }: { shown: boolean }) {
         className="portal-nav-row"
         data-slot="brain-rail-projects"
         onClick={() => {
-          $projectsWanted.set(true)
+          $brainProjectsOpen.set(true)
           setGlobalNavCollapsed(false)
         }}
         type="button"
       >
         <span aria-hidden className="portal-nav-row-icon">
-          <Codicon name="folder" />
+          <SolidGlyph name="folder" />
         </span>
         <span className="portal-nav-row-label">{label}</span>
       </button>

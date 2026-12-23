@@ -12,6 +12,7 @@ import {
 import { $hiddenTreePanes, $layoutTree, displayedPaneInGroup } from '@/components/pane-shell/tree/store'
 import { $routeCollapsedPanes } from '@/components/pane-shell/tree/store-route-collapse'
 import { $viewSplitWeights } from '@/components/pane-shell/tree/store-view-splits'
+import { $proMode } from '@/store/pro-mode'
 import { $portalShell } from '@/store/shell-variant'
 
 const TERMINAL = 'terminal'
@@ -135,14 +136,22 @@ export function phoneTerminalView(
   })
 }
 
+/** Too narrow for a terminal beside the chat: a phone, and in Brain (Pro Mode), whose left menu keeps its room beside
+ *  them, a half-screen window too. */
+const $noRoomBeside = computed(
+  [$widthClass, $portalShell, $proMode],
+  (width, portal, pro) => portal && (width === 'compact' || (pro && width === 'medium'))
+)
+
 /**
  * The tree the workspace draws. On a phone (the redesign's compact width class) that is the phone
  * view above; everywhere else, and in storage, it is the user's layout as saved. The phone view is
  * never written back, so the preset, the user-placed pins and the saved tree stay the user's, and a
- * wider window or a reload draws their own layout. A medium (half-screen) window draws it as saved.
+ * wider window or a reload draws their own layout. A medium (half-screen) window draws it as saved,
+ * except in Brain.
  */
 export const $workspaceLayoutView = computed(
-  [$layoutTree, $hiddenTreePanes, $routeCollapsedPanes, $viewSplitWeights, $widthClass, $portalShell],
-  (tree, hidden, _routeCollapsed, weights, width, portal) =>
-    tree && portal && width === 'compact' ? phoneTerminalView(tree, hidden, displayedPaneInGroup, weights) : tree
+  [$layoutTree, $hiddenTreePanes, $routeCollapsedPanes, $viewSplitWeights, $noRoomBeside],
+  (tree, hidden, _routeCollapsed, weights, narrow) =>
+    tree && narrow ? phoneTerminalView(tree, hidden, displayedPaneInGroup, weights) : tree
 )

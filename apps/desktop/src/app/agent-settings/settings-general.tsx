@@ -32,12 +32,11 @@ import {
   type PortalAgentAppearancePatch,
   syncProfileAvatarFromGateway
 } from '@/store/portal-agent-avatar-sync'
-import { $profileColors, setProfileColor } from '@/store/profile'
+import { $profileColors, agentTitle, setProfileColor } from '@/store/profile'
 import { usePortalShell } from '@/store/shell-variant'
 
 import { PageCard, PageSection } from '../redesign/page-section'
 import { ListRow, ToggleRow } from '../settings/primitives'
-import { settingsScopeLabel } from '../settings/profile-scope'
 
 import { agentProfilesQuery, useAgentDialogs } from './agent-dialogs'
 import { type AgentRouteOwner, agentSettingsKey, type AgentSettingsOwner } from './data'
@@ -115,16 +114,16 @@ export function AgentGeneralSettings({
               // 1036:7189 draws the name in a 220px field; editing it is the rename flow (it can
               // move the agent's folder), so the field opens that dialog with the name selected.
               <button
-                aria-label={`${t.profiles.rename}: ${settingsScopeLabel(profile)}`}
+                aria-label={`${t.profiles.rename}: ${agentTitle(profile)}`}
                 className="agent-settings-name-field"
                 onClick={() => open({ kind: 'rename', owner, profile })}
                 type="button"
               >
-                {settingsScopeLabel(profile)}
+                {agentTitle(profile)}
               </button>
             ) : (
               <>
-                <span className="agent-settings-value">{settingsScopeLabel(profile)}</span>
+                <span className="agent-settings-value">{agentTitle(profile)}</span>
                 <Button onClick={() => open({ kind: 'rename', owner, profile })} variant="secondary">
                   {t.profiles.rename}
                 </Button>

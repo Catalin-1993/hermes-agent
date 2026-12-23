@@ -21,7 +21,6 @@ import { triggerHaptic } from '@/lib/haptics'
 import { hostHas } from '@/lib/host-capabilities'
 import { Loader2 } from '@/lib/icons'
 import { resolveProfileColor } from '@/lib/profile-color'
-import { capitalize } from '@/lib/text'
 import {
   $activeConnectionId,
   $connectionsRegistry,
@@ -34,6 +33,7 @@ import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $globalNavCollapsed } from '@/store/global-nav'
 import { useMachineRowFactsOf } from '@/store/machine-status'
 import { notifyError } from '@/store/notifications'
+import { useProMode } from '@/store/pro-mode'
 import {
   $activeGatewayProfile,
   $profileColors,
@@ -41,10 +41,10 @@ import {
   $profileOrder,
   $profiles,
   $showAllProfiles,
+  agentTitle,
   ALL_PROFILES,
   normalizeProfileKey,
   prewarmProfilePick,
-  profileLabel,
   refreshActiveProfile,
   selectProfile,
   setShowAllProfiles,
@@ -53,6 +53,7 @@ import {
 import { $profileAvatars, avatarFromFile, clearProfileAvatar, setProfileAvatar } from '@/store/profile-avatars'
 import { runImportProfileFlow } from '@/store/profile-share'
 
+import { SolidGlyph } from '../../pro/solid-glyph'
 import { CreateProfileDialog } from '../../profiles/create-profile-dialog'
 import { RenameProfileDialog } from '../../profiles/rename-profile-dialog'
 import { CAPABILITIES_ROUTE, PROFILES_ROUTE, SETTINGS_ROUTE } from '../../routes'
@@ -194,7 +195,7 @@ export function ProfileSwitcher() {
     })
   }
 
-  const triggerLabel = showAll ? p.allProfiles : active ? activeProfileLabel(active) : p.title
+  const triggerLabel = showAll ? p.allProfiles : active ? agentTitle(active) : p.title
 
   const photo = active && !showAll ? (avatars[active.name] ?? null) : null
 
@@ -221,6 +222,7 @@ export function ProfileSwitcher() {
   }
 
   const railFolded = useStore($globalNavCollapsed)
+  const pro = useProMode()
 
   return (
     <div
@@ -246,7 +248,7 @@ export function ProfileSwitcher() {
                 </span>
               ) : showAll || !active ? (
                 <span className="grid size-7 shrink-0 place-items-center rounded-full bg-(--ui-control-hover-background) text-(--ui-text-tertiary)">
-                  <Codicon aria-hidden="true" name="layers" size="0.875rem" />
+                  {pro ? <SolidGlyph name="layers" /> : <Codicon aria-hidden="true" name="layers" size="0.875rem" />}
                 </span>
               ) : (
                 <ProfileAvatar
@@ -265,7 +267,13 @@ export function ProfileSwitcher() {
             </Button>
           </DropdownMenuTrigger>
         </Tip>
-        <DropdownMenuContent align="start" className="min-w-56 max-w-72" collisionPadding={8} side="top" sideOffset={6}>
+        <DropdownMenuContent
+          align="start"
+          className="profile-menu min-w-56 max-w-72"
+          collisionPadding={8}
+          side="top"
+          sideOffset={6}
+        >
           <DropdownMenuRadioGroup onValueChange={choose} value={value}>
             {ordered.map(profile => (
               <ProfileItem
@@ -273,7 +281,7 @@ export function ProfileSwitcher() {
                 connectionId={profile.is_default ? activeConnectionId : namedConnectionId}
                 isDefault={profile.is_default}
                 key={profile.name}
-                label={profileLabel(profile)}
+                label={agentTitle(profile)}
                 launchMenu={browserHost}
                 name={profile.name}
                 onEdit={
@@ -433,13 +441,6 @@ export function ProfileSwitcher() {
       />
     </div>
   )
-}
-
-/** The active profile's name on the trigger; the unnamed default reads capitalized. */
-function activeProfileLabel(
-  profile: Parameters<typeof profileLabel>[0] & { display_name?: null | string; is_default: boolean }
-) {
-  return profile.is_default && !profile.display_name?.trim() ? capitalize(profileLabel(profile)) : profileLabel(profile)
 }
 
 /** Where the editing panel opens: level with the Edit menu of the navigation above (More › Edit), so the

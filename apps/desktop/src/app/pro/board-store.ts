@@ -13,9 +13,6 @@ import { atom } from 'nanostores'
 
 import { requestOneShot } from '@/lib/oneshot'
 import { Codecs, persistentAtom } from '@/lib/persisted'
-import { requestGatewayForActiveRoute } from '@/store/active-route-request'
-import { $activeGatewayProfile } from '@/store/profile'
-import { $activeSessionId } from '@/store/session'
 
 import {
   CATCH_UP_INSTRUCTIONS,
@@ -31,6 +28,7 @@ import {
   shellQuote,
   transcriptInput
 } from './board-model'
+import { $chatRuntimeId, requestForChat } from './chat-on-screen'
 
 const record = <T>() =>
   Codecs.json<Record<string, T>>(value =>
@@ -102,17 +100,16 @@ async function ask<T>(instructions: string, input: string, read: (reply: string)
  * inside a session (it refused the call without one as "invalid params"), so it goes with the chat on screen.
  */
 async function shell(command: string): Promise<string> {
-  const sessionId = $activeSessionId.get()
+  const sessionId = $chatRuntimeId.get()
 
   if (!sessionId) {
     throw new Error(NO_CHAT)
   }
 
-  const result = await requestGatewayForActiveRoute<{ code?: number; stdout?: string }>(
-    $activeGatewayProfile.get(),
-    'shell.exec',
-    { command, session_id: sessionId }
-  )
+  const result = await requestForChat<{ code?: number; stdout?: string }>('shell.exec', {
+    command,
+    session_id: sessionId
+  })
 
   return result?.code === 0 ? (result.stdout ?? '') : ''
 }
@@ -133,7 +130,7 @@ export function writeChatBoard(
     )
 
     if (!board) {
-      throw new Error('The board came back unreadable — try again.')
+      throw new Error('The summary could not be read. Try again.')
     }
 
     $chatBoards.set({ ...$chatBoards.get(), [sessionKey]: board })
@@ -176,7 +173,7 @@ export function writeProjectMap(path: string, boardWhere = ''): Promise<ProjectM
     const map = await ask(PROJECT_MAP_INSTRUCTIONS, material, reply => projectMapOf(reply))
 
     if (!map) {
-      throw new Error('The map came back unreadable — try again.')
+      throw new Error('The project map could not be read. Try again.')
     }
 
     $projectMaps.set({ ...$projectMaps.get(), [path]: map })
@@ -222,7 +219,7 @@ export function writeCatchUp(path: string, board?: ChatBoard): Promise<CatchUp |
     const result = await ask(CATCH_UP_INSTRUCTIONS, input, reply => catchUpOf(reply, since, now))
 
     if (!result) {
-      throw new Error('The catch-up came back unreadable — try again.')
+      throw new Error('The catch-up could not be read. Try again.')
     }
 
     $catchUps.set({ ...$catchUps.get(), [path]: result })

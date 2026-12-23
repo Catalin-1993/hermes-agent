@@ -449,7 +449,7 @@ export const noirTheme: DesktopTheme = {
     destructiveForeground: '#ffffff',
     sidebarBackground: '#f4f4f4',
     sidebarBorder: '#e4e4e4',
-    userBubble: '#f4f4f4',
+    userBubble: '#eeeeee',
     userBubbleBorder: '#e4e4e4'
   },
   darkColors: {
@@ -520,6 +520,70 @@ const PREMIUM_DARK_BASE = {
   destructiveForeground: '#ffffff'
 }
 
+/** Frost — a pale blue frame, as of ice, around white paper; slate at night. Ink, not colour, fills a button. */
+export const frostTheme: DesktopTheme = {
+  name: 'frost',
+  label: 'Frost',
+  description: 'A pale blue frame around white paper; slate at night',
+  colors: {
+    background: '#ffffff',
+    foreground: '#141a1e',
+    card: '#ffffff',
+    cardForeground: '#141a1e',
+    muted: '#f0f5f8',
+    mutedForeground: '#4a565e',
+    popover: '#ffffff',
+    popoverForeground: '#141a1e',
+    primary: '#141a1e',
+    primaryForeground: '#ffffff',
+    secondary: '#eef4f7',
+    secondaryForeground: '#141a1e',
+    accent: '#eef4f7',
+    accentForeground: '#141a1e',
+    border: '#e4eaed',
+    input: '#dde5e9',
+    ring: '#1f6fb5',
+    midground: '#1f6fb5',
+    destructive: '#c0344d',
+    destructiveForeground: '#ffffff',
+    sidebarBackground: '#b4d3e0',
+    sidebarBorder: '#a3c2cf',
+    sidebarTop: '#bad9e6',
+    sidebarBottom: '#a6bfcb',
+    userBubble: '#eef4f7',
+    userBubbleBorder: '#eef4f7'
+  },
+  darkColors: {
+    ...PREMIUM_DARK_BASE,
+    background: '#14191c',
+    foreground: '#eef3f5',
+    card: '#14191c',
+    cardForeground: '#eef3f5',
+    muted: '#1d2429',
+    mutedForeground: '#a9b5bc',
+    popover: '#1b2226',
+    popoverForeground: '#eef3f5',
+    primary: '#eef3f5',
+    primaryForeground: '#14191c',
+    secondary: '#222b31',
+    secondaryForeground: '#eef3f5',
+    accent: '#222b31',
+    accentForeground: '#eef3f5',
+    border: '#252d32',
+    input: '#2b353b',
+    ring: '#67b0f0',
+    midground: '#67b0f0',
+    destructive: '#ee7387',
+    destructiveForeground: '#14191c',
+    sidebarBackground: '#2c3d48',
+    sidebarBorder: '#374a56',
+    sidebarTop: '#2f414c',
+    sidebarBottom: '#232f37',
+    userBubble: '#222b31',
+    userBubbleBorder: '#222b31'
+  }
+}
+
 /** Graphite — Codex-like neutrals: a near-black page beside silver-grey rails. */
 export const graphiteTheme: DesktopTheme = {
   name: 'graphite',
@@ -548,9 +612,9 @@ export const graphiteTheme: DesktopTheme = {
     destructiveForeground: '#ffffff',
     sidebarBackground: '#ececee',
     sidebarBorder: '#e0e0e3',
-    sidebarTop: '#f8f8fa',
+    sidebarTop: '#dedee3',
     sidebarBottom: '#cfcfd6',
-    userBubble: '#f0f0f2',
+    userBubble: '#e9e9ec',
     userBubbleBorder: '#e3e3e6'
   },
   darkColors: {
@@ -612,7 +676,7 @@ export const auroraTheme: DesktopTheme = {
     sidebarBorder: '#d3e2df',
     sidebarTop: '#cfeae6',
     sidebarBottom: '#efd2bb',
-    userBubble: '#eef5f3',
+    userBubble: '#e5efec',
     userBubbleBorder: '#d6e5e2'
   },
   darkColors: {
@@ -672,9 +736,9 @@ export const obsidianTheme: DesktopTheme = {
     destructiveForeground: '#ffffff',
     sidebarBackground: '#e9ecf7',
     sidebarBorder: '#d9deef',
-    sidebarTop: '#f2f4fc',
+    sidebarTop: '#d9dff5',
     sidebarBottom: '#c9d0ec',
-    userBubble: '#eef1fb',
+    userBubble: '#e6eaf8',
     userBubbleBorder: '#dbe0f2'
   },
   darkColors: {
@@ -734,9 +798,9 @@ export const sandstoneTheme: DesktopTheme = {
     destructiveForeground: '#ffffff',
     sidebarBackground: '#f1e9de',
     sidebarBorder: '#e4d9c9',
-    sidebarTop: '#f9f4ec',
+    sidebarTop: '#efe4d3',
     sidebarBottom: '#e4d6c1',
-    userBubble: '#f6efe5',
+    userBubble: '#f1e8da',
     userBubbleBorder: '#e8dccb'
   },
   darkColors: {
@@ -783,6 +847,7 @@ export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
   noir: noirTheme,
   slate: slateTheme,
   cyberpunk: cyberpunkTheme,
+  frost: frostTheme,
   graphite: graphiteTheme,
   aurora: auroraTheme,
   obsidian: obsidianTheme,

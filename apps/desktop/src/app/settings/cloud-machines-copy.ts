@@ -95,15 +95,15 @@ const en: CloudMachinesCopy = {
   title: 'Hermes Cloud',
   desc: 'Machines your Nous account runs on Hermes Cloud. Each one is saved here, with its agents, as soon as it is ready.',
   editorSignedIn: 'Your Hermes Cloud machines are saved automatically and listed under Hermes Cloud on this page.',
-  accountProvider: "This Hermes's own Nous sign-in",
+  accountProvider: "This Brain's own Nous sign-in",
   accountMenu: team => `Account options: ${team}`,
   refresh: 'Refresh',
   refreshFailed: 'Couldn’t refresh Hermes Cloud machines',
-  providerSignOutHint: 'This is the account Hermes uses for models. Sign it out from Model settings.',
+  providerSignOutHint: 'This is the account Brain uses for models. Sign it out from Model settings.',
   loading: 'Loading Hermes Cloud machines',
   loadFailed: 'Couldn’t read your Hermes Cloud accounts.',
-  tooOld: 'This Hermes is too old to list your Cloud machines. Update it to see them here.',
-  noGateway: 'Hermes Cloud needs this computer’s Hermes running, and it did not answer.',
+  tooOld: 'This Brain is too old to list your Cloud machines. Update it to see them here.',
+  noGateway: 'Hermes Cloud needs this computer’s Brain running, and it did not answer.',
   retry: 'Try again',
   noMachines: 'No machines in this team yet.',
   listStale: error => `Couldn’t refresh (${error}). Showing the last list.`,
@@ -119,8 +119,8 @@ const en: CloudMachinesCopy = {
   disconnectConfirmTitle: 'Disconnect machine',
   disconnectConfirmDesc: (label, active) =>
     active
-      ? `“${label}” will be disconnected from this app and this window will switch back to This device. Hermes won’t add it back automatically, and you can reconnect it here anytime. Your Nous account stays signed in.`
-      : `“${label}” will be disconnected from this app. Hermes won’t add it back automatically, and you can reconnect it here anytime. Your Nous account stays signed in.`,
+      ? `“${label}” will be disconnected from this app and this window will switch back to This device. Brain won’t add it back automatically, and you can reconnect it here anytime. Your Nous account stays signed in.`
+      : `“${label}” will be disconnected from this app. Brain won’t add it back automatically, and you can reconnect it here anytime. Your Nous account stays signed in.`,
   disconnectHandSavedDesc: (label, active) =>
     active
       ? `“${label}” will be removed from this app and this window will switch back to This device. Your Nous account stays signed in.`
@@ -134,9 +134,9 @@ const en: CloudMachinesCopy = {
   waking: label => `Waking ${label}… this can take up to a minute.`,
   rowTeam: team => `Hermes Cloud · ${team}`,
   removeAutoDesc: (label, team) =>
-    `“${label}” will be disconnected from this app and Hermes won’t add it back automatically when listing ${team}’s machines. You can reconnect it from Hermes Cloud anytime.`,
+    `“${label}” will be disconnected from this app and Brain won’t add it back automatically when listing ${team}’s machines. You can reconnect it from Hermes Cloud anytime.`,
   removeAutoLegacyDesc: (label, team) =>
-    `“${label}” is removed from this app, but Hermes adds it back the next time it lists ${team}’s machines.`,
+    `“${label}” is removed from this app, but Brain adds it back the next time it lists ${team}’s machines.`,
   page: {
     savedTitle: 'Saved Cloud machines',
     savedDesc: 'Machines you saved by hand. Use one without changing your default.',
@@ -145,7 +145,7 @@ const en: CloudMachinesCopy = {
     thisDevice: 'This device',
     thisDeviceDesc: 'The machine you are using right now. It is not saved as a connection.',
     signInDesc:
-      'Sign Hermes in to Nous (Providers settings, or `hermes auth add nous`) and every machine on that account appears here.'
+      'Sign Brain in to Nous (Providers settings, or `hermes auth add nous`) and every machine on that account appears here.'
   },
   errors: {
     account_deletion_pending:
@@ -176,7 +176,7 @@ const en: CloudMachinesCopy = {
     rate_limited: 'Too many requests to Hermes Cloud. Wait a moment, then try again.',
     temporarily_unavailable: 'Hermes Cloud is temporarily unavailable. Try again in a moment.',
     unknown: 'Something went wrong. Try again.',
-    unknown_account: 'This machine belongs to a Nous account Hermes is no longer signed in to. Refresh the list.'
+    unknown_account: 'This machine belongs to a Nous account Brain is no longer signed in to. Refresh the list.'
   }
 }
 

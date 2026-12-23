@@ -27,6 +27,7 @@ import { $sessionTiles } from '@/store/session-states'
 import { claimSimplifiedNewSession } from '@/store/simplified-new-session'
 
 import { agentMachine } from '../../agent-settings/landing'
+import { SolidGlyph } from '../../pro/solid-glyph'
 import { type NewSessionSplitHandler, startNewSessionDrag } from '../new-session-drag'
 import { tileOwnerRoute } from '../session-tile-owner'
 
@@ -89,20 +90,34 @@ interface ClickModifiers {
   metaKey?: boolean
 }
 
+/** Something else the picker starts, after its agents. */
+export interface NewSessionExtra {
+  disabled?: boolean
+  /** A codicon's name. */
+  icon: string
+  id: string
+  label: string
+  /** Where it would be made, or what it waits for. */
+  note?: string
+  onPick: () => void
+}
+
+const NO_EXTRAS: readonly NewSessionExtra[] = []
+
 export function SimplifiedNewSession({
+  brain = false,
+  extras = NO_EXTRAS,
   hidden = false,
-  keycaps = true,
-  pickerFace = true,
   sessions,
   onFallback,
   onSplit
 }: {
+  /** A plain row of Brain's menu (pro/brain-new-chat.tsx): the menu's solid icon, no keycaps, and the picker its arrow
+   *  alone. The shortcut works either way. */
+  brain?: boolean
+  extras?: readonly NewSessionExtra[]
   /** Render nothing while keeping the shortcut claim mounted (e.g. while sidebar search owns the slot). */
   hidden?: boolean
-  /** Name the shortcut on the row; the shortcut itself works either way. */
-  keycaps?: boolean
-  /** Show on the picker the agent the row would start; without it the picker is the arrow alone. */
-  pickerFace?: boolean
   sessions: SessionInfo[]
   /** The host's own fresh-draft action, run when this row has no agent to start. A host that mounts
    *  the row purely as a picker omits it — the row then declines the shortcut rather than swallowing
@@ -165,6 +180,9 @@ export function SimplifiedNewSession({
   // The button's own target: the agent of the chat being viewed (so, after a pick, the agent just
   // used), else the most recently used one.
   const selected = agents.find(agent => agentKey(agent) === viewedAgent) ?? ranked[0]
+
+  // Where an agent lives is worth saying only when they live in more than one place.
+  const namePlaces = !brain || new Set(ranked.map(agent => agent.gateway)).size > 1
 
   const targetLabel = selected ? `${selected.label} · ${selected.gateway}` : c.newSessionIn
 
@@ -234,6 +252,14 @@ export function SimplifiedNewSession({
   // re-targets the button behind the user's back. A pick is a click, so it follows the same tab rule.
   function pick(id: string) {
     picked.current = true
+    const extra = extras.find(item => item.id === id)
+
+    if (extra) {
+      extra.onPick()
+
+      return
+    }
+
     const agent = agents.find(item => item.id === id)
 
     if (agent) {
@@ -276,9 +302,13 @@ export function SimplifiedNewSession({
       }}
       variant="ghost"
     >
-      <IconMessage aria-hidden className="portal-new-session-icon" />
+      {brain ? (
+        <SolidGlyph className="portal-new-session-icon" name="comment-discussion" />
+      ) : (
+        <IconMessage aria-hidden className="portal-new-session-icon" />
+      )}
       <span className="portal-new-session-label">{t.sidebar.nav['new-session']}</span>
-      {keycaps && shortcut && (
+      {!brain && shortcut && (
         <KbdCombo aria-hidden className="portal-kbd" combo={shortcut} data-slot="new-session-shortcut" />
       )}
     </Button>
@@ -293,7 +323,7 @@ export function SimplifiedNewSession({
       >
         {button}
       </NewSessionSplitSource>
-      {agents.length > 1 && (
+      {(agents.length > 1 || extras.length > 0) && (
         <Select
           onOpenChange={changeOpen}
           onValueChange={pick}
@@ -308,7 +338,7 @@ export function SimplifiedNewSession({
                 className="portal-new-session-picker"
                 variant="ghost"
               >
-                {pickerFace && selected && (
+                {!brain && selected && (
                   <AgentOrb connectionId={selected.connectionId} profile={selected.profile} size={20} />
                 )}
                 <ChevronDown aria-hidden className="portal-section-chevron" />
@@ -329,19 +359,40 @@ export function SimplifiedNewSession({
                 >
                   <AgentOrb connectionId={agent.connectionId} profile={agent.profile} size={22} />
                   <span className="new-session-option-name">{agent.label}</span>
-                  <span className="new-session-option-meta">{agent.gateway}</span>
+                  {namePlaces && <span className="new-session-option-meta">{agent.gateway}</span>}
                 </SelectItem>
               ))}
-              <SelectSeparator />
-              <SelectItem className="new-session-option" textValue={c.blank} value="blank">
-                <span aria-hidden className="new-session-option-tile">
-                  <Codicon name="circle-outline" />
-                </span>
-                <span className="new-session-option-name">
-                  {c.blank}
-                  <span className="new-session-option-hint">{c.blankHint}</span>
-                </span>
-              </SelectItem>
+              {/* A blank chat is the default agent's, which Brain's list already names. */}
+              {!brain && (
+                <>
+                  <SelectSeparator />
+                  <SelectItem className="new-session-option" textValue={c.blank} value="blank">
+                    <span aria-hidden className="new-session-option-tile">
+                      <Codicon name="circle-outline" />
+                    </span>
+                    <span className="new-session-option-name">
+                      {c.blank}
+                      <span className="new-session-option-hint">{c.blankHint}</span>
+                    </span>
+                  </SelectItem>
+                </>
+              )}
+              {extras.length > 0 && <SelectSeparator />}
+              {extras.map(extra => (
+                <SelectItem
+                  className="new-session-option"
+                  disabled={extra.disabled}
+                  key={extra.id}
+                  textValue={extra.label}
+                  value={extra.id}
+                >
+                  <span aria-hidden className="new-session-option-tile">
+                    <Codicon name={extra.icon} />
+                  </span>
+                  <span className="new-session-option-name">{extra.label}</span>
+                  {extra.note && <span className="new-session-option-meta">{extra.note}</span>}
+                </SelectItem>
+              ))}
             </SelectGroup>
           </SelectContent>
         </Select>

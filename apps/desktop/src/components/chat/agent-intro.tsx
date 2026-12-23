@@ -14,6 +14,8 @@ import { $draftAgent, type DraftAgent } from '@/store/draft-agent'
 import { useProMode } from '@/store/pro-mode'
 import { defaultAgentDisplayName, normalizeProfileKey } from '@/store/profile'
 
+import { Intro } from './intro'
+
 /** The named agent the next new chat goes to, or null for the default one (and always outside Pro Mode). */
 export function useDraftAgent(): DraftAgent | null {
   const agent = useStore($draftAgent)
@@ -48,16 +50,20 @@ export function AgentIntro({ agent }: { agent: DraftAgent }) {
   )
 }
 
-/** A chat that exists but has nothing in it yet — New chat opens one as a tab once the main chat is taken. Brain names
- *  its agent there too; everywhere else, and for the default agent, the slot's own owners answer. */
+/** A chat that exists but has nothing in it yet — New chat opens one as a tab once the main chat is taken. Brain opens it
+ *  as the main one: on its agent, or on Brain's own welcome for the default agent. Everywhere else the slot's own
+ *  owners answer. */
 export function EmptySession({ sessionId }: { sessionId: string }) {
   const storedId = useStore(useSessionView().$storedId)
   const { connectionId, profile } = useChatOwner(storedId)
-  const named = useProMode() && Boolean(storedId && profile) && normalizeProfileKey(profile) !== 'default'
 
-  return named && profile ? (
-    <AgentIntro agent={{ connectionId: connectionId ?? null, profile }} />
+  if (!useProMode() || !storedId || !profile) {
+    return <ChatEmptySlot sessionId={sessionId} />
+  }
+
+  return normalizeProfileKey(profile) === 'default' ? (
+    <Intro />
   ) : (
-    <ChatEmptySlot sessionId={sessionId} />
+    <AgentIntro agent={{ connectionId: connectionId ?? null, profile }} />
   )
 }

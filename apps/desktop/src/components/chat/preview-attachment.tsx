@@ -227,7 +227,10 @@ export function PreviewAttachment({ target }: { target: string }) {
   // Download, no preview button that used to open a broken text tab (#101683).
   if (localTarget?.type === 'directory') {
     return (
-      <div className="flex w-full max-w-160 items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) bg-card/55 px-2.5 py-1.5 text-sm">
+      <div
+        className="flex w-full max-w-160 items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) bg-card/55 px-2.5 py-1.5 text-sm"
+        data-slot="preview-attachment"
+      >
         <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted/55 text-muted-foreground/85">
           <MonitorPlay className="size-3.5" />
         </span>
@@ -248,7 +251,10 @@ export function PreviewAttachment({ target }: { target: string }) {
   }
 
   return (
-    <div className="flex w-full max-w-160 items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) bg-card/55 px-2.5 py-1.5 text-sm">
+    <div
+      className="flex w-full max-w-160 items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) bg-card/55 px-2.5 py-1.5 text-sm"
+      data-slot="preview-attachment"
+    >
       <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted/55 text-muted-foreground/85">
         <MonitorPlay className="size-3.5" />
       </span>

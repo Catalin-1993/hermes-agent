@@ -14,6 +14,8 @@ import {
   $globalNavCollapsed,
   $globalNavDragWidth,
   $globalNavWidth,
+  BRAIN_NAV_DEFAULT_WIDTH,
+  BRAIN_NAV_MAX_WIDTH,
   clampGlobalNavWidth,
   GLOBAL_NAV_DEFAULT_WIDTH,
   GLOBAL_NAV_MAX_WIDTH,
@@ -150,7 +152,9 @@ it('opens Pro Mode’s menu with New chat, an icon alone once folded, and gives 
     fireEvent.click(screen.getByRole('button', { name: en.sidebar.nav['new-session'] }))
     expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ action: 'new-session' }))
 
-    expect(clampGlobalNavWidth(1000)).toBe(320)
+    // The width remembered from the community's narrower menu opens at Pro Mode's own.
+    expect(screen.getByRole('navigation').style.width).toBe(`${BRAIN_NAV_DEFAULT_WIDTH}px`)
+    expect(clampGlobalNavWidth(1000)).toBe(BRAIN_NAV_MAX_WIDTH)
     act(() => $globalNavCollapsed.set(true))
     expect(screen.getByRole('navigation').style.width).toBe('68px')
     expect(screen.getByRole('button', { name: en.simplifiedAgents.chat })).toBeTruthy()

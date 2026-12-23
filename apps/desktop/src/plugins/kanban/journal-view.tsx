@@ -6,7 +6,7 @@
  */
 
 import { Button, cn, Codicon, Input, Loader, useQuery, useValue } from '@hermes/plugin-sdk'
-import { useEffect, useState } from 'react'
+import { type CSSProperties, useEffect, useState } from 'react'
 
 import {
   $boardSlug,
@@ -22,6 +22,7 @@ import { JOURNAL } from './journal-copy'
 import { EntryReport, JournalSummary, OUTCOME_TONE, outcomeLabel, TYPE_META } from './journal-report'
 import { usePanelMode } from './panel-mode'
 import type { JournalEntry, KanbanBoard } from './types'
+import { AgentName } from './ui'
 
 type Filter = 'all' | 'conversation' | 'decision' | 'report'
 
@@ -69,10 +70,7 @@ function EntryRow({ active, entry, onSelect }: { active: boolean; entry: Journal
             style={{ backgroundColor: meta.tone }}
           />
         )}
-        <span
-          className="grid size-7 shrink-0 place-items-center rounded-lg"
-          style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 14%, transparent)`, color: meta.tone }}
-        >
+        <span className="size-7 rounded-lg kanban-disc" style={{ '--kanban-tone': meta.tone } as CSSProperties}>
           <Codicon name={meta.icon} size="0.85rem" />
         </span>
         <span className="min-w-0 flex-1">
@@ -84,7 +82,11 @@ function EntryRow({ active, entry, onSelect }: { active: boolean; entry: Journal
             {entry.outcome && (
               <span style={{ color: OUTCOME_TONE[entry.outcome] }}>· {outcomeLabel(entry.outcome)}</span>
             )}
-            {entry.agent && <span>· {entry.agent}</span>}
+            {entry.agent && (
+              <span>
+                · <AgentName profile={entry.agent} />
+              </span>
+            )}
           </span>
         </span>
         <span className="shrink-0 self-start pt-0.5 text-[0.6875rem] text-(--ui-text-quaternary) tabular-nums">
@@ -159,7 +161,7 @@ export function BoardJournal({ board: _board }: { board: KanbanBoard; onOpen: (i
         ) : !data ? (
           <Loader type="lemniscate-bloom" />
         ) : data.entries.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-(--ui-stroke-secondary) px-6 py-12 text-center">
+          <div className="kanban-empty flex flex-col items-center gap-2 rounded-xl border border-dashed border-(--ui-stroke-secondary) px-6 py-12 text-center">
             <span className="grid size-10 place-items-center rounded-full bg-(--ui-bg-tertiary) text-(--ui-text-tertiary)">
               <Codicon name="book" size="1.1rem" />
             </span>

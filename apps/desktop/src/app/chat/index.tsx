@@ -812,6 +812,7 @@ const ChatViewContent = memo(function ChatViewContent({
             >
               <Suspense fallback={<ChatBarFallback />}>
                 <ChatBar
+                  blank={messagesEmpty && !loadingSession}
                   busy={busy}
                   cwd={currentCwd}
                   disabled={composerLanding.disabled}

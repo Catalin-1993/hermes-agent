@@ -1,0 +1,16 @@
+/* A project's face (project-tile.tsx): its mark on its own colour, the mark in whichever ink reads on it. */
+
+.project-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: var(--portal-radius-control);
+  background-color: var(--project-tile);
+  color: oklch(from var(--project-tile) clamp(0.22, (0.72 / l - 1) * 1000, 1) 0 0);
+  font-family: var(--portal-font-body);
+  font-size: var(--portal-type-micro-size);
+  font-weight: var(--portal-weight-semibold);
+  line-height: 1;
+}

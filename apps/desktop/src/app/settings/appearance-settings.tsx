@@ -883,6 +883,8 @@ function WindowTranslucencySetting() {
   const { t } = useI18n()
   const a = t.settings.appearance
   const translucency = useStore($translucency)
+  // Brain's menu is painted, never glass on its own: the glass is the HUD bar's, or the whole window's.
+  const pro = useProMode()
   const glassMode = translucency.mode === 'glass' && GLASS_SUPPORTED
 
   // Shared by the mode/frost/area pickers: apply the choice, then show it
@@ -961,7 +963,7 @@ function WindowTranslucencySetting() {
             <GlassRow label={a.translucencyScopeTitle}>
               <SegmentedControl
                 onChange={pickTranslucency(setTranslucencyScope)}
-                options={GLASS_SCOPES.map(scope => ({
+                options={GLASS_SCOPES.filter(scope => !pro || scope !== 'sidebar').map(scope => ({
                   id: scope,
                   label: a.translucencyScope[scope]
                 }))}

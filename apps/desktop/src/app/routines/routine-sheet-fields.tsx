@@ -17,6 +17,7 @@ import {
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { requestModelOptions } from '@/lib/model-options'
+import { useAgentLabel } from '@/store/agent-label'
 import { $profiles } from '@/store/profile'
 
 import { cronModelChoiceValue, parseCronModelChoiceValue } from '../cron/cron-job-model'
@@ -26,7 +27,6 @@ import { SettingsDisclosure } from '../settings/settings-card'
 import { MODEL_DEFAULT, type RoutineDraft } from './routine-draft'
 import { AgentSelect } from './routine-fields'
 import type { RoutineConversation } from './routine-model'
-import { useAgentLabel } from './routine-parts'
 import { useRoutinesCopy } from './routines-copy'
 
 /** A field's description, moved into a tooltip (rev 1399:22870): an info button that opens it on

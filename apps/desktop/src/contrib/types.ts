@@ -64,8 +64,9 @@ export interface PluginWorkspaceOptions {
    *  Files, Terminal, and Browser (Classic keeps a main workspace tab). */
   surface?: 'tool-panel' | 'workspace'
   /** A leading icon for the pane's tab in the redesign's side panel (e.g. a Codicon), matching the
-   *  built-in tools — whose hover ✕ swaps over that icon instead of covering the label. */
-  tabLead?: () => ReactNode
+   *  built-in tools — whose hover ✕ swaps over that icon instead of covering the label. `brain`: Brain
+   *  (Pro Mode) is on, where every chat's tab wears a face; null leaves the tab its name alone. */
+  tabLead?: (brain: boolean) => ReactNode
   title?: string
   uncloseable?: boolean
 }

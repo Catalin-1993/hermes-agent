@@ -99,7 +99,7 @@ export function Block({
         {fold && <FoldButton fold={fold} title={title} />}
         <h3 className="kanban-eyebrow">{title}</h3>
         {typeof count === 'number' && count > 0 && (
-          <span className="rounded bg-(--kanban-gold)/15 px-1 text-[0.625rem] font-semibold text-(--kanban-gold) tabular-nums">
+          <span className="rounded bg-(--kanban-gold)/15 px-1 text-[0.625rem] font-semibold text-(--kanban-gold-ink) tabular-nums">
             {count}
           </span>
         )}

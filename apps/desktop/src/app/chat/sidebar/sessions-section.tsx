@@ -40,7 +40,8 @@ import {
   type SidebarProjectTree,
   type SidebarSessionGroup,
   SidebarWorkspaceGroup,
-  type SidebarWorkspaceTree
+  type SidebarWorkspaceTree,
+  SortableProjectOverviewRow
 } from './projects'
 import { WorkspaceAddButton } from './projects/workspace-header'
 import { ReorderableList, useSortableBindings } from './reorderable-list'
@@ -691,8 +692,4 @@ interface SortableSessionRowProps {
 
 function SortableSidebarSessionRow(props: SortableSessionRowProps) {
   return <SidebarSessionRow {...props} {...useSortableBindings(props.session.id)} />
-}
-
-function SortableProjectOverviewRow(props: React.ComponentProps<typeof ProjectOverviewRow>) {
-  return <ProjectOverviewRow {...props} {...useSortableBindings(props.project.id)} />
 }

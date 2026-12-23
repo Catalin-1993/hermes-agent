@@ -20,7 +20,7 @@ import { PROJECT } from './project-copy'
 import { primaryGoal } from './project-model'
 import { useGoals } from './team-queries'
 import { type AgentControl, columnMeta, type KanbanBoard } from './types'
-import { Avatar, usd, useKanban } from './ui'
+import { AgentName, Avatar, usd, useKanban } from './ui'
 
 export const openInInbox = (taskId: null | string) => {
   $inboxFocus.set(taskId)
@@ -54,12 +54,12 @@ function Road({ steps }: { steps: Milestone[] }) {
             className={cn(
               'relative grid size-3.5 place-items-center rounded-full',
               done && 'bg-(--ui-green) text-(--ui-bg-elevated)',
-              current && 'bg-(--ui-bg-elevated) shadow-[0_0_0_2px_var(--kanban-gold)]',
+              current && 'bg-(--ui-bg-elevated) shadow-[0_0_0_2px_var(--kanban-progress)]',
               !done && !current && 'bg-(--ui-bg-elevated) shadow-[inset_0_0_0_1.5px_var(--ui-stroke-secondary)]'
             )}
           >
             {done && <Codicon name="check" size="0.5625rem" />}
-            {current && <span className="size-1.5 rounded-full bg-(--kanban-gold)" />}
+            {current && <span className="size-1.5 rounded-full bg-(--kanban-progress)" />}
           </span>
           <span
             className={cn(
@@ -91,7 +91,7 @@ export function ObjectiveBody() {
   return goal ? (
     <>
       <div className="flex items-center gap-5">
-        <ProgressRing goal={goal} size={68} tone="var(--kanban-gold)" />
+        <ProgressRing goal={goal} size={68} tone="var(--kanban-progress)" />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h4 className="text-[1.0625rem] leading-snug font-semibold text-foreground">{goal.title}</h4>
           {goal.why && <p className="line-clamp-2 text-[0.8125rem] text-(--ui-text-secondary)">{goal.why}</p>}
@@ -175,7 +175,9 @@ export function WaitingPanel({ agents, items }: { agents: AgentControl[]; items:
                   <span className="truncate text-[0.8125rem] font-medium text-foreground">{title}</span>
                   <span className="truncate text-[0.75rem] text-(--ui-text-tertiary)">
                     {item.kind !== 'budget' && item.agent && (
-                      <span className="text-(--ui-text-secondary)">{item.agent} · </span>
+                      <span className="text-(--ui-text-secondary)">
+                        <AgentName profile={item.agent} /> ·{' '}
+                      </span>
                     )}
                     {ask}
                   </span>
@@ -257,7 +259,9 @@ export function TeamPanel({ agents, board }: { agents: AgentControl[]; board: Ka
                     <span className="flex min-w-0 items-center gap-2.5">
                       <Avatar name={row.name} size="1.75rem" />
                       <span className="flex min-w-0 flex-col">
-                        <span className="truncate text-[0.8125rem] font-medium text-foreground">{row.name}</span>
+                        <span className="truncate text-[0.8125rem] font-medium text-foreground">
+                          <AgentName profile={row.name} />
+                        </span>
                         <span
                           className={cn(
                             'truncate text-[0.6875rem]',

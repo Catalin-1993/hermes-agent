@@ -36,7 +36,7 @@ import { FOR_YOU } from './inbox-copy'
 import type { InboxItem } from './inbox-model'
 import { overridePatch } from './model-override'
 import type { KanbanTask } from './types'
-import { ago, Avatar, errText, useKanban } from './ui'
+import { ago, Avatar, errText, useKanban, useNameOf } from './ui'
 
 const TEXT = 'wrap-anywhere text-[length:var(--conversation-text-font-size)] leading-(--dt-line-height) text-foreground'
 
@@ -148,9 +148,12 @@ function Conversation({ task }: { task: KanbanTask }) {
 
   const shown = [...lines, ...painted]
   const agent = task.assignee ?? ''
+  const nameOf = useNameOf()
 
   const phase =
-    open.length && agent ? CHAT.phase[waitingPhase(data?.task.status ?? task.status, now - open[0]!.at)](agent) : ''
+    open.length && agent
+      ? CHAT.phase[waitingPhase(data?.task.status ?? task.status, now - open[0]!.at)](nameOf(agent))
+      : ''
 
   // New lines scroll into view, as the chat does. A block body on purpose: an effect's return value is its cleanup.
   useEffect(() => {
@@ -226,7 +229,7 @@ function Conversation({ task }: { task: KanbanTask }) {
           ))
         ) : (
           <p className="m-auto max-w-64 text-center text-[0.8125rem] text-(--ui-text-tertiary)">
-            {FOR_YOU.chat.empty(agent || FOR_YOU.chat.theAgent)}
+            {FOR_YOU.chat.empty(agent ? nameOf(agent) : FOR_YOU.chat.theAgent)}
           </p>
         )}
         {phase && <Waiting agent={agent} text={phase} />}
@@ -251,6 +254,7 @@ function Conversation({ task }: { task: KanbanTask }) {
 /** The panel: who the conversation is with, then the thread, with the app's chat bar docked at its foot. */
 export function AgentChat({ item }: { item: InboxItem }) {
   const agent = item.task?.assignee || item.agent
+  const nameOf = useNameOf()
 
   return (
     <aside
@@ -261,7 +265,7 @@ export function AgentChat({ item }: { item: InboxItem }) {
         {agent && <Avatar name={agent} size="1.5rem" />}
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-[0.8125rem] font-semibold text-foreground">
-            {FOR_YOU.chat.title(agent || FOR_YOU.chat.theAgent)}
+            {FOR_YOU.chat.title(agent ? nameOf(agent) : FOR_YOU.chat.theAgent)}
           </span>
           <span className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">
             {item.task ? FOR_YOU.chat.hint : FOR_YOU.chat.noTask}

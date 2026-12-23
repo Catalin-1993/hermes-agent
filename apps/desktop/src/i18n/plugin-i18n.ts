@@ -22,7 +22,7 @@ import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
 import { useCallback } from 'react'
 
-import { usePortalPresentation } from '@/store/shell-presentation'
+import { useBrainPresentation, usePortalPresentation } from '@/store/shell-presentation'
 
 import { useI18n } from './context'
 import {
@@ -147,7 +147,7 @@ export function registerPluginLocales(
 function shellMessages(pluginId: string, locale: Locale, shell: ShellWording): PluginMessages | undefined {
   const entry = registry.get(pluginId)
   const base = entry?.base.get(locale)
-  const layer = shell === 'redesign' ? entry?.redesign.get(locale) : undefined
+  const layer = shell === 'classic' ? undefined : entry?.redesign.get(locale)
 
   if (!layer) {
     return base
@@ -192,7 +192,7 @@ export function createPluginI18n(pluginId: string, track: (dispose: () => void) 
  *  export's `id`). */
 export function usePluginI18n(pluginId: string): PluginTranslate {
   const { locale } = useI18n()
-  const shell = shellWordingFor(usePortalPresentation())
+  const shell = shellWordingFor(usePortalPresentation(), useBrainPresentation())
   const version = useStore($version)
 
   // `version` is the registry's change token and must key the translator's

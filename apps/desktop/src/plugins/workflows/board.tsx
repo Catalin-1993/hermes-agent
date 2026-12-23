@@ -107,7 +107,7 @@ export function ViewControls({
 
   return (
     <div
-      className="wf-overlay absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-[10px] border border-(--card-stroke) bg-(--wf-panel) p-0.5 shadow-(--card-shadow)"
+      className="wf-overlay wf-float absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-[10px] border border-(--card-stroke) bg-(--wf-panel) p-0.5 shadow-(--card-shadow)"
       onPointerDown={keepFromBoard}
     >
       <IconButton

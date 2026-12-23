@@ -80,7 +80,7 @@
   color: var(--ui-text-secondary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   letter-spacing: var(--portal-tracking-ui);
   line-height: 1.5;
 }

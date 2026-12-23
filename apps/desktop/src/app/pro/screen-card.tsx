@@ -61,23 +61,62 @@ function useLiveFrame(on: boolean): null | string {
   return frame
 }
 
-export function ScreenCard() {
+/** The live view is off until the person turns it on. */
+export function ScreenSwitch() {
+  const { t } = useI18n()
+  const on = Boolean(useStore($brainScreen)?.enabled)
+
+  return (
+    <Switch
+      aria-label={t.pro.screen.toggle}
+      checked={on}
+      onCheckedChange={value => void setBrainScreenEnabled(value)}
+      size="xs"
+    />
+  )
+}
+
+/** The person's own screen as it is right now, or why there is nothing to see. */
+export function ScreenFrame({ className }: { className?: string }) {
   const { t } = useI18n()
   const copy = t.pro.screen
   const status = useStore($brainScreen)
-  const [sharing, setSharing] = useState(false)
-  const [outcome, setOutcome] = useState<null | ShareOutcome>(null)
   const on = Boolean(status?.enabled)
   const blocked = status?.permission === 'needed'
   const frame = useLiveFrame(on && !blocked)
 
-  useEffect(() => {
-    void refreshBrainScreen()
-  }, [])
+  return (
+    <div className={className} data-slot="pro-screen-frame">
+      {frame ? (
+        <img alt={copy.frameAlt} className="size-full object-cover" src={frame} />
+      ) : (
+        <div className="flex size-full flex-col items-center justify-center gap-1.5 px-4 text-center">
+          <Codicon className="text-(--ui-text-tertiary)" name="device-desktop" size="1.25rem" />
+          <p className="text-[0.6875rem] leading-relaxed text-(--ui-text-tertiary)">
+            {blocked ? copy.permission : on ? copy.loading : copy.offHint}
+          </p>
+          {blocked && (
+            <Button
+              className="mt-1 h-6 px-2 text-xs"
+              onClick={() => void openBrainScreenPermission()}
+              size="sm"
+              variant="secondary"
+            >
+              {copy.openSettings}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
-  if (!brainScreenAvailable()) {
-    return null
-  }
+/** "Share screenshot", and what became of the last one, in words. */
+export function useScreenShare() {
+  const { t } = useI18n()
+  const copy = t.pro.screen
+  const [sharing, setSharing] = useState(false)
+  const [outcome, setOutcome] = useState<null | ShareOutcome>(null)
 
   const share = async () => {
     setSharing(true)
@@ -95,6 +134,30 @@ export function ScreenCard() {
     }
   }
 
+  return { said: outcome ? copy.outcome[outcome] : copy.hint, share: () => void share(), sharing }
+}
+
+/** Where the live view stands, asked of the app once by whoever shows it. */
+export function useScreenOn(): boolean {
+  const on = Boolean(useStore($brainScreen)?.enabled)
+
+  useEffect(() => {
+    void refreshBrainScreen()
+  }, [])
+
+  return on
+}
+
+export function ScreenCard() {
+  const { t } = useI18n()
+  const copy = t.pro.screen
+  const on = useScreenOn()
+  const { said, share, sharing } = useScreenShare()
+
+  if (!brainScreenAvailable()) {
+    return null
+  }
+
   return (
     <Card
       fold="screen"
@@ -107,54 +170,22 @@ export function ScreenCard() {
             />
             {on ? copy.live : copy.off}
           </span>
-          <Switch
-            aria-label={copy.toggle}
-            checked={on}
-            onCheckedChange={value => void setBrainScreenEnabled(value)}
-            size="xs"
-          />
+          <ScreenSwitch />
         </span>
       }
     >
-      <div
-        className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-(--ui-stroke-tertiary)"
-        data-slot="pro-screen-frame"
-      >
-        {frame ? (
-          <img alt={copy.frameAlt} className="size-full object-cover" src={frame} />
-        ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-1.5 px-4 text-center">
-            <Codicon className="text-(--ui-text-tertiary)" name="device-desktop" size="1.25rem" />
-            <p className="text-[0.6875rem] leading-relaxed text-(--ui-text-tertiary)">
-              {blocked ? copy.permission : on ? copy.loading : copy.offHint}
-            </p>
-            {blocked && (
-              <Button
-                className="mt-1 h-6 px-2 text-xs"
-                onClick={() => void openBrainScreenPermission()}
-                size="sm"
-                variant="secondary"
-              >
-                {copy.openSettings}
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
-
+      <ScreenFrame className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-(--ui-stroke-tertiary)" />
       <Button
         className="h-8 w-full gap-1.5 rounded-lg"
         disabled={sharing}
-        onClick={() => void share()}
+        onClick={share}
         size="sm"
         variant="secondary"
       >
         {sharing ? <Loader2 className="size-3.5 animate-spin" /> : <Codicon name="device-camera" size="0.875rem" />}
         {copy.share}
       </Button>
-      <p className="text-[0.6875rem] leading-relaxed text-(--ui-text-tertiary)">
-        {outcome ? copy.outcome[outcome] : copy.hint}
-      </p>
+      <p className="text-[0.6875rem] leading-relaxed text-(--ui-text-tertiary)">{said}</p>
     </Card>
   )
 }

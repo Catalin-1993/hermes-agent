@@ -29,7 +29,7 @@ import {
   useKanbanScope
 } from './api'
 import type { TeamMember, TeamTemplate } from './types'
-import { Avatar, errText, FIELD_LABEL, type KanbanText, usd, useKanban } from './ui'
+import { AgentName, Avatar, errText, FIELD_LABEL, type KanbanText, usd, useKanban } from './ui'
 
 type TemplateId = keyof KanbanText['teams']['names']
 
@@ -144,7 +144,8 @@ function TemplateDetail({ k, onDone, template }: { k: KanbanText; onDone: () => 
               <Avatar name={member.name} size="1.75rem" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[0.8125rem] font-medium text-foreground">
-                  {member.name} <span className="font-normal text-(--ui-text-tertiary)">· {member.title}</span>
+                  <AgentName profile={member.name} />{' '}
+                  <span className="font-normal text-(--ui-text-tertiary)">· {member.title}</span>
                 </span>
                 <span className="block truncate text-[0.6875rem] text-(--ui-text-tertiary)">{member.description}</span>
               </span>
@@ -168,7 +169,9 @@ function TemplateDetail({ k, onDone, template }: { k: KanbanText; onDone: () => 
             {template.rules.map(rule => (
               <li className="flex items-center gap-2 text-[0.75rem] text-(--ui-text-secondary)" key={rule.name}>
                 <Codicon
-                  className={rule.action === 'owner' ? 'text-[#fbbf24]' : 'text-[#60a5fa]'}
+                  className={
+                    rule.action === 'owner' ? 'text-[var(--kanban-amber,#fbbf24)]' : 'text-[var(--kanban-blue,#60a5fa)]'
+                  }
                   name={rule.action === 'owner' ? 'person' : 'verified'}
                   size="0.8rem"
                 />

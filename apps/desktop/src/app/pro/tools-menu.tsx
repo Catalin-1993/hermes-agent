@@ -1,7 +1,7 @@
 /**
- * Brain (Pro Mode): the side panel's menu, full height and drawn as the left menu is — the same rows, captions and
- * ground — with everything that opens beside the chat: the tools, a side conversation, the project's own doors, and
- * the window's layout. The panel's button opens it (brain-panel.ts).
+ * Brain (Pro Mode): the side panel's menu, in the middle of the panel and on the left menu's own ground, with
+ * everything that opens beside the chat: the tools, a side conversation, the project's own doors, and the window's
+ * layout. The panel's button opens it (brain-panel.ts).
  */
 
 import './tools-menu.css'
@@ -90,9 +90,9 @@ function MenuRow({ icon, label, onAnother, onClick, open }: MenuRowProps) {
 
 function MenuGroup({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <section aria-label={label} className="brain-tools-group">
+    <section aria-label={label}>
       <h3 className="brain-tools-caption">{label}</h3>
-      {children}
+      <div className="brain-tools-card">{children}</div>
     </section>
   )
 }
@@ -138,7 +138,8 @@ export function BrainToolsMenu() {
   const { closeTabs, hud, layoutEditor } = useWindowActions(windowToolsPanes())
   const openSideConversation = useStore($sideConversationOpener)
 
-  // The new chat takes the menu's room, so the two conversations share the window.
+  // The new chat takes the panel's room, so the two conversations share the window. It closes as its own button closes
+  // it: shut for both chats, and back with everything it held at the next press.
   const startSideConversation = () => {
     toggleBrainPanel('tools')
     openSideConversation?.()

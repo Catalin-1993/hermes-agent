@@ -75,8 +75,8 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
     newSessions: 'New chats',
     hostIntro: {
       notifications: {
-        browser: 'Alerts from this browser when Hermes needs you while the tab is in the background.',
-        device: 'Alerts from this computer when Hermes needs you while the app is in the background.'
+        browser: 'Alerts from this browser when Brain needs you while the tab is in the background.',
+        device: 'Alerts from this computer when Brain needs you while the app is in the background.'
       },
       keybinds: {
         browser: 'Key bindings for this browser. Click a shortcut to change it.',
@@ -96,7 +96,7 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
     intro: {
       account: 'Your Nous account: plan, credits and payment. The same on every device you sign in to.',
       gateways:
-        'Where your agents run, and the machines Hermes can reach. Agents are discovered from the machines you connect.',
+        'Where your agents run, and the machines Brain can reach. Agents are discovered from the machines you connect.',
       sessions: 'Chat history and where new chats start, across all agents.',
       about: 'Version details for this app and your machines.'
     },
@@ -104,7 +104,7 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
       connectionMode: 'Connection mode',
       thisHost: 'This machine',
       saved: 'Saved connections',
-      savedDesc: 'Every machine running Hermes that this app can reach.',
+      savedDesc: 'Every machine running Brain that this app can reach.',
       manage: 'Manage',
       advancedDesc: 'Remote updates, startup and diagnostics',
       agents: count => (count === 1 ? '1 agent' : `${count} agents`)
@@ -144,13 +144,13 @@ const COPY: Record<BundledLocale, SettingsPagesCopy> = {
       credentialsDesc: 'Logins, cards and addresses, stored encrypted. The model never sees the password.',
       managers: 'Password managers',
       managersDesc: 'Unlock once per session to let the agent use them.',
-      offline: 'Hermes is offline. Saved credentials appear once it reconnects.'
+      offline: 'Brain is offline. Saved credentials appear once it reconnects.'
     },
     configuration: {
       title: 'Configuration',
       exportDesc: "Download this agent's settings as a JSON file.",
       importDesc: 'Replace settings with a previously exported JSON file.',
-      resetDesc: 'Return every setting to Hermes defaults. This cannot be undone.',
+      resetDesc: 'Return every setting to Brain defaults. This cannot be undone.',
       export: 'Export',
       import: 'Import',
       reset: 'Reset…'

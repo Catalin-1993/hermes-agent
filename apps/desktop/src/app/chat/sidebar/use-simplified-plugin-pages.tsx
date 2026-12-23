@@ -19,12 +19,15 @@ export function useSimplifiedPluginPages() {
       return []
     }
 
+    const codicon = data.codicon || 'plug'
+
     return [
       {
         id: contribution.id,
         label: data.label,
         route: data.path,
-        icon: (props: { className?: string }) => <Codicon name={data.codicon || 'plug'} {...props} />,
+        codicon,
+        icon: (props: { className?: string }) => <Codicon name={codicon} {...props} />,
         /** The core destination this page stands in for (Automations replaces Routines), as in classic's sidebar. */
         replaces: data.replaces
       }

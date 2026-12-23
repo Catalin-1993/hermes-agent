@@ -53,6 +53,7 @@ export {
   type ProfileIdentityKind
 } from '@/contrib/profile-identity'
 export {
+  $askedProject,
   $focusedProject,
   $namedProjects,
   type NamedProject,

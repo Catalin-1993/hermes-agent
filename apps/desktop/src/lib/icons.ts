@@ -1,6 +1,7 @@
 import {
   IconArrowBackUp as ArrowBackUp,
   IconRewindForward10 as Forward10,
+  IconGauge as Gauge,
   IconGripHorizontal as GripHorizontal,
   IconHandStop as Hand,
   IconActivity,
@@ -308,6 +309,7 @@ export const ZoomOut = shellIcon(IconZoomOut, 'ZoomOut')
 export {
   ArrowBackUp,
   Forward10,
+  Gauge,
   GripHorizontal,
   Hand,
   Minimize,

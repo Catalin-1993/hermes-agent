@@ -34,7 +34,7 @@ import { ListRow } from '../settings/primitives'
 
 import { AllowlistField } from './allowlist-field'
 import { type CatalogInstallHandlers, CatalogPlatformDetail } from './catalog-platforms'
-import { fieldCopy, introCopy, pairingKey, pairingLabel } from './platform-copy'
+import { fieldCopy, introCopy, pairingKey, pairingLabel, platformDescription } from './platform-copy'
 import { MessagingChips } from './portal-list'
 import { RelayLinkSetup } from './relay-link'
 import { TelegramQrSetup } from './telegram-qr-setup'
@@ -325,7 +325,7 @@ export function PlatformSheet({
                 srLabel={t.common.close}
               />
             </div>
-            <p className="msg-sheet-desc">{platform.description}</p>
+            <p className="msg-sheet-desc">{platformDescription(platform)}</p>
             <PlatformHint platform={platform} />
             {platform.error_message ? <ErrorBanner className="msg-sheet-error">{platform.error_message}</ErrorBanner> : null}
           </header>

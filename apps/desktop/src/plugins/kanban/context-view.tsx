@@ -71,7 +71,7 @@ function Brief() {
       action={
         draft === null && (
           <Button
-            className="text-(--kanban-gold) hover:text-(--kanban-gold)"
+            className="text-(--kanban-gold-ink) hover:text-(--kanban-gold-ink)"
             disabled={!meta}
             onClick={() => setDraft(text)}
             size="xs"

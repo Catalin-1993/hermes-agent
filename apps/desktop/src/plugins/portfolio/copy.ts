@@ -13,14 +13,14 @@ export const COPY = {
   marketData: {
     title: 'Prețuri de piață',
     missing:
-      'Pentru prețuri reale, Brain instalează o singură dată serviciul de date OpenBB, separat de Hermes (circa 400 MB, 1–2 minute). Până atunci valorile sunt cele din jurnal.',
+      'Pentru prețuri reale, Brain instalează o singură dată serviciul de date OpenBB, separat de aplicație (circa 400 MB, 1–2 minute). Până atunci valorile sunt cele din jurnal.',
     missingWatchlist:
-      'Pentru prețurile acțiunilor și ETF-urilor, Brain instalează o singură dată serviciul de date OpenBB, separat de Hermes (circa 400 MB, 1–2 minute).',
+      'Pentru prețurile acțiunilor și ETF-urilor, Brain instalează o singură dată serviciul de date OpenBB, separat de aplicație (circa 400 MB, 1–2 minute).',
     missingResearch:
-      'Pentru fișa activului, Brain instalează o singură dată serviciul de date OpenBB, separat de Hermes (circa 400 MB, 1–2 minute). Cererea către echipă merge și fără el.',
+      'Pentru fișa activului, Brain instalează o singură dată serviciul de date OpenBB, separat de aplicație (circa 400 MB, 1–2 minute). Cererea către echipă merge și fără el.',
     stoppedResearch: 'Serviciul de date e oprit. Pornește-l ca să vezi fișa activului.',
     missingBacktest:
-      'Pentru backtesting, Brain instalează o singură dată serviciul de date cu NautilusTrader, separat de Hermes (circa 500 MB, câteva minute).',
+      'Pentru backtesting, Brain instalează o singură dată serviciul de date cu NautilusTrader, separat de aplicație (circa 500 MB, câteva minute).',
     stoppedBacktest: 'Serviciul de date e oprit. Pornește-l ca să rulezi un backtest.',
     stoppedWatchlist: 'Serviciul de date e oprit. Pornește-l ca să vezi prețurile acțiunilor.',
     installing: 'Se instalează serviciul de date… durează 1–2 minute. Poți folosi aplicația între timp.',
@@ -115,7 +115,7 @@ export const COPY = {
     notChecked: 'Prima verificare vine în câteva minute.',
     unpriced: (symbols: string) => `Nu am putut citi prețul pentru: ${symbols}.`,
     how: (minutes: number) =>
-      `Hermes verifică prețurile la fiecare ${minutes} minute, fără AI, deci fără cost; și cu aplicația închisă, dacă Hermes rulează în fundal. Mesajul vine pe canalul tău principal (de exemplu Telegram), dacă ai unul; aici îl vezi oricum.`,
+      `Brain verifică prețurile la fiecare ${minutes} minute, fără AI, deci fără cost; și cu fereastra închisă, dacă Brain rulează în fundal. Mesajul vine pe canalul tău principal (de exemplu Telegram), dacă ai unul; aici îl vezi oricum.`,
     reachedToast: (text: string, price: string) => `🔔 Alertă atinsă: ${text} (acum ${price})`
   },
   studio: {
@@ -642,7 +642,7 @@ export const COPY = {
         'La 0, ordinul e oprit. Stop-loss și take-profit se pun odată cu intrarea și se anulează unul pe altul; trailing stop urmează prețul în sus. După o ieșire de protecție, strategia așteaptă un semnal nou de vânzare înainte să cumpere din nou.',
       conditionsTitle: 'Condiții',
       stop: 'Stop-loss',
-      stopModes: { pct: 'Procent fix', atr: 'După volatilitate (ATR)' },
+      stopModes: { pct: 'Procent fix', atr: 'Volatilitate (ATR)' },
       sizing: 'Mărimea poziției',
       sizingModes: { capital: 'Parte din capital', risk: 'Risc fix' },
       riskNeedsStop:

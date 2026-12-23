@@ -261,17 +261,17 @@ export function OverviewAgentScreen({ connectionId, profile }: { connectionId: n
   return <OverviewAgentScreenPreview connectionId={connectionId} profile={profile} />
 }
 
-function OverviewAgentScreenPreview({ connectionId, profile }: { connectionId: null | string; profile: string }) {
+/** Until the status settles, and for a host with no screen or a backend too old to have one, there is nothing honest to
+ *  preview and no Screen tab to open. */
+const NO_SCREEN: readonly PortalTone[] = ['unavailable', 'unknown', 'unsupported']
+
+export const hasAgentScreen = (screen: AgentScreen) => !NO_SCREEN.includes(screen.tone)
+
+/** The last picture of an agent's screen over where it stands now; a press opens the Screen itself. */
+export function AgentScreenStill({ screen }: { screen: AgentScreen }) {
   const b = useBots()
-  const screen = useAgentScreen(connectionId, profile)
   const running = screen.tone === 'live' || screen.tone === 'human' || screen.tone === 'other'
   const frame = useLastScreengrab(screen.bot, running)
-
-  // Until the status settles, and for a host with no screen or a backend too old to have one,
-  // there is nothing honest to preview and no Screen tab to open: no section.
-  if (screen.tone === 'unknown' || screen.tone === 'unsupported' || screen.tone === 'unavailable') {
-    return null
-  }
 
   const caption = (() => {
     switch (screen.tone) {
@@ -292,6 +292,38 @@ function OverviewAgentScreenPreview({ connectionId, profile }: { connectionId: n
   const dot = running ? screen.tone : 'idle'
 
   return (
+    <div className="portal-overview-screen">
+      <button
+        aria-label={`${b.screen.portalTitle}: ${caption}`}
+        className="portal-overview-screen-preview"
+        onClick={() => void screen.open()}
+        type="button"
+      >
+        {frame ? (
+          <img alt="" data-seen={running ? 'live' : 'last'} draggable={false} src={frame} />
+        ) : (
+          <span className="portal-overview-screen-placeholder">
+            <Codicon name={screen.tone === 'missing' ? 'cloud-download' : 'device-desktop'} />
+          </span>
+        )}
+      </button>
+      <p className="portal-overview-screen-caption">
+        <span aria-hidden className="portal-overview-screen-dot" data-status={dot} />
+        <span>{caption}</span>
+      </p>
+    </div>
+  )
+}
+
+function OverviewAgentScreenPreview({ connectionId, profile }: { connectionId: null | string; profile: string }) {
+  const b = useBots()
+  const screen = useAgentScreen(connectionId, profile)
+
+  if (!hasAgentScreen(screen)) {
+    return null
+  }
+
+  return (
     <section className="portal-overview-section" data-section="screen" data-tone={screen.tone}>
       <h3 className="portal-overview-section-label">
         <button className="portal-overview-heading-link" onClick={() => void screen.open()} type="button">
@@ -301,26 +333,7 @@ function OverviewAgentScreenPreview({ connectionId, profile }: { connectionId: n
           </span>
         </button>
       </h3>
-      <div className="portal-overview-screen">
-        <button
-          aria-label={`${b.screen.portalTitle}: ${caption}`}
-          className="portal-overview-screen-preview"
-          onClick={() => void screen.open()}
-          type="button"
-        >
-          {frame ? (
-            <img alt="" data-seen={running ? 'live' : 'last'} draggable={false} src={frame} />
-          ) : (
-            <span className="portal-overview-screen-placeholder">
-              <Codicon name={screen.tone === 'missing' ? 'cloud-download' : 'device-desktop'} />
-            </span>
-          )}
-        </button>
-        <p className="portal-overview-screen-caption">
-          <span aria-hidden className="portal-overview-screen-dot" data-status={dot} />
-          <span>{caption}</span>
-        </p>
-      </div>
+      <AgentScreenStill screen={screen} />
     </section>
   )
 }

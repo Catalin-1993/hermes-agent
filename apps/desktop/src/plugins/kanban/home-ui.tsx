@@ -11,7 +11,7 @@ export const PANEL = 'flex min-w-0 flex-col rounded-xl kanban-surface'
 /** The small square that names a panel at a glance, ahead of its title. */
 export function PanelIcon({ name }: { name: string }) {
   return (
-    <span className="grid size-5 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
+    <span className="kanban-panel-icon grid size-5 shrink-0 place-items-center rounded-md bg-(--ui-bg-quaternary) text-(--ui-text-secondary)">
       <Codicon name={name} size="0.75rem" />
     </span>
   )
@@ -60,7 +60,7 @@ export function Panel({
         {icon && <PanelIcon name={icon} />}
         <h3 className="text-[0.8125rem] font-semibold text-foreground">{title}</h3>
         {typeof count === 'number' && count > 0 && (
-          <span className="rounded-md bg-(--kanban-gold)/15 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-(--kanban-gold)">
+          <span className="rounded-md bg-(--kanban-gold)/15 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-(--kanban-gold-ink)">
             {count}
           </span>
         )}
@@ -74,7 +74,12 @@ export function Panel({
 /** "All goals →" and the like: a way into a deeper page, in the accent so it reads as a link. */
 export function MoreLink({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button className="text-(--kanban-gold) hover:text-(--kanban-gold)" onClick={onClick} size="xs" variant="ghost">
+    <Button
+      className="kanban-more text-(--kanban-gold-ink) hover:text-(--kanban-gold-ink)"
+      onClick={onClick}
+      size="xs"
+      variant="ghost"
+    >
       {label}
       <Codicon name="arrow-right" size="0.75rem" />
     </Button>
@@ -123,7 +128,7 @@ export function Segments({ className, parts }: { className?: string; parts: Segm
 
 /** A rich tooltip: a heading, then label · value rows, each with an optional dot or avatar in front. */
 /** A tooltip's card: its text takes the bubble's own ink, which is the page's background colour inverted. */
-export function TipCard({ children, title }: { children: ReactNode; title: string }) {
+export function TipCard({ children, title }: { children: ReactNode; title: ReactNode }) {
   return (
     <div className="flex min-w-44 flex-col gap-1 py-0.5 text-[0.75rem]">
       <div className="pb-0.5 font-semibold">{title}</div>

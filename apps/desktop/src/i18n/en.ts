@@ -444,7 +444,7 @@ export const en: Translations = {
     configIssues: {
       title: 'Problems in config.yaml',
       message: count =>
-        `Hermes found ${count} problem${count === 1 ? '' : 's'} in config.yaml. Those settings may be ignored until they are fixed.`
+        `Brain found ${count} problem${count === 1 ? '' : 's'} in config.yaml. Those settings may be ignored until they are fixed.`
     },
     errors: {
       elevenLabsNeedsKey: 'Voice input needs an ElevenLabs key. Add one in Settings → Keys.',
@@ -466,12 +466,12 @@ export const en: Translations = {
       codeSkewRestartRequired:
         'Brain was updated but is still running the old version. Restart it to finish the update.',
       rpcOutOfSync: 'The app and the backend are on different versions. Update both.',
-      gatewayNoReply: 'Hermes is taking too long to answer. It may be busy; try again in a moment.',
-      gatewayDisconnected: 'Lost the connection to Hermes. It reconnects on its own; try again in a moment.',
-      gatewayConnectionChanged: 'Hermes reconnected while this was in progress. Try again.',
-      gatewayNotConnected: "Hermes isn't connected yet. Try again in a moment.",
-      gatewayUnreachable: "Can't reach Hermes. Make sure it's running, then try again.",
-      gatewayRestarting: 'Hermes is restarting. Try again in a moment.',
+      gatewayNoReply: 'Brain is taking too long to answer. It may be busy; try again in a moment.',
+      gatewayDisconnected: 'Lost the connection to Brain. It reconnects on its own; try again in a moment.',
+      gatewayConnectionChanged: 'Brain reconnected while this was in progress. Try again.',
+      gatewayNotConnected: "Brain isn't connected yet. Try again in a moment.",
+      gatewayUnreachable: "Can't reach Brain. Make sure it's running, then try again.",
+      gatewayRestarting: 'Brain is restarting. Try again in a moment.',
       restartHermesFailed: "Couldn't restart Brain"
     },
     actions: {
@@ -515,7 +515,7 @@ export const en: Translations = {
       ackDefault: 'One moment.',
       ackSteer: 'Got it, adding that.',
       ackWeb: 'Checking that now.',
-      promptApproval: what => `Hermes wants to ${what}. Should it go ahead? Say yes or no.`,
+      promptApproval: what => `Brain wants to ${what}. Should it go ahead? Say yes or no.`,
       promptChoices: list => `Your options: ${list}.`,
       fullAnswerInChat: 'The full answer is in the chat.',
       progressCode: 'Still on it, working through the details now.',
@@ -1001,7 +1001,7 @@ export const en: Translations = {
       keepSecretPlaceholder: 'Leave blank to keep',
       editOutdated: 'This item changed. Close and reopen it to edit the latest version.',
       editUnsupported:
-        'This Hermes version can’t edit saved items yet. Update Hermes, or delete this item and add it again.',
+        'This Brain version can’t edit saved items yet. Update Brain, or delete this item and add it again.',
       otpField: 'Authenticator key',
       otpPlaceholder: 'Base32 secret or otpauth:// link',
       otpHint: 'The "setup key" the site shows when you enable 2FA. With it saved, Brain generates the codes itself.',
@@ -1397,8 +1397,8 @@ export const en: Translations = {
       active: 'Shortcut is active.',
       takenBy: 'Another app already uses this shortcut — pick a different one.',
       invalidShortcut: 'Not a valid shortcut. Include at least one modifier key.',
-      ask: 'Ask Hermes…',
-      disconnected: 'Not connected — open Hermes to reconnect',
+      ask: 'Ask Brain…',
+      disconnected: 'Not connected — open Brain to reconnect',
       sendTo: 'Send to',
       targetSession: 'Target chat',
       currentChat: 'Current chat',
@@ -1413,8 +1413,8 @@ export const en: Translations = {
       windowRemove: 'Remove window',
       windowCaptureFailed: 'That window is closed or could not be captured. Nothing was attached.',
       windowExpired: 'That window list is out of date. Search again.',
-      windowPermission: 'Allow Screen Recording for Hermes to capture another app’s window.',
-      windowOwnerUnavailable: 'Hermes can’t verify which app owns these windows. Try a window from another app.',
+      windowPermission: 'Allow Screen Recording for Brain to capture another app’s window.',
+      windowOwnerUnavailable: 'Brain can’t verify which app owns these windows. Try a window from another app.',
       windowX11FrameUnavailable:
         'Cannot verify X11 window frames. Use a window manager that gives each window its own frame, or send text only.',
       windowX11Unavailable:
@@ -1472,9 +1472,8 @@ export const en: Translations = {
       updateAllRunning: 'Updating all instances…',
       updateAllDone: 'Updates dispatched',
       updateAllFailed: 'Update fan-out failed',
-      updateAllConfirmTitle: 'Update Hermes everywhere?',
-      updateAllConfirmDesc:
-        'Hermes updates and restarts on each of these. Turns running on them stop until it is back.',
+      updateAllConfirmTitle: 'Update Brain everywhere?',
+      updateAllConfirmDesc: 'Brain updates and restarts on each of these. Turns running on them stop until it is back.',
       updateSkippedCloud: 'Managed by Brain Cloud',
       updateSkippedTargetChanged: 'Not updated: it now points at a different address than the one you confirmed',
       updateUpToDate: 'Up to date',
@@ -1655,7 +1654,7 @@ export const en: Translations = {
       empty: 'Nothing configured in this category yet.',
       customTitle: 'Custom Keys',
       customHint:
-        "Environment variables in .env that Hermes doesn't define itself. Use them for skills, scripts, MCP servers or your own tools.",
+        "Environment variables in .env that Brain doesn't define itself. Use them for skills, scripts, MCP servers or your own tools.",
       addCustomKey: 'Add a custom key',
       customKeyName: 'Variable name',
       customKeyNamePlaceholder: 'e.g. MY_SERVICE_API_KEY',
@@ -2700,7 +2699,7 @@ export const en: Translations = {
       debugShareReference: 'Reference ID',
       debugShareFailed: 'Debug share failed',
       debugShareBackendTooOld:
-        'Not sent: the Hermes this app is connected to is too old for private debug sharing. Update Hermes where it runs, then try again.',
+        'Not sent: the Brain this app is connected to is too old for private debug sharing. Update Brain where it runs, then try again.',
       copyLink: 'Copy link',
       linkCopied: 'Link copied',
       copyId: 'Copy ID',
@@ -2860,7 +2859,7 @@ export const en: Translations = {
       unlinkFailed: 'Couldn’t unlink that account',
       unlinkConfirmTitle: 'Unlink this account?',
       unlinkConfirmDesc: (account, platform) =>
-        `${account} can no longer message Hermes on ${platform} until it links again.`,
+        `${account} can no longer message Brain on ${platform} until it links again.`,
       stepOpen: (platform: string) => `1. Scan the code with your phone, or open the bot in ${platform}.`,
       stepSend: '2. Send the bot this message from the account you want to link:',
       open: (platform: string) => `Open ${platform}`,
@@ -3726,10 +3725,10 @@ export const en: Translations = {
     voiceEngineChained: 'Speech-to-text + Brain voice',
     voiceEngineLive: 'GPT-Live (full-duplex, delegates to Brain)',
     voiceEngineLiveNeedsKey: 'GPT-Live: sign in to Nous or ChatGPT, or add an OpenAI API key',
-    voiceEngineGeminiLive: 'Gemini Live (full-duplex, delegates to Hermes)',
+    voiceEngineGeminiLive: 'Gemini Live (full-duplex, delegates to Brain)',
     voiceEngineGeminiLiveNeedsKey: 'Gemini Live: add a Gemini API key',
     voiceEngineNotInNous:
-      'GPT-Live runs on your Nous account (paid access), your ChatGPT sign-in or an OpenAI key; the other live voices run on your own xAI, Google or ElevenLabs account. Speech-to-text + Hermes voice works with Nous.',
+      'GPT-Live runs on your Nous account (paid access), your ChatGPT sign-in or an OpenAI key; the other live voices run on your own xAI, Google or ElevenLabs account. Speech-to-text + Brain voice works with Nous.',
     voiceAccessDescription:
       "Live voices run on your subscription sign-in, your own API key or (GPT-Live) your Nous account. Under Auto your own sign-in goes first, then your API key, then Nous credits, each used when the one before can't take the call.",
     voiceAccessUse: engine => `${engine} runs on`,
@@ -3764,9 +3763,9 @@ export const en: Translations = {
     voiceEngineGeminiLiveShort: 'Gemini Live',
     voiceEngineAuto: 'Auto (best live voice with a key)',
     voiceEngineAutoPicked: name => `Auto — ${name}`,
-    voiceEngineGrokLive: 'Grok Voice (full-duplex, delegates to Hermes)',
+    voiceEngineGrokLive: 'Grok Voice (full-duplex, delegates to Brain)',
     voiceEngineGrokLiveNeedsKey: 'Grok Voice: sign in or add an xAI API key',
-    voiceEngineElevenLabsLive: 'ElevenLabs Realtime (full-duplex, delegates to Hermes)',
+    voiceEngineElevenLabsLive: 'ElevenLabs Realtime (full-duplex, delegates to Brain)',
     voiceEngineElevenLabsLiveNeedsKey: 'ElevenLabs Realtime: add an ElevenLabs API key',
     voiceEngineElevenLabsLiveShort: 'ElevenLabs',
     voiceEngineGrokLiveShort: 'Grok Voice',
@@ -4853,7 +4852,7 @@ export const en: Translations = {
     terminalGatewayRemovedBody: "The gateway this terminal ran on was removed, so it can't reopen. Close this tab.",
     terminalGatewayNoShellBody: "This gateway has no shell access, so this terminal can't reopen. Close this tab.",
     terminalGatewayTooOldBody:
-      "This gateway's Hermes is too old for remote terminals. Update Hermes there, then open a new terminal.",
+      "This gateway's Brain is too old for remote terminals. Update Brain there, then open a new terminal.",
     terminalGatewayUnresolvedBody:
       "Desktop couldn't load its saved gateways, so this terminal can't open yet. It opens once they load.",
     terminalDisconnectedBody: 'Terminal disconnected. Press Enter to start a new shell; scrollback is preserved.',
@@ -4868,11 +4867,24 @@ export const en: Translations = {
 
   pro: {
     activity: {
+      browser: 'Browser',
+      details: 'Details',
       doing: 'Doing now',
       empty: 'When Brain works, every step it takes shows up here.',
+      latestSteps: 'Latest steps',
+      map: 'Project map',
+      none: 'None',
+      noneYet: 'None yet',
       noPage: 'No page open',
+      notes: 'Notes',
+      notLoaded: 'Not loaded',
+      on: count => `${count} on`,
       openBrowser: 'Open the in-app browser',
+      outputs: 'Outputs',
+      review: 'Review',
+      seeAll: 'See all',
       sees: 'Browser page',
+      toolsInUse: 'Tools in use',
       using: 'Using'
     },
     settings: {
@@ -4899,7 +4911,13 @@ export const en: Translations = {
       window: 'Window'
     },
     agent: { choose: 'Choose a companion', stop: 'Stop', waiting: 'Waiting for you', working: 'Working…' },
+    projects: {
+      more: count => `${count} more`,
+      none: 'Start your first project',
+      showFewer: 'Show fewer'
+    },
     screen: {
+      agent: 'Agent’s own screen',
       frameAlt: 'Your screen, as Brain would see it',
       hint: 'Brain gets a picture only when you share one. With Computer use on, it can take one itself when it really needs to.',
       live: 'Live',
@@ -4915,6 +4933,7 @@ export const en: Translations = {
         unavailable: 'The screen could not be read. Try again.'
       },
       permission: 'Allow Screen Recording for Brain in System Settings to see your screen here.',
+      row: 'Screen',
       share: 'Share screenshot',
       title: 'What Brain sees',
       toggle: 'Live screen view'
@@ -4930,6 +4949,20 @@ export const en: Translations = {
       title: 'Companion'
     },
     allFiles: 'All files',
+    chats: {
+      byAgent: 'By agent',
+      earlier: 'Earlier',
+      filters: count => `${count} filters`,
+      lastMessage: 'Last message',
+      needsYou: 'Needs you',
+      options: 'Chat options',
+      order: 'Order',
+      recent: 'Recent',
+      showAll: 'Show every chat again',
+      showOnly: 'Show only',
+      showWaiting: 'Show only the chats that wait for you',
+      waiting: count => (count === 1 ? '1 needs you' : `${count} need you`)
+    },
     board: {
       branchState: { abandoned: 'dropped', active: 'in use', merged: 'merged', unfinished: 'unfinished' },
       branches: 'Branches',
@@ -4955,23 +4988,25 @@ export const en: Translations = {
       refresh: 'Update',
       sinceAway: ago => (ago ? `Since you were away · ${ago}` : 'Since you were away'),
       status: { done: 'Done', failed: 'Didn’t work', next: 'Next', now: 'Now', talked: 'Talked only' },
+      stepNow: 'now',
       steps: (done, total) => `Steps · ${done} of ${total}`,
       updated: ago => `Updated ${ago}`,
       where: 'Where we are',
       writing: 'Writing the board…'
     },
-    changed: 'Changed',
-    folds: { fold: 'Fold', foldAll: 'Fold all', open: 'Open', openAll: 'Open all' },
+    folds: { foldAll: 'Fold all', openAll: 'Open all' },
     environment: {
-      branch: 'Branch',
       changes: count => (count === 1 ? '1 file changed' : `${count} files changed`),
       clean: 'No changes',
-      folder: 'Folder',
-      noFolder: 'This chat has no folder.',
-      title: 'Environment'
+      folder: 'Folder'
     },
     menu: 'Menu',
     project: 'Project',
+    status: {
+      readouts: 'What this chat uses',
+      showWorking: 'Show only the chats at work',
+      working: count => `${count} working`
+    },
     tabs: { activity: 'Activity', changes: 'Changes', progress: 'Progress' },
     title: 'Brain'
   },

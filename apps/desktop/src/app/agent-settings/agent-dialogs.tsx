@@ -12,7 +12,7 @@ import type { RosterRow } from '@/plugins/hermes-bots/types'
 import { $activeConnectionId } from '@/store/connections'
 import { refreshFleetRoster } from '@/store/fleet-roster'
 import { notifyError } from '@/store/notifications'
-import { profileLabel, refreshProfiles } from '@/store/profile'
+import { agentTitle, profileLabel, refreshProfiles } from '@/store/profile'
 import type { ProfileInfo } from '@/types/hermes'
 
 import { useBotModeLoaded } from '../chat/sidebar/simplified-bot-chat-row'
@@ -186,7 +186,7 @@ export function AgentDialog({ target, onClose, onRenamed }: AgentDialogProps) {
       copy={{
         confirmLabel: overview.deleteAgent,
         description: overview.deleteAgentDescription,
-        title: overview.deleteAgentTitle(profileLabel(profile))
+        title: overview.deleteAgentTitle(agentTitle(profile))
       }}
       onClose={onClose}
       onDeleted={leaveDeleted}

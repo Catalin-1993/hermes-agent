@@ -43,6 +43,10 @@ const ATTACHED_CONTEXT_MARKER_RE = /(?:^|\n)--- Attached Context ---\s*\n/
 // not something the user wrote, so it never paints as a bubble.
 const LEGACY_HEARTBEAT_ROW_RE = /^\[Background process \S+ heartbeat #\d+ /
 const CONTEXT_WARNINGS_MARKER_RE = /(?:^|\n)--- Context Warnings ---[\s\S]*$/
+// What the scheduler tells the agent before a routine's own words (cron/scheduler_prompt.py `_CRON_HINT` and
+// `_run_time_line`): the run's chat shows the words.
+const ROUTINE_PREAMBLE_RE =
+  /^\[IMPORTANT: You are running as a scheduled cron job\. [\s\S]*?\]\n\n(?:\[CURRENT RUN TIME: [^\]]*\]\n\n)?/
 const CONTEXT_REF_RE = /@(file|folder|url|image|tool|terminal):(?:"[^"\n]+"|'[^'\n]+'|`[^`\n]+`|\S+)/g
 
 // Native ingress persists the image-routing hints followed by one placeholder
@@ -216,7 +220,7 @@ function displayContentForMessage(role: SessionMessage['role'], content: unknown
     return rawText
   }
 
-  const textContent = rawText.replace(DISCORD_TRIGGERING_NOTE_RE, '$1')
+  const textContent = rawText.replace(DISCORD_TRIGGERING_NOTE_RE, '$1').replace(ROUTINE_PREAMBLE_RE, '')
 
   // A `/skill` turn is stored expanded (the whole skill body). Current
   // gateways project it to the invocation before it ever reaches us; this is

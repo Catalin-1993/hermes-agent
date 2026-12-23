@@ -13,6 +13,7 @@ import {
   type PortalSidebarStyle,
   setPortalSidebarStyle
 } from '@/store/portal-sidebar-style'
+import { useProMode } from '@/store/pro-mode'
 import { useTheme } from '@/themes/context'
 
 import { AccentSwatches } from '../discovery/make-it-yours'
@@ -173,12 +174,17 @@ export function AccentRow() {
   )
 }
 
-/** Sidebar view (store/portal-sidebar-style.ts): the one-liner follows the view pointed at, else the chosen one. */
+/** Sidebar view (store/portal-sidebar-style.ts): the one-liner follows the view pointed at, else the chosen one.
+ *  It shapes the community's agent cards; Brain's menu has none. */
 export function SidebarViewRow() {
   const { locale } = useI18n()
   const copy = appearanceThemeCopy(locale)
   const style = useStore($portalSidebarStyle)
   const [preview, setPreview] = useState<PortalSidebarStyle | null>(null)
+
+  if (useProMode()) {
+    return null
+  }
 
   return (
     <ListRow

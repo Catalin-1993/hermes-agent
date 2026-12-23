@@ -16,6 +16,7 @@ import { $inboxFocus, KIND_META } from './inbox-card'
 import { approvalKind } from './inbox-model'
 import { useDecide } from './inbox-writes'
 import { BOARD_COPY } from './stage-copy'
+import { tint } from './tones'
 import { columnMeta, type KanbanTask } from './types'
 import { type ArcState, columnLabel, RunClock, useKanban } from './ui'
 
@@ -122,7 +123,7 @@ function Chip({ children, icon, tone }: { children: ReactNode; icon: string; ton
   return (
     <span
       className="inline-flex h-5 max-w-full min-w-0 items-center gap-1 rounded-md px-1.5 text-[0.6875rem] font-medium"
-      style={{ backgroundColor: `color-mix(in srgb, ${tone} 13%, transparent)`, color: tone }}
+      style={{ backgroundColor: tint(tone), color: tone }}
     >
       <Codicon className="shrink-0" name={icon} size="0.7rem" />
       <span className="truncate">{children}</span>

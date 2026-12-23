@@ -54,9 +54,14 @@ import { $overviewOpen, closeOverviewPane, openOverviewPane, OVERVIEW_PANE_ID } 
 import { $paneStates, onPaneWidthReset, setPaneWidthOverride } from '@/store/panes'
 import { $visiblePreviewTabs, browserTabFor } from '@/store/preview'
 import { PREVIEW_TILE_PREFIX } from '@/store/preview-explicit'
+import { $proMode } from '@/store/pro-mode'
 import { $focusedStoredSessionId, $lastApprovalContentPane } from '@/store/session-focus'
 import { $portalShell } from '@/store/shell-variant'
 import { isRegisteredToolPanelPane, registerToolPanelPreparer, toolOpenState } from '@/store/tool-panel-panes'
+
+import { chatsOnScreen } from './chats-on-screen'
+import { $workspaceLayoutView } from './phone-terminal-dock'
+
 const TOOLS = ['files', 'review', 'terminal']
 const WIDTH_PROPERTY = '--developer-tool-panel-width'
 
@@ -168,9 +173,10 @@ const panelDocked = () => $portalShell.get() && !$narrowViewport.get()
 
 /** Where a preview docks in the redesign: the side panel's own tabs (fronted one first), else a
  *  built-in tool standing in the tree, which the next gather turns into that panel. Null in
- *  classic, below wide (where previews are sheets), or before a tree exists. */
+ *  classic, below wide (where previews are sheets), or before a tree exists. Brain's (Pro Mode)
+ *  sheet is that panel, tabs and all, so there a preview joins it at every width. */
 export function portalPreviewHostPane(): null | string {
-  if (!panelDocked()) {
+  if (!panelDocked() && !($portalShell.get() && $proMode.get())) {
     return null
   }
 
@@ -328,6 +334,19 @@ export function evacuateToolsFromSessions(): boolean {
   return true
 }
 
+/** The built-in tools on screen beside the chat, each apart from the side panel. */
+export function toolsApart(): string[] {
+  const tree = $portalShell.get() ? $layoutTree.get() : null
+
+  if (!tree) {
+    return []
+  }
+
+  const gathered = toolPanel(tree)?.panes ?? []
+
+  return BUILT_IN_TOOLS.filter(id => isPaneVisible(id) && !gathered.includes(id) && !isOutsideChatRow(tree, id))
+}
+
 /** A deliberate tool reveal uses one side panel, retaining every pane and shell. */
 export function prepareDeveloperToolPanel(paneId: string): void {
   if (!panelDocked()) {
@@ -432,12 +451,20 @@ function hideTool(id: string): void {
 }
 
 /** Whether the app's own side of the panel is open: a built-in tool or a Browser tab that is not hidden,
- *  fronted or not. A companion tab (Brain) follows it, so it never stands in the panel alone. */
+ *  fronted or not, and not in a band of its own under the chat. A companion tab (Brain) follows it, so it
+ *  never stands in the panel alone. */
 export const $builtInToolOpen = computed(
   [$layoutTree, $dismissedPanes, $hiddenTreePanes],
   (tree, dismissed, hidden) =>
     tree !== null &&
-    allPaneIds(tree).some(id => isTool(id) && !isRegisteredToolPanelPane(id) && !dismissed.has(id) && !hidden.has(id))
+    allPaneIds(tree).some(
+      id =>
+        isTool(id) &&
+        !isRegisteredToolPanelPane(id) &&
+        !dismissed.has(id) &&
+        !hidden.has(id) &&
+        !isOutsideChatRow(tree, id)
+    )
 )
 
 // On screen: visible, or the tab a zone paints in place of an active tab that can't show (hidden, as
@@ -523,7 +550,8 @@ const dockedPanes = (zone: GroupNode): string[] => {
   return zone.panes.filter(id => onGrid(id) && !$dismissedPanes.get().has(id) && !$hiddenTreePanes.get().has(id))
 }
 
-/** The zone standing in the window's top-right corner: down the right end of the tree, past what is not drawn. */
+/** The zone standing in the window's top-right corner: down the right end of the tree the window draws, past what is
+ *  not drawn. */
 function cornerZone(node: LayoutNode): GroupNode | null {
   if (node.type === 'group') {
     return dockedPanes(node).length > 0 ? node : null
@@ -544,7 +572,7 @@ function cornerZone(node: LayoutNode): GroupNode | null {
 
 /** The zone in that corner, whatever it holds: of two chats side by side, only the outer one ends there. */
 export const $windowCornerZone = computed(
-  [$layoutTree, $hiddenTreePanes, $dismissedPanes, $collapsedTreeSides, $narrowViewport, $registryVersion],
+  [$workspaceLayoutView, $hiddenTreePanes, $dismissedPanes, $collapsedTreeSides, $narrowViewport, $registryVersion],
   tree => (tree ? (cornerZone(tree)?.id ?? null) : null)
 )
 
@@ -555,7 +583,7 @@ export const $windowToolsZone = computed(
   [
     $portalShell,
     $narrowViewport,
-    $layoutTree,
+    $workspaceLayoutView,
     $hiddenTreePanes,
     $dismissedPanes,
     $collapsedTreeSides,
@@ -570,7 +598,7 @@ export const $windowToolsZone = computed(
 
 /** The panes of that zone, for the side-panel button to close where no sheet stands in for them. */
 export function windowToolsPanes(): string[] {
-  const tree = $layoutTree.get()
+  const tree = $workspaceLayoutView.get()
   const zone = tree ? cornerZone(tree) : null
 
   return zone && zone.id === $windowToolsZone.get() ? dockedPanes(zone) : []
@@ -615,15 +643,20 @@ function rememberHidden(chat: null | string, panel: HiddenPanel): void {
 const toolOpen = (id: string): boolean =>
   toolOpenState(id) ?? (!$hiddenTreePanes.get().has(id) && !$dismissedPanes.get().has(id))
 
-/** Whether the toggle hid this pane in the focused chat and nothing has shown the side there since.
+// Chats side by side share the panel, so what was hidden in one of them is hidden for all of them.
+const hiddenHere = (): HiddenPanel | undefined => {
+  const chat = chatsOnScreen().find(id => hiddenByToggle.has(id))
+
+  return chat === undefined ? undefined : hiddenByToggle.get(chat)
+}
+
+/** Whether the toggle hid this pane in a chat on screen and nothing has shown the side there since.
  *  Coming back to that chat re-selects its preview tabs, and that passive re-select must leave the
  *  side hidden: Hide means closed for the chat while its tabs stay open. Show, or an explicit open
  *  of the page, brings it back. Redesign only: classic has no such toggle, and its explicit opens
  *  reveal through the same re-select, so a record left from the redesign must not hold them. */
 export function hiddenByPanelToggle(paneId: string): boolean {
-  const hidden = hiddenByToggle.get($focusedStoredSessionId.get())
-
-  return $portalShell.get() && Boolean(hidden?.tools.includes(paneId))
+  return $portalShell.get() && Boolean(hiddenHere()?.tools.includes(paneId))
 }
 
 /** A chat's stored id changed (a new chat's first send, or a compression rotation): what the toggle
@@ -641,7 +674,7 @@ export function moveHiddenPanel(from: null | string, to: string): void {
 
 $developerToolShown.listen(shown => {
   if (shown) {
-    hiddenByToggle.delete($focusedStoredSessionId.get())
+    chatsOnScreen().forEach(chat => hiddenByToggle.delete(chat))
   }
 })
 
@@ -651,11 +684,10 @@ function showSidePanel(): void {
   // A tool the toggle hid may have left the tree since (its Browser tab closed).
   const current = $layoutTree.get()
   const inTree = new Set(current ? allPaneIds(current) : [])
-  const chat = $focusedStoredSessionId.get()
-  const hidden = hiddenByToggle.get(chat)
+  const hidden = hiddenHere()
   const restored = (hidden?.tools ?? []).filter(id => inTree.has(id))
   const front = hidden && restored.includes(hidden.front) ? hidden.front : null
-  hiddenByToggle.delete(chat)
+  chatsOnScreen().forEach(chat => hiddenByToggle.delete(chat))
 
   // Per Figma M0 / J1 / M3: always ensure pinned Overview is present in the consolidated side panel.
   // With nothing to bring back, Simple mode opens directly onto Overview; Engineer mode defaults to
@@ -747,10 +779,13 @@ export function toggleDeveloperToolPanel(): boolean {
   return true
 }
 
+/** A narrow window's sheet names the page it shows first, the tabs behind it after. */
+const overviewInSheet = ([front]: ReadonlySet<string>): boolean => front === OVERVIEW_PANE_ID
+
 /** Whether the Portal Overview tab is currently visible in the right side panel (or narrow sheet). */
 export const $overviewPaneVisible = computed(
   [$portalShell, $paneVisible(OVERVIEW_PANE_ID), $narrowViewport, $narrowOverlayPaneIds],
-  (portal, dockedVisible, narrow, overlays) => portal && (narrow ? overlays.has(OVERVIEW_PANE_ID) : dockedVisible)
+  (portal, dockedVisible, narrow, overlays) => portal && (narrow ? overviewInSheet(overlays) : dockedVisible)
 )
 
 /** Key of the contribution currently displayed in the open Overview pane, or null when Overview is
@@ -787,9 +822,7 @@ export function toggleOverviewPane(targetPaneId?: string): boolean {
   }
 
   if ($narrowViewport.get()) {
-    const open = $narrowOverlayPaneIds.get().has(OVERVIEW_PANE_ID)
-
-    if (!open || switchingTarget) {
+    if (!overviewInSheet($narrowOverlayPaneIds.get()) || switchingTarget) {
       openOverviewPane()
       restoreTreePane(OVERVIEW_PANE_ID)
       togglePaneReveal(OVERVIEW_PANE_ID, 'open')

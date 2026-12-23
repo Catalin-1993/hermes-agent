@@ -299,8 +299,8 @@ function StepBlock({ run, step }: { run: RunDetail; step: RunStep }) {
   return (
     <div
       className={cn(
-        'rounded-[14px] border border-(--card-stroke) bg-(--card-surface)',
-        waiting && 'border-(--ui-orange)'
+        'wf-item rounded-[14px] border border-(--card-stroke) bg-(--card-surface)',
+        waiting && 'wf-item-waiting border-(--ui-orange)'
       )}
     >
       <button

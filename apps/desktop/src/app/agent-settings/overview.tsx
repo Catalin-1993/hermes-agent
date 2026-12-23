@@ -31,7 +31,7 @@ import { reconnectGateway } from '@/store/gateway-reconnect'
 import { $interfaceMode } from '@/store/interface-mode'
 import { notifyError } from '@/store/notifications'
 import { machineOrderKey } from '@/store/portal-agent-order'
-import { $profiles } from '@/store/profile'
+import { $profiles, agentTitle } from '@/store/profile'
 import { $gatewayState, $sessionProfilesUsage } from '@/store/session'
 import type { ProfileInfo, ToolsetInfo } from '@/types/hermes'
 
@@ -50,7 +50,6 @@ import { CRON_ROUTE, PROFILES_ROUTE, SETTINGS_ROUTE } from '../routes'
 import { routineIssue } from '../routines/routine-model'
 import { selectRoutine } from '../routines/routines-store'
 import { getNested, toolsetDisplayLabel } from '../settings/helpers'
-import { settingsScopeLabel } from '../settings/profile-scope'
 
 import { type AgentChoiceSheet, agentPageHref } from './agent-page-route'
 import { useAgentSettingsCopy } from './copy'
@@ -202,7 +201,7 @@ export function AgentOverview({ onClose, onOpenChat, owner, profile }: AgentOver
     refetchAllRows()
   }
 
-  const agentName = settingsScopeLabel(profile ?? { name: owner.profile })
+  const agentName = agentTitle(profile ?? { name: owner.profile })
   const isDefault = useIsDefaultAgent(owner, profile)
 
   // Offline, a row is its label alone and opens nothing; a row whose own read failed reads
@@ -272,7 +271,7 @@ export function AgentOverview({ onClose, onOpenChat, owner, profile }: AgentOver
                     void navigate(`${SETTINGS_ROUTE}?${query}`)
                   }}
                 >
-                  {settingsScopeLabel(item)}
+                  {agentTitle(item)}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>

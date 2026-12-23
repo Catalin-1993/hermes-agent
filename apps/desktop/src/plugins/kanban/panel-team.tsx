@@ -14,11 +14,12 @@ import { NewAgentButton } from './new-agent'
 import { teamRows } from './overview-model'
 import { PANEL } from './panel-copy'
 import type { KanbanBoard } from './types'
-import { Avatar, usd } from './ui'
+import { AgentName, Avatar, usd } from './ui'
 
 const t = PANEL.team
 
-const inFullView = () => {
+/** Every agent, on this project or not, in the main window. */
+export const openWholeTeam = () => {
   $boardView.set('agents')
   host.navigate('/kanban-board')
 }
@@ -67,7 +68,9 @@ export function PanelTeam({ board }: { board: KanbanBoard; onOpen: (id: string) 
                     <Avatar name={row.name} size="1.5rem" />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-center gap-1.5">
-                        <span className="truncate text-[0.8125rem] font-medium text-foreground">{row.name}</span>
+                        <span className="truncate text-[0.8125rem] font-medium text-foreground">
+                          <AgentName profile={row.name} />
+                        </span>
                         {agent?.paused && (
                           <span className="shrink-0 text-[0.625rem] text-(--ui-yellow)">{t.paused}</span>
                         )}
@@ -102,7 +105,7 @@ export function PanelTeam({ board }: { board: KanbanBoard; onOpen: (id: string) 
         )}
 
         <p className="px-1 text-[0.6875rem] text-(--ui-text-tertiary)">{t.hint}</p>
-        <Button className="self-start" onClick={inFullView} size="xs" variant="ghost">
+        <Button className="self-start" onClick={openWholeTeam} size="xs" variant="ghost">
           <Codicon name="organization" size="0.75rem" />
           {t.org}
         </Button>

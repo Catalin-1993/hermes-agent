@@ -89,6 +89,7 @@ export function Empty({ icon, text }: { icon: string; text: string }) {
   )
 }
 
+/** The classic panel's row of tabs: each as wide as its name, cut in a narrow column. */
 export function Segmented<T extends string>({
   onChange,
   options,
@@ -99,11 +100,11 @@ export function Segmented<T extends string>({
   value: T
 }) {
   return (
-    <div className="flex min-w-0" data-dot-tabs="" role="tablist">
+    <div className="flex min-w-0 gap-0.5 rounded-md bg-(--ui-bg-tertiary) p-0.5" role="tablist">
       {options.map(option => (
         <button
           aria-selected={option.value === value}
-          className="h-7 min-w-0 cursor-pointer truncate"
+          className="h-6 min-w-0 flex-auto cursor-pointer truncate rounded-[4px] px-1.5 text-[0.6875rem] font-medium text-(--ui-text-secondary) hover:text-foreground aria-selected:bg-background aria-selected:text-foreground aria-selected:shadow-sm"
           key={option.value}
           onClick={() => onChange(option.value)}
           role="tab"

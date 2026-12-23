@@ -17,6 +17,7 @@ import { DisclosureCaret } from '@/components/ui/disclosure-caret'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/ui/tooltip'
 import { persistBoolean, storedBoolean } from '@/lib/storage'
+import { useProMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
 
 import { CAPABILITIES_ROUTE, CRON_ROUTE } from '../routes'
@@ -100,6 +101,10 @@ function AddButton({ label = C.add, onClick }: { label?: string; onClick: () => 
 
 /** The small stacked tiles beside a card that has room for them: they only say what kind of thing it holds. */
 function Art({ icon }: { icon: string }) {
+  if (useProMode()) {
+    return null
+  }
+
   return (
     <span aria-hidden className="pointer-events-none absolute right-3 bottom-3 size-12">
       <span className="absolute top-0 left-0 size-9 -rotate-6 rounded-lg border border-(--ui-stroke-tertiary) bg-(--chrome-action-hover)" />
@@ -179,7 +184,7 @@ export function ConnectorsRow() {
   const manage = () => navigate(`${CAPABILITIES_ROUTE}?tab=connectors`)
 
   return (
-    <div className="px-2 py-2">
+    <div className="px-2 py-2" data-connectors-row="">
       <div className="flex items-center gap-2 rounded-lg bg-(--chrome-action-hover) py-1 pr-1 pl-2.5">
         <Codicon className="text-(--ui-text-secondary)" name="plug" size="0.875rem" />
         <button

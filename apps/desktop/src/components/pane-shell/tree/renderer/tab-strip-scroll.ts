@@ -13,6 +13,9 @@ import { type RefObject, useLayoutEffect } from 'react'
 export interface TabStripGeometry {
   /** Visible width of the strip. */
   clientWidth: number
+  /** How much of its two ends something stands over (Brain's "+" over the end). */
+  coveredEnd?: number
+  coveredStart?: number
   /** Active tab is the LAST one, so reveal the trailing "+" along with it. */
   last: boolean
   scrollLeft: number
@@ -27,6 +30,8 @@ export interface TabStripGeometry {
  *  the current offset when it already is (the caller skips the write). */
 export function tabStripScrollLeft({
   clientWidth,
+  coveredEnd = 0,
+  coveredStart = 0,
   last,
   scrollLeft,
   scrollWidth,
@@ -41,12 +46,12 @@ export function tabStripScrollLeft({
     return max
   }
 
-  if (tabStart < scrollLeft) {
-    return Math.min(tabStart, max)
+  if (tabStart < scrollLeft + coveredStart) {
+    return Math.min(Math.max(0, tabStart - coveredStart), max)
   }
 
-  if (tabEnd > scrollLeft + clientWidth) {
-    return Math.min(tabEnd - clientWidth, max)
+  if (tabEnd > scrollLeft + clientWidth - coveredEnd) {
+    return Math.min(tabEnd - clientWidth + coveredEnd, max)
   }
 
   return Math.min(scrollLeft, max)
@@ -63,35 +68,71 @@ export function useActiveTabVisible(
   // insertion, so a new tab never paints off-screen first.
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
+    const tab = enabled ? scroller?.querySelector<HTMLElement>(`[data-tree-tab="${CSS.escape(activeId)}"]`) : null
 
-    if (!enabled || !scroller) {
+    if (!scroller || !tab) {
       return
     }
 
-    const tab = scroller.querySelector<HTMLElement>(`[data-tree-tab="${CSS.escape(activeId)}"]`)
+    const reveal = () => {
+      // Rects, not offsetLeft: the tab's offsetParent is the header strip (the
+      // scroller itself isn't positioned), so offsets would be measured against
+      // the wrong origin.
+      const view = scroller.getBoundingClientRect()
+      const rect = tab.getBoundingClientRect()
+      const tabStart = rect.left - view.left + scroller.scrollLeft
+      const { scrollPaddingInlineEnd, scrollPaddingInlineStart } = getComputedStyle(scroller)
 
-    if (!tab) {
-      return
+      const next = tabStripScrollLeft({
+        clientWidth: scroller.clientWidth,
+        // `auto` covers nothing.
+        coveredEnd: Number.parseFloat(scrollPaddingInlineEnd) || 0,
+        coveredStart: Number.parseFloat(scrollPaddingInlineStart) || 0,
+        last,
+        scrollLeft: scroller.scrollLeft,
+        scrollWidth: scroller.scrollWidth,
+        tabEnd: tabStart + rect.width,
+        tabStart
+      })
+
+      if (next !== scroller.scrollLeft) {
+        scroller.scrollLeft = next
+      }
+
+      return { at: scroller.scrollLeft, reach: scroller.scrollWidth - scroller.clientWidth }
     }
 
-    // Rects, not offsetLeft: the tab's offsetParent is the header strip (the
-    // scroller itself isn't positioned), so offsets would be measured against
-    // the wrong origin.
-    const view = scroller.getBoundingClientRect()
-    const rect = tab.getBoundingClientRect()
-    const tabStart = rect.left - view.left + scroller.scrollLeft
+    let left = reveal()
+    let scrolledAway = false
 
-    const next = tabStripScrollLeft({
-      clientWidth: scroller.clientWidth,
-      last,
-      scrollLeft: scroller.scrollLeft,
-      scrollWidth: scroller.scrollWidth,
-      tabEnd: tabStart + rect.width,
-      tabStart
+    // The strip loses room once its arrows (and the list of its tabs) come in, and
+    // a chat's name can arrive after its tab, this one's or one's before it: the
+    // open one would end under them.
+    const observer = new ResizeObserver(() => {
+      if (!scrolledAway) {
+        left = reveal()
+      }
     })
 
-    if (next !== scroller.scrollLeft) {
-      scroller.scrollLeft = next
+    // A strip the user has scrolled since stays where they put it. One that moved
+    // because its own end did was pushed back by the browser, not by them.
+    const onScroll = () => {
+      if (scroller.scrollWidth - scroller.clientWidth === left.reach) {
+        scrolledAway = Math.abs(scroller.scrollLeft - left.at) > 1
+      }
+    }
+
+    observer.observe(scroller)
+
+    for (const each of scroller.querySelectorAll('[data-tree-tab]')) {
+      observer.observe(each)
+    }
+
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+
+    return () => {
+      observer.disconnect()
+      scroller.removeEventListener('scroll', onScroll)
     }
   }, [activeId, enabled, last, scrollerRef, tabCount])
 }

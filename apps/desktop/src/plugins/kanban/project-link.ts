@@ -8,11 +8,15 @@
  *   folder) the first time the project is opened.
  */
 
-import { type NamedProject, projectsApi, queryClient } from '@hermes/plugin-sdk'
+import { atom, type NamedProject, projectsApi, queryClient } from '@hermes/plugin-sdk'
 
 import { boardsKey, createBoard, fetchBoards, kanbanConnectionScope, writeLeadBrief } from './api'
 import { leadBrief } from './lead-session'
 import type { BoardMeta } from './types'
+
+/** Project id → its board, once read or made. The project names its board too, but only where the list of projects is
+ *  read: with every agent's projects shown at once, it is not. */
+export const $projectBoards = atom<Readonly<Record<string, string>>>({})
 
 /** The board every machine starts with: not a project of its own. */
 const DEFAULT_BOARD = 'default'
@@ -95,11 +99,15 @@ async function makeBoard(project: NamedProject): Promise<string> {
     board = (await freshBoards()).find(b => b.slug === slug) ?? { name: project.name, slug }
   }
 
+  $projectBoards.set({ ...$projectBoards.get(), [project.id]: board.slug })
+
   if (project.boardSlug !== board.slug) {
     await projectsApi.setBoard(project.id, board.slug)
   }
 
-  await holdLeadFolder(project, board)
+  if (!holdsLead(project, board.slug)) {
+    await holdLeadFolder(project, board)
+  }
 
   return board.slug
 }

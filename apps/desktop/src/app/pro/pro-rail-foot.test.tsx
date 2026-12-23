@@ -22,7 +22,7 @@ const show = () =>
       <I18nProvider configClient={null} initialLocale="en">
         <RootTooltipProvider>
           <Routes>
-            <Route element={<ProRailFoot />} path="/" />
+            <Route element={<ProRailFoot readouts={<p>Chat readouts</p>} />} path="/" />
             <Route element={<p>Settings page</p>} path={SETTINGS_ROUTE} />
           </Routes>
         </RootTooltipProvider>

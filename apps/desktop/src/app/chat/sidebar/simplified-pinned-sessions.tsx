@@ -345,8 +345,9 @@ export function SimplifiedPinnedSessions(props: ComponentProps<typeof FocusedSes
     >
       <PortalSectionHeader
         action={
-          // The eye governs rows; a collapsed Pinned has none on screen.
-          pinsOpen && (
+          // The eye governs rows; a collapsed Pinned has none on screen, and Brain's say it all in the face.
+          pinsOpen &&
+          !props.brainRow && (
             <PinnedDetailsToggle hideLabel={t.sidebar.hidePinnedDetails} showLabel={t.sidebar.showPinnedDetails} />
           )
         }

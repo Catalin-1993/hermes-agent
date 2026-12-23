@@ -57,7 +57,6 @@ import { $gatewayState, $selectedStoredSessionId, knownSessionOwner, sessionPinI
 import { $removedSessionIds } from '@/store/session-removal'
 import { $archivedSessions } from '@/store/sidebar-archive'
 import { $sidebarSnapshotRefreshing } from '@/store/sidebar-snapshot'
-import { requestSimplifiedNewSession } from '@/store/simplified-new-session'
 
 import { FocusedSessionList } from '../focused-session-list'
 import type { ChatSidebar } from '../index'
@@ -80,6 +79,7 @@ import { AGENT_CHAT_CAP, AGENT_CHAT_STEP, computeAgentChatLimits, computeShowMor
 import { arrangeAgentChats } from './agent-chat-order'
 import { bucketAgentSessions } from './agent-session-buckets'
 import { BrainChatList } from './brain-chat-list'
+import { BrainChatsOptions, BrainChatsWaiting } from './brain-chats-options'
 import { BrainChatsSection } from './brain-chats-section'
 import { CreateAccountCard } from './create-account-card'
 import { PortalAgentProjects } from './portal-agent-projects'
@@ -97,12 +97,7 @@ import {
 import { PortalPinnedEmpty } from './portal-pinned-empty'
 import { PortalSectionHeader } from './portal-section-header'
 import { filterPortalSessions, sortPortalSessions } from './portal-session-filter'
-import {
-  PortalSidebarHead,
-  PortalSidebarMore,
-  PortalSidebarSearchField,
-  usePortalSidebarSearch
-} from './portal-sidebar-head'
+import { PortalSidebarHead, PortalSidebarSearchField, usePortalSidebarSearch } from './portal-sidebar-head'
 import { PortalSidebarLiveRegion } from './portal-sidebar-live-region'
 import { PortalSubagentPopoverHost } from './portal-subagent-popover'
 import { UsageStatsCard } from './usage-stats-card'
@@ -712,12 +707,6 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
   const byAgent = useStore($brainChatsByAgent)
   const hiddenAgents = useStore($hiddenSidebarAgents)
 
-  const newChat = () => {
-    if (!requestSimplifiedNewSession()) {
-      startFallbackDraft()
-    }
-  }
-
   const startFallbackDraft = () => {
     $newChatProfile.set(null)
     props.onNavigate({
@@ -729,6 +718,9 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
     })
   }
 
+  // Brain's menu carries the pages too: over one of them, the page's row is the one selected, and no chat is.
+  const covered = embedded && props.currentView !== 'chat'
+  const byActivity = ordering === 'updated' || ordering === 'manual'
   const searching = Boolean(query.trim())
   // Nothing in flight: a settled list may show its empty notes.
   const quiet = !loading && !search.pending && !search.failed
@@ -741,12 +733,11 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
     const list = (interleaved?: InterleavedRow[]) => (
       <BrainChatList
         {...shared}
+        agentLabel={pinnedAgentLabel}
+        byDay={byActivity}
+        covered={covered}
         hasMore={agents.agents.some(agent => !hiddenAgents.includes(agentKey(agent)) && agentHasMore(agent))}
-        interleaved={
-          ordering === 'updated' || ordering === 'manual'
-            ? interleaved
-            : interleaved?.map(row => ({ ...row, at: Infinity }))
-        }
+        interleaved={byActivity ? interleaved : interleaved?.map(row => ({ ...row, at: Infinity }))}
         loading={loading || loadingMore}
         loadMore={loadMore}
         owner={agents.owner}
@@ -754,7 +745,13 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
       />
     )
 
-    return groups && !statusOrArchivedFiltering ? <GroupChatRows matches={groups}>{list}</GroupChatRows> : list()
+    return groups && !statusOrArchivedFiltering ? (
+      <GroupChatRows covered={covered} matches={groups}>
+        {list}
+      </GroupChatRows>
+    ) : (
+      list()
+    )
   }
 
   // A search answers from every section: chats (pinned or under an agent), agents by name, and
@@ -895,7 +892,9 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
                   renderChats={(projectChats, worktreeTags) => (
                     <FocusedSessionList
                       {...shared}
+                      brainRow={embedded ? 'name' : undefined}
                       branchTags={worktreeTags}
+                      covered={covered}
                       searching={searching}
                       sessions={projectChats}
                     />
@@ -906,6 +905,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
               )}
               <FocusedSessionList
                 {...shared}
+                brainRow={embedded ? 'name' : undefined}
                 cap={{
                   extra: extraChats,
                   limit: baseLimit,
@@ -944,11 +944,8 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
                           }
                     )
                 }}
-                onReorder={
-                  ordering === 'updated' || ordering === 'manual'
-                    ? rows => setAgentChatOrder(owner, arrangeAgentChats(rows))
-                    : undefined
-                }
+                covered={covered}
+                onReorder={byActivity ? rows => setAgentChatOrder(owner, arrangeAgentChats(rows)) : undefined}
                 sessions={looseSessions}
               />
             </div>
@@ -977,32 +974,28 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
             <SimplifiedPinnedSessions
               {...shared}
               agentLabel={pinnedAgentLabel}
-              onReorder={
-                ordering === 'updated' || ordering === 'manual'
-                  ? rows => setPinnedSessionOrder(rows.map(row => sessionPinId(row)))
-                  : undefined
-              }
+              brainRow={embedded ? 'face' : undefined}
+              covered={covered}
+              onReorder={byActivity ? rows => setPinnedSessionOrder(rows.map(row => sessionPinId(row))) : undefined}
               onResumeSession={resumePinned}
-              sessions={
-                ordering === 'updated' || ordering === 'manual'
-                  ? pinned
-                  : sortPortalSessions(pinned, ordering, dotStates)
-              }
+              sessions={byActivity ? pinned : sortPortalSessions(pinned, ordering, dotStates)}
             />
           ) : (
             !searching && !statusOrArchivedFiltering && <PortalPinnedShelf />
           )}
           {embedded ? (
             <BrainChatsSection
-              agents={agents}
-              groupChats={Boolean(groups)}
-              more={<PortalSidebarMore search={searchBox} />}
-              onNewChat={newChat}
+              action={
+                <>
+                  <BrainChatsWaiting owner={agents.owner} sessions={all} />
+                  <BrainChatsOptions search={searchBox} />
+                </>
+              }
               searching={searching}
             >
               {byAgent ? (
                 <>
-                  {groups && <PortalGroupChats action={false} matches={groups} />}
+                  {groups && <PortalGroupChats brain covered={covered} matches={groups} />}
                   {agentList()}
                 </>
               ) : (
@@ -1044,7 +1037,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
           />
         )}
         {!embedded && <SidebarStorageCorruptNotice />}
-        <PortalActiveFilterBar />
+        {!embedded && <PortalActiveFilterBar />}
         {search.failed && (
           <p className="text-[length:var(--portal-type-meta-size)] text-destructive" role="alert">
             {t.errors.genericFailure}

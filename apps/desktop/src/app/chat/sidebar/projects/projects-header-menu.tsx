@@ -26,13 +26,39 @@ import { SIDEBAR_HEADER_NAV_BTN } from '../chrome'
 
 const PROJECT_SETTINGS = '/settings?tab=config:workspace'
 
-export function ProjectsHeaderMenu({ projectIds }: { projectIds: readonly string[] }) {
+interface ProjectsMenuItemsProps {
+  /** How a project's chats stand until someone folds or unfolds them. */
+  openByDefault: boolean
+  projectIds: readonly string[]
+}
+
+export function ProjectsMenuItems({ openByDefault, projectIds }: ProjectsMenuItemsProps) {
   const { t } = useI18n()
   const p = t.sidebar.projects
   const navigate = useNavigate()
   const nodeOpen = useStore($sidebarWorkspaceNodeOpen)
-  // Project rows default open, so "all collapsed" means every one has been explicitly shut.
-  const allCollapsed = projectIds.length > 0 && projectIds.every(id => nodeOpen[id] === false)
+  const allCollapsed = projectIds.every(id => !(nodeOpen[id] ?? openByDefault))
+
+  return (
+    <>
+      <DropdownMenuItem onSelect={openProjectCreate}>{p.newButton}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => void openFolderAsProject()}>{t.commandCenter.openFolder}</DropdownMenuItem>
+      {projectIds.length > 0 && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setWorkspaceNodesOpen(projectIds, allCollapsed)}>
+            {allCollapsed ? t.sidebar.filter.expandAll : t.sidebar.filter.collapseAll}
+          </DropdownMenuItem>
+        </>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={() => navigate(PROJECT_SETTINGS)}>{p.settings}</DropdownMenuItem>
+    </>
+  )
+}
+
+export function ProjectsHeaderMenu({ projectIds }: { projectIds: readonly string[] }) {
+  const p = useI18n().t.sidebar.projects
 
   return (
     <DropdownMenu>
@@ -53,18 +79,7 @@ export function ProjectsHeaderMenu({ projectIds }: { projectIds: readonly string
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent align="start" className="min-w-52">
-        <DropdownMenuItem onSelect={openProjectCreate}>{p.newButton}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void openFolderAsProject()}>{t.commandCenter.openFolder}</DropdownMenuItem>
-        {projectIds.length > 0 && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setWorkspaceNodesOpen(projectIds, allCollapsed)}>
-              {allCollapsed ? t.sidebar.filter.expandAll : t.sidebar.filter.collapseAll}
-            </DropdownMenuItem>
-          </>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => navigate(PROJECT_SETTINGS)}>{p.settings}</DropdownMenuItem>
+        <ProjectsMenuItems openByDefault projectIds={projectIds} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

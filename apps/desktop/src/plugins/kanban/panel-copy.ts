@@ -20,6 +20,29 @@ export const PANEL = {
     waiting: 'Needs you',
     all: 'All'
   },
+  /** The project's page in Brain (panel-brain.tsx). */
+  page: {
+    noTasks: 'No tasks yet',
+    progress: (done: number, total: number) => `${done} of ${total}`,
+    allAgents: (n: number) => `All ${n}`,
+    allFree: (n: number) => (n === 1 ? '1 agent, free' : `${n} agents, all free`),
+    recent: 'Recent',
+    rulesOn: (n: number) => `${n} on`,
+    /** What happened to a task, after its name. */
+    did: {
+      assigned: 'assigned',
+      blocked: 'stuck',
+      claimed: 'started',
+      commented: 'new comment',
+      completed: 'done',
+      crashed: 'crashed',
+      created: 'added',
+      gave_up: 'given up',
+      review_requested: 'to review',
+      timed_out: 'out of time',
+      unblocked: 'back to work'
+    } as Record<string, string>
+  },
   team: {
     spend: 'Spent this month',
     paused: 'paused',

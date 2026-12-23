@@ -28,7 +28,7 @@ import {
   openPluginInstallRequest,
   type PluginInstallRequest
 } from '@/store/plugin-install-request'
-import { $activeGatewayProfile, $profiles, $profileScope, normalizeProfileKey, profileLabel } from '@/store/profile'
+import { $activeGatewayProfile, $profiles, $profileScope, agentTitle, normalizeProfileKey } from '@/store/profile'
 import { $connection } from '@/store/session'
 
 import { PluginInstallCapabilities } from './plugin-install-capabilities'
@@ -614,7 +614,7 @@ function InstallView(props: InstallViewProps) {
   }, [cancel, startProbe, targetProfile])
 
   const targetInfo = profiles.find(profile => normalizeProfileKey(profile.name) === targetProfile)
-  const targetLabel = profileLabel(targetInfo ?? { name: targetProfile })
+  const targetLabel = agentTitle(targetInfo ?? { name: targetProfile })
   const nothing = nothingInstallable(request, probe)
   const pinFailure = pinInspectionFailure(probe, pin, probeFailure(probe, m.probeUnavailable), t.skills.plugins)
 

@@ -31,26 +31,31 @@ describe('browser translucency capability', () => {
     expect(translucency.TRANSLUCENCY_SUPPORTED).toBe(false)
   })
 
-  it('ends the glass at the outer edge of Brain’s whole menu, not of the chat list inside it', async () => {
+  it('keeps Brain’s window solid where the community’s menu would be glass, and leaves the HUD its glass', async () => {
+    localStorage.setItem('hermes.desktop.pro-mode.v2', 'true')
     const translucency = await loadTranslucency('electron')
-    const edge = (el: Element, right: number) => {
-      el.getBoundingClientRect = () => ({ left: 0, right }) as DOMRect
-    }
-    document.body.innerHTML = '<div data-slot="global-nav"><div data-slot="sidebar"></div></div>'
-    edge(document.querySelector('[data-slot="global-nav"]')!, 240)
-    edge(document.querySelector('[data-slot="sidebar"]')!, 200)
-    document.documentElement.setAttribute('data-pro-mode', '')
+    const { windowOpacityFor } = await import('@hermes/shared/translucency')
+    const root = document.documentElement
 
-    try {
-      translucency.setTranslucencyMode('glass')
-      translucency.setTranslucencyScope('sidebar')
-      translucency.setTranslucency(44)
-      expect(document.documentElement.style.getPropertyValue('--glass-rail-edge')).toBe('240px')
-    } finally {
-      translucency.setTranslucency(0)
-      document.documentElement.removeAttribute('data-pro-mode')
-      document.body.innerHTML = ''
-    }
+    translucency.setTranslucencyMode('glass')
+    translucency.setTranslucencyScope('sidebar')
+    translucency.setTranslucency(44)
+    translucency.setTranslucencyFade(23)
+
+    expect(root.hasAttribute('data-hermes-glass')).toBe(false)
+    expect(windowOpacityFor(translucency.$translucency.get())).toBe(1)
+    expect(root.hasAttribute('data-hermes-glass-on')).toBe(true)
+
+    // The whole window as glass stays a choice.
+    translucency.setTranslucencyScope('window')
+    expect(root.hasAttribute('data-hermes-glass')).toBe(true)
+
+    // Without Pro Mode the menu is glass, as it was.
+    translucency.setTranslucencyScope('sidebar')
+    const { setProMode } = await import('@/store/pro-mode')
+    setProMode(false)
+    expect(root.getAttribute('data-hermes-glass-scope')).toBe('sidebar')
+    translucency.setTranslucency(0)
   })
 
   it('retains native capability detection outside the browser host', async () => {

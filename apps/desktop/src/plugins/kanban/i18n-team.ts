@@ -384,7 +384,7 @@ export const TEAM_EN: TeamMessages = {
     about: 'What it does',
     aboutPlaceholder: 'One or two sentences: the work this agent should get.',
     tools: 'Tools',
-    standardTools: 'Hermes standard set',
+    standardTools: 'Brain standard set',
     openCards: 'Open cards',
     noOpenCards: 'Nothing open on this board.',
     history: 'Recent runs',

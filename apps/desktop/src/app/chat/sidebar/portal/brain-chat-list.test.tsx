@@ -7,7 +7,9 @@ import { StableNavigateProvider } from '@/app/stable-navigate'
 import { group as paneGroup } from '@/components/pane-shell/tree/model'
 import { $layoutTree } from '@/components/pane-shell/tree/store'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
+import { registry } from '@/contrib/registry'
 import type { SessionInfo } from '@/hermes'
+import { en } from '@/i18n/en'
 import { $hiddenSidebarAgents } from '@/store/agent-sidebar-preferences'
 import { GROUP_CHAT_PANE_PREFIX } from '@/store/group-chat-focus'
 import { $selectedStoredSessionId } from '@/store/session'
@@ -27,19 +29,21 @@ const chat = (id: string, lastActive: number, profile = 'default') =>
 const group = (key: string, at: number, keep = false): InterleavedRow => ({ at, keep, key, node: <p>{key}</p> })
 
 interface Options {
+  byDay?: boolean
   groups?: InterleavedRow[]
   loadMore?: () => Promise<void>
   pinned?: SessionInfo[]
   searching?: boolean
 }
 
-function mount(sessions: SessionInfo[], { groups, loadMore, pinned = [], searching }: Options = {}) {
+function mount(sessions: SessionInfo[], { byDay = false, groups, loadMore, pinned = [], searching }: Options = {}) {
   const { container } = render(
     <MemoryRouter>
       <StableNavigateProvider>
         <RootTooltipProvider>
           <BrainChatList
             ambiguousIds={new Set()}
+            byDay={byDay}
             hasMore={Boolean(loadMore)}
             interleaved={groups}
             loading={false}
@@ -75,6 +79,25 @@ it('places group chats among the chats by their last activity', () => {
   })
 
   expect(order()).toEqual(['unsaid group', 'new', 'middle group', 'old', 'oldest group'])
+})
+
+it('names the days: today’s chats lead with no name, then Yesterday and Earlier', () => {
+  const day = 24 * 60 * 60
+  const noon = new Date().setHours(12, 0, 0, 0) / 1000
+
+  mount([chat('today', noon), chat('last month', noon - 30 * day)], {
+    byDay: true,
+    groups: [group('yesterday group', noon - day)]
+  })
+
+  const list = document.querySelector('.brain-chat-list')!.textContent!
+  const at = (text: string) => list.indexOf(text)
+
+  expect(at('today')).toBeGreaterThanOrEqual(0)
+  expect(at('today')).toBeLessThan(at(en.sidebar.dateDivider.yesterday))
+  expect(at(en.sidebar.dateDivider.yesterday)).toBeLessThan(at('yesterday group'))
+  expect(at('yesterday group')).toBeLessThan(at(en.pro.chats.earlier))
+  expect(at(en.pro.chats.earlier)).toBeLessThan(at('last month'))
 })
 
 it('lists the group chats when there is no other chat', () => {
@@ -122,10 +145,18 @@ it('lets go of the chat a group chat’s tab covers, and selects it again when t
   const team = `${GROUP_CHAT_PANE_PREFIX}team`
   const front = (active: string) => act(() => $layoutTree.set(paneGroup(['workspace', team], { active, id: 'main' })))
 
+  // After a restart the tab's place is there before its chat is: nothing covers the chat yet.
+  front(team)
+  expect(selected()).toContain('one')
+
+  let close = () => {}
+  act(() => {
+    close = registry.register({ area: 'panes', id: team, render: () => null })
+  })
+  expect(selected()).toBeUndefined()
   front('workspace')
   expect(selected()).toContain('one')
   front(team)
-  expect(selected()).toBeUndefined()
-  front('workspace')
+  act(() => close())
   expect(selected()).toContain('one')
 })

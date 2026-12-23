@@ -9,8 +9,9 @@ import { useState } from 'react'
 
 import { ORG } from './org-copy'
 import { type OrgLevel, orgLevels, type OrgNode } from './org-model'
+import { TONE } from './tones'
 import type { KanbanProfile } from './types'
-import { Avatar } from './ui'
+import { AgentName, Avatar } from './ui'
 
 const STORY = {
   title: 'How your team works',
@@ -29,8 +30,8 @@ const STORY = {
 
 const LEVEL_TONE: Record<OrgLevel, string> = {
   executor: 'var(--ui-text-tertiary)',
-  lead: '#a78bfa',
-  team: '#60a5fa'
+  lead: TONE.violet,
+  team: TONE.blue
 }
 
 function Person({ depth, level, profile }: { depth: number; level?: OrgLevel; profile: KanbanProfile }) {
@@ -45,7 +46,9 @@ function Person({ depth, level, profile }: { depth: number; level?: OrgLevel; pr
       )}
       <Avatar name={profile.name} size="1.25rem" />
       <span className="min-w-0 flex-1 truncate text-[0.8125rem]">
-        <span className="font-medium text-foreground">{profile.display_name || profile.name}</span>
+        <span className="font-medium text-foreground">
+          <AgentName profile={profile.name} />
+        </span>
         {profile.title && <span className="text-(--ui-text-tertiary)"> · {profile.title}</span>}
       </span>
       {level && (
@@ -191,7 +194,7 @@ export function TeamStory({ loose, onToggle, open: controlled, side = false, tre
                       key={profile.name}
                     >
                       <Avatar name={profile.name} size="1.05rem" />
-                      {profile.name}
+                      <AgentName profile={profile.name} />
                     </span>
                   ))}
                 </div>

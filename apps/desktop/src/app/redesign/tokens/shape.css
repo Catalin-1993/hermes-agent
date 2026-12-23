@@ -62,11 +62,18 @@
    round alike wherever they stand. */
 :root[data-shell='portal'][data-pro-mode] {
   --portal-radius-chip: 4px;
-  --portal-radius-control: 7px;
-  --portal-radius-card: 8px;
-  --portal-radius-surface: 8px;
-  --portal-radius-floating: 12px;
-  --portal-radius-panel: 12px;
+  --portal-radius-control: 9px;
+  --portal-radius-card: 12px;
+  --portal-radius-surface: 10px;
+  --portal-radius-floating: 14px;
+  --portal-radius-panel: 14px;
+  /* A switch: its soft track, and the choice raised inside it. */
+  --portal-radius-switch: 10px;
+  --portal-radius-switch-thumb: 7px;
+  /* A sheet on the window's frame (pro/pro-frame.css). Its shadow falls under it only: above its top edge the frame
+     runs down into the open tab without a line between them. */
+  --portal-radius-frame: 14px;
+  --portal-shadow-workspace: 0 1px 1px var(--portal-raw-shadow-20), 0 10px 20px -10px var(--portal-raw-shadow-20);
 }
 
 /* Light has no Figma frame: a lighter, two-step shadow keeps floating surfaces off #f2f2f2 pages. */
@@ -75,4 +82,9 @@
   /* Light's frame shadow falls below it (16292:23801). */
   --portal-shadow-workspace: 0 8px 12px var(--portal-raw-shadow-navy-10);
   --portal-shadow-workspace-highlight: none;
+}
+
+:root[data-shell='portal'][data-pro-mode]:not(.dark) {
+  --portal-shadow-workspace:
+    0 1px 1px var(--portal-raw-shadow-navy-10), 0 10px 20px -10px var(--portal-raw-shadow-navy-10);
 }

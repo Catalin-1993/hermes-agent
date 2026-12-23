@@ -17,7 +17,8 @@ import { Codicon } from '@/components/ui/codicon'
 import { PROJECT_PANEL_AREA } from '@/contrib/project-panel'
 import { useContributions } from '@/contrib/react/use-contributions'
 import { sessionTitle } from '@/lib/chat-runtime'
-import { $projectTree, projectIdForCwd, projectRootCwd } from '@/store/projects'
+import { projectForCwd } from '@/store/project-cwd-match'
+import { $projectTree, projectRootCwd } from '@/store/projects'
 import { $companionChats } from '@/store/side-chat'
 import { isAuxiliaryWindow } from '@/store/windows'
 
@@ -45,8 +46,7 @@ export function useProjectPage(input: {
     return null
   }
 
-  const id = projectIdForCwd(input.cwd || '')
-  const project = tree.find(node => node.id === id)
+  const project = projectForCwd(tree, input.cwd)
 
   return project && !project.isAuto && !project.isNoProject ? project : null
 }

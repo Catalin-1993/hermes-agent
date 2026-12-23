@@ -36,7 +36,7 @@ const COPY: Record<BundledLocale, AppearanceAdvancedCopy> = {
     reactions: ['Message reactions', 'Emoji tapbacks on messages, both ways.'],
     vibeHearts: ['Vibe hearts', 'Floating hearts when you say thanks.'],
     bubble: ['Message bubble transparency', 'Solid at 0%; outline only at 100%.'],
-    collapseThinking: ['Collapse thinking', 'Keep Hermes’s reasoning tucked away until you open it.'],
+    collapseThinking: ['Collapse thinking', 'Keep Brain’s reasoning tucked away until you open it.'],
     density: ['Spacing', 'How much room rows take in lists and the sidebar.'],
     readingWidth: ['Reading width', 'How wide chat messages and the composer stretch on large monitors.'],
     timeline: ['Thread timeline', 'Navigation bars along the right edge of a conversation.'],

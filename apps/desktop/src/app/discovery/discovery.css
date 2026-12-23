@@ -121,10 +121,10 @@
   color: var(--portal-text-quaternary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-caption-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   letter-spacing: var(--portal-tracking-caption);
   line-height: 1.6;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 :root[data-shell='portal'] .discovery-welcome-eyebrow-row > .discovery-welcome-eyebrow {
@@ -157,7 +157,7 @@
   margin: 0;
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-xl-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.2;
 }
@@ -308,7 +308,7 @@
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.2;
 }
 
@@ -320,7 +320,7 @@
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   text-align: end;
 }
 
@@ -342,7 +342,7 @@
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.3;
 }
 
@@ -371,7 +371,7 @@
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.2;
 }
 
@@ -452,7 +452,7 @@
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-compact-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   /* token-exempt: Figma's 17px line on the 13px body */
   line-height: 1.3077;
 }
@@ -580,7 +580,7 @@
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.2;
 }
 
@@ -856,7 +856,7 @@
   overflow-x: auto;
   scroll-padding-inline: calc(var(--discovery-bleed) + 1.25rem);
   scroll-snap-type: x proximity;
-  scrollbar-color: var(--portal-stroke-control) transparent;
+  scrollbar-color: var(--portal-scrollbar-ink) transparent;
   scrollbar-width: thin;
   mask-image: linear-gradient(
     to right,
@@ -917,7 +917,7 @@
   font-weight: var(--portal-weight-medium);
   letter-spacing: var(--portal-tracking-caption);
   line-height: 1;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 /* Touch: each swatch keeps its visual and reaches a 44px target past it; Light / Dark take the
@@ -1024,7 +1024,7 @@
   cursor: pointer;
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.2;
   text-decoration: underline;
   text-underline-position: from-font;
@@ -1040,7 +1040,7 @@
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
 }
 
 :root[data-shell='portal'] .discovery-ideas-toggle:hover {
@@ -1194,7 +1194,7 @@
   color: var(--portal-text-secondary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
 }
 
 :root[data-shell='portal'] .discovery-check-in-chevron {
@@ -1249,7 +1249,7 @@
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.2;
 }
 
@@ -1308,7 +1308,7 @@
   color: var(--portal-text-quaternary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   letter-spacing: var(--portal-tracking-ui);
   line-height: 1.4;
 }
@@ -1357,7 +1357,7 @@
   color: var(--portal-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.36;
 }
 
@@ -1439,7 +1439,7 @@
   color: var(--portal-text-secondary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-ui-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.5;
 }
 

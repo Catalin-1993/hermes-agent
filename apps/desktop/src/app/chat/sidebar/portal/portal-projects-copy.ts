@@ -70,14 +70,14 @@ const COPY: Record<BundledLocale, PortalProjectsCopy> = {
     creating: 'Creating…',
     createAndMove: 'Create and move',
     createProject: 'Create project',
-    importPrompt: count => `Sync ${count} local project filing${count === 1 ? '' : 's'} to this Hermes?`,
+    importPrompt: count => `Sync ${count} local project filing${count === 1 ? '' : 's'} to this Brain?`,
     importSync: 'Sync',
     importSyncing: 'Syncing…',
     importDismiss: 'Dismiss',
     importRetry: count => `Sync ${count} local project filing${count === 1 ? '' : 's'}…`,
     importPartial: (imported, failed) =>
       `Synced ${imported} chat${imported === 1 ? '' : 's'}; ${failed} failed and can be retried.`,
-    importDone: count => `Synced ${count} local project filing${count === 1 ? '' : 's'} to this Hermes.`,
+    importDone: count => `Synced ${count} local project filing${count === 1 ? '' : 's'} to this Brain.`,
     importNothing: 'All local project filings were already synced or no longer apply.'
   },
   fr: {

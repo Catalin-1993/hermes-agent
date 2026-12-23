@@ -414,6 +414,7 @@ export function ChatBar({
   focusKey,
   freshDraftKey,
   gateway,
+  blank,
   home = false,
   landing,
   profile,
@@ -702,6 +703,7 @@ export function ChatBar({
   // Resting / reconnecting / starting placeholder text, re-rolled only on a real
   // conversation change.
   const { placeholder, sessionCreated } = useComposerPlaceholder({
+    blank,
     disabled,
     profile,
     reconnecting,

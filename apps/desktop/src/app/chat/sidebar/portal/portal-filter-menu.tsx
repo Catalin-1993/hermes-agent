@@ -81,36 +81,6 @@ export function usePortalFilterCustomized(): boolean {
 /** Redesign sidebar filter & sort menu (HADESK-247): reuses the shared sidebar sort/status/archived
  *  stores and localized copy so choices stay consistent across Classic and Redesign. */
 export function PortalFilterMenu() {
-  const f = useI18n().t.sidebar.filter
-  const customized = usePortalFilterCustomized()
-
-  return (
-    <DropdownMenu>
-      <Tip label={f.filters}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            aria-label={f.filters}
-            className="portal-sidebar-search-toggle"
-            data-active={customized ? 'true' : undefined}
-            data-slot="portal-sidebar-filter-toggle"
-            size="icon"
-            type="button"
-            variant="ghost"
-          >
-            <Codicon aria-hidden name="list-filter" size="1rem" />
-          </Button>
-        </DropdownMenuTrigger>
-      </Tip>
-
-      <DropdownMenuContent align="end" className="min-w-52">
-        <PortalFilterItems />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** The filter's choices, for its own menu or a sub-menu of another (Brain's "⋯" beside Chats). */
-export function PortalFilterItems() {
   const { t } = useI18n()
   const f = t.sidebar.filter
   const ordering = effectivePortalOrdering(useStore($sidebarOrdering))
@@ -137,78 +107,99 @@ export function PortalFilterItems() {
   ]
 
   return (
-    <>
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>{f.ordering}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup onValueChange={value => setSidebarOrdering(value as SidebarOrdering)} value={ordering}>
-          {orderings.map(option => (
-            <DropdownMenuRadioItem key={option.id} onSelect={keepOpen} value={option.id}>
-              <OptionGlyph option={option} />
-              {option.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuGroup>
-
-      <DropdownMenuSeparator />
-
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>{f.status}</DropdownMenuLabel>
-        {statuses.map(option => (
-          <DropdownMenuCheckboxItem
-            checked={statusFilter.includes(option.id)}
-            key={option.id}
-            onSelect={event => {
-              keepOpen(event)
-              toggleSidebarStatusFilter(option.id)
-            }}
+    <DropdownMenu>
+      <Tip label={f.filters}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            aria-label={f.filters}
+            className="portal-sidebar-search-toggle"
+            data-active={customized ? 'true' : undefined}
+            data-slot="portal-sidebar-filter-toggle"
+            size="icon"
+            type="button"
+            variant="ghost"
           >
-            <OptionGlyph option={option} />
-            {option.label}
-          </DropdownMenuCheckboxItem>
-        ))}
-      </DropdownMenuGroup>
+            <Codicon aria-hidden name="list-filter" size="1rem" />
+          </Button>
+        </DropdownMenuTrigger>
+      </Tip>
 
-      <DropdownMenuSeparator />
+      <DropdownMenuContent align="end" className="min-w-52">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{f.ordering}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            onValueChange={value => setSidebarOrdering(value as SidebarOrdering)}
+            value={ordering}
+          >
+            {orderings.map(option => (
+              <DropdownMenuRadioItem key={option.id} onSelect={keepOpen} value={option.id}>
+                <OptionGlyph option={option} />
+                {option.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
 
-      <DropdownMenuGroup>
-        <DropdownMenuCheckboxItem
-          checked={showArchived}
-          onSelect={event => {
-            keepOpen(event)
-            setSidebarShowArchived(!showArchived)
-          }}
-        >
-          <Codicon aria-hidden className="text-muted-foreground" name="archive" size="0.8125rem" />
-          {f.archived}
-        </DropdownMenuCheckboxItem>
-      </DropdownMenuGroup>
+        <DropdownMenuSeparator />
 
-      {messagingEligible ? (
-        <>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>{f.source}</DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{f.status}</DropdownMenuLabel>
+          {statuses.map(option => (
             <DropdownMenuCheckboxItem
-              checked={hideMessaging}
+              checked={statusFilter.includes(option.id)}
+              key={option.id}
               onSelect={event => {
                 keepOpen(event)
-                applySidebarHideMessagingChange(!hideMessaging, 'menu')
+                toggleSidebarStatusFilter(option.id)
               }}
             >
-              {f.hideMessagingChats}
+              <OptionGlyph option={option} />
+              {option.label}
             </DropdownMenuCheckboxItem>
-          </DropdownMenuGroup>
-        </>
-      ) : null}
+          ))}
+        </DropdownMenuGroup>
 
-      {customized ? (
-        <>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => resetPortalSidebarFilters('menu')}>{f.resetToDefaults}</DropdownMenuItem>
-        </>
-      ) : null}
-    </>
+        <DropdownMenuSeparator />
+
+        <DropdownMenuGroup>
+          <DropdownMenuCheckboxItem
+            checked={showArchived}
+            onSelect={event => {
+              keepOpen(event)
+              setSidebarShowArchived(!showArchived)
+            }}
+          >
+            <Codicon aria-hidden className="text-muted-foreground" name="archive" size="0.8125rem" />
+            {f.archived}
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuGroup>
+
+        {messagingEligible ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{f.source}</DropdownMenuLabel>
+              <DropdownMenuCheckboxItem
+                checked={hideMessaging}
+                onSelect={event => {
+                  keepOpen(event)
+                  applySidebarHideMessagingChange(!hideMessaging, 'menu')
+                }}
+              >
+                {f.hideMessagingChats}
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuGroup>
+          </>
+        ) : null}
+
+        {customized ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => resetPortalSidebarFilters('menu')}>{f.resetToDefaults}</DropdownMenuItem>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

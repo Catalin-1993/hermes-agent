@@ -1,0 +1,606 @@
+/* A page of the side panel (Brain, pane-page.tsx): blocks under a title, all on the sheet's own ground. One left edge
+   and one right edge for everything; what is quiet is quieter in ink, not in a box. */
+
+.pane-page {
+  position: relative;
+  display: flex;
+  block-size: 100%;
+  flex-direction: column;
+  gap: 1.375rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* The scrollbar takes its room from the margin, so nothing moves when the page grows past the panel. */
+  scrollbar-gutter: stable;
+  padding: 1rem calc(1.375rem - var(--portal-scrollbar-size)) 1.75rem 1.375rem;
+  color: var(--portal-text-primary);
+  font-family: var(--portal-font-body);
+  font-size: var(--portal-type-compact-size);
+  font-weight: var(--portal-weight-regular);
+  line-height: 1.1875rem;
+
+  /* No tab row above it (Simple mode): the page's top edge moves the window. */
+  &[data-top-drag]::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    block-size: var(--portal-workspace-inset-top);
+    -webkit-app-region: drag;
+  }
+
+  & :is(ul, ol) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & :is(p, h3, h4) {
+    margin: 0;
+  }
+
+  & button {
+    cursor: pointer;
+  }
+
+  & :is(.pane-block-title > button, .pane-act, .pane-link, .pane-line, .pane-row):focus-visible {
+    outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
+    outline-offset: var(--portal-focus-ring-offset);
+  }
+}
+
+.pane-block {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.pane-block-head {
+  display: flex;
+  min-block-size: 1.875rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pane-block-title {
+  min-inline-size: 0;
+  flex: 1 1 auto;
+  font-size: var(--portal-type-ui-size);
+  font-weight: var(--portal-weight-medium);
+
+  & > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--portal-radius-chip);
+    background: none;
+    color: inherit;
+    font: inherit;
+
+    /* The arrow shows once it has something to say: under the pointer, or while the block is folded. */
+    & > svg {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+      color: var(--portal-text-tertiary);
+      opacity: 0;
+    }
+
+    &:is(:hover, :focus-visible, [aria-expanded='false']) > svg {
+      opacity: 1;
+    }
+
+    &[aria-expanded='false'] > svg {
+      rotate: -90deg;
+    }
+  }
+}
+
+.pane-block-aside {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--portal-text-tertiary);
+}
+
+/* What only the pointer needs beside a title (writing the board again, folding every row). */
+.pane-block:not(:hover, :focus-within) .pane-quiet {
+  opacity: 0;
+}
+
+.pane-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--portal-radius-chip);
+  background: none;
+  color: var(--portal-text-tertiary);
+  font: inherit;
+  text-align: start;
+
+  &:is(:hover, [aria-pressed='true']) {
+    color: var(--portal-text-primary);
+  }
+
+  &[aria-pressed='true'] {
+    font-weight: var(--portal-weight-medium);
+  }
+
+  &:disabled {
+    opacity: var(--portal-opacity-disabled);
+    cursor: default;
+  }
+
+  & > svg {
+    inline-size: 0.9375rem;
+    block-size: 0.9375rem;
+  }
+}
+
+:is(.pane-block, .pane-row-body) > :is(.pane-link, .pane-act) {
+  align-self: flex-start;
+}
+
+.pane-text + .pane-act {
+  margin-block-start: 0.625rem;
+}
+
+/* Under a list: what goes on from it. */
+.pane-lines + .pane-link,
+.pane-links {
+  margin-block-start: 0.375rem;
+}
+
+.pane-links,
+.pane-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.pane-choice {
+  min-block-size: 1.75rem;
+  align-items: center;
+}
+
+.pane-act {
+  display: inline-flex;
+  min-block-size: 1.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--portal-radius-control);
+  background: var(--portal-text-primary);
+  color: var(--brain-sheet);
+  font: inherit;
+  font-weight: var(--portal-weight-medium);
+
+  &:hover {
+    background: color-mix(in srgb, var(--portal-text-primary) 86%, var(--brain-sheet));
+  }
+
+  &:disabled {
+    opacity: var(--portal-opacity-disabled);
+    cursor: default;
+  }
+
+  &[data-lead] {
+    min-block-size: 2rem;
+    padding-inline: 0.875rem;
+  }
+
+  & > svg {
+    inline-size: 0.9375rem;
+    block-size: 0.9375rem;
+  }
+}
+
+.pane-text {
+  color: var(--portal-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Several ask at once: the first is the one to press now. */
+.pane-lines > li + li .pane-act {
+  background: var(--brain-sheet-veil);
+  color: var(--portal-text-primary);
+
+  &:hover {
+    background: color-mix(in srgb, var(--portal-text-primary) 12%, var(--brain-sheet));
+  }
+}
+
+/* In full ink: what the block is about, not a remark on it. */
+.pane-lead {
+  color: var(--portal-text-primary);
+  font-size: var(--portal-type-ui-size);
+  line-height: 1.3125rem;
+}
+
+.pane-alert {
+  color: var(--ui-red);
+}
+
+.pane-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 0.25rem 0.125rem;
+  color: var(--portal-text-tertiary);
+  font-size: var(--portal-type-meta-size);
+}
+
+.pane-meter-bar {
+  min-inline-size: 0;
+  block-size: 0.25rem;
+  flex: 1;
+  overflow: hidden;
+  border-radius: var(--portal-radius-round);
+  background: var(--brain-sheet-veil);
+
+  & > span {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--portal-text-primary);
+    transition: inline-size var(--portal-motion-slow) var(--portal-ease);
+  }
+}
+
+.pane-line {
+  display: flex;
+  inline-size: 100%;
+  align-items: center;
+  gap: 0.625rem;
+  /* One line of words makes a 32px row; more of them keep the same air round them. */
+  padding: 0.40625rem 0;
+  border: 0;
+  border-radius: var(--portal-radius-control);
+  background: none;
+  color: var(--portal-text-secondary);
+  font: inherit;
+  text-align: start;
+
+  &[data-now] {
+    color: var(--portal-text-primary);
+    font-weight: var(--portal-weight-medium);
+  }
+}
+
+button.pane-line {
+  color: var(--portal-text-primary);
+}
+
+/* A line under the pointer is lit past the column's own edges, so its words never move. */
+:is(button.pane-line, button.pane-row) {
+  position: relative;
+  isolation: isolate;
+
+  &:hover::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -0.5rem;
+    border-radius: var(--portal-radius-control);
+    background: var(--brain-sheet-veil);
+  }
+}
+
+.pane-line-mark {
+  display: grid;
+  inline-size: 1.125rem;
+  block-size: 1.1875rem;
+  flex: none;
+  /* Beside the first line, however many there are. */
+  align-self: flex-start;
+  place-items: center;
+  color: var(--portal-text-tertiary);
+
+  .pane-line:has(.pane-act) > & {
+    align-self: center;
+  }
+
+  & > :is(svg, .portal-agent-orb) {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+
+  & > [data-done] {
+    color: var(--ui-green);
+  }
+
+  & > [data-failed] {
+    color: var(--ui-red);
+  }
+}
+
+.pane-line-text {
+  min-inline-size: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+/* A word more under a line, quieter than it. */
+.pane-remark {
+  display: block;
+  color: var(--portal-text-tertiary);
+  font-size: var(--portal-type-meta-size);
+  font-weight: var(--portal-weight-regular);
+  line-height: 1.0625rem;
+}
+
+/* What something is doing now: the left menu's own ring and dot. */
+:is(.pane-line-mark, .pane-line-meta) {
+  & > .portal-indicator-glyph {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    color: var(--portal-text-brand);
+  }
+
+  & > .portal-indicator-dot {
+    inline-size: 0.4375rem;
+    block-size: 0.4375rem;
+  }
+}
+
+/* A line and what is set on it share the row. */
+.pane-lines > li:has(> .pane-line + *) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Words beside the ones that count, on their line. */
+.pane-aside {
+  color: var(--portal-text-tertiary);
+}
+
+/* One line, cut where the room ends. */
+.pane-clip {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane-line-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--portal-text-tertiary);
+  font-size: var(--portal-type-meta-size);
+  font-weight: var(--portal-weight-regular);
+}
+
+.pane-rows > li + li {
+  border-block-start: 1px solid var(--ui-stroke-tertiary);
+}
+
+.pane-row {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+
+  & > svg {
+    inline-size: 0.9375rem;
+    block-size: 0.9375rem;
+    flex: none;
+    /* The arrow's own drawing ends on the column's edge. */
+    margin-inline: -0.375rem -0.25rem;
+    color: var(--portal-text-tertiary);
+  }
+
+  &[aria-expanded='true'] > svg {
+    rotate: 90deg;
+  }
+}
+
+.pane-row-label {
+  flex: none;
+}
+
+.pane-row-value {
+  min-inline-size: 0;
+  overflow: hidden;
+  margin-inline-start: auto;
+  color: var(--portal-text-tertiary);
+  font-size: var(--portal-type-meta-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane-row > .pane-row-label:last-of-type + svg {
+  margin-inline-start: auto;
+}
+
+.pane-row-value > [data-live] {
+  color: var(--ui-green);
+}
+
+.pane-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block: 0.125rem 0.875rem;
+}
+
+/* A name over a few lines of what a row holds. */
+.pane-part {
+  display: flex;
+  flex-direction: column;
+
+  & > h4 {
+    color: var(--portal-text-tertiary);
+    font-size: var(--portal-type-meta-size);
+    font-weight: var(--portal-weight-regular);
+    line-height: 1.5rem;
+  }
+}
+
+/* A picture that stands in for the thing itself: a screen, as it was a moment ago. */
+.pane-screen {
+  display: grid;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  place-items: center;
+  border-radius: var(--portal-radius-card);
+  background: var(--brain-sheet-veil);
+  box-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary);
+}
+
+/* A group chat's page (plugins/hermes-bots) and an agent's last picture are the community's own pieces: here they keep
+   the panel's measures. Who the chat is with, its tab already says. */
+:root[data-shell='portal'][data-pro-mode] {
+  & .portal-overview {
+    --overview-outer: 0rem;
+    --overview-inset: 1.375rem;
+    --overview-row-height: 2rem;
+
+    padding-block: 1rem 1.75rem;
+
+    & .portal-overview-agent,
+    & .portal-overview-chevron {
+      display: none;
+    }
+
+    & .portal-overview-inner {
+      gap: 1.375rem;
+      margin-block: 0;
+    }
+
+    & .portal-overview-section {
+      gap: 0;
+    }
+
+    & .portal-overview-section-label {
+      min-block-size: 1.875rem;
+      justify-content: space-between;
+      padding: 0;
+      color: var(--portal-text-primary);
+      font-size: var(--portal-type-ui-size);
+      font-weight: var(--portal-weight-medium);
+
+      & :is(.portal-overview-section-title, .portal-overview-heading-link) {
+        color: inherit;
+      }
+
+      & .portal-overview-section-lead {
+        flex: 1;
+        justify-content: space-between;
+      }
+    }
+
+    /* The plus's own drawing ends on the column's edge. */
+    & .portal-overview-add {
+      margin-inline-end: -0.3125rem;
+      color: var(--portal-text-tertiary);
+    }
+
+    & .portal-overview-row-meta {
+      font-weight: var(--portal-weight-regular);
+    }
+
+    & .portal-overview-count {
+      padding: 0;
+      background: none;
+      color: var(--portal-text-tertiary);
+      font-size: var(--portal-type-compact-size);
+      font-weight: var(--portal-weight-regular);
+    }
+
+    & :is(.portal-overview-card, .portal-overview-needs) {
+      padding: 0 var(--overview-inset);
+      border-radius: 0;
+      background: none;
+    }
+
+    & .portal-overview-row:hover {
+      background: var(--brain-sheet-veil);
+    }
+
+    & .portal-overview-member-row:hover {
+      background: none;
+    }
+
+    & .portal-overview-row-icon,
+    & .portal-overview-need-icon {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+    }
+
+    &
+      :is(
+        .portal-overview-row-title,
+        .portal-overview-row-main,
+        .portal-overview-need-label,
+        .portal-overview-purpose-text,
+        .portal-overview-empty
+      ) {
+      font-size: var(--portal-type-compact-size);
+      font-weight: var(--portal-weight-regular);
+    }
+
+    & .portal-overview-empty {
+      min-block-size: 0;
+      color: var(--portal-text-secondary);
+      line-height: 1.46;
+    }
+
+    & .portal-overview-item-filters {
+      gap: 0.25rem 1rem;
+      min-block-size: 1.75rem;
+      align-items: center;
+    }
+
+    & .portal-overview-filter-chip {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--portal-text-tertiary);
+      font-size: var(--portal-type-compact-size);
+      font-weight: var(--portal-weight-regular);
+
+      &:is(:hover, [aria-pressed='true']) {
+        color: var(--portal-text-primary);
+      }
+
+      &[aria-pressed='true'] {
+        font-weight: var(--portal-weight-medium);
+      }
+    }
+
+    & .portal-overview-review {
+      block-size: 1.75rem;
+      border-radius: var(--portal-radius-control);
+      background: var(--portal-text-primary);
+      color: var(--brain-sheet);
+      font-size: var(--portal-type-compact-size);
+    }
+  }
+
+  & .portal-overview-screen {
+    margin-inline: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  & .portal-overview-screen-preview {
+    border-color: var(--ui-stroke-tertiary);
+    border-radius: var(--portal-radius-card);
+    background: var(--brain-sheet-veil);
+  }
+}

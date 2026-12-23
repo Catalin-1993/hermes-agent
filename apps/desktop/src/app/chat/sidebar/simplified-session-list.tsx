@@ -42,6 +42,7 @@ import { SESSION_ROW_AREAS } from '@/lib/session-row-slots'
 import { messagingSessionSource, sessionSourceLabel } from '@/lib/session-source'
 import { coarseElapsed } from '@/lib/time'
 import { useStoreSelector, useStoresSelector } from '@/lib/use-session-slice'
+import { useAgentLabel } from '@/store/agent-label'
 import { recordIaAction } from '@/store/ia-metrics'
 import { $interfaceMode, type InterfaceMode } from '@/store/interface-mode'
 import { $activeGatewayProfile, defaultAgentDisplayName } from '@/store/profile'
@@ -73,6 +74,7 @@ import {
   MAX_FOLDED_UNREAD_KEEP,
   MAX_FOLDED_VISITED_KEEP
 } from './portal/agent-chat-cap'
+import { BrainRowFace, type BrainRowLook, BrainRowState, BrainRowTip } from './portal/brain-row'
 import { type PortalBranchCopy, usePortalBranchCopy } from './portal/portal-branch-copy'
 import {
   branchDisplayTitle,
@@ -289,8 +291,43 @@ function placeInterleaved(rows: readonly InterleavedRow[], clusters: readonly Po
   return { after, before }
 }
 
+/** The captions a list ordered by time opens its days with, by the place each stands ahead of: a chat's index, or an
+ *  interleaved row's key. A day is named once, so a chat kept out of its turn never opens it again. */
+function dayCaptions(
+  clusters: readonly PortalBranchCluster[],
+  placed: ReturnType<typeof placeInterleaved>,
+  captionOf: (at: number) => null | string
+): Map<number | string, string> {
+  const ahead = new Map<number | string, string>()
+  const said = new Set<string>()
+
+  const note = (place: number | string, at: number) => {
+    const caption = Number.isFinite(at) ? captionOf(at) : null
+
+    if (caption && !said.has(caption)) {
+      said.add(caption)
+      ahead.set(place, caption)
+    }
+  }
+
+  clusters.forEach((cluster, index) => {
+    placed.before.get(index)?.forEach(row => note(row.key, row.at))
+
+    if (!isProvisionalCluster(cluster)) {
+      note(index, clusterActivity(cluster))
+    }
+  })
+  placed.after.forEach(row => note(row.key, row.at))
+
+  return ahead
+}
+
 interface SimplifiedSessionListProps {
   interleaved?: readonly InterleavedRow[]
+  /** Brain's rows (portal/brain-row.tsx): what leads the name; its state closes the row, in place of the age. */
+  brainRow?: BrainRowLook
+  /** In a list ordered by time, what stands ahead of the first chat of a day; null under the first, today's. */
+  captionOf?: (at: number, now: number) => null | string
   /** Per-chat worktree branch tags (HADESK-531); absent unless the project spans 2+ lanes. */
   branchTags?: PortalWorktreeTags
   cap?: SessionListCap
@@ -423,6 +460,10 @@ function beginRowGesture(input: {
   input.reorderHandle?.onPointerDown?.(input.event)
 }
 
+/** What a chat's row is called. In Brain one that nothing has named yet reads "New chat", as its tab does. */
+const rowTitle = (row: SessionInfo, brainRow: BrainRowLook | undefined, t: Translations) =>
+  brainRow && !row.title?.trim() && !row.preview?.trim() ? t.sidebar.row.untitledPlaceholder : sessionTitle(row)
+
 /** Live status marks the row. Every row keeps the mark's slot, empty when settled (HADESK-443),
  *  so the titles of a list share one inset. */
 function SessionRowMark({ row, state }: { row: SessionInfo; state: SessionDotState }) {
@@ -518,6 +559,8 @@ function formatRowAge(row: SessionInfo, now: number, t: Translations): { absolut
 
 interface SessionRowTrailingMetaProps {
   activeSubagents: number
+  /** Brain's row: the state's own mark, and no words. */
+  brain: boolean
   dotState: SessionDotState
   mode: InterfaceMode
   now: number
@@ -560,6 +603,7 @@ function SessionRowTrailingMeta({
   activeSubagents,
   agentDetails = true,
   agentLabel,
+  brain,
   dotState,
   mode,
   now,
@@ -575,6 +619,20 @@ function SessionRowTrailingMeta({
   const profile =
     showAgent && agentDetails && !live ? agentLabel?.(row) || defaultAgentDisplayName(row.profile || 'default') : null
   const messagingSource = messagingSessionSource(row.source)
+
+  if (brain) {
+    return (
+      <span className="portal-session-meta brain-row-end" data-slot="session-meta">
+        {!showAgent && pinned && <span aria-label={t.sidebar.pinned} className="sr-only" role="img" />}
+        <time className="sr-only" dateTime={iso}>
+          {absolute}
+        </time>
+        {messagingSource && <SessionSourceBadge source={messagingSource} />}
+        <BrainRowState state={dotState} />
+      </span>
+    )
+  }
+
   const label = (
     <PortalTypeLabel
       align="end"
@@ -736,6 +794,7 @@ function StoredSessionRow({
   ...props
 }: SessionRowProps) {
   const { t } = useI18n()
+  const nameOf = useAgentLabel()
   const branchCopy = usePortalBranchCopy()
   const navigate = useStableNavigate()
   const rowRef = useRef<HTMLDivElement | null>(null)
@@ -744,7 +803,7 @@ function StoredSessionRow({
   )
   const title = branchParent
     ? branchDisplayTitle(liveBranchMessage ? { ...row, first_branch_message: liveBranchMessage } : row, branchParent)
-    : sessionTitle(row)
+    : rowTitle(row, props.brainRow, t)
   // Search and project rows may not be in the loaded slices that feed the global dots.
   const unread = useStoreSelector($unreadWriteGuard, guard => guardedUnread(row, guard.get(row.id)))
   const dotState = useStoreSelector($sessionDotStateById, states => states[row.id] ?? (unread ? 'unread' : 'idle'))
@@ -811,6 +870,7 @@ function StoredSessionRow({
   // focusable button, as in the classic sidebar: plugin decorations (`sessionRow.*`) sit in the row
   // beside that button, never inside it, so an interactive one stays a control of its own.
   // Both wear aria-current: the row for the selection rule, the button so Tab announces the page.
+  const agentName = props.brainRow ? props.agentLabel?.(row) || nameOf(row.profile || 'default') : undefined
   const titleSpan = (
     <span
       className={revealing ? 'portal-session-title portal-title-reveal' : 'portal-session-title'}
@@ -895,7 +955,11 @@ function StoredSessionRow({
       }
       ref={attachRow}
     >
-      <SessionRowMark row={row} state={dotState} />
+      {props.brainRow ? (
+        <BrainRowFace look={branchParent ? 'name' : props.brainRow} row={row} />
+      ) : (
+        <SessionRowMark row={row} state={dotState} />
+      )}
       {/* Wrappers with no box: a row no plugin decorates (or one it declines) keeps its geometry. */}
       <span className="contents" data-slot="session-row-leading">
         <SessionRowSlot area={SESSION_ROW_AREAS.leading} sessionId={sessionPinId(row)} />
@@ -903,7 +967,7 @@ function StoredSessionRow({
       <RowButton
         aria-current={selected ? 'page' : undefined}
         aria-describedby={popoverOpenHere ? popoverId : undefined}
-        aria-label={rowAccessibleName}
+        aria-label={agentName ? `${rowAccessibleName}, ${agentName}` : rowAccessibleName}
         className="portal-session-open"
         onBlur={() => {
           setBranchTipOpen(false)
@@ -925,7 +989,18 @@ function StoredSessionRow({
         }}
       >
         <BranchArrow branchParent={branchParent} />
-        {popoverEligible ? titleSpan : <OverflowTip label={title}>{titleSpan}</OverflowTip>}
+        {popoverEligible ? (
+          titleSpan
+        ) : agentName ? (
+          <Tip
+            label={<BrainRowTip detail={`${agentName} · ${formatRowAge(row, now, t).absolute}`} title={title} />}
+            placement="row"
+          >
+            {titleSpan}
+          </Tip>
+        ) : (
+          <OverflowTip label={title}>{titleSpan}</OverflowTip>
+        )}
       </RowButton>
       {branchTag && (
         <Tip
@@ -948,6 +1023,7 @@ function StoredSessionRow({
         activeSubagents={activeSubagents}
         agentDetails={props.agentDetails}
         agentLabel={props.agentLabel}
+        brain={Boolean(props.brainRow)}
         dotState={dotState}
         mode={mode}
         now={now}
@@ -1012,18 +1088,20 @@ function StoredSessionRow({
  *  history to lose. A draft tab whose first send has not listed a real row yet
  *  does have history, so `deleteProvisionalChat` asks the usual confirm there. */
 function ProvisionalSessionRow({
+  brainRow,
   onDeleteSession,
   onResumeSession,
   row,
   selected
 }: {
+  brainRow?: BrainRowLook
   onDeleteSession: (id: string, row?: SessionInfo) => void
   onResumeSession: (id: string, row?: SessionInfo) => void
   row: SessionInfo
   selected: boolean
 }) {
   const { t } = useI18n()
-  const title = sessionTitle(row)
+  const title = rowTitle(row, brainRow, t)
   const menu = useRowMenuPlacement()
 
   const items = (kit: MenuKit) =>
@@ -1044,7 +1122,7 @@ function ProvisionalSessionRow({
           data-provisional="true"
           onClick={() => onResumeSession(row.id, row)}
         >
-          <SessionRowMark row={row} state="idle" />
+          {brainRow ? <BrainRowFace look={brainRow} row={row} /> : <SessionRowMark row={row} state="idle" />}
           <span className="contents" data-slot="session-row-leading">
             <SessionRowSlot area={SESSION_ROW_AREAS.leading} sessionId={sessionPinId(row)} />
           </span>
@@ -1089,6 +1167,7 @@ function ProvisionalSessionRow({
 const SessionRow = memo(function SessionRow(props: SessionRowProps) {
   return props.row.provisional ? (
     <ProvisionalSessionRow
+      brainRow={props.brainRow}
       onDeleteSession={props.onDeleteSession}
       onResumeSession={props.onResumeSession}
       row={props.row}
@@ -1181,6 +1260,7 @@ export function SimplifiedSessionList({
   activeSessionId,
   onReorder,
   interleaved = [],
+  captionOf,
   ...props
 }: SimplifiedSessionListProps) {
   const { t } = useI18n()
@@ -1362,6 +1442,12 @@ export function SimplifiedSessionList({
       clusters,
       fold.hiddenCount > 0 || Boolean(cap?.loadMore && !props.searching)
     )
+    const captions = captionOf && !props.searching ? dayCaptions(clusters, placed, at => captionOf(at, now)) : undefined
+    const captionAhead = (place: number | string) => {
+      const caption = captions?.get(place)
+
+      return caption && <div className="brain-chats-day">{caption}</div>
+    }
     const keys = clusters.map(cluster => sessionRowKey(cluster.parent))
     // Draft rows are selectable but never arrangeable: they have no persisted
     // chat identity, so keyboard moves and drags may not name them.
@@ -1453,11 +1539,15 @@ export function SimplifiedSessionList({
     const renderRow = (index: number) => {
       const ahead = placed.before.get(index)
 
-      return ahead ? (
+      return ahead || captions?.has(index) ? (
         <Fragment key={keys[index]}>
-          {ahead.map(row => (
-            <Fragment key={row.key}>{row.node}</Fragment>
+          {ahead?.map(row => (
+            <Fragment key={row.key}>
+              {captionAhead(row.key)}
+              {row.node}
+            </Fragment>
           ))}
+          {captionAhead(index)}
           {renderCluster(index)}
         </Fragment>
       ) : (
@@ -1485,7 +1575,10 @@ export function SimplifiedSessionList({
           list
         )}
         {placed.after.map(row => (
-          <Fragment key={row.key}>{row.node}</Fragment>
+          <Fragment key={row.key}>
+            {captionAhead(row.key)}
+            {row.node}
+          </Fragment>
         ))}
       </Fragment>
     )

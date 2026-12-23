@@ -1092,6 +1092,10 @@ export const $messagingTruncated = atom<boolean>(false)
  */
 export const $unlistedSessionOwnerRows = atom<SessionInfo[]>([])
 
+/** A chat nothing was said in yet: no name, no first words, no messages. The list endpoints leave these out. */
+export const isUnsentSession = (row: SessionInfo): boolean =>
+  row.message_count === 0 && !row.tool_call_count && !row.title?.trim() && !row.preview?.trim()
+
 /** Drop stubs shadowed by a real row `id` already present in `rows`. Returns
  *  `rows` untouched (same reference) when there is nothing to append, so
  *  per-list memo caches keyed on the array identity still hit. */

@@ -3,24 +3,12 @@ import { type RefObject, useCallback, useEffect, useId, useRef, useState } from 
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { KbdCombo } from '@/components/ui/kbd'
 import { SearchField } from '@/components/ui/search-field'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { Search } from '@/lib/icons'
 import { useStoreSelector } from '@/lib/use-session-slice'
-import { cn } from '@/lib/utils'
-import { $brainChatsByAgent } from '@/store/brain-chats'
 import { recordIaAction } from '@/store/ia-metrics'
 import { $bindings, bindingsFor } from '@/store/keybinds'
 import { SESSION_SEARCH_FOCUS_EVENT } from '@/store/layout'
@@ -28,11 +16,9 @@ import { $portalSidebarStyle, isCondensedSidebarStyle } from '@/store/portal-sid
 import { $unreadFinishedSessionIds, markAllSessionsRead } from '@/store/session'
 import { $unreadFinishedMarkers, ackAllSessionsRead } from '@/store/session-unread'
 
-import { SIDEBAR_HEADER_NAV_BTN } from '../chrome'
+import { PortalFilterMenu, usePortalFilterCustomized } from './portal-filter-menu'
 
-import { PortalFilterItems, PortalFilterMenu, usePortalFilterCustomized } from './portal-filter-menu'
-
-interface PortalSidebarSearch {
+export interface PortalSidebarSearch {
   open: boolean
   id: string
   inputRef: RefObject<HTMLInputElement | null>
@@ -95,7 +81,7 @@ export function PortalSidebarHead({ embedded = false, search }: { embedded?: boo
   const filterInHeader = useFilterInHeader(search.open)
   const hasUnread = useHasUnread()
 
-  // Brain's menu gathers these controls into the "⋯" beside Chats (PortalSidebarMore); the field stays here.
+  // Brain's menu gathers these controls behind the icon beside Chats (brain-chats-options.tsx); the field stays here.
   if (embedded) {
     return null
   }
@@ -142,7 +128,7 @@ export function PortalSidebarHead({ embedded = false, search }: { embedded?: boo
   )
 }
 
-function useHasUnread(): boolean {
+export function useHasUnread(): boolean {
   const hasUnreadFinished = useStoreSelector($unreadFinishedSessionIds, ids => ids.length > 0)
   const hasPersistedMarkers = useStoreSelector($unreadFinishedMarkers, markers =>
     Object.values(markers).some(ids => ids.length > 0)
@@ -151,90 +137,9 @@ function useHasUnread(): boolean {
   return hasUnreadFinished || hasPersistedMarkers
 }
 
-function markEverythingRead() {
+export function markEverythingRead() {
   markAllSessionsRead()
   ackAllSessionsRead({ includeUnloadedProfiles: true })
-}
-
-/** Brain (Pro Mode): the chat list's controls in one button at the end of the Chats header — search, filters, grouping
- *  by agent and mark all read — so the menu carries one quiet button, the Projects options' own three lines, instead of a row. A changed filter marks it. */
-export function PortalSidebarMore({ search }: { search: PortalSidebarSearch }) {
-  const { t } = useI18n()
-  const s = t.sidebar
-  const hasUnread = useHasUnread()
-  const byAgent = useStore($brainChatsByAgent)
-  const customized = usePortalFilterCustomized()
-  // The closing menu hands focus back to its button; after Search it belongs in the field.
-  const toField = useRef(false)
-
-  return (
-    <DropdownMenu>
-      <Tip label={t.composer.moreOptions}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            aria-label={t.composer.moreOptions}
-            className={cn(
-              SIDEBAR_HEADER_NAV_BTN,
-              'portal-sidebar-more aria-expanded:bg-(--ui-control-active-background) aria-expanded:text-foreground aria-expanded:opacity-100'
-            )}
-            data-active={customized ? 'true' : undefined}
-            data-slot="portal-sidebar-more"
-            onClick={event => event.stopPropagation()}
-            ref={search.toggleRef}
-            size="icon-xs"
-            type="button"
-            variant="ghost"
-          >
-            <Codicon aria-hidden name="list-filter" size="0.75rem" />
-          </Button>
-        </DropdownMenuTrigger>
-      </Tip>
-      <DropdownMenuContent
-        align="end"
-        className="min-w-48"
-        onCloseAutoFocus={event => {
-          if (toField.current) {
-            toField.current = false
-            event.preventDefault()
-            search.inputRef.current?.focus({ preventScroll: true })
-          }
-        }}
-      >
-        <DropdownMenuItem
-          onSelect={() => {
-            if (search.open) {
-              search.close()
-            } else {
-              toField.current = true
-              search.reveal()
-            }
-          }}
-        >
-          <Search aria-hidden className="size-3.5" />
-          {search.open ? s.clearSearch : s.searchAria}
-        </DropdownMenuItem>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Codicon aria-hidden name="list-filter" size="0.875rem" />
-            {s.filter.filters}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="min-w-52">
-            <PortalFilterItems />
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuCheckboxItem checked={byAgent} onCheckedChange={on => $brainChatsByAgent.set(on)}>
-          <Codicon aria-hidden name="robot" size="0.875rem" />
-          {s.filter.groupByAgent}
-        </DropdownMenuCheckboxItem>
-        {hasUnread && (
-          <DropdownMenuItem onSelect={markEverythingRead}>
-            <Codicon aria-hidden name="check-all" size="0.875rem" />
-            {s.markAllRead}
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
 }
 
 interface PortalSidebarSearchFieldProps {

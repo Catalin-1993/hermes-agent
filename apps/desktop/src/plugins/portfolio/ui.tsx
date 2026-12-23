@@ -7,11 +7,12 @@
 import { cn } from '@hermes/plugin-sdk'
 import type { ComponentProps, ReactNode } from 'react'
 
-/** The serif the app already uses for its name and greeting, upright here, as the design sets its titles. */
-export const DISPLAY = 'font-[family-name:var(--dt-font-display)] font-normal'
+/** A title or the portfolio's value: the theme's display face, upright. Brain sets it in its one typeface
+ *  (`./portfolio.css`). */
+export const DISPLAY = 'pf-display font-[family-name:var(--dt-font-display)] font-normal'
 
 /** A panel: the app's surface on the page's darker ground, 8px corners, no border and no shadow. */
-export const CARD = 'not-prose relative flex min-w-0 flex-col gap-0 rounded-lg bg-(--card-surface) p-0'
+export const CARD = 'pf-card not-prose relative flex min-w-0 flex-col gap-0 rounded-lg bg-(--card-surface) p-0'
 
 /** The ground the panels sit on: a step darker than a panel, in both themes, so the 6px gaps read as lines. */
 export const GROUND =
@@ -98,9 +99,14 @@ export function PageHeader({
   title: string
 }) {
   return (
-    <header className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1">
+    <header className="pf-header flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <h1 className={cn(DISPLAY, 'm-0 text-[1.375rem] leading-none tracking-[-0.01em] text-(--ui-text-primary)')}>
+        <h1
+          className={cn(
+            DISPLAY,
+            'pf-title m-0 text-[1.375rem] leading-none tracking-[-0.01em] text-(--ui-text-primary)'
+          )}
+        >
           {title}
         </h1>
         <p className={cn('m-0 text-[0.75rem]', MUTED)}>{subtitle}</p>

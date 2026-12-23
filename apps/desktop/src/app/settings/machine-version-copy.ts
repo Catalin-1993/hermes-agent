@@ -48,7 +48,7 @@ const en: MachineVersionCopy = {
   update: 'Update',
   updating: 'Updating…',
   confirmTitle: machine => `Update ${machine}?`,
-  confirmDesc: 'Hermes updates and restarts on this machine. Chats running on it stop until it is back.',
+  confirmDesc: 'Brain updates and restarts on this machine. Chats running on it stop until it is back.',
   started: 'Update started',
   failed: 'Couldn’t update this machine',
   machineAvailable: machine => `${machine}: update available`,
@@ -60,7 +60,7 @@ const en: MachineVersionCopy = {
   updateAllTitle: 'Update the machines that are out of date?',
   updateAllConfirm: count => (count === 1 ? 'Update 1 machine' : `Update ${count} machines`),
   updateAllDesc:
-    'Hermes updates and restarts the machines that are out of date. Chats running on them stop until they are back.',
+    'Brain updates and restarts the machines that are out of date. Chats running on them stop until they are back.',
   updateAllNothing: 'Every machine is up to date.',
   updateAllUnknown: 'Couldn’t check, so it is left as is'
 }

@@ -5,11 +5,12 @@ import { SearchField } from '@/components/ui/search-field'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { CronJob } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { useAgentLabel } from '@/store/agent-label'
 
 import { PageCard, PageSection } from '../redesign/page-section'
 
 import { filterRoutines, groupRoutines, ROUTINE_GROUPS, routineStatus, routineTitle } from './routine-model'
-import { AgentTag, StatusChip, useAgentLabel } from './routine-parts'
+import { AgentTag, StatusChip } from './routine-parts'
 import { describeSchedule } from './routine-schedule'
 import type { RoutineSource } from './routine-source'
 import { useRoutinesCopy } from './routines-copy'

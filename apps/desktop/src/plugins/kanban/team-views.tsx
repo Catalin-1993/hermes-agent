@@ -5,7 +5,7 @@
  * from the Agents and Org chart faces.
  */
 
-import { cn, Codicon, useValue } from '@hermes/plugin-sdk'
+import { cn, Codicon, PaneTab, PaneTabLabel, PaneTabStrip, useProMode, useValue } from '@hermes/plugin-sdk'
 import type { ComponentType } from 'react'
 
 import { AgentFileDialog } from './agent-file'
@@ -88,12 +88,48 @@ const DEEPER: Partial<Record<BoardView, string>> = {
   settings: 'settings-gear'
 }
 
+const goHome = () => $boardView.set('overview')
+
+/** Brain (Pro Mode): the same places as tabs of the page's sheet; a deeper page is one more of them, and closes. */
+function BrainNav({ label, view, waiting }: { label: (id: BoardView) => string; view: BoardView; waiting: number }) {
+  return (
+    <nav aria-label={NAV_LABEL.nav} className="flex min-w-0 self-stretch" data-kanban-nav="">
+      <PaneTabStrip className="h-full shrink bg-transparent">
+        {TABS.map(({ id }) => (
+          <PaneTab
+            active={view === id}
+            aria-selected={view === id}
+            key={id}
+            onActivate={() => $boardView.set(id)}
+            onClick={() => $boardView.set(id)}
+            role="tab"
+            tabIndex={0}
+          >
+            <PaneTabLabel>{label(id)}</PaneTabLabel>
+            {id === 'inbox' && waiting > 0 && <span className="kanban-waiting">{waiting}</span>}
+          </PaneTab>
+        ))}
+        {DEEPER[view] && (
+          <PaneTab active aria-selected onClose={goHome} role="tab" tabIndex={0}>
+            <PaneTabLabel>{label(view)}</PaneTabLabel>
+          </PaneTab>
+        )}
+      </PaneTabStrip>
+    </nav>
+  )
+}
+
 export function TopNav({ board }: { board: KanbanBoard | null }) {
   const k = useKanban()
+  const brain = useProMode()
   const view = useValue($boardView)
   const waiting = useInboxCount(board)
   const label = (id: BoardView) => NAV_LABEL[id] ?? k.overview.views[id as keyof typeof k.overview.views] ?? id
   const deeper = DEEPER[view]
+
+  if (brain) {
+    return <BrainNav label={label} view={view} waiting={waiting} />
+  }
 
   return (
     <nav
@@ -138,7 +174,7 @@ export function TopNav({ board }: { board: KanbanBoard | null }) {
         <button
           aria-current="page"
           className="kanban-tab inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-(--ui-bg-elevated) pr-1.5 pl-2.5 text-[0.8125rem] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--ui-stroke-secondary)]"
-          onClick={() => $boardView.set('overview')}
+          onClick={goHome}
           type="button"
         >
           <Codicon name={deeper} size="0.9rem" />

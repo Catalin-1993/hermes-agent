@@ -10,7 +10,7 @@ import { AgentOrb } from '@/components/ui/agent-orb'
 import { Tip } from '@/components/ui/tooltip'
 import { translateNow } from '@/i18n'
 import type { ChatHeaderIdentity } from '@/lib/chat-header-identity'
-import { useCoreAgentIdentity } from '@/lib/use-core-agent-identity'
+import { useCoreAgentIdentity, useDraftAgentIdentity } from '@/lib/use-core-agent-identity'
 import { $chatAgentChipCompact } from '@/store/chat-agent-chip'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { useProMode } from '@/store/pro-mode'
@@ -111,6 +111,13 @@ export function BotChatTabLead({ sessionId, title }: { sessionId: string; title:
   const identity = canonical ? contributed : pro ? (contributed ?? owner) : null
 
   return identity ? <BotChatTabLeadButton canonical={canonical} identity={identity} /> : null
+}
+
+/** Brain (Pro Mode): the same face on the main tab before its chat has a first message. */
+export function DraftChatTabLead() {
+  const identity = useDraftAgentIdentity()
+
+  return identity ? <BotChatTabLeadButton canonical={false} identity={identity} /> : null
 }
 
 interface BotChatTabLeadButtonProps {

@@ -193,7 +193,7 @@ it('seats a Bot from another connection: the room on this gateway, the invitatio
       member_id: 'hermes-mac-mini',
       profile: 'default',
       handle: 'hermes-mac-mini',
-      display_name: 'Hermes · Mac Mini',
+      display_name: 'Brain · Mac Mini',
       target: {
         kind: 'peer',
         peer_id: 'install:3f2a0000000000000000000000000000',
@@ -257,7 +257,7 @@ it.each([
   await createWithMini(await openDialog())
   // The opened group chat's row says why; one notice names who is missing, so a failed seat is never silent.
   expect(notify.mock.calls).toEqual([
-    [{ kind: 'warning', message: words.createdNotJoined.replace('{names}', 'Hermes · Mac Mini') }]
+    [{ kind: 'warning', message: words.createdNotJoined.replace('{names}', 'Brain · Mac Mini') }]
   ])
   const [binding] = Object.values($canonicalGroupBindings.get())
   expect(peerJoinText($peerJoinErrors.get()[peerJoinKey(binding, 'hermes-mac-mini')], 'Hermes · Mac Mini', words)).toBe(
@@ -674,7 +674,7 @@ it.each(['owner', 'lender'])('keeps the draft and a working Retry after a failed
       fireEvent.click(screen.getByRole('button', { name: 'Create group (2)' }))
     })
   } else {
-    expect(screen.getByText('Could not check Mac Mini. Make sure Hermes is running there, then retry.')).toBeTruthy()
+    expect(screen.getByText('Could not check Mac Mini. Make sure Brain is running there, then retry.')).toBeTruthy()
   }
 
   expect((screen.getByRole('button', { name: 'Create group (2)' }) as HTMLButtonElement).disabled).toBe(true)
@@ -691,7 +691,7 @@ it.each(['owner', 'lender'])('keeps the draft and a working Retry after a failed
 })
 
 it.each([
-  ['mixed', 'default-this-device', undefined, 'Hermes'],
+  ['mixed', 'default-this-device', undefined, 'Brain'],
   ['mixed', 'default-this-device', 'Custom name', 'Custom name'],
   ['mixed', 'hermes', undefined, undefined],
   ['local', 'default-this-device', undefined, undefined]

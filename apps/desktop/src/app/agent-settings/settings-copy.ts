@@ -68,7 +68,7 @@ const copy = {
       tools: 'Turn off any tools this agent shouldn’t use.',
       skills: 'Choose the skills this agent can use.',
       plugins: 'The plugins installed for this agent.',
-      messaging: 'Channels where you can talk to this agent outside Hermes.',
+      messaging: 'Channels where you can talk to this agent outside Brain.',
       schedules: 'Tasks this agent runs on a schedule, and where it sends the results.',
       safety: 'When this agent asks first, and what it can see and reach.',
       browser: 'Saved logins this agent can use, and how its browser behaves.',

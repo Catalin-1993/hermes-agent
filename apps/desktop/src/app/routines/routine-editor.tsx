@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n'
 import { useRootAttribute } from '@/lib/root-attribute'
 import { firstRunText, nextFirstRun } from '@/lib/routine-first-run'
 import { useToastFloor } from '@/lib/toast-floor'
+import { useAgentLabel } from '@/store/agent-label'
 import { $interfaceMode } from '@/store/interface-mode'
 import { notifyError } from '@/store/notifications'
 
@@ -35,7 +36,7 @@ import {
   routineTitle,
   withRoutineNameTag
 } from './routine-model'
-import { RoutineBanner, StatusChip, useAgentLabel } from './routine-parts'
+import { RoutineBanner, StatusChip } from './routine-parts'
 import { RoutineRunList } from './routine-run-list'
 import { capitalized, describePick, formatMoment } from './routine-schedule'
 import { AdvancedFields, AgentField, ConversationField, useHasAgentChoice } from './routine-sheet-fields'

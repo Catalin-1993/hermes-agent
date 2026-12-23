@@ -1012,7 +1012,7 @@ describe('PluginsTab catalog UX', () => {
         '/capabilities?tab=plugins&agentProfile=workbot&connection=local'
       )
       // An installed list advertises nothing above itself.
-      expect(screen.queryByText('Extend Hermes with plugins')).toBeNull()
+      expect(screen.queryByText('Extend Brain with plugins')).toBeNull()
     })
 
     it('keeps Install from Git for an agent on another machine, which the Capabilities page cannot reach', async () => {

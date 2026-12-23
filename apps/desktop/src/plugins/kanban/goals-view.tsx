@@ -18,6 +18,7 @@ import {
   SearchField,
   SegmentedControl,
   Textarea,
+  useProMode,
   useQueryClient,
   useValue
 } from '@hermes/plugin-sdk'
@@ -36,27 +37,28 @@ import {
 import { useRoster } from './org-view'
 import { usePanelMode } from './panel-mode'
 import { useGoals } from './team-queries'
+import { tint, TONE } from './tones'
 import { type BoardGoal, columnMeta, type GoalDraft, type KanbanBoard } from './types'
-import { Avatar, columnLabel, errText, FIELD_LABEL, type KanbanText, useKanban } from './ui'
+import { AgentName, Avatar, columnLabel, errText, FIELD_LABEL, type KanbanText, useKanban, useNameOf } from './ui'
 
 const STATUS_TONE: Record<BoardGoal['status'], string> = {
-  achieved: '#34d399',
-  active: '#60a5fa',
+  achieved: TONE.green,
+  active: TONE.blue,
   dropped: 'var(--ui-text-quaternary)'
 }
 
 /** A card's dot in a goal: the same colours as the goal's bar (an in-review card stands out). */
 const CARD_TONE: Record<string, string> = {
-  blocked: '#f87171',
-  done: '#34d399',
-  review: '#fbbf24',
-  running: '#60a5fa'
+  blocked: TONE.red,
+  done: TONE.green,
+  review: TONE.amber,
+  running: TONE.blue
 }
 
 const PARTS = [
-  ['done', '#34d399'],
-  ['running', '#60a5fa'],
-  ['blocked', '#f87171'],
+  ['done', TONE.green],
+  ['running', TONE.blue],
+  ['blocked', TONE.red],
   ['open', 'var(--ui-text-quaternary)']
 ] as const
 
@@ -75,7 +77,7 @@ export function DueChip({ goal, k }: { goal: BoardGoal; k: KanbanText }) {
 
   const days = daysUntil(goal.target_date)
   const late = days < 0
-  const tone = late ? '#f87171' : days <= 7 ? '#fbbf24' : 'var(--ui-text-tertiary)'
+  const tone = late ? TONE.red : days <= 7 ? TONE.amber : 'var(--ui-text-tertiary)'
 
   return (
     <span className="inline-flex items-center gap-1" style={{ color: tone }}>
@@ -101,7 +103,7 @@ export function ProgressRing({ goal, size = 64, tone: accent }: { goal: BoardGoa
             cy="18"
             fill="none"
             r={radius}
-            stroke={goal.status === 'active' ? (accent ?? '#34d399') : tone}
+            stroke={goal.status === 'active' ? (accent ?? TONE.green) : tone}
             strokeDasharray={`${(goal.percent / 100) * circumference} ${circumference}`}
             strokeLinecap="round"
             strokeWidth="3.5"
@@ -198,7 +200,7 @@ export function GoalEditor({ goal, k, onClose }: { goal?: BoardGoal; k: KanbanTe
                   type="button"
                 >
                   <Avatar name={profile.name} size="1.1rem" />
-                  {profile.name}
+                  <AgentName profile={profile.name} />
                 </button>
               ))}
             </div>
@@ -347,6 +349,9 @@ function GoalCardView({
   const [editing, setEditing] = useState(false)
   const [picking, setPicking] = useState(false)
   const [asking, setAsking] = useState(false)
+  const panel = usePanelMode()
+  const pro = useProMode()
+  const nameOf = useNameOf()
   const active = goal.status === 'active'
   const planning = goal.cards.some(card => card.created_by === 'goals' && card.status !== 'done')
   const draft = { owner: goal.owner, target_date: goal.target_date, title: goal.title, why: goal.why }
@@ -355,20 +360,31 @@ function GoalCardView({
     <article
       className={cn('flex flex-col gap-3.5 rounded-2xl kanban-surface p-5', goal.status === 'dropped' && 'opacity-60')}
       data-goal={goal.title}
-      style={{
-        backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${STATUS_TONE[goal.status]} 7%, transparent), transparent 45%)`
-      }}
+      style={
+        pro
+          ? undefined
+          : {
+              backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${STATUS_TONE[goal.status]} 7%, transparent), transparent 45%)`
+            }
+      }
     >
       <header className="flex items-start gap-3.5">
         <ProgressRing goal={goal} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center gap-2">
-            <h3 className="min-w-0 flex-1 truncate text-[1.0625rem] font-semibold text-foreground">{goal.title}</h3>
+            <h3
+              className={cn(
+                'min-w-0 flex-1 text-[1.0625rem] font-semibold text-foreground',
+                panel ? 'line-clamp-2' : 'truncate'
+              )}
+            >
+              {goal.title}
+            </h3>
             {!active && (
               <span
                 className="rounded-full px-1.5 py-px text-[0.625rem] font-medium"
                 style={{
-                  backgroundColor: `color-mix(in srgb, ${STATUS_TONE[goal.status]} 14%, transparent)`,
+                  backgroundColor: tint(STATUS_TONE[goal.status]),
                   color: STATUS_TONE[goal.status]
                 }}
               >
@@ -380,7 +396,7 @@ function GoalCardView({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-(--ui-text-tertiary)">
             <span className="inline-flex items-center gap-1">
               {goal.owner ? <Avatar name={goal.owner} size="0.95rem" /> : <Codicon name="person" size="0.75rem" />}
-              {goal.owner ?? k.goals.noOwner}
+              {goal.owner ? nameOf(goal.owner) : k.goals.noOwner}
             </span>
             <DueChip goal={goal} k={k} />
             {goal.total > 0 && <span className="tabular-nums">{k.goals.progress(goal.done, goal.total)}</span>}
@@ -409,7 +425,7 @@ function GoalCardView({
                 <span
                   className={cn(
                     'min-w-0 flex-1 truncate text-[0.8125rem]',
-                    card.status === 'done' ? 'text-(--ui-text-tertiary) line-through' : 'text-foreground'
+                    card.status === 'done' ? cn('text-(--ui-text-tertiary)', !pro && 'line-through') : 'text-foreground'
                   )}
                 >
                   {card.title}
@@ -445,12 +461,12 @@ function GoalCardView({
         {active && goal.owner && (
           <Button
             disabled={planning}
-            onClick={() => void write(() => planGoal(goal.id), k.goals.planned(goal.owner!))}
+            onClick={() => void write(() => planGoal(goal.id), k.goals.planned(nameOf(goal.owner!)))}
             size="sm"
             variant={goal.total ? 'ghost' : 'default'}
           >
             <Codicon name="sparkle" size="0.8rem" />
-            {planning ? k.goals.planned(goal.owner) : k.goals.plan(goal.owner)}
+            {planning ? k.goals.planned(nameOf(goal.owner)) : k.goals.plan(nameOf(goal.owner))}
           </Button>
         )}
         <Button onClick={() => setPicking(true)} size="sm" variant="ghost">
@@ -503,6 +519,7 @@ export function BoardGoals({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
   const [adding, setAdding] = useState(false)
   const [showDone, setShowDone] = useState(false)
   const panel = usePanelMode()
+  const pro = useProMode()
 
   if (!data) {
     return <div className="grid flex-1 place-items-center text-[0.75rem] text-(--ui-text-quaternary)">…</div>
@@ -539,18 +556,21 @@ export function BoardGoals({ board, onOpen }: { board: KanbanBoard; onOpen: (id:
         {shown.map(goal => (
           <GoalCardView board={board} goal={goal} k={k} key={goal.id} onOpen={onOpen} />
         ))}
-        <button
-          className={cn(
-            'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-(--ui-stroke-secondary) text-center text-(--ui-text-tertiary) transition-colors hover:border-(--ui-text-quaternary) hover:text-foreground',
-            panel ? 'min-h-20 p-3' : 'min-h-48 p-6'
-          )}
-          onClick={() => setAdding(true)}
-          type="button"
-        >
-          <Codicon name="target" size="1.5rem" />
-          <span className="text-[0.9375rem] font-medium text-(--ui-text-secondary)">{GOALS.addTitle}</span>
-          <span className="max-w-64 text-[0.75rem]">{data.goals.length ? GOALS.addHint : k.goals.empty}</span>
-        </button>
+        {/* In Brain "New goal" above is the one way in, so this only stands where there is no goal yet. */}
+        {(!pro || !data.goals.length) && (
+          <button
+            className={cn(
+              'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-(--ui-stroke-secondary) text-center text-(--ui-text-tertiary) transition-colors hover:border-(--ui-text-quaternary) hover:text-foreground',
+              panel ? 'min-h-20 p-3' : 'min-h-48 p-6'
+            )}
+            onClick={() => setAdding(true)}
+            type="button"
+          >
+            <Codicon name="target" size="1.5rem" />
+            <span className="text-[0.9375rem] font-medium text-(--ui-text-secondary)">{GOALS.addTitle}</span>
+            <span className="max-w-64 text-[0.75rem]">{data.goals.length ? GOALS.addHint : k.goals.empty}</span>
+          </button>
+        )}
       </div>
       {adding && <GoalEditor k={k} onClose={() => setAdding(false)} />}
     </div>

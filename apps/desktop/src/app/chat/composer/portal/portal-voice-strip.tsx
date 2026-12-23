@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { $botMeta, type BotMetaSnapshot } from '@/plugins/hermes-bots/data'
 import { $activeConnectionId } from '@/store/connections'
 import { $fleetRoster } from '@/store/fleet-roster'
-import { $activeProfile, $profiles, defaultAgentDisplayName, profileLabel } from '@/store/profile'
+import { $activeProfile, $profiles, agentTitle, defaultAgentDisplayName } from '@/store/profile'
 import type { ProfileInfo } from '@/types/hermes'
 
 import { GHOST_ICON_BTN } from '../control-classes'
@@ -65,7 +65,7 @@ function localAgentName(
     key
   ])
 
-  return title || (local?.bot_title ?? '').trim() || (local ? profileLabel(local) : defaultAgentDisplayName(key))
+  return title || (local ? agentTitle(local) : defaultAgentDisplayName(key))
 }
 
 /** The name a chat's agent shows: the scoped connection's own Bot Mode title,

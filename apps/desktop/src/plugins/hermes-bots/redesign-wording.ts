@@ -67,9 +67,9 @@ const en: BotsWording = {
     disbandInProgress:
       'The group chat couldn’t be deleted yet. Wait a moment, check the group chat, then try deleting it again if needed.',
     disbandRevokeUnsupported:
-      'Its work was stopped. A member cannot remove its access to this group chat. Update Hermes on that member’s computer, then try deleting the group chat again.',
+      'Its work was stopped. A member cannot remove its access to this group chat. Update Brain on that member’s computer, then try deleting the group chat again.',
     disbandServiceRequired:
-      'Hermes must be running on the computer that runs this group chat to stop its agents and remove their access. Start or reconnect Hermes there, then try deleting the group chat again.',
+      'Brain must be running on the computer that runs this group chat to stop its agents and remove their access. Start or reconnect Brain there, then try deleting the group chat again.',
     peerStartWithoutKept:
       'The new group chat was created and the original group chat has been kept. {reason} Delete the original group chat when you’re ready.',
     createDuplicateMember:

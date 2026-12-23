@@ -7,6 +7,7 @@ import { sessionMatchesSearch } from '@/lib/session-search'
 import { allMessagingSessionSourceIds, normalizeSessionSource } from '@/lib/session-source'
 import { useStoreSelector } from '@/lib/use-session-slice'
 import { $hiddenSidebarAgents, $sidebarAgentExpanded } from '@/store/agent-sidebar-preferences'
+import { $brainChatsOrder } from '@/store/brain-chats'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $fleetRoster } from '@/store/fleet-roster'
 import {
@@ -106,7 +107,9 @@ export function useAgentSidebar(props: ComponentProps<typeof ChatSidebar>) {
   const messagingTruncated = useStore($messagingTruncated)
   const messagingTotals = useStore($messagingPlatformTotals)
   const messagingProfile = sidebarProfileForScope(useStore($sessionListProfileScope))
-  const ordering = useStore($sidebarOrdering)
+  const communityOrdering = useStore($sidebarOrdering)
+  const brainOrdering = useStore($brainChatsOrder)
+  const ordering = props.embedded ? brainOrdering : communityOrdering
   const statusFilter = useStore($sidebarStatusFilter)
   const showArchived = useStore($sidebarShowArchived)
   const messagingEligible = useStore($sidebarMessagingEligible)

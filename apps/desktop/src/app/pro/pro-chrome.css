@@ -1,18 +1,23 @@
 /* Brain's chrome (Pro Mode): one way to draw a button, a tab and a section, wherever they stand. Unlayered, so it
    settles over the utilities each control was built with; without Pro Mode nothing here applies.
 
-   - A button is its glyph or its words: no ground at rest, a soft one under the pointer. One filled button a section.
-   - A tab is its words. The open one is brighter and a step heavier, with a small dot in the room ahead of it, so
-     the names never move when another is picked.
+   - A glyph stands on the page itself, a button with words on a soft ground, neither with an outline. One filled
+     button a page.
+   - A tab on a page is its words. The open one is brighter and a step heavier, with a small dot in the room ahead of
+     it, so the names never move when another is picked.
    - A section is a title over its rows, parted from the next by air alone: no line, no card, no box inside a box.
      The side panel reads at the size of the left menu's history. */
 
 :root[data-shell='portal'][data-pro-mode] {
-  --brain-dot-size: 0.3125rem;
-  /* The room ahead of a tab's name that its dot stands in. */
-  --brain-dot-lane: 0.875rem;
-  --brain-tab-ink: var(--portal-text-tertiary);
-  --brain-tab-ink-active: var(--portal-text-primary);
+  & .portal-indicator-dot--attention {
+    background: var(--brain-waiting);
+  }
+}
+
+/* ── Figures ── Mona Sans draws its fixed-width 0 and 1 the way code does, a slashed nought and a footed one. Its plain
+   figures are as wide but for the 1, so Brain writes every number in those. */
+:root[data-shell='portal'][data-pro-mode] * {
+  font-variant-numeric: normal !important;
 }
 
 /* ── Icon buttons ── */
@@ -43,17 +48,20 @@
   color: var(--portal-text-primary);
 }
 
-:root[data-shell='portal'][data-pro-mode] [data-slot='button'][data-variant='secondary']:not(:hover) {
+/* A lone glyph stands on the page itself; a button with words has the soft ground its tokens give it. */
+:root[data-shell='portal'][data-pro-mode]
+  :is(button, a)[data-variant][data-size^='icon']:is([data-variant='secondary'], [data-variant='outline']):not(
+    :hover,
+    [aria-pressed='true']
+  ) {
   background-color: transparent;
-  box-shadow: none;
 }
 
-/* ── Tabs ── the window's (chats, side panel), a page's, Settings' and every small switch. */
+/* ── Tabs ── a page's, Settings' and a section's; the window's own hang from its edge (pro-tabs.css). */
 
-:root[data-shell='portal'][data-pro-mode] [data-zone-tabstrip] [role='tab'],
 :root[data-shell='portal'][data-pro-mode] .portal-page-tabs .portal-page-tabs-list > [role='tab'],
 :root[data-shell='portal'][data-pro-mode] .portal-settings-tabs .portal-settings-tab,
-:root[data-shell='portal'][data-pro-mode] :is([data-slot='segmented-control'], [data-dot-tabs]) > button {
+:root[data-shell='portal'][data-pro-mode] [data-dot-tabs] > button {
   position: relative;
   border-color: transparent;
   background-color: transparent;
@@ -100,38 +108,6 @@
   }
 }
 
-/* The window's tabs, in the menu's own size. */
-:root[data-shell='portal'][data-pro-mode] [data-zone-tabstrip] [role='tab'] {
-  padding-inline: var(--brain-dot-lane) 0.5rem;
-  font-size: var(--portal-type-body-size);
-}
-
-/* A side panel's tab is named too: the dot stands where its tool's glyph did, and gives way to the × in that same
-   lane. A page's own tab (Browser) keeps its favicon and its × at the end. `!important`: the lane is laid out by a
-   rule per pane (portal-shell.css). */
-:root[data-shell='portal'][data-pro-mode]
-  [data-zone-tabstrip]
-  [role='tab']:not([data-tree-tab^='preview-tile:']):not(:has(.chat-agent-tab-avatar)):has(
-    > .pane-tab-content > span:first-child:not(:last-child)
-  ) {
-  & > .pane-tab-content > span:first-child {
-    display: none;
-  }
-
-  & > .pane-tab-content > [data-slot='pane-tab-label'] {
-    padding-inline-start: 0;
-  }
-
-  & [data-slot='pane-tab-close'] {
-    inset-inline: 0 auto !important;
-    width: var(--brain-dot-lane) !important;
-  }
-
-  &[data-closeable]:is(:hover, :focus-visible)::before {
-    opacity: 0;
-  }
-}
-
 /* A page's tabs: the first name starts on the page's own edge, its dot in the margin. */
 :root[data-shell='portal'][data-pro-mode] .portal-page-tabs .portal-page-tabs-list {
   gap: 0.625rem;
@@ -152,134 +128,169 @@
   padding-inline: var(--brain-dot-lane) 0.5rem;
 }
 
-/* A small switch: its options at their own widths, no track under them. */
-:root[data-shell='portal'][data-pro-mode] :is([data-slot='segmented-control'], [data-dot-tabs]) {
+/* A section's: at their own widths, no track under them. */
+:root[data-shell='portal'][data-pro-mode] [data-dot-tabs] {
   gap: 0.125rem;
   border-color: transparent;
   background-color: transparent;
   box-shadow: none;
 }
 
-:root[data-shell='portal'][data-pro-mode] [data-slot='segmented-control'] {
-  grid-auto-columns: max-content;
-  padding: 0;
-}
-
-:root[data-shell='portal'][data-pro-mode] :is([data-slot='segmented-control'], [data-dot-tabs]) > button {
+:root[data-shell='portal'][data-pro-mode] [data-dot-tabs] > button {
   padding-inline: var(--brain-dot-lane) 0.375rem;
   font-size: var(--portal-type-compact-size);
 }
 
-/* ── Sections ── */
+/* ── Switches ── one choice of two or three: a soft track, the chosen one raised off it. */
+:root[data-shell='portal'][data-pro-mode]
+  :is([data-slot='segmented-control'], [data-page-surface] [data-slot='segmented-control']) {
+  gap: 0;
+  padding: 0.1875rem;
+  border: 0;
+  border-radius: var(--portal-radius-switch);
+  background-color: var(--brain-sheet-veil);
+  box-shadow: none;
 
-:root[data-shell='portal'][data-pro-mode] .brain-section-title,
-:root[data-shell='portal'][data-pro-mode] .portal-overview-section-label {
+  > button {
+    min-block-size: 1.625rem;
+    padding: 0 0.75rem;
+    border-radius: var(--portal-radius-switch-thumb);
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--portal-text-secondary);
+    font-size: var(--portal-type-compact-size);
+    font-weight: var(--portal-weight-regular);
+    white-space: nowrap;
+
+    &:hover:not(:disabled) {
+      color: var(--portal-text-primary);
+    }
+
+    &:is([aria-pressed='true'], [aria-checked='true']) {
+      background-color: var(--brain-sheet-raised);
+      box-shadow: var(--brain-frame-pill-shadow);
+      color: var(--portal-text-primary);
+      font-weight: var(--portal-weight-medium);
+    }
+  }
+}
+
+/* ── Search ── on a page or in a dialog, a quiet field whose words read at rest; its hairline shows while it is in use. */
+:root[data-shell='portal'][data-pro-mode]
+  :is([data-page-surface], [data-zone-page], [data-slot='dialog-content'])
+  :is([data-slot='search-field']:is([data-variant='underline'], [data-variant='box']), .conn-search),
+:root[data-shell='portal'][data-pro-mode] :is(.settings-home-search, .portal-tab-overflow-search) {
+  min-block-size: var(--portal-control-height);
+  padding-inline: 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--portal-radius-control);
+  background-color: var(--portal-surface-field);
+  opacity: 1;
+
+  &:hover {
+    border-color: var(--portal-stroke-hairline);
+  }
+
+  &:focus-within {
+    border-color: var(--portal-stroke-strong);
+  }
+
+  & > svg {
+    color: var(--portal-text-tertiary);
+  }
+
+  & > input {
+    font-size: var(--portal-type-compact-size);
+  }
+}
+
+/* ── Selects ── a button that opens a list: the same soft shape, its chevron says the rest. */
+:root[data-shell='portal'][data-pro-mode]
+  :is(
+    [data-page-surface],
+    [data-zone-page],
+    [data-slot='dialog-content'],
+    .portal-card,
+    .global-settings-card,
+    .agent-settings-card,
+    .global-settings-disclosure
+  )
+  :is([data-slot='select-trigger'], button[data-size][data-variant='outline'][aria-haspopup='dialog']):not(
+    :focus-visible,
+    :focus-within,
+    [data-state='open'],
+    [aria-invalid='true']
+  ) {
+  border-color: transparent;
+  box-shadow: none;
+
+  &:hover {
+    background-color: var(--portal-surface-control-hover);
+  }
+}
+
+/* What an outline alone drew (a tag, the place of a missing picture) stands on the soft ground instead. */
+:root[data-shell='portal'][data-pro-mode] :is(.agent-capability-tags > *, .discovery-artwork[data-artwork='none']) {
+  background-color: var(--portal-surface-control);
+}
+
+/* The New project dialog: labels as on every form, ideas as soft chips. */
+:root[data-shell='portal'][data-pro-mode] {
+  & [data-slot='project-dialog-label'] {
+    color: var(--portal-text-primary);
+    font-size: var(--portal-type-ui-size);
+  }
+
+  & [data-slot='project-idea'] {
+    border-color: transparent;
+    background-color: var(--portal-surface-control);
+    font-size: var(--portal-type-caption-size);
+
+    &:hover {
+      background-color: var(--portal-surface-control-hover);
+    }
+  }
+}
+
+/* What is written in is flat on the page: its hairline alone draws it. */
+:root[data-shell='portal'][data-pro-mode]
+  .desktop-input-chrome:not(:focus, :focus-within, [data-state='open'], [aria-invalid='true']) {
+  box-shadow: none;
+}
+
+/* A toggle's knob is the same light one, on or off. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='switch-thumb'][data-state='unchecked'] {
+  background: var(--portal-raw-pure-white);
+}
+
+/* A page's own tools stand in one row with its tabs: the field as wide as its words, the agent's name whole. */
+:root[data-shell='portal'][data-pro-mode] .page-redesigned .portal-page-sticky-controls {
+  & .conn-search {
+    min-inline-size: 17rem;
+  }
+
+  & .capability-header-scope [data-slot='select-trigger'] {
+    max-inline-size: 13rem;
+  }
+
+  & :is(.conn-search, .conn-filter-btn, .conn-add-btn, [data-slot='select-trigger']) {
+    block-size: var(--portal-control-height);
+    min-block-size: 0;
+    font-size: var(--portal-type-compact-size);
+  }
+
+  & :is(.conn-filter-btn, .conn-add-btn):not(:hover, .is-active, [data-state='open']) {
+    background-color: transparent;
+  }
+}
+
+/* ── Sections ── the names a project's Setup stands under. */
+:root[data-shell='portal'][data-pro-mode] .brain-section-title {
   color: var(--portal-text-primary);
-  font-size: var(--portal-type-compact-size);
+  font-size: var(--portal-type-ui-size);
   font-weight: var(--portal-weight-medium);
   letter-spacing: normal;
   text-transform: none;
-}
-
-:root[data-shell='portal'][data-pro-mode] .portal-overview-section-label {
-  display: flex;
-  min-block-size: 1.75rem;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0;
-}
-
-:root[data-shell='portal'][data-pro-mode] .portal-overview-section-label :is(.portal-overview-section-title, button) {
-  color: inherit;
-}
-
-:root[data-shell='portal'][data-pro-mode] .portal-overview-chevron {
-  display: none;
-}
-
-/* The plus stays at the end of the line. */
-:root[data-shell='portal'][data-pro-mode] .portal-overview-section-label > .portal-overview-heading-link {
-  margin-inline-end: auto;
-}
-
-/* Activity: every section on the panel's one ground, a small step between two. */
-:root[data-shell='portal'][data-pro-mode] .portal-overview {
-  --overview-outer: 0.5rem;
-
-  padding-block-start: 0.75rem;
-}
-
-:root[data-shell='portal'][data-pro-mode] .portal-overview-inner {
-  gap: 0;
-  margin-block: 0;
-}
-
-:root[data-shell='portal'][data-pro-mode]
-  .portal-overview-section:not([data-section='activity-tools'], [data-section='needs']) {
-  padding-block: 0.1875rem;
-}
-
-/* What a section says, at the history's size; its facts and hints a step under. */
-:root[data-shell='portal'][data-pro-mode]
-  .portal-overview
-  :is(.portal-overview-row, .portal-overview-row-title, .portal-overview-row-main) {
-  font-size: var(--portal-type-compact-size);
-}
-
-:root[data-shell='portal'][data-pro-mode] .portal-overview-card {
-  padding-block: 0;
-  background: none;
-}
-
-:root[data-shell='portal'][data-pro-mode] .portal-overview-row {
-  min-block-size: 1.75rem;
-  border-radius: var(--portal-radius-surface);
-}
-
-:root[data-shell='portal'][data-pro-mode] .portal-overview-row-icon {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-}
-
-:root[data-shell='portal'][data-pro-mode] :is(.portal-overview-row-title, .portal-overview-row-main) {
-  font-weight: var(--portal-weight-regular);
-}
-
-/* Plain words under a title start where the title does, past its arrow. */
-:root[data-shell='portal'][data-pro-mode]
-  :is(.portal-overview-section:not([data-section='brain-screen']) .brain-card p, .portal-overview-empty) {
-  padding-inline-start: 1.75rem;
-}
-
-/* The outputs' filters are tabs too. */
-:root[data-shell='portal'][data-pro-mode] .portal-overview-filter-chip {
-  position: relative;
-  padding-inline: var(--brain-dot-lane) 0.375rem;
-  border: 0;
-  background: none;
-  color: var(--brain-tab-ink);
-  font-size: var(--portal-type-compact-size);
-  font-weight: var(--portal-weight-regular);
-
-  &:hover {
-    color: var(--portal-text-secondary);
-  }
-
-  &[aria-pressed='true'] {
-    color: var(--brain-tab-ink-active);
-    font-weight: var(--portal-weight-medium);
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset-block-start: calc(50% - var(--brain-dot-size) / 2);
-      inset-inline-start: 0.25rem;
-      inline-size: var(--brain-dot-size);
-      block-size: var(--brain-dot-size);
-      border-radius: var(--portal-radius-round);
-      background-color: currentcolor;
-    }
-  }
 }
 
 /* A project's Setup, plain or on Kanban. */
@@ -290,12 +301,39 @@
   box-shadow: none;
 }
 
-:root[data-shell='portal'][data-pro-mode] [data-project-card] > * {
-  border: 0;
+:root[data-shell='portal'][data-pro-mode] [data-project-card] {
+  & > * {
+    border: 0;
+    padding: 0.625rem 0;
+  }
+
+  & > * + * {
+    border-block-start: 1px solid var(--portal-stroke-hairline);
+  }
+
+  & :is(section > button, h3) {
+    font-size: var(--portal-type-compact-size);
+  }
+
+  /* Connectors is one more row, its glyph in the rows' own column. */
+  & > [data-connectors-row] {
+    padding: 0;
+
+    & > div {
+      gap: 0.625rem;
+      padding: 0.375rem 0;
+      background: none;
+
+      & > svg {
+        inline-size: 1.125rem;
+        block-size: 1.125rem;
+      }
+    }
+  }
 }
 
-:root[data-shell='portal'][data-pro-mode] [data-project-setup] > section + section {
-  margin-block-start: 0.75rem;
+:root[data-shell='portal'][data-pro-mode] [data-project-setup] {
+  gap: 1.375rem;
 }
 
 /* Every row's glyph is the bare 18px one, and what it says at its end is plain text. */
@@ -316,11 +354,6 @@
   font-size: var(--portal-type-meta-size);
 }
 
-/* Sections held in one of Activity's own: the same step between them. */
-:root[data-shell='portal'][data-pro-mode] .brain-sections > * + *:not(:empty) {
-  margin-block-start: 0.375rem;
-}
-
 /* ── Left menu ── The destinations' glyphs at the size every Brain glyph has, open or folded. */
 :root[data-shell='portal'][data-pro-mode] [data-slot='global-nav'] {
   --nav-glyph-size: 1.125rem !important;
@@ -335,18 +368,238 @@
   }
 }
 
-/* ── The one filled button ── the same blue wherever it stands. */
-:root[data-shell='portal'][data-pro-mode] button[data-size][data-variant='default'] {
-  color: var(--portal-text-on-brand);
+/* ── The one filled button ── the sheet's own ink, whatever it is called and wherever it stands. */
+:root[data-shell='portal'][data-pro-mode] :is(button[data-size][data-variant='default'], .portal-chrome-button-brand) {
+  background-color: var(--portal-text-primary);
+  color: var(--brain-sheet);
 
-  &:not(:hover) {
-    background-color: var(--portal-surface-brand);
+  &:is(:hover, :active):not(:disabled) {
+    background-color: color-mix(in srgb, var(--portal-text-primary) 84%, var(--brain-sheet));
+    color: var(--brain-sheet);
   }
 }
 
 /* Beside it, "Create with Brain" is words like any other button. */
 :root[data-shell='portal'][data-pro-mode] .library-portal-header button[data-variant='ghost']:not(:hover) {
   background-color: transparent;
+  color: var(--portal-text-secondary);
+}
+
+:root[data-shell='portal'][data-pro-mode] .library-portal-header .portal-page-header-actions button[data-size] {
+  min-block-size: var(--portal-control-height);
+  padding-inline: 0.75rem;
+  font-size: var(--portal-type-compact-size);
+}
+
+/* A small label over a group reads like the rest of the page: no spaced capitals, and no link's blue. */
+:root[data-shell='portal'][data-pro-mode] .uppercase[class*='tracking-'] {
+  letter-spacing: normal;
+  text-transform: none;
+
+  &[class*='--portal-text-brand'] {
+    color: var(--portal-text-secondary);
+  }
+}
+
+/* Settings' one-time note is a quiet card like the rest. */
+:root[data-shell='portal'][data-pro-mode] .settings-home-banner {
+  background: var(--brain-sheet-veil);
+}
+
+/* A box to tick, and a key's cap, are too small for the corner of a button. */
+:root[data-shell='portal'][data-pro-mode] :is([data-slot='checkbox'], [data-slot='checkbox-mark'], [data-slot='kbd']) {
+  border-radius: var(--portal-radius-chip);
+}
+
+/* ── The message box ── a card on the chat's sheet: written in, its hairline steps up in its own ink. */
+:root[data-shell='portal'][data-pro-mode]
+  [data-slot='composer-surface']:has([data-slot='composer-rich-input']:focus-visible) {
+  border-color: var(--composer-stroke-active) !important;
+}
+
+/* What waits above it (a queue, the steps of a task) is held by the same hairline. */
+:root[data-shell='portal'][data-pro-mode] [data-redesigned-composer] [data-slot='composer-status-stack'] > div {
+  border-color: var(--composer-stroke) var(--composer-stroke) transparent;
+}
+
+/* What you wrote: the theme's own tint of the sheet, rounded as the box it came from. */
+:root[data-shell='portal'][data-pro-mode] .composer-human-message {
+  border-radius: var(--composer-radius);
+  padding-block: calc(0.5625rem - 1px);
+  padding-inline-start: calc(0.9375rem - 1px);
+  border-color: color-mix(in srgb, var(--portal-stroke-strong) calc(100% - var(--user-bubble-keep, 100%)), transparent);
+  background-color: color-mix(in srgb, var(--theme-bubble-seed) var(--user-bubble-keep, 100%), transparent);
+
+  &:not(:has(~ [data-slot='aui_user-prompt-pin'])) {
+    padding-inline-end: calc(0.9375rem - 1px);
+  }
+}
+
+/* ── Answers ── what an answer sets apart (code, a table's head, a file) stands on the sheet's own soft ground. A link is
+   seen as one: the accent, over a thin line. */
+:root[data-shell='portal'][data-pro-mode] {
+  & body :is([data-slot='aui_thread-content'], [data-room-transcript]) {
+    --portal-conversation-fill: var(--brain-sheet-veil);
+  }
+
+  & .ref:not([data-ref]) {
+    --ref-color: var(--portal-text-brand);
+  }
+
+  & .aui-md a.ref:not([data-ref]) {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  & .aui-md .aui-md-table {
+    border-color: var(--portal-stroke-hairline);
+    border-radius: var(--portal-radius-control);
+
+    & thead {
+      background-color: var(--brain-sheet-veil);
+    }
+  }
+
+  & [data-slot='preview-attachment'] {
+    container-type: inline-size;
+    min-block-size: 2.75rem;
+    padding: 0.375rem 0.5rem 0.375rem 0.75rem;
+    border-color: transparent;
+    border-radius: var(--portal-radius-card);
+    background-color: var(--portal-surface-card);
+
+    & > span:first-child {
+      inline-size: auto;
+      background: none;
+      color: var(--portal-text-secondary);
+    }
+
+    & > button {
+      min-block-size: 1.75rem;
+      padding-inline: 0.625rem;
+      border: 0;
+      border-radius: var(--portal-radius-control);
+      background: none;
+      color: var(--portal-text-secondary);
+      font-size: var(--portal-type-meta-size);
+
+      &:hover {
+        background-color: var(--portal-surface-control);
+        color: var(--portal-text-primary);
+      }
+
+      &:last-child {
+        background-color: var(--portal-surface-control);
+        color: var(--portal-text-primary);
+
+        &:hover {
+          background-color: var(--portal-surface-control-hover);
+        }
+      }
+    }
+
+    /* Short of room, the file keeps its name and what comes before "Open preview" its glyph alone. */
+    @container (inline-size < 27rem) {
+      & > button:has(> svg) {
+        gap: 0;
+        font-size: 0;
+      }
+    }
+  }
+}
+
+/* A group's is that same card, on the same line, with the same button at its end; its name stands over the messages'
+   own column, with no rule under it. */
+:root[data-shell='portal'][data-pro-mode] {
+  & [data-room-header][data-portal-group-header] {
+    border-block-end: 0;
+    padding-inline: 1rem;
+
+    & .portal-group-header-row {
+      max-inline-size: var(--portal-conversation-text, 48rem);
+      margin-inline: auto;
+      padding-inline: 0;
+    }
+
+    /* As wide as its words; the arrow in it says whether the group's page is open. */
+    & .portal-group-header-title {
+      flex: 0 1 auto;
+      margin-inline-end: auto;
+
+      &[data-active='true']:not(:hover) {
+        background: none;
+      }
+    }
+  }
+
+  & [data-room-transcript] > [data-room-transcript-column] {
+    padding-inline: 0;
+  }
+
+  & [data-room-composer] {
+    padding-block-end: 0.625rem;
+
+    & [data-room-cycle] {
+      padding-inline: 0;
+    }
+  }
+
+  & [data-room-composer-surface] {
+    --composer-control-size: 1.875rem;
+    --composer-surface-pad-x: 0.375rem;
+    --composer-surface-pad-y: 0.375rem;
+
+    padding-block-end: 0;
+    border: 1px solid var(--composer-stroke);
+    border-radius: var(--composer-radius);
+    box-shadow: var(--composer-float-shadow);
+
+    &:focus-within {
+      border-color: var(--composer-stroke-active);
+    }
+
+    & > [data-room-composer-edge] {
+      display: none;
+    }
+  }
+
+  & [data-room-composer-grid] textarea {
+    font-size: var(--portal-type-compact-size);
+  }
+
+  & [data-room-composer-grid] [class*='[grid-area:attach]'] .codicon-add {
+    scale: 1;
+  }
+
+  & [data-room-composer-grid] .room-composer-send {
+    inline-size: var(--composer-control-size);
+    min-inline-size: 0;
+    padding: 0;
+    background-color: var(--portal-text-primary);
+    color: var(--brain-sheet);
+
+    &:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--portal-text-primary) 84%, var(--brain-sheet));
+    }
+
+    &:disabled {
+      background-color: transparent;
+      color: var(--portal-text-tertiary);
+    }
+
+    & > :is(.room-composer-send-label, .room-composer-send-icon-portal) {
+      display: none;
+    }
+
+    & > .room-composer-send-icon-classic {
+      display: block;
+    }
+  }
 }
 
 /* ── Pages ── every title starts on the same edge, whether its page scrolls, never does, or scrolls a list of its
@@ -369,13 +622,162 @@
   padding-inline: calc(var(--page-content-inset) + var(--portal-page-scrollbar-gutter) - var(--portal-scrollbar-size));
 }
 
-:root[data-shell='portal'][data-pro-mode] [data-page-surface] [data-slot='empty-state'] {
-  background: none;
+:root[data-shell='portal'][data-pro-mode] {
+  /* The title's own row, as tall with a button in it as without. */
+  & .portal-page-header-title:not([data-eyebrow]) {
+    grid-template-rows: minmax(2.125rem, auto);
+  }
+
+  & :is([data-page-surface], .library) [data-slot='empty-state'] {
+    background: none;
+  }
+
+  & :is(.inbox-body, .routines-detail, .library) [data-slot='empty-state'] {
+    --brain-empty-top: clamp(3rem, 16vh, 9rem);
+
+    min-block-size: 0;
+    margin-block-start: var(--brain-empty-top);
+    padding: 0;
+
+    & [data-slot='empty-state-title'] {
+      font-size: var(--portal-type-ui-size);
+      font-weight: var(--portal-weight-medium);
+      line-height: 1.4;
+    }
+
+    & [data-slot='empty-state-description'] {
+      max-inline-size: 24rem;
+      margin: 0.25rem auto 0;
+      color: var(--portal-text-tertiary);
+      font-size: var(--portal-type-compact-size);
+      line-height: 1.45;
+      text-wrap: balance;
+    }
+  }
+
+  & .inbox-body > [data-page-surface] {
+    place-items: start center;
+  }
+
+  /* An app is its own mark, and the button beside it is every other button. */
+  & .conn-logo-tile {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--portal-radius-control);
+    background: none;
+
+    & > .conn-logo-mark {
+      inline-size: 100%;
+      block-size: 100%;
+    }
+  }
+
+  & :is(.conn-cta-btn, button[data-size][data-variant][data-variant].conn-cta-btn) {
+    block-size: 1.75rem;
+    padding-inline: 0.6875rem;
+    border-radius: var(--portal-radius-control);
+    font-size: var(--portal-type-meta-size);
+  }
+
+  /* Messaging: whom it applies to and the list of channels stand on the title's line, a row's ground reaching past it. */
+  & .page-search-body {
+    & [data-slot='settings-profile-scope'] {
+      padding-inline: 0;
+    }
+
+    & .master-detail aside {
+      padding-inline-start: 0;
+      margin-inline-start: -0.5rem;
+    }
+  }
+
+  /* What arrived, as rows from the title's edge to its button's. */
+  & [data-slot='inbox-list'] {
+    max-inline-size: none;
+    gap: 0;
+    padding: 0;
+
+    & > li + li {
+      border-block-start: 1px solid var(--portal-stroke-hairline);
+    }
+
+    & > li > button {
+      padding: 0.75rem 0;
+      border-radius: 0;
+      background: none;
+    }
+
+    & > li:hover {
+      border-color: transparent;
+
+      & + li {
+        border-color: transparent;
+      }
+
+      & > button {
+        border-radius: var(--portal-radius-control);
+        background-color: var(--brain-sheet-veil);
+        box-shadow: 0 0 0 0.625rem var(--brain-sheet-veil);
+        clip-path: inset(0 -0.625rem round var(--portal-radius-control));
+      }
+    }
+  }
+
+  /* Its tabs stand between the title and the words. */
+  & .library [data-slot='empty-state'] {
+    margin-block-start: calc(var(--brain-empty-top) - 4rem);
+  }
 }
 
-/* ── The corner ── bell, menu and panel stand on the row's own ground, with no rule before them. */
-:root[data-shell='portal'][data-pro-mode] [data-slot='portal-chat-bar-tools'][data-window-tools] {
-  border-inline-start: 0;
+/* ── Settings ▸ System ── its readouts are one even list: a name, its value at the edge, a hairline between them. */
+:root[data-shell='portal'][data-pro-mode] .system-status-rows {
+  padding-block-start: 0;
+
+  & [data-slot='portal-system-status'] {
+    padding: 0;
+  }
+
+  & [data-slot='sidebar-status'] {
+    gap: 0;
+    max-block-size: none;
+    margin-inline: -0.5rem;
+
+    & > div {
+      position: relative;
+      min-block-size: 2.25rem;
+
+      &:empty {
+        display: none;
+      }
+
+      & + div::before {
+        content: '';
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0.5rem;
+        block-size: 1px;
+        background-color: var(--portal-stroke-hairline);
+      }
+
+      & > * {
+        inline-size: 100%;
+        block-size: auto;
+        gap: 0.5rem;
+        padding-inline: 0.5rem;
+        font-size: var(--portal-type-compact-size);
+      }
+
+      & svg {
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+      }
+
+      /* A readout with no icon of its own keeps the room of one. */
+      & > * > span.truncate:first-child {
+        padding-inline-start: 1.375rem;
+      }
+    }
+  }
 }
 
 /* ── Menus ── a group's name reads like every other small label. */
@@ -384,7 +786,23 @@
   text-transform: none;
 }
 
-/* ── The bell ── a solid sheet: a title, its rows parted by hairlines, words for buttons. */
+/* ── The bell ── news is a dot on it; opened, a solid sheet: a title, its rows parted by hairlines, words for buttons. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='notifications-bell'] {
+  position: relative;
+}
+
+:root[data-shell='portal'][data-pro-mode] .brain-bell-news {
+  position: absolute;
+  inset-block-start: 0.375rem;
+  inset-inline-end: 0.375rem;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border-radius: var(--portal-radius-round);
+  background: var(--portal-text-brand);
+  box-shadow: 0 0 0 2px var(--brain-sheet);
+  pointer-events: none;
+}
+
 :root[data-shell='portal'][data-pro-mode] [data-slot='notification-tray'] {
   background-color: var(--portal-surface-elevated);
 }
@@ -412,23 +830,10 @@
   anchor-name: --portal-toast-floor;
 }
 
-:root[data-shell='portal'][data-pro-mode] .portal-overview-empty {
-  min-block-size: 0;
-  color: var(--portal-text-tertiary);
-  font-size: var(--portal-type-meta-size);
-  font-weight: var(--portal-weight-regular);
-}
-
-/* ── The project's panel ── its fold arrows are Activity's, and its buttons are words that start where the text above
-   them does. */
+/* ── The project's panel ── its buttons are words that start where the text above them does. */
 :root[data-shell='portal'][data-pro-mode] .brain-section-title > button {
   letter-spacing: inherit;
   text-transform: inherit;
-}
-
-:root[data-shell='portal'][data-pro-mode] .kanban-panel section[data-kanban-block] button[aria-expanded] > svg {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
 }
 
 :root[data-shell='portal'][data-pro-mode]
@@ -450,65 +855,20 @@
 :root[data-shell='portal'][data-pro-mode] {
   /* The panel's ground as one opaque colour, for what cannot show it through: the terminal's canvas and a blank
      browser page. */
-  --brain-panel-ground: var(--portal-surface-stage);
-
-  /* With Window Glass a light column stands on the plain canvas (portal-artwork.css). */
-  &[data-hermes-glass]:not(.dark) {
-    --brain-panel-ground: var(--portal-surface-canvas);
-  }
+  --brain-panel-ground: var(--brain-sheet);
 
   &,
   & :is([data-contrib-shell], [data-tree-group], [data-pane-host], [data-persistent-terminal]) {
     --ui-terminal-surface-background: var(--brain-panel-ground);
   }
 
-  /* The panel's tabs a step smaller than the chats', so more of them stand in it whole; the chip at their end lists
-     the rest, so nothing else scrolls them. */
-  & [data-tree-group]:has([data-tree-tab='portal-overview']) > [data-panel-header] {
-    & [data-zone-tabstrip] [role='tab'] {
-      font-size: var(--portal-type-compact-size);
-    }
-
-    & :is([data-slot='pane-tab-scroll-left'], [data-slot='pane-tab-scroll-right']) {
-      display: none;
-    }
-
-    /* The edges fade within a tab's own padding, so the open tab's name, brought to the edge, stands whole. */
-    & [data-zone-tabstrip] [role='tablist']:is([data-overflow-left='true'], [data-overflow-right='true']) {
-      mask-image: linear-gradient(
-        to right,
-        transparent,
-        var(--portal-raw-black) 0.5rem,
-        var(--portal-raw-black) calc(100% - 0.5rem),
-        transparent
-      );
-    }
-  }
-
-  &
-    [data-tree-group]:not([data-pane-host], [data-composer-owner]):is(
-      [data-zone-pane='files'],
-      [data-zone-pane='review'],
-      [data-zone-pane^='preview-tile']
-    ) {
-    background: var(--artwork-stage-noise), linear-gradient(var(--artwork-veil));
-  }
-
-  &[data-hermes-glass]
-    [data-tree-group]:not([data-pane-host], [data-composer-owner]):is(
-      [data-zone-pane='files'],
-      [data-zone-pane='review'],
-      [data-zone-pane^='preview-tile']
-    ) {
-    background: var(--brain-panel-ground);
-
-    &::after {
-      content: none;
-    }
-  }
-
   /* The tab itself closes its tool. */
   & [data-pane-hide] {
+    display: none;
+  }
+
+  /* Over a narrow window too the tab names the tool. */
+  & [data-narrow-overlay] [data-pane-self-label] {
     display: none;
   }
 
@@ -558,11 +918,14 @@
         padding-block: 0;
       }
 
+      /* The choice ends where the four glyphs begin. */
       & [data-slot='review-scope-row'] {
         display: flex;
         block-size: 2.75rem;
         align-items: center;
         padding-block: 0;
+        padding-inline-end: 6.75rem;
+        font-size: var(--portal-type-compact-size);
       }
     }
   }

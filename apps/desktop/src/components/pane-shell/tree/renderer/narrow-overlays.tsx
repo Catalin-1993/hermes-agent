@@ -7,7 +7,17 @@
  */
 
 import { useStore } from '@nanostores/react'
-import { type CSSProperties, type MouseEventHandler, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type MouseEventHandler,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 
 import { useTitlebarHeight } from '@/app/shell/use-touch-titlebar'
 import { PaneTab, PaneTabLabel, PaneTabStrip } from '@/components/ui/pane-tab'
@@ -22,6 +32,7 @@ import { cn } from '@/lib/utils'
 import { $edgeHoverReveal } from '@/store/edge-hover-reveal'
 import { $chatOnboardingSolo } from '@/store/onboarding-intro'
 import { $paneStates } from '@/store/panes'
+import { useProMode } from '@/store/pro-mode'
 import { $userSessionOpenRevision, LAUNCH_USER_SESSION_OPEN } from '@/store/session-open-intent'
 import { usePortalShell } from '@/store/shell-variant'
 
@@ -34,15 +45,112 @@ import { $hiddenTreePanes, $layoutTree, $narrowViewport } from '../store'
 import { $routeCollapsedPanes } from '../store-route-collapse'
 
 import { KeepAlivePaneSlot, useStablePaneHosts } from './keep-alive-panes'
+import { useTabsWithoutRoom } from './tab-strip-fit'
 import { fixedTrackSize, paneChrome, type TrackContext } from './track-model'
-import { sheetTools } from './zone-header-provider'
+import { sheetHead } from './zone-header-provider'
 
 /** The shell's own buttons at the head of a right-hand sheet in the portal shell, where the sheet covers the
  *  header they otherwise stand in. */
 function RightSheetTools({ portal, side }: { portal: boolean; side: 'left' | 'right' }) {
-  const SheetTools = sheetTools()
+  const Tools = sheetHead()?.Tools
 
-  return portal && SheetTools && side === 'right' ? <SheetTools /> : null
+  return portal && Tools && side === 'right' ? <Tools /> : null
+}
+
+/** What stands over a revealed pane: the shell's buttons on their own row with the tabs under it, or in
+ *  Brain (Pro Mode) one row for both, as the docked panel has it. */
+function OverlayHead({ brain, children, tools }: { brain: boolean; children: ReactNode; tools: ReactNode }) {
+  return brain ? (
+    <div className="relative flex min-w-0 shrink-0" data-panel-header="">
+      {children}
+      {tools}
+    </div>
+  ) : (
+    <>
+      {tools}
+      {children}
+    </>
+  )
+}
+
+interface OverlayTabsProps {
+  activeId: string
+  brain: boolean
+  onReveal: (id: string) => void
+  overlayRef: RefObject<HTMLDivElement | null>
+  panes: readonly Contribution[]
+}
+
+/** The tabs of the revealed pane's zone. In Brain (Pro Mode) they stand whole, as in the docked panel, and the ones
+ *  without room go to the shell's list at the row's end. */
+function OverlayTabs({ activeId, brain, onReveal, overlayRef, panes }: OverlayTabsProps) {
+  const listRef = useRef<HTMLSpanElement>(null)
+  const tabsRef = useRef<HTMLDivElement>(null)
+  const tabsLeftOut = brain ? sheetHead()?.tabsLeftOut : undefined
+  const ids = panes.map(pane => pane.id)
+  const leftOut = useTabsWithoutRoom({
+    activeId,
+    enabled: Boolean(tabsLeftOut),
+    ids,
+    listRef,
+    stripRef: tabsRef
+  })
+  const tabKeyboardProps = usePaneTabKeyboard(
+    ids.filter(id => !leftOut.includes(id)),
+    activeId,
+    overlayRef
+  )
+
+  return (
+    <PaneTabStrip
+      className={cn(brain && 'min-w-0 flex-1')}
+      data-narrow-overlay-tabs=""
+      data-whole-tabs={tabsLeftOut ? '' : undefined}
+      listRef={tabsRef}
+      trailing={
+        leftOut.length > 0 && (
+          <span className="flex shrink-0" ref={listRef}>
+            {tabsLeftOut?.(
+              leftOut.length,
+              panes.map(pane => {
+                const { tabLead, tabTitleText } = paneChrome(pane)
+
+                return {
+                  active: pane.id === activeId,
+                  icon: tabLead?.(brain),
+                  id: pane.id,
+                  label: tabTitleText?.() ?? pane.title ?? pane.id,
+                  onSelect: () => onReveal(pane.id)
+                }
+              })
+            )}
+          </span>
+        )
+      }
+    >
+      {panes.map(pane =>
+        leftOut.includes(pane.id) ? null : (
+          <PaneTab
+            {...tabKeyboardProps(pane.id)}
+            active={pane.id === activeId}
+            aria-selected={pane.id === activeId}
+            data-narrow-overlay-tab={pane.id}
+            key={pane.id}
+            onActivate={() => onReveal(pane.id)}
+            onPointerDown={event => {
+              if (event.button === 0) {
+                event.preventDefault()
+                onReveal(pane.id)
+              }
+            }}
+            role="tab"
+          >
+            <PaneTabLabel>{paneChrome(pane).tabTitle?.() ?? pane.title ?? pane.id}</PaneTabLabel>
+          </PaneTab>
+        )
+      )}
+    </PaneTabStrip>
+  )
 }
 
 /** The width a revealed narrow overlay sizes itself to: the SAME resolution
@@ -141,6 +249,9 @@ export function NarrowOverlays() {
   // The redesign draws a revealed pane as a sheet on every host (app/shell/shell-sheet.ts): a visible
   // scrim that a tap dismisses, the panel starting under the band, sized by its sheet token.
   const portal = usePortalShell()
+  // Brain (Pro Mode) gives the sheet the docked panel's own head: a tab even for a pane on its own, and
+  // the window's buttons closing the same row.
+  const brain = useProMode() && portal
   const touchPointer = useStore($touchPointer)
   const edgeHoverReveal = useStore($edgeHoverReveal)
   const narrow = useStore($narrowViewport)
@@ -225,9 +336,10 @@ export function NarrowOverlays() {
     // revealed pane's own id closes the overlay on a native window, so the order is load-bearing.
     const ordered = active ? [active, ...visible.filter(p => p.id !== active.id)] : []
     $narrowOverlayPaneIds.set(new Set(ordered.flatMap(p => [p.id, ...(paneChrome(p).revealAliases ?? [])])))
-
-    return () => $narrowOverlayPaneIds.set(new Set())
   }, [narrow, solo, reveal, collapsibles, tree])
+
+  // Not between two of the runs above: the sheet on screen would read as closed for a moment.
+  useEffect(() => () => $narrowOverlayPaneIds.set(new Set()), [])
 
   // ⌘B / ⌘G's narrow branch dispatches the app's toggle-reveal event with the
   // REAL pane id — accept those via each contribution's revealAliases.
@@ -336,11 +448,7 @@ export function NarrowOverlays() {
     return shown.length > 0 ? shown : [revealed]
   })()
 
-  const tabKeyboardProps = usePaneTabKeyboard(
-    zonePanes.map(pane => pane.id),
-    revealed?.id ?? '',
-    overlayRef
-  )
+  const headed = brain || zonePanes.length > 1
 
   if (!narrow || solo || collapsibles.length === 0) {
     return null
@@ -429,37 +537,24 @@ export function NarrowOverlays() {
               style={{ height: wcDragOverlap.height, left: wcDragOverlap.x, top: wcDragOverlap.y, width: wcDragOverlap.width }}
             />
           )}
-          <RightSheetTools portal={portal} side={sideOf(revealed)} />
-          {/* Zone-mates share the overlay through the zone's own tab strip
+          <OverlayHead brain={brain} tools={<RightSheetTools portal={portal} side={sideOf(revealed)} />}>
+            {/* Zone-mates share the overlay through the zone's own tab strip
               (SESSIONS | BOTS) — a lone pane keeps the stripless form. */}
-          {zonePanes.length > 1 && (
-            <PaneTabStrip>
-              {zonePanes.map(pane => (
-                <PaneTab
-                  {...tabKeyboardProps(pane.id)}
-                  active={pane.id === revealed.id}
-                  aria-selected={pane.id === revealed.id}
-                  data-narrow-overlay-tab={pane.id}
-                  key={pane.id}
-                  onActivate={() => setReveal(current => ({ id: pane.id, pinned: current?.pinned ?? false }))}
-                  onPointerDown={event => {
-                    if (event.button === 0) {
-                      event.preventDefault()
-                      setReveal(current => ({ id: pane.id, pinned: current?.pinned ?? false }))
-                    }
-                  }}
-                  role="tab"
-                >
-                  <PaneTabLabel>{pane.title ?? pane.id}</PaneTabLabel>
-                </PaneTab>
-              ))}
-            </PaneTabStrip>
-          )}
+            {headed && (
+              <OverlayTabs
+                activeId={revealed.id}
+                brain={brain}
+                onReveal={id => setReveal(current => ({ id, pinned: current?.pinned ?? false }))}
+                overlayRef={overlayRef}
+                panes={zonePanes}
+              />
+            )}
+          </OverlayHead>
           {stableHosts && paneChrome(revealed).lifecycleKeepAlive ? (
             <div className="relative min-h-0 min-w-0 flex-1">
               <KeepAlivePaneSlot
                 groupId={(tree && findGroupOfPane(tree, revealed.id)?.id) || NO_PANE_GROUP}
-                headerVisible={zonePanes.length > 1}
+                headerVisible={headed}
                 onMouseLeave={onMouseLeave}
                 overlay
                 paneId={revealed.id}

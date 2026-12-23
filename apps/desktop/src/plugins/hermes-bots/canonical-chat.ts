@@ -317,7 +317,7 @@ export function botOpenReason(error: unknown, bot: RosterRow, botName: string, s
   // answers code 4000, which other refusals share, so its own sentence is the only mark. A missing
   // method never reaches here: notifyBotOpenFailure answers that first.
   if (/out of sync \(different versions\)/i.test(text)) {
-    return b.openNeedsUpdateMessage(bot.connectionLabel || bot.connectionId || 'Hermes')
+    return b.openNeedsUpdateMessage(bot.connectionLabel || bot.connectionId || 'Brain')
   }
 
   // The RPC client's own deadline (`request timed out after Ns: method`) carries no code.

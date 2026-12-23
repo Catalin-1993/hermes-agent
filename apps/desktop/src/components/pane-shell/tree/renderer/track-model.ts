@@ -138,8 +138,9 @@ interface PaneChrome extends PaneSizing {
   /** A lead NODE for this pane's TAB, rendered before the label. A session
    *  pane (main workspace + tiles) passes its live `SessionStatusDot` here so
    *  the tab and the sidebar row render status/color from the ONE primitive
-   *  (self-subscribing — it updates without the strip re-registering). */
-  tabLead?: () => React.ReactNode
+   *  (self-subscribing — it updates without the strip re-registering).
+   *  `brain`: Brain (Pro Mode) is on; null draws no lead. */
+  tabLead?: (brain: boolean) => React.ReactNode
   /** Mint another tab of THIS pane's kind — the strip's "+" while this pane is
    *  active. A Browser tab makes another Browser tab; a pane that is one of a
    *  kind (a file peek) leaves it absent and the strip falls back to the chat

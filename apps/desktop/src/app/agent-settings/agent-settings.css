@@ -87,7 +87,7 @@
   font-weight: var(--portal-weight-medium);
   letter-spacing: var(--portal-tracking-chip);
   line-height: 1;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
   white-space: nowrap;
 }
 
@@ -146,7 +146,7 @@
   font-size: var(--portal-type-meta-size);
   letter-spacing: var(--portal-tracking-chip);
   line-height: 1.5;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 /* Warning banner (877:4212, 878:7066): the danger tint and stroke, r4, orange warn glyph. */
@@ -352,7 +352,7 @@
   color: var(--ui-text-primary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-body-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   line-height: 1.55;
   text-align: start;
   cursor: pointer;
@@ -454,7 +454,7 @@
   font-size: var(--portal-type-chip-size);
   letter-spacing: var(--portal-tracking-chip);
   line-height: 1.4;
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 :root:not(.dark) .agent-management-default {
@@ -915,7 +915,7 @@
   color: var(--portal-text-primary);
   font-family: var(--portal-font-display);
   font-size: var(--portal-type-display-xl-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-display);
   line-height: 1.1;
 }

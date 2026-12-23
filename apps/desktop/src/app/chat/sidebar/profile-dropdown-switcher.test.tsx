@@ -54,10 +54,10 @@ vi.mock('@/store/profile', () => ({
     { is_default: false, name: 'clippy' }
   ]),
   $showAllProfiles: atom(false),
+  agentTitle: (profile: { name: string }) => profile.name,
   ALL_PROFILES: '__all__',
   normalizeProfileKey: (name: string) => name,
   prewarmProfilePick: vi.fn(),
-  profileLabel: (profile: { name: string }) => profile.name,
   refreshActiveProfile: vi.fn().mockResolvedValue(undefined),
   selectProfile: (name: string) => selectProfile(name),
   setShowAllProfiles: (value: boolean) => setShowAllProfiles(value),
@@ -147,7 +147,7 @@ it("carries the rail's launch menu and focus refresh in browser-hosted Desktop",
 async function openMenu() {
   render(<ProfileSwitcher />)
 
-  const trigger = screen.getByRole('button', { name: 'Profiles: Default' })
+  const trigger = screen.getByRole('button', { name: 'Profiles: default' })
   await act(async () => {
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' })
     await Promise.resolve()

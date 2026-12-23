@@ -6,6 +6,7 @@ import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
 import { type CronJob, getCronJobConversation } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { useAgentLabel } from '@/store/agent-label'
 
 import { jobIsScriptOnly } from '../cron/cron-job-model'
 import type { SessionOwner } from '../open-stored-session'
@@ -21,7 +22,7 @@ import {
   routineStatus,
   routineTitle
 } from './routine-model'
-import { RoutineBanner, StatusChip, useAgentLabel } from './routine-parts'
+import { RoutineBanner, StatusChip } from './routine-parts'
 import { RoutineRuns } from './routine-runs'
 import { capitalized, describeSchedule, formatMoment } from './routine-schedule'
 import type { RoutineSource } from './routine-source'

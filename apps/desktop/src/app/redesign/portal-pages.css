@@ -149,7 +149,7 @@
 
 /* Every page title uses Oswald Regular (400) with -1px tracking for legibility (HADESK-332). */
 :root[data-shell='portal'] [data-page-surface] :is(.portal-page-header-title, .portal-page-header-name) > h1 {
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-title);
   letter-spacing: var(--portal-tracking-title);
 }
 
@@ -221,7 +221,7 @@
   font-size: var(--portal-type-caption-size);
   line-height: 1.6;
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 :where(:root[data-shell='portal']) .page-sidebar-summary::before {
@@ -332,7 +332,7 @@
   color: var(--ui-text-tertiary);
   font-family: var(--portal-font-signal);
   font-size: var(--portal-type-keycap-size);
-  font-weight: var(--portal-weight-display);
+  font-weight: var(--portal-weight-signal);
   text-transform: uppercase;
 }
 
@@ -349,7 +349,7 @@
   font-size: var(--portal-type-caption-size);
   line-height: 1.4;
   letter-spacing: var(--portal-tracking-caption);
-  text-transform: uppercase;
+  text-transform: var(--portal-caption-case);
 }
 
 :where(:root[data-shell='portal']) .page-sidebar-list + .page-sidebar-list {

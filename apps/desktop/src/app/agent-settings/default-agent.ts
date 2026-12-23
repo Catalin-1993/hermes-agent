@@ -8,9 +8,8 @@ import { hostHas } from '@/lib/host-capabilities'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $defaultProfileRoute, setDefaultProfile } from '@/store/default-profile'
 import { notify, notifyError } from '@/store/notifications'
+import { agentTitle } from '@/store/profile'
 import type { ProfileInfo } from '@/types/hermes'
-
-import { settingsScopeLabel } from '../settings/profile-scope'
 
 import type { AgentSettingsOwner } from './data'
 import { agentMachine } from './landing'
@@ -70,7 +69,7 @@ export function useDefaultAgent(owner: AgentSettingsOwner, profile?: ProfileInfo
       await setDefaultProfile(route)
       notify({
         kind: 'success',
-        title: t.profiles.defaultSet(profile ? settingsScopeLabel(profile) : owner.profile),
+        title: t.profiles.defaultSet(profile ? agentTitle(profile) : owner.profile),
         message: t.profiles.defaultDescription
       })
     } catch (error) {

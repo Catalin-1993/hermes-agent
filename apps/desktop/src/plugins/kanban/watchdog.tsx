@@ -16,15 +16,16 @@ import {
   useKanbanScope,
   watchdogKey
 } from './api'
+import { TONE } from './tones'
 import type { WatchFinding, WatchKind } from './types'
 import { errText, type KanbanText, usd } from './ui'
 
 export const WATCH_META: Record<WatchKind, { icon: string; tone: string }> = {
-  budget_pace: { icon: 'credit-card', tone: '#fb923c' },
-  failing: { icon: 'error', tone: '#f87171' },
-  slow: { icon: 'watch', tone: '#fbbf24' },
-  stalled: { icon: 'debug-disconnect', tone: '#f87171' },
-  unclaimed: { icon: 'inbox', tone: '#a78bfa' },
+  budget_pace: { icon: 'credit-card', tone: TONE.orange },
+  failing: { icon: 'error', tone: TONE.red },
+  slow: { icon: 'watch', tone: TONE.amber },
+  stalled: { icon: 'debug-disconnect', tone: TONE.red },
+  unclaimed: { icon: 'inbox', tone: TONE.violet },
   waiting: { icon: 'history', tone: 'var(--ui-text-tertiary)' }
 }
 

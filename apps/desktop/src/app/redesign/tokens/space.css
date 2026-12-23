@@ -207,6 +207,8 @@
      "// META INFO" caption under the title is placeholder copy and not built, its room is kept. */
   --portal-settings-nav-title-line: 2.25rem;
   --portal-settings-nav-head-gap: 3.5rem;
+  /* A page's and a dialog's buttons, fields and pickers (pages.md §4). */
+  --portal-control-height: 2.25rem;
   /* The actions of a dialog or drawer footer (1038:7792): taller than the page's 36px buttons. */
   --portal-dialog-action-height: 2.75rem;
   /* The band's title pill starts 25px past the stage's leading edge (tab 16292:15297 at x 425, the
@@ -281,25 +283,20 @@
   }
 }
 
-/* Brain (Pro Mode, store/pro-mode.ts) draws no workspace frame (pro/pro-surfaces.css), so no gaps around
-   it either. The open status bar keeps its floor. */
+/* Brain (Pro Mode, store/pro-mode.ts) lays its columns and pages as sheets on the window's frame
+   (pro/pro-frame.css), 8px of it around each. */
 @media (min-width: 640px) {
   :root[data-shell='portal'][data-pro-mode] {
-    --portal-workspace-inset-top: 0px;
-    --portal-workspace-inset-end: 0px;
-  }
-
-  :root[data-shell='portal'][data-pro-mode]:not([data-portal-status-bar]) {
-    --portal-workspace-inset-bottom: 0px;
+    --portal-workspace-inset-top: 0.5rem;
+    --portal-workspace-inset-end: 0.5rem;
+    --portal-workspace-inset-bottom: 0.5rem;
   }
 }
 
-/* Brain (Pro Mode) runs thinner chrome: the chat bar 15% (mirrored by app/shell/titlebar.ts
-   BRAIN_CHAT_BAR_HEIGHT) and the open status bar's floor 10%, its chips centred in it. */
+/* Its tab row: a 36px tab hanging from the sheet's top edge and 4px of air under it (mirrored by
+   app/shell/titlebar.ts BRAIN_CHAT_BAR_HEIGHT). */
 :root[data-shell='portal'][data-pro-mode] {
-  --portal-chat-bar-height: 2.5625rem;
-  --portal-status-bar-floor: 0.5rem;
-  --portal-status-bar-open-inset: 2.25rem;
+  --portal-chat-bar-height: 2.5rem;
 }
 
 /* Medium (breakpoints.ts: max-width 1023.98px). */
@@ -344,6 +341,16 @@
     --portal-row-panel: var(--portal-touch-target);
     --portal-page-tab-height: var(--portal-touch-target);
   }
+}
+
+/* Brain (Pro Mode): every button and field is one height, in a dialog too, and a page's title stands on the line of the
+   name in the menu beside it, close over its tabs. */
+:root[data-shell='portal'][data-pro-mode] {
+  --portal-control-height: 2rem;
+  --portal-dialog-action-height: 2rem;
+  --portal-page-top: 3.25rem;
+  --portal-page-title-block: 2.125rem;
+  --portal-page-header-gap: 1.125rem;
 }
 
 /* Brain (Pro Mode) — pages (Agents, Hermes Market, Connections and the rest): about a tenth more room on each side. The column is a tenth

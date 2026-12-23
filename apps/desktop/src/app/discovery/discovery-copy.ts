@@ -87,9 +87,9 @@ const en: DiscoveryCopy = {
   routineResult: { description: (agent, when) => `${agent} · finished ${when}`, action: 'Open' },
   newVersion: {
     eyebrow: 'Update ready',
-    title: 'A new version of Hermes is ready',
+    title: 'A new version of Brain is ready',
     description: 'It loads when you start a new chat. Nothing you’re doing is lost.',
-    notice: 'A new Hermes is ready. It loads when you start a new chat.',
+    notice: 'A new Brain is ready. It loads when you start a new chat.',
     refresh: 'Refresh now',
     later: 'Later'
   },

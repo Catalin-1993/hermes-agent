@@ -6,7 +6,7 @@ import type { DesktopTheme } from './types'
 export const portalTheme: DesktopTheme = {
   name: 'portal',
   label: 'Hermes Portal',
-  description: 'Portal typography and the new Hermes desktop surfaces',
+  description: 'Portal typography and the new desktop surfaces',
   colors: {
     background: '#f2f2f2',
     foreground: '#171719',

@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { $petActive, $petInfo } from '@/store/pet'
 import { loadPetThumb } from '@/store/pet-gallery'
 import { $proAvatar, $proPet, type ProPet, resolveProAvatar } from '@/store/pro-avatar'
-import { $activeGatewayProfile, $profiles, normalizeProfileKey, profileLabel } from '@/store/profile'
+import { $activeGatewayProfile, $profiles, agentTitle, normalizeProfileKey } from '@/store/profile'
 import { $profileAvatars } from '@/store/profile-avatars'
 
 import { CompanionPicker } from './companion-picker'
@@ -32,7 +32,7 @@ function useAgent() {
   const profileKey = normalizeProfileKey(useStore($activeGatewayProfile))
   const profile = useStore($profiles).find(row => normalizeProfileKey(row.name) === profileKey)
   const photo = useStore($profileAvatars)[profileKey]
-  const name = profile && !profile.is_default ? profileLabel(profile) : 'Brain'
+  const name = profile && !profile.is_default ? agentTitle(profile) : 'Brain'
 
   return { name, photo }
 }

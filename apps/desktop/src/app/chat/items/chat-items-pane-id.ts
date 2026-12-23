@@ -18,7 +18,9 @@ export function revealChatItems(): void {
 
     if (typeof document !== 'undefined') {
       requestAnimationFrame(() => {
-        document.querySelector('.portal-overview [data-section="items"]')?.scrollIntoView({ block: 'nearest' })
+        document
+          .querySelector(':is(.portal-overview, .pane-page) [data-section="items"]')
+          ?.scrollIntoView({ block: 'nearest' })
       })
     }
 

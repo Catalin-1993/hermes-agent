@@ -2,6 +2,7 @@
  *  section chrome, and the masked scroller. Pure SDK + tokens. */
 
 import {
+  AgentOrb,
   atom,
   coarseElapsed,
   Codicon,
@@ -13,12 +14,15 @@ import {
   profileColor,
   profileColorSoft,
   relativeTime,
+  useAgentLabel,
+  useProMode,
   useQuery
 } from '@hermes/plugin-sdk'
 import { type ReactNode, useEffect, useState } from 'react'
 
 import { fetchOrchestration, orchestrationKey, useKanbanScope } from './api'
 import { columnLabel, useKanban } from './i18n'
+import { tint } from './tones'
 import { columnMeta, type KanbanTask } from './types'
 
 // Plugin-scoped i18n lives in ./i18n; re-exported so components import strings
@@ -171,7 +175,32 @@ function initials(name: string): string {
   return `${parts[0]?.[0] ?? '?'}${parts[1]?.[0] ?? ''}`.toUpperCase()
 }
 
-export function Avatar({ name, size = '1.25rem' }: { name: string; size?: string }) {
+/** An agent's name as the app around the board writes it: in Brain the one its person gave it, else its profile's. */
+export function useNameOf(): (profile: string) => string {
+  const pro = useProMode()
+  const label = useAgentLabel()
+
+  return profile => (pro ? label(profile) : profile)
+}
+
+export function AgentName({ profile }: { profile: string }) {
+  return <>{useNameOf()(profile)}</>
+}
+
+export function Avatar(props: { name: string; size?: string }) {
+  return useProMode() ? <AgentFace {...props} /> : <Initials {...props} />
+}
+
+/** Brain: the face the agent has everywhere else in the app. */
+function AgentFace({ name, size = '1.25rem' }: { name: string; size?: string }) {
+  return (
+    <span className="kanban-face" style={{ height: size, width: size }} title={useNameOf()(name)}>
+      <AgentOrb profile={name} />
+    </span>
+  )
+}
+
+function Initials({ name, size = '1.25rem' }: { name: string; size?: string }) {
   // Same identity hue the rest of the app uses (profileColor); default/empty
   // profiles are neutral. Soft tag fill + colored glyph, per the app's tags.
   const color = profileColor(name)
@@ -212,7 +241,7 @@ export function StatusMenu({
       <DropdownMenuTrigger asChild>
         <button
           className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-wide transition-[filter] hover:brightness-105"
-          style={{ backgroundColor: `color-mix(in srgb, ${meta.tone} 15%, transparent)`, color: meta.tone }}
+          style={{ backgroundColor: tint(meta.tone), color: meta.tone }}
           type="button"
         >
           <span className="size-1.5 rounded-full" style={{ backgroundColor: meta.tone }} />

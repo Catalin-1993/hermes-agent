@@ -2,6 +2,8 @@ import { host, useValue } from '@hermes/plugin-sdk'
 import { useStore } from '@nanostores/react'
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
 
+import { formatMessageTimestamp } from '@/components/assistant-ui/thread/timestamp'
+import { AgentTeamFace } from '@/components/ui/agent-team-face'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -24,6 +26,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { MessageSquarePlus, MoreHorizontal, Plus } from '@/lib/icons'
 import { botOnConnection } from '@/plugins/hermes-bots/canonical-group-capabilities'
+import { $canonicalRoomLive, canonicalRoomLiveKey } from '@/plugins/hermes-bots/canonical-group-details'
 import { useCanonicalGroupLabels } from '@/plugins/hermes-bots/canonical-group-labels'
 import {
   $disbandedGatewayRooms,
@@ -35,8 +38,9 @@ import {
 import { CanonicalGroupRow } from '@/plugins/hermes-bots/canonical-group-row'
 import { CreateGroupChatDialog } from '@/plugins/hermes-bots/create-dialog'
 import { $botMeta, $lastRoster } from '@/plugins/hermes-bots/data'
-import { $groupChats } from '@/plugins/hermes-bots/group-chat'
+import { $groupChats, $groupNeedsYou } from '@/plugins/hermes-bots/group-chat'
 import { disbandGroupChat, openGroupChat } from '@/plugins/hermes-bots/group-chat-view'
+import { botFaces, roomFaces } from '@/plugins/hermes-bots/group-faces'
 import { groupChatMemberBots, groupChatNames } from '@/plugins/hermes-bots/group-membership'
 import { useBots } from '@/plugins/hermes-bots/i18n'
 import { slugifyProfileName } from '@/plugins/hermes-bots/labels'
@@ -49,6 +53,7 @@ import { $seenGroupRooms } from '@/store/seen-group-rooms'
 
 import type { InterleavedRow } from '../simplified-session-list'
 
+import { BrainRowState, BrainRowTip } from './brain-row'
 import { PortalSectionHeader } from './portal-section-header'
 
 /** The group chats a search answers with: every one while nothing is typed. */
@@ -139,9 +144,9 @@ export function NewGroupChatDialog({ onClose, onDismissed }: NewGroupChatDialogP
   return <CreateGroupChatDialog onClose={closeDialog} onCreated={onCreated} open roster={roster} />
 }
 
-/** New group chat as a menu's row (Brain's "+" beside Chats). */
-export function NewGroupChatItem({ onSelect }: { onSelect: () => void }) {
-  return <DropdownMenuItem onSelect={onSelect}>{useBots().group.newTitle}</DropdownMenuItem>
+/** What making a group chat is called, for a menu that offers it beside other things (Brain's New chat). */
+export function useNewGroupChatLabel(): string {
+  return useBots().group.newTitle
 }
 
 interface PortalNewGroupChatActionProps {
@@ -252,19 +257,93 @@ function LegacyGroupChatRow({ active, group, label, members, onDisband, onOpen }
   )
 }
 
+interface BrainGroupRowProps {
+  active: boolean
+  /** Who is in it and when it was last written in. */
+  detail: string
+  faces: ReactNode[]
+  label: string
+  name: string
+  onDisband: () => void
+  onOpen: () => void
+  state: 'failed' | 'needs-input' | 'working' | null
+}
+
+/** Brain (Pro Mode): a group chat of either kind is one more chat of the list — its team's faces where an agent's face
+ *  would be, its name, and what it is doing — with the same two menus as in its own section. */
+function BrainGroupRow({ active, detail, faces, label, name, onDisband, onOpen, state }: BrainGroupRowProps) {
+  const b = useBots()
+  const labels = useCanonicalGroupLabels()
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div className="portal-session-item" data-actions="">
+          <RowButton
+            aria-current={active ? 'page' : undefined}
+            className="portal-session-row"
+            data-slot="brain-group-row"
+            onClick={onOpen}
+          >
+            <AgentTeamFace>{faces}</AgentTeamFace>
+            <Tip label={<BrainRowTip detail={detail} title={name} />} placement="row">
+              <span className="portal-session-title">{name}</span>
+            </Tip>
+            <span className="portal-session-meta brain-row-end" data-slot="group-chat-meta">
+              {state && (
+                <>
+                  <BrainRowState state={state} />
+                  <span className="sr-only">
+                    {state === 'working'
+                      ? labels.rowWorking
+                      : state === 'failed'
+                        ? labels.rowFailed
+                        : labels.rowNeedsYou}
+                  </span>
+                </>
+              )}
+            </span>
+          </RowButton>
+          <GroupChatRowActions label={label} onDisband={onDisband} onOpen={onOpen} />
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem onSelect={onOpen}>{b.canonical.openGroup}</ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onSelect={onDisband} variant="destructive">
+          {b.group.disbandAction}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+}
+
 type GroupChatDisbandTarget =
   | { kind: 'canonical'; room: GatewayGroupRoom }
   | { kind: 'legacy'; members: RosterRow[]; name: string }
 
+interface GroupChatRowsLook {
+  /** Brain's rows (BrainGroupRow), in place of the community's two. */
+  brain?: boolean
+  /** A page stands over the chats: none of them reads as open. */
+  covered?: boolean
+}
+
 /** The group chats' rows: a list of their own under Group chats, or placed among the chats by their last activity. */
-function useGroupChatRows({ names, rooms }: GroupChatMatches): InterleavedRow[] {
+function useGroupChatRows(
+  { names, rooms }: GroupChatMatches,
+  { brain = false, covered = false }: GroupChatRowsLook
+): InterleavedRow[] {
   const { t } = useI18n()
+  const { group: groupCopy } = useBots()
   const labels = useCanonicalGroupLabels()
   const roster = useStore($lastRoster)
   const meta = useStore($botMeta)
   const chats = useStore($groupChats)
+  const waiting = useStore($groupNeedsYou)
+  const liveRooms = useStore($canonicalRoomLive)
   const focusedPane = useStore($focusedGroupChatPane)
-  const isOpen = (group: string) => focusedPane === GROUP_CHAT_PANE_PREFIX + slugifyProfileName(group)
+  const isOpen = (group: string) => !covered && focusedPane === GROUP_CHAT_PANE_PREFIX + slugifyProfileName(group)
 
   // The shell-level confirm() host owns the question: this section lives in the
   // sidebar, which unmounts at the narrow breakpoint, and a locally-mounted
@@ -300,15 +379,30 @@ function useGroupChatRows({ names, rooms }: GroupChatMatches): InterleavedRow[] 
   // One nothing has been said in yet has no time to go by: it leads, as a chat not sent yet does.
   const at = (ms: number | undefined) => (ms ? ms / 1000 : Infinity)
 
+  const detail = (members: number, ms: number | undefined) =>
+    [groupCopy.memberCount(members), ms && formatMessageTimestamp(ms, t.assistant.thread)].filter(Boolean).join(' · ')
+
   return [
     ...rooms.map(room => {
       const open = () => openGroupChat(bindGatewayGroupRoom(room), 'key')
+      const live = liveRooms[canonicalRoomLiveKey(room.binding, room.binding.roomId)]
 
       return {
         at: at(room.updatedAt),
         keep: isOpen(room.key),
         key: room.key,
-        node: (
+        node: brain ? (
+          <BrainGroupRow
+            active={isOpen(room.key)}
+            detail={detail(room.members.length, room.updatedAt)}
+            faces={roomFaces(room)}
+            label={t.sidebar.row.sessionActions}
+            name={room.name}
+            onDisband={() => requestDisband({ kind: 'canonical', room })}
+            onOpen={open}
+            state={live?.needsYou ? 'needs-input' : live?.failed ? 'failed' : live?.working ? 'working' : null}
+          />
+        ) : (
           <div className="portal-session-item" data-actions="">
             <CanonicalGroupRow active={isOpen(room.key)} onOpen={open} room={room} />
             <GroupChatRowActions
@@ -327,7 +421,18 @@ function useGroupChatRows({ names, rooms }: GroupChatMatches): InterleavedRow[] 
         at: at(chats[name]?.log.at(-1)?.at),
         keep: isOpen(name),
         key: `name:${name}`,
-        node: (
+        node: brain ? (
+          <BrainGroupRow
+            active={isOpen(name)}
+            detail={detail(members.length, chats[name]?.log.at(-1)?.at)}
+            faces={botFaces(members)}
+            label={t.sidebar.row.sessionActions}
+            name={name}
+            onDisband={() => requestDisband({ kind: 'legacy', members, name })}
+            onOpen={() => openGroupChat(name, 'name')}
+            state={waiting[name] ? 'needs-input' : chats[name]?.running ? 'working' : null}
+          />
+        ) : (
           <LegacyGroupChatRow
             active={isOpen(name)}
             group={name}
@@ -342,25 +447,28 @@ function useGroupChatRows({ names, rooms }: GroupChatMatches): InterleavedRow[] 
   ]
 }
 
-/** Hands the group chats' rows to a list that places them among its chats (Brain's Chats). */
-export function GroupChatRows({
-  children,
-  matches
-}: {
+interface GroupChatRowsProps {
   children: (rows: InterleavedRow[]) => ReactNode
+  covered: boolean
   matches: GroupChatMatches
-}) {
-  return children(useGroupChatRows(matches))
+}
+
+/** Hands the group chats' rows to a list that places them among its chats (Brain's Chats). */
+export function GroupChatRows({ children, covered, matches }: GroupChatRowsProps) {
+  return children(useGroupChatRows(matches, { brain: true, covered }))
+}
+
+interface PortalGroupChatsProps extends GroupChatRowsLook {
+  matches: GroupChatMatches
 }
 
 /** Group rooms sit outside gateway buckets: Desktop-driven rooms may span gateways. Bot Mode owns
  *  them, so the sidebar mounts this only while that plugin is loaded. Nothing to list — no room and
- *  no name, a search included — leaves no section behind (HADESK-132). `action` off: the section around it (Brain's
- *  Chats) already offers New group chat. */
-export function PortalGroupChats({ action = true, matches }: { action?: boolean; matches: GroupChatMatches }) {
+ *  no name, a search included — leaves no section behind (HADESK-132). In Brain's Chats, New group chat is New chat's. */
+export function PortalGroupChats({ brain, covered, matches }: PortalGroupChatsProps) {
   const b = useBots()
   const open = useStore($portalGroupChatsSectionOpen)
-  const rows = useGroupChatRows(matches)
+  const rows = useGroupChatRows(matches, { brain, covered })
 
   if (rows.length === 0) {
     return null
@@ -374,7 +482,7 @@ export function PortalGroupChats({ action = true, matches }: { action?: boolean;
       data-slot="group-chats-section"
     >
       <PortalSectionHeader
-        action={action && <PortalNewGroupChatAction />}
+        action={!brain && <PortalNewGroupChatAction />}
         label={b.roster.groupChats}
         onToggle={() => $portalGroupChatsSectionOpen.set(!open)}
         open={open}

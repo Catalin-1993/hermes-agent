@@ -1,0 +1,129 @@
+/* Brain's paint (Pro Mode): the frame around its sheets, the soft grounds and the inks on them. What wears it is in
+   app/pro/ (pro-frame.css draws the frame and the sheets, pro-chrome.css what stands on them). Gated on
+   `<html data-pro-mode>` and last of the paint, so it settles over the community's; with Pro Mode off none of it applies. */
+
+:root[data-shell='portal'][data-pro-mode] {
+  /* A theme's own two stops, or two made of its sidebar colour with a breath of its accent. */
+  --brain-frame-top: var(
+    --theme-rail-top,
+    color-mix(in oklab, color-mix(in oklab, var(--ui-bg-sidebar) 93%, var(--portal-raw-black)) 93%, var(--ui-accent))
+  );
+  --brain-frame-bottom: var(
+    --theme-rail-bottom,
+    color-mix(in oklab, color-mix(in oklab, var(--ui-bg-sidebar) 85%, var(--portal-raw-black)) 93%, var(--ui-accent))
+  );
+  --brain-frame-middle: color-mix(in oklab, var(--brain-frame-top) 72%, var(--brain-frame-bottom));
+  --brain-frame-light: color-mix(in oklab, var(--brain-frame-middle) 68%, var(--portal-raw-pure-white));
+  --brain-frame-shade: color-mix(in oklab, var(--brain-frame-middle) 90%, var(--portal-raw-black));
+
+  /* Fixed to the window, so whatever repaints a piece of it (a page over the chat, the open tab) lines up with the
+     rest. The top strip stays flat: tabs hang from it. */
+  --brain-frame-paint:
+    radial-gradient(16rem 7.5rem at 14.75rem max(12rem, 29%), var(--brain-frame-shade), transparent) fixed,
+    radial-gradient(18.75rem 10.5rem at 9.25rem max(18rem, 44%), var(--brain-frame-light), transparent) fixed,
+    radial-gradient(16rem 8rem at 2rem max(24rem, 60%), var(--brain-frame-shade), transparent) fixed,
+    radial-gradient(20rem 10.5rem at 12rem max(30rem, 75%), var(--brain-frame-light), transparent) fixed,
+    radial-gradient(21rem 12.5rem at calc(100% - 7rem) max(17rem, 28%), var(--brain-frame-shade), transparent) fixed,
+    radial-gradient(24rem 16rem at calc(100% - 15rem) max(24rem, 58%), var(--brain-frame-light), transparent) fixed,
+    radial-gradient(22.5rem 12rem at calc(100% - 3rem) max(30rem, 86%), var(--brain-frame-shade), transparent) fixed,
+    linear-gradient(to bottom, var(--brain-frame-top) 3.75rem, var(--brain-frame-middle) 45%, var(--brain-frame-bottom))
+      fixed;
+
+  /* What is written on the frame: rows, the glyphs beside them, and the small labels over them. */
+  --brain-frame-ink: var(--ui-base);
+  --brain-frame-ink-glyph: color-mix(in srgb, var(--ui-base) 84%, transparent);
+  --brain-frame-ink-label: color-mix(in srgb, var(--ui-base) 78%, transparent);
+  --brain-frame-line: color-mix(in srgb, var(--ui-base) 13%, transparent);
+  /* The row you are in, and whatever else is raised off the frame. */
+  --brain-frame-pill: color-mix(in srgb, var(--portal-raw-pure-white) 84%, transparent);
+  --brain-frame-pill-shadow: 0 1px 2px color-mix(in srgb, var(--ui-base) 13%, transparent);
+  --brain-frame-veil: color-mix(in srgb, var(--portal-raw-pure-white) 36%, transparent);
+  --brain-frame-hover: color-mix(in srgb, var(--portal-raw-pure-white) 38%, transparent);
+
+  /* A sheet and the room around it (space.css sets the insets, shape.css the corner). */
+  --brain-sheet: var(--portal-surface-stage);
+  --ui-bg-editor: var(--brain-sheet);
+  --brain-sheet-gap: 0px;
+  /* On a sheet: a soft ground under chips and switches, what stands raised on it, and the cards. The soft ones take a
+     little of the theme's accent, so they belong to the frame around the sheet. */
+  --brain-sheet-tint: color-mix(in oklab, var(--ui-base) 40%, var(--ui-accent));
+  --brain-sheet-veil: color-mix(in srgb, var(--brain-sheet-tint) 7%, transparent);
+  --brain-sheet-raised: var(--brain-sheet);
+  --portal-surface-card: color-mix(in srgb, var(--brain-sheet-tint) 5%, var(--brain-sheet));
+  --portal-settings-card: var(--portal-surface-card);
+  --portal-surface-collection: var(--portal-surface-card);
+  /* A row under the pointer, and the one that is open. */
+  --ui-row-hover-background: color-mix(in srgb, var(--brain-sheet-tint) 5%, transparent);
+  --ui-row-active-background: var(--brain-sheet-veil);
+  --portal-surface-floating-hover: var(--brain-sheet-veil);
+  /* What is pressed or picked from is a soft shape with no outline; what is written in keeps a hairline. */
+  --portal-surface-control: color-mix(in srgb, var(--brain-sheet-tint) 8%, transparent);
+  --portal-surface-control-hover: color-mix(in srgb, var(--brain-sheet-tint) 13%, transparent);
+  --portal-surface-control-pressed: color-mix(in srgb, var(--brain-sheet-tint) 17%, transparent);
+  --portal-surface-select: var(--portal-surface-control);
+  --portal-stroke-control: transparent;
+  --portal-scrollbar-ink: var(--portal-stroke-strong);
+  --portal-surface-field: color-mix(in srgb, var(--brain-sheet-tint) 5%, transparent);
+  --portal-stroke-field: color-mix(in srgb, var(--ui-base) 16%, transparent);
+  /* The message box, and what waits over it, are one card. */
+  --portal-composer-fill: var(--brain-bar-fill);
+
+  /* The app's name over the menu, in the account's display voice. */
+  --brain-wordmark-size: 1.875rem;
+  --brain-wordmark-tracking: -1px;
+
+  /* ── What stands on a sheet ── */
+
+  --brain-dot-size: 0.3125rem;
+  /* A glyph beside a name in the left menu's windows. */
+  --brain-glyph-size: 1rem;
+  /* The room ahead of a tab's name that its dot stands in. */
+  --brain-dot-lane: 0.875rem;
+  --brain-tab-ink: var(--portal-text-tertiary);
+  --brain-tab-ink-active: var(--portal-text-primary);
+  /* The message box rounds a step more than the card it is. */
+  --composer-radius: 1rem;
+  --composer-stroke-active: color-mix(in srgb, var(--ui-base) 20%, transparent);
+  /* Whatever waits for the person: one amber dot, wherever it stands. */
+  --brain-waiting: var(--portal-raw-brain-amber-light);
+  /* A state's colour is read as a word on a sheet, not only seen as a mark. */
+  --ui-blue: var(--portal-text-brand);
+}
+
+:root[data-shell='portal'][data-pro-mode]:not(.dark) {
+  --ui-yellow: var(--portal-raw-brain-amber-ink-light);
+  --ui-orange: var(--portal-raw-brain-orange-ink-light);
+  --ui-purple: var(--portal-raw-brain-violet-ink-light);
+}
+
+:root[data-shell='portal'][data-pro-mode].dark {
+  --brain-frame-top: var(--theme-rail-top, color-mix(in oklab, var(--shell-rail-top) 90%, var(--ui-accent)));
+  --brain-frame-bottom: var(--theme-rail-bottom, var(--shell-rail-bottom));
+  --brain-frame-light: color-mix(in oklab, var(--brain-frame-middle) 88%, var(--portal-raw-pure-white));
+  --brain-frame-shade: color-mix(in oklab, var(--brain-frame-middle) 78%, var(--portal-raw-black));
+  --brain-frame-ink-glyph: color-mix(in srgb, var(--ui-base) 76%, transparent);
+  --brain-frame-ink-label: color-mix(in srgb, var(--ui-base) 70%, transparent);
+  --brain-frame-line: color-mix(in srgb, var(--ui-base) 12%, transparent);
+  --brain-frame-pill: color-mix(in srgb, var(--ui-base) 13%, transparent);
+  --brain-frame-pill-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-base) 6%, transparent);
+  --brain-frame-veil: color-mix(in srgb, var(--ui-base) 6%, transparent);
+  --brain-frame-hover: color-mix(in srgb, var(--ui-base) 7%, transparent);
+  --brain-sheet-raised: color-mix(in srgb, var(--ui-base) 14%, transparent);
+  /* A dark sheet takes more of the tint before it shows. A dialog and a menu are lit by the same tint. */
+  --brain-sheet-veil: color-mix(in srgb, var(--brain-sheet-tint) 10%, transparent);
+  --portal-surface-card: color-mix(in srgb, var(--brain-sheet-tint) 6.5%, var(--brain-sheet));
+  --brain-bar-tone: color-mix(in srgb, var(--brain-sheet-tint) 9%, var(--brain-sheet));
+  --ui-bg-elevated: color-mix(in srgb, var(--brain-sheet-tint) 3%, var(--brain-sheet));
+  --portal-surface-floating: var(--brain-bar-fill);
+  /* A state is said in the dark as it is in the light: its ink on a tint of itself. */
+  --portal-badge-ok-ink: var(--portal-raw-green-ink-dark);
+  --portal-badge-ok-fill: color-mix(in srgb, var(--portal-badge-ok-ink) 13%, transparent);
+  --portal-badge-error-ink: var(--portal-raw-red-ink-dark);
+  --portal-badge-error-fill: color-mix(in srgb, var(--portal-badge-error-ink) 13%, transparent);
+  --portal-badge-warn-fill: color-mix(in srgb, var(--portal-badge-warn-ink) 13%, transparent);
+  --portal-badge-neutral-ink: var(--portal-text-secondary);
+  --portal-badge-neutral-fill: var(--portal-surface-control);
+  --brain-waiting: var(--portal-raw-brain-amber-dark);
+  --portal-status-online: var(--portal-raw-brain-green-ink-dark);
+  --ui-yellow: var(--portal-raw-brain-amber-ink-dark);
+}

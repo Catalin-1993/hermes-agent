@@ -1,8 +1,8 @@
-import { useI18n } from '@/i18n'
+import { translateNow, useI18n } from '@/i18n'
 import { NEW_SESSION_TITLE } from '@/lib/chat-runtime'
 import { useStoreSelector } from '@/lib/use-session-slice'
 import { $draftTitles, draftTitleIn } from '@/store/composer'
-import { usePortalShell } from '@/store/shell-variant'
+import { $portalShell, usePortalShell } from '@/store/shell-variant'
 
 export interface SessionDraftTitleProps {
   /** The draft's composer key — a tile's stored session id, or null for the
@@ -32,3 +32,8 @@ export function SessionDraftTitle({ scope }: SessionDraftTitleProps) {
   // (HADESK-587).
   return draft || (portal ? t.sidebar.row.untitledPlaceholder : NEW_SESSION_TITLE)
 }
+
+/** The same name as plain text, for a menu that lists the tab. */
+export const sessionDraftTitleText = (scope: null | string): string =>
+  draftTitleIn($draftTitles.get(), scope) ||
+  ($portalShell.get() ? translateNow('sidebar.row.untitledPlaceholder') : NEW_SESSION_TITLE)

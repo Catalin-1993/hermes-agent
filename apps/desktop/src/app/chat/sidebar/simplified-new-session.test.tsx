@@ -137,6 +137,35 @@ it('cancels without creating anything, and a pick opens a chat with exactly that
   expect(profile.newSessionInAgent).toHaveBeenCalledExactlyOnceWith({ connectionId: 'beta', profile: 'research' })
 })
 
+it('starts what its host adds from the same arrow, also when there is one agent to choose from', () => {
+  profile.$profiles.set([{ name: 'research', is_default: false }] as typeof profile.$profiles.value)
+  const onPick = vi.fn()
+
+  render(
+    <SimplifiedNewSession
+      brain
+      extras={[
+        { icon: 'organization', id: 'group', label: 'New group chat', onPick },
+        { disabled: true, icon: 'person-add', id: 'agent', label: 'New agent', note: 'Waiting', onPick: vi.fn() }
+      ]}
+      onFallback={vi.fn()}
+      sessions={[]}
+    />
+  )
+  openPicker()
+
+  expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual([
+    expect.stringContaining('research'),
+    'New group chat',
+    'New agentWaiting'
+  ])
+  expect(screen.getByRole('option', { name: /New agent/ }).getAttribute('aria-disabled')).toBe('true')
+
+  fireEvent.click(screen.getByRole('option', { name: 'New group chat' }))
+  expect(onPick).toHaveBeenCalledOnce()
+  expect(profile.newSessionInAgent).not.toHaveBeenCalled()
+})
+
 it('starts blank with this gateway’s default agent and makes no automatic routing promise', () => {
   render(<SimplifiedNewSession onFallback={vi.fn()} sessions={[]} />)
   openPicker()
@@ -285,7 +314,7 @@ it('starts in the current agent with multiple agents without opening the picker'
 it('opens a chat with the picked agent at once and leaves the button on its own agent', () => {
   render(<SimplifiedNewSession onFallback={vi.fn()} sessions={[]} />)
   openPicker()
-  fireEvent.click(screen.getByRole('option', { name: /^Hermes ·/ }))
+  fireEvent.click(screen.getByRole('option', { name: /^Brain ·/ }))
   expect(profile.newSessionInAgent).toHaveBeenCalledExactlyOnceWith({ connectionId: 'alpha', profile: 'default' })
   expect(screen.queryByRole('listbox')).toBeNull()
   // The pick did not re-target the button or the shortcut: both still use the viewed chat's agent.
@@ -311,7 +340,7 @@ it('starts in the viewed session’s agent without moving the ambient profile', 
       sessions={[makeSessionInfo({ id: 'viewed-default', connection_id: 'alpha', profile: 'default' })]}
     />
   )
-  expect(screen.getByRole('combobox').getAttribute('aria-label')).toContain('Hermes')
+  expect(screen.getByRole('combobox').getAttribute('aria-label')).toContain('Brain')
   fireEvent.click(screen.getByRole('button', { name: 'New session' }))
   expect(profile.newSessionInAgent).toHaveBeenCalledWith({ connectionId: 'alpha', profile: 'default' })
   expect(profile.$activeGatewayProfile.get()).toBe('research')
@@ -348,7 +377,7 @@ it('uses a hidden chat’s exact tile owner and preserves its remote profile map
     targetProfile: 'default'
   })
   openPicker()
-  fireEvent.click(screen.getByRole('option', { name: /^Hermes ·/ }))
+  fireEvent.click(screen.getByRole('option', { name: /^Brain ·/ }))
   expect(profile.newSessionInAgent).toHaveBeenLastCalledWith({ connectionId: 'alpha', profile: 'default' })
 })
 
@@ -367,7 +396,7 @@ it('targets the agent pinned for the draft on screen, not the ambient profile', 
   profile.$newChatRoute.set({ connectionId: 'alpha', profile: 'default' })
   render(<SimplifiedNewSession onFallback={vi.fn()} sessions={[]} />)
 
-  expect(screen.getByRole('combobox').getAttribute('aria-label')).toContain('Hermes')
+  expect(screen.getByRole('combobox').getAttribute('aria-label')).toContain('Brain')
   fireEvent.click(screen.getByRole('button', { name: 'New session' }))
   expect(profile.newSessionInAgent).toHaveBeenCalledWith({ connectionId: 'alpha', profile: 'default' })
   profile.$newChatRoute.set(null)
@@ -434,8 +463,8 @@ it('leads the trigger and every agent row with that agent’s orb, never a 3-let
   expect(remote && orbIn(remote)?.getAttribute('data-inverted')).toBe('true')
 })
 
-it('leaves the picker as the arrow alone when asked, still named after its agent and opening the list', () => {
-  render(<SimplifiedNewSession onFallback={vi.fn()} pickerFace={false} sessions={[]} />)
+it('leaves the picker as the arrow alone in Brain, still named after its agent and opening the list', () => {
+  render(<SimplifiedNewSession brain onFallback={vi.fn()} sessions={[]} />)
 
   const trigger = screen.getByRole('combobox')
   expect(trigger.querySelector('[data-slot="agent-orb"]')).toBeNull()
@@ -471,7 +500,7 @@ describe('New chat while main holds a chat (#166424)', () => {
     const onSplit = vi.fn()
     render(<SimplifiedNewSession onFallback={vi.fn()} onSplit={onSplit} sessions={[]} />)
     openPicker()
-    fireEvent.click(screen.getByRole('option', { name: /^Hermes ·/ }))
+    fireEvent.click(screen.getByRole('option', { name: /^Brain ·/ }))
     expect(onSplit).toHaveBeenCalledExactlyOnceWith('center', {
       profile: 'default',
       route: { connectionId: 'alpha', profile: 'default' }
@@ -511,7 +540,7 @@ describe('New chat while main holds a chat (#166424)', () => {
     render(<SimplifiedNewSession onFallback={vi.fn()} onSplit={onSplit} sessions={[]} />)
     fireEvent.click(screen.getByRole('button', { name: 'New session' }))
     openPicker()
-    fireEvent.click(screen.getByRole('option', { name: /^Hermes ·/ }))
+    fireEvent.click(screen.getByRole('option', { name: /^Brain ·/ }))
     expect(onSplit).not.toHaveBeenCalled()
     expect(profile.newSessionInAgent).toHaveBeenNthCalledWith(1, { connectionId: 'alpha', profile: 'research' })
     expect(profile.newSessionInAgent).toHaveBeenNthCalledWith(2, { connectionId: 'alpha', profile: 'default' })

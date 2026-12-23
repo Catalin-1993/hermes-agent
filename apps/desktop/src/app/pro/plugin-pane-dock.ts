@@ -12,7 +12,7 @@
 import { setTreePaneHidden } from '@/components/pane-shell/tree/store'
 import { registry } from '@/contrib/registry'
 import type { Contribution } from '@/contrib/types'
-import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
+import { openOverviewPane, OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { prepareRegisteredToolPanel, registerToolPanelPane, unregisterToolPanelPane } from '@/store/tool-panel-panes'
 
 import { $builtInToolOpen, developerToolSizing, isTool } from '../redesign/developer-tool-panel'
@@ -33,15 +33,34 @@ interface PaneData {
 
 const dataOf = (c: Contribution) => (c.data ?? {}) as PaneData
 
-const dockable = (c: Contribution) =>
-  Boolean(c.source?.startsWith('plugin:')) && dataOf(c).placement === 'right' && !dataOf(c)[DOCKED] && !isTool(c.id)
-
 const docked = (c: Contribution) => dataOf(c)[DOCKED] === true
+
+/** Whether a page may come to the front now. A docked one never stands in the side panel alone: a closed panel opens
+ *  with it, or (`open: false`) stays closed and keeps the page for later. */
+export function dockReady(paneId: string, open: boolean): boolean {
+  if ($builtInToolOpen.get() || !registry.getArea('panes').some(pane => pane.id === paneId && docked(pane))) {
+    return true
+  }
+
+  if (open) {
+    openOverviewPane()
+  }
+
+  return open
+}
 
 /** Docks every plugin pane that asks for the right side, now and as plugins register later. The panes follow the
  *  side panel's button (open with it, gone with it); the returned function puts them back as the plugins declared. */
 export function dockPluginSidePanes(): () => void {
   const originals = new Map<string, Contribution>()
+
+  // A tool of the panel already is left alone, unless it is one docked here that its plugin has registered again (a
+  // project's page comes and goes with the chat).
+  const dockable = (c: Contribution) =>
+    Boolean(c.source?.startsWith('plugin:')) &&
+    dataOf(c).placement === 'right' &&
+    !dataOf(c)[DOCKED] &&
+    (!isTool(c.id) || originals.has(c.id))
 
   const dock = () => {
     const pending = registry.getArea('panes').filter(dockable)

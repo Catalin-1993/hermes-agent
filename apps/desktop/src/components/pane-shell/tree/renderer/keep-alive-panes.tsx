@@ -157,7 +157,9 @@ const KeepAlivePaneHost = memo(function KeepAlivePaneHost({ pane, placement, epo
       className={cn(
         'absolute overflow-auto',
         placement.overlay ? 'z-40' : 'z-0',
-        !placement.visible && 'pointer-events-none invisible'
+        // A button that eases every property eases its inherited visibility too, and would linger over what took
+        // the page's place; at no opacity the whole host goes at once.
+        !placement.visible && 'pointer-events-none invisible opacity-0'
       )}
       data-pane-host={pane.id}
       data-pane-overlay={placement.overlay || undefined}

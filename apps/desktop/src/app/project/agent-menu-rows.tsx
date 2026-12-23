@@ -13,7 +13,7 @@ import { useEffect } from 'react'
 import { COMPOSER_AREAS } from '@/app/chat/composer/contrib'
 import { registry } from '@/contrib/registry'
 import { useBrainComposer } from '@/store/pro-mode'
-import { $profiles, profileLabel } from '@/store/profile'
+import { $profiles, agentTitle } from '@/store/profile'
 import type { ProfileInfo } from '@/types/hermes'
 
 const MAX_ROWS = 8
@@ -26,7 +26,7 @@ export function AgentMenuRows() {
   const profiles = useStore($profiles)
   const brainComposer = useBrainComposer()
   const agents = !brainComposer ? [] : profiles.filter(profile => !profile.is_default).slice(0, MAX_ROWS)
-  const signature = agents.map(agent => `${agent.name}:${profileLabel(agent)}`).join('|')
+  const signature = agents.map(agent => `${agent.name}:${agentTitle(agent)}`).join('|')
 
   useEffect(() => {
     const disposers = agents.map(agent =>
@@ -35,7 +35,7 @@ export function AgentMenuRows() {
         data: {
           group: 'agents',
           icon: 'account',
-          label: profileLabel(agent),
+          label: agentTitle(agent),
           run: ({ insertText }: { insertText: (text: string) => void }) => insertText(`@${mentionOf(agent)} `)
         },
         id: `agent-${agent.name}`

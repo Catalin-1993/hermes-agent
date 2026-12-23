@@ -14,6 +14,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  useAgentLabel,
   useQuery
 } from '@hermes/plugin-sdk'
 import { useState } from 'react'
@@ -99,6 +100,7 @@ export function AgentSelect({
   onChoose: (name: string) => void
 }) {
   const copy = COPY.team
+  const label = useAgentLabel()
 
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
@@ -110,7 +112,7 @@ export function AgentSelect({
         <SelectContent>
           {agents.map(name => (
             <SelectItem key={name} value={name}>
-              {name}
+              {label(name)}
             </SelectItem>
           ))}
         </SelectContent>

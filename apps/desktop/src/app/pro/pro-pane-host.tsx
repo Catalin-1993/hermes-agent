@@ -3,7 +3,7 @@
  * turned off. Mounted once with the shell; renders nothing itself.
  *
  * Portal (the community interface): no tab of its own — its sections are part of the side panel's Activity tab (the
- * community's Overview, renamed; activity-sections.tsx). Plugin panes that ask for the right side dock beside it
+ * community's Overview, renamed; brain-panel-pane.tsx). Plugin panes that ask for the right side dock beside it
  * (plugin-pane-dock.ts).
  * Classic: a pane of its own, docked as the first tab of the right column (beside Files).
  */
@@ -17,6 +17,7 @@ import { FILE_BROWSER_DEFAULT_WIDTH, FILE_BROWSER_MAX_WIDTH, FILE_BROWSER_MIN_WI
 import { useProMode } from '@/store/pro-mode'
 import { usePortalShell } from '@/store/shell-variant'
 
+import { keepActivityInPanel } from './brain-panel'
 import { dockPluginSidePanes } from './plugin-pane-dock'
 import { ProPanel } from './pro-panel'
 
@@ -58,11 +59,11 @@ export function ProPaneHost() {
     }
 
     if (portal) {
-      // The Brain tab's sections live in the side panel's Activity tab (activity-sections.tsx); only plugin panes
+      // The Brain tab's sections live in the side panel's Activity tab (brain-panel-pane.tsx); only plugin panes
       // that ask for the right side still need docking beside it.
-      const stopDocking = dockPluginSidePanes()
+      const stops = [dockPluginSidePanes(), keepActivityInPanel()]
 
-      return () => stopDocking()
+      return () => stops.forEach(stop => stop())
     }
 
     const dispose = registry.register({

@@ -67,7 +67,7 @@ export const enGatewayHost: GatewayHostTranslations = {
       'Let remote and Cloud agents run commands, edit files, and use apps on this computer, through the same command approvals as anywhere else.',
     overviewDescription: 'Run commands, edit files and use apps on this computer',
     status: (os, shell) => `${os} · ${shell}`,
-    noGitBash: 'Git for Windows is needed to run commands here. Install it from git-scm.com, then restart Hermes.',
+    noGitBash: 'Git for Windows is needed to run commands here. Install it from git-scm.com, then restart Brain.',
     computerUseOn: 'Computer use available',
     computerUseOff: 'Computer use unavailable',
     failed: 'Could not change this setting'

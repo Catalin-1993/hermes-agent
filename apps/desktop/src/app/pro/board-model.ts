@@ -42,7 +42,8 @@ export interface CatchUp {
   summary: string
 }
 
-const NOTE_STATUSES: readonly NoteStatus[] = ['done', 'now', 'next', 'talked', 'failed']
+/** Every kind of note, in the order they are read. */
+export const NOTE_ORDER: readonly NoteStatus[] = ['done', 'now', 'next', 'talked', 'failed']
 const BRANCH_STATES: readonly BranchState[] = ['active', 'merged', 'unfinished', 'abandoned']
 const CATCH_UP_STATUSES: readonly CatchUpStatus[] = ['done', 'now', 'next', 'waiting']
 
@@ -203,7 +204,7 @@ export function chatBoardOf(reply: string, basis: number, at = Date.now()): Chat
     return null
   }
 
-  const notes = Object.fromEntries(NOTE_STATUSES.map(status => [status, texts(json[status], 6)])) as ChatBoard['notes']
+  const notes = Object.fromEntries(NOTE_ORDER.map(status => [status, texts(json[status], 6)])) as ChatBoard['notes']
 
   return { at, basis, notes, where: text(json.where) }
 }

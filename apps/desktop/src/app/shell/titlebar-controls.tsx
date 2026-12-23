@@ -957,7 +957,8 @@ export function ProNotificationsBell({ floating = false }: { floating?: boolean 
           type="button"
           variant="ghost"
         >
-          {withCountBadge(<TitlebarIcon name="bell" />, unseen)}
+          <TitlebarIcon name="bell" />
+          {unseen > 0 && <span aria-hidden className="brain-bell-news" />}
         </Button>
       )}
     />

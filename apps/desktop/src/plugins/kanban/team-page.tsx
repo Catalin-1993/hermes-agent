@@ -22,6 +22,7 @@ import { TEAM } from './team-copy'
 import { TeamGalleryButton } from './team-gallery'
 import { useRhythms } from './team-queries'
 import { TeamStory } from './team-story'
+import { TONE } from './tones'
 import type { KanbanBoard } from './types'
 import { usd, useKanban } from './ui'
 
@@ -203,8 +204,8 @@ export function BoardTeam({ board }: { board: KanbanBoard; onOpen: (id: string) 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.8125rem] text-(--ui-text-secondary)">
           <span className="text-[1rem] font-semibold text-foreground">{TEAM.agents(profiles.length)}</span>
-          <span style={{ color: working ? '#34d399' : undefined }}>{TEAM.working(working)}</span>
-          {pausedCount > 0 && <span style={{ color: '#fbbf24' }}>{TEAM.paused(pausedCount)}</span>}
+          <span style={{ color: working ? TONE.green : undefined }}>{TEAM.working(working)}</span>
+          {pausedCount > 0 && <span style={{ color: TONE.amber }}>{TEAM.paused(pausedCount)}</span>}
           <span className="text-(--ui-text-tertiary) tabular-nums">{TEAM.spent(usd(spent))}</span>
         </div>
         <div className="flex items-center gap-2">

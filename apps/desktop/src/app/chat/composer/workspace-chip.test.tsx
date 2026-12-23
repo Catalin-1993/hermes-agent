@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { en } from '@/i18n/en'
+import { $projectTree } from '@/store/projects'
 import { $connection, $selectedStoredSessionId, $sessions } from '@/store/session'
 import { stubMenuDomApis, stubResizeObserver } from '@/test/jsdom'
 
@@ -25,6 +26,7 @@ afterEach(() => {
   $connection.set(null)
   $selectedStoredSessionId.set(null)
   $sessions.set([])
+  $projectTree.set([])
 })
 
 // One action, one home: the menu's folder row is the app's Open folder (⌘O, right sidebar).
@@ -37,6 +39,15 @@ describe('composer folder menu', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: /open folder as project/i }))
 
     expect(openFolderAsProject).toHaveBeenCalledWith()
+  })
+
+  // A chat restored at launch is on screen before the projects are read.
+  it("takes the project's name as soon as the projects load", () => {
+    render(<WorkspaceChip cwd="/repos/website" />)
+
+    act(() => $projectTree.set([{ id: 'p_web', label: 'My shop', path: '/repos/website', repos: [], sessionCount: 0 }]))
+
+    expect(screen.getByText('My shop')).toBeTruthy()
   })
 })
 

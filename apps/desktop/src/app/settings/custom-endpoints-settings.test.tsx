@@ -19,7 +19,7 @@ vi.mock('@/store/profile', () => ({
   $profiles: atom([]),
   refreshProfiles: async () => {},
   normalizeProfileKey: (p: string | null) => p || 'default',
-  profileLabel: (p: { display_name?: string; name: string }) => p.display_name || p.name
+  agentTitle: (p: { display_name?: string; name: string }) => p.display_name || p.name
 }))
 
 vi.mock('@/hermes', async importOriginal => ({

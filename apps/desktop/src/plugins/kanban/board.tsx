@@ -94,6 +94,7 @@ import { TeamViewBody, TopNav, useTeamView } from './team-views'
 import { columnMeta, type KanbanBoard, type KanbanTask, type TaskEstimate } from './types'
 import {
   $newTaskLane,
+  AgentName,
   ago,
   type ArcState,
   arcState,
@@ -180,6 +181,13 @@ function CardCounts({ task }: { task: KanbanTask }) {
   )
 }
 
+/** A typed block in the card's own words. */
+const BLOCK_WORD: Record<string, string> = {
+  capability: 'Out of reach',
+  dependency: 'Waits on a task',
+  transient: 'Temporary error'
+}
+
 function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
   const k = useKanban()
   const fallback = useDefaultAssignee()
@@ -215,36 +223,39 @@ function CardFooter({ arc, task }: { arc: ArcState | null; task: KanbanTask }) {
             <Avatar name={attached} size="1.125rem" />
             <span className="truncate">
               {!task.assignee && '→ '}
-              {attached}
+              <AgentName profile={attached} />
             </span>
           </span>
         </Tip>
       ) : task.assignee ? (
         <span className="inline-flex min-w-0 items-center gap-1.5 text-(--ui-text-secondary)">
           <Avatar name={task.assignee} size="1.125rem" />
-          <span className="truncate">{task.assignee}</span>
+          <span className="truncate">
+            <AgentName profile={task.assignee} />
+          </span>
         </span>
       ) : null}
       {arc === 'stale' && (
         <Tip label={k.arcStale}>
-          <span className="shrink-0 cursor-help rounded-md bg-(--kanban-gold)/12 px-1.5 py-0.5 font-medium text-(--kanban-gold)">
+          <span className="shrink-0 cursor-help rounded-md bg-(--kanban-gold)/12 px-1.5 py-0.5 font-medium text-(--kanban-gold-ink)">
             {k.noHeartbeat}
           </span>
         </Tip>
       )}
-      {task.status === 'blocked' && task.block_kind && (
+      {task.status === 'blocked' && task.block_kind && task.block_kind !== 'needs_input' && (
         // #124391: say WHY the card is blocked — the kind arrives on every
         // card payload; without it every blocked card reads identically.
+        // `needs_input` is the question the card's own state chip already names.
         <Tip label={k.blockKindTip(task.block_kind)}>
           <span className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-md bg-(--ui-red)/12 px-1.5 py-0.5 text-(--ui-red)">
             <Codicon name="debug-breakpoint-data-unverified" size="0.7rem" />
-            {task.block_kind}
+            {BLOCK_WORD[task.block_kind] ?? task.block_kind}
           </span>
         </Tip>
       )}
       {unassignedReady && !fallback && (
         <Tip label={k.wontRunTip}>
-          <span className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-md bg-(--kanban-gold)/12 px-1.5 py-0.5 text-(--kanban-gold)">
+          <span className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-md bg-(--kanban-gold)/12 px-1.5 py-0.5 text-(--kanban-gold-ink)">
             <Codicon name="debug-disconnect" size="0.7rem" />
             {k.wontRun}
           </span>
@@ -292,7 +303,8 @@ function Card({
             'group relative flex cursor-grab flex-col gap-2.5 kanban-surface kanban-lift rounded-xl p-3.5',
             // A quiet lift under the pointer; selected = the theme's focus color (same as a focused input).
             'transition-colors hover:border-(--ui-stroke-secondary) hover:bg-primary/[0.04] active:cursor-grabbing',
-            selected && 'border-(--dt-composer-ring) bg-[color-mix(in_srgb,var(--dt-composer-ring)_7%,transparent)]',
+            selected &&
+              'kanban-picked border-(--dt-composer-ring) bg-[color-mix(in_srgb,var(--dt-composer-ring)_7%,transparent)]',
             dragging && 'opacity-40'
           )}
           draggable
@@ -569,8 +581,14 @@ function Column({
           ? lanes.map(([assignee, tasks]) => (
               <div className="flex flex-col gap-2" key={assignee}>
                 <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.625rem] text-(--ui-text-quaternary)">
-                  {assignee !== UNASSIGNED_LANE && <Avatar name={assignee} size="0.875rem" />}
-                  {assignee}
+                  {assignee === UNASSIGNED_LANE ? (
+                    assignee
+                  ) : (
+                    <>
+                      <Avatar name={assignee} size="0.875rem" />
+                      <AgentName profile={assignee} />
+                    </>
+                  )}
                   <span className="tabular-nums">{tasks.length}</span>
                 </div>
                 {tasks.map(task => (
@@ -865,7 +883,7 @@ export function NewTaskDialog({
                   .filter(profile => profile.name !== resolvedDefault)
                   .map(profile => (
                     <SelectItem key={profile.name} value={profile.name}>
-                      {profile.name}
+                      <AgentName profile={profile.name} />
                     </SelectItem>
                   ))}
                 <SelectItem value={PARKED}>{k.parkedOption}</SelectItem>
@@ -1031,7 +1049,7 @@ function FilterMenu({
         {board.assignees.map(name => (
           <DropdownMenuItem key={name} onSelect={() => onAssignee(name)}>
             <Avatar name={name} size="0.875rem" />
-            {name}
+            <AgentName profile={name} />
             {check(assignee === name)}
           </DropdownMenuItem>
         ))}
@@ -1167,7 +1185,7 @@ function SelectionBar({
                 onSelect={() => bulk.mutate({ assignee: profile.name, reclaim_first: true })}
               >
                 <Avatar name={profile.name} size="0.875rem" />
-                {profile.name}
+                <AgentName profile={profile.name} />
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
