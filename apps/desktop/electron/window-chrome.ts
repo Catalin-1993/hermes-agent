@@ -12,10 +12,13 @@ import { PORTAL_SHELL_RELEASE_ENABLED } from '../../shared/src/portal-shell-flag
 export const SHELL_CHOICE_KEY = 'hermes.desktop.agentShell.v1'
 /** Shared-preferences key of Brain's Pro Mode (src/store/pro-mode.ts). */
 export const PRO_MODE_KEY = 'hermes.desktop.pro-mode.v2'
+/** Shared-preferences key of the frame around Pro Mode's window (src/store/window-frame.ts). */
+export const WINDOW_FRAME_KEY = 'hermes.desktop.window-frame.v1'
 /** Pro Mode has no band: its window controls stand level with the tabs, in the middle of the 36px one that hangs from
- *  its sheet, 8px under the window's top, in CSS px (`--brain-window-line`, app/pro/brain-rail.css; the renderer's own
- *  buttons stand on the same line). */
-export const PRO_WINDOW_LINE = 26
+ *  the window's top, or from its sheet 8px under it when the window wears its frame, in CSS px (`--brain-window-line`,
+ *  app/pro/brain-rail.css; the renderer's own buttons stand on the same line). */
+export const PRO_WINDOW_LINE = 18
+export const PRO_FRAMED_WINDOW_LINE = 26
 /** Where the lights start in Pro Mode: over the left menu's own glyphs. */
 export const PRO_LIGHTS_START = 18
 /** Classic: Electron's compact band. */
@@ -43,6 +46,11 @@ export function proModePreferred(values: Readonly<Record<string, string>> | null
   return values?.[PRO_MODE_KEY] === 'true'
 }
 
+/** The frame around Pro Mode's window is on (off until the user turns it on, as the renderer's `$windowFrame`). */
+export function windowFramePreferred(values: Readonly<Record<string, string>> | null | undefined): boolean {
+  return values?.[WINDOW_FRAME_KEY] === 'true'
+}
+
 export function windowTitlebarHeight({ kind, portal }: { kind: WindowChromeKind; portal: boolean }): number {
   return portal && kind === 'chat' ? PORTAL_TITLEBAR_HEIGHT : CLASSIC_TITLEBAR_HEIGHT
 }
@@ -51,11 +59,18 @@ export function windowTitlebarHeight({ kind, portal }: { kind: WindowChromeKind;
  *  inside the 80px global rail (58px macOS cluster at x = 11 leaves 11px on
  *  both sides, aligned with the 48px rail buttons centred at x = 40). Pro Mode's line is the page's,
  *  so it moves with the page's zoom; the lights themselves keep their size. */
-export function windowButtonPosition(titlebarHeight: number, pro = false, zoom = 1): { x: number; y: number } {
+export function windowButtonPosition(
+  titlebarHeight: number,
+  pro = false,
+  zoom = 1,
+  framed = false
+): { x: number; y: number } {
   if (pro && titlebarHeight === PORTAL_TITLEBAR_HEIGHT) {
+    const line = framed ? PRO_FRAMED_WINDOW_LINE : PRO_WINDOW_LINE
+
     return {
       x: PRO_LIGHTS_START,
-      y: Math.max(0, Math.round(PRO_WINDOW_LINE * zoom - MACOS_TRAFFIC_LIGHTS_HEIGHT / 2))
+      y: Math.max(0, Math.round(line * zoom - MACOS_TRAFFIC_LIGHTS_HEIGHT / 2))
     }
   }
 

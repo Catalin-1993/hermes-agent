@@ -1,0 +1,125 @@
+/* Brain's status bar (Pro Mode; portal-status-bar.tsx draws it). */
+
+/* ── In a window that wears its frame ── shut, it is its button alone, in the window's corner: the frame comes up into
+   the sheet around it, curved into the sheet's edges as the open tab is (pro-tabs.css), so the button stands on one
+   ground. Open, the frame's floor holds the bar and the button does not move. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='portal-status-bar'][data-framed] {
+  --brain-corner-size: 2.5rem;
+  --brain-corner-act: 1.625rem;
+  --brain-corner-shoulder: 0.625rem;
+  --portal-status-bar-floor: calc((var(--brain-corner-size) - var(--portal-status-bar-height)) / 2);
+
+  opacity: 1;
+
+  &:not([data-open]) {
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    inline-size: var(--brain-corner-size);
+    block-size: var(--brain-corner-size);
+    justify-content: center;
+    border-start-start-radius: var(--portal-radius-floating);
+    background: var(--brain-frame-paint);
+
+    /* Each curve, and past it the frame's paint over the sheet's shadow, let go little by little: cut short, the shadow
+       would draw the button's edge in the frame. */
+    &::before,
+    &::after {
+      --brain-corner-curve: radial-gradient(
+        circle at 0 0,
+        transparent calc(var(--brain-corner-shoulder) - 0.5px),
+        var(--portal-raw-black) var(--brain-corner-shoulder)
+      );
+
+      content: '';
+      position: absolute;
+      background: var(--brain-frame-paint);
+      pointer-events: none;
+    }
+
+    &::before {
+      inset-block-end: 0;
+      inset-inline-end: 100%;
+      inline-size: 2.5rem;
+      block-size: calc(var(--brain-corner-shoulder) + var(--portal-workspace-inset-bottom));
+      mask:
+        var(--brain-corner-curve) right top / var(--brain-corner-shoulder) var(--brain-corner-shoulder) no-repeat,
+        linear-gradient(to left, var(--portal-raw-black), transparent) bottom / 100%
+          var(--portal-workspace-inset-bottom) no-repeat;
+    }
+
+    &::after {
+      inset-block-end: 100%;
+      inset-inline-end: 0;
+      inline-size: calc(var(--brain-corner-shoulder) + var(--portal-workspace-inset-end));
+      block-size: 2.5rem;
+      mask:
+        var(--brain-corner-curve) left bottom / var(--brain-corner-shoulder) var(--brain-corner-shoulder) no-repeat,
+        linear-gradient(to top, var(--portal-raw-black), transparent) right / var(--portal-workspace-inset-end) 100%
+          no-repeat;
+    }
+  }
+
+  &[data-open] {
+    inset-inline-end: calc((var(--brain-corner-size) - var(--brain-corner-act)) / 2);
+  }
+
+  & .brain-status-link {
+    flex: none;
+    margin-inline-end: 0;
+    color: var(--brain-frame-ink-label);
+    font-size: var(--portal-type-meta-size);
+  }
+
+  & .brain-status-act,
+  & [data-slot='portal-status-bar-toggle'] {
+    inline-size: var(--brain-corner-act);
+    block-size: var(--brain-corner-act);
+    flex: none;
+    border: 0;
+    border-radius: var(--portal-radius-control);
+    background: none;
+    box-shadow: none;
+    color: var(--brain-frame-ink-label);
+
+    &:is(:hover, [data-state='open']) {
+      background: var(--brain-frame-hover);
+      color: var(--brain-frame-ink);
+    }
+  }
+
+  & [data-slot='portal-status-bar-toggle'] svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+}
+
+:root[data-shell='portal'][data-pro-mode][data-brain-framed] {
+  /* What a page's own corner row keeps free for the button (routines.css). */
+  --portal-status-bar-corner: 0.75rem;
+
+  &[data-butterbar] [data-slot='portal-status-bar'][data-framed]:not([data-open]) {
+    inset-block-end: var(--portal-notice-strip-height);
+  }
+}
+
+/* ── Without the frame ── the open bar is the floor of the columns, on their own ground, under a hairline; the left menu
+   goes on to the window's bottom beside it. */
+@media (min-width: 640px) {
+  :root[data-shell='portal'][data-pro-mode] [data-slot='portal-status-bar'][data-open]:not([data-framed]) {
+    inset-block-end: 0;
+    inset-inline: var(--global-nav-width) 0;
+    max-inline-size: none;
+    block-size: var(--portal-status-bar-open-inset);
+    justify-content: flex-end;
+    padding-block: calc((var(--portal-status-bar-open-inset) - var(--portal-status-bar-height)) / 2);
+    padding-inline: 0.75rem;
+    border-block-start: 1px solid var(--portal-stroke-divider);
+    background: var(--brain-sheet);
+    opacity: 1;
+  }
+
+  :root[data-shell='portal'][data-pro-mode][data-butterbar]
+    [data-slot='portal-status-bar'][data-open]:not([data-framed]) {
+    inset-block-end: var(--portal-notice-strip-height);
+  }
+}

@@ -58,6 +58,11 @@ stau sus.
 - Panoul din dreapta se deschide și într-o fereastră îngustă, iar taburile care nu încap se găsesc sub „+N”.
 - Cu multe conversații deschise, tabul ales rămâne la vedere și după repornire. Rândul derulat cu mâna stă unde l-ai lăsat.
 - Două boarduri care lucrează în același dosar rămân la același proiect. Înainte, la fiecare pornire apărea jos eroarea „folder already belongs to project”.
+- **Fereastra nu mai are ramă colorată.** Meniul din stânga și panoul din dreapta merg drept de sus până jos. Rama se
+  pornește din Settings → Appearance → „Frame around the window”; atunci butoanele de la baza meniului se mută în bara
+  de stare, care se deschide din colțul din dreapta jos.
+- **Settings se deschide pe toată pagina,** lângă meniul din stânga, nu într-un card peste aplicație. Dacă meniul era
+  ascuns, apare cât timp Settings e deschis.
 - **Salutul de pe pagina de start urmează ora calculatorului,** în fusul lui orar, și se schimbă singur dacă fereastra rămâne deschisă.
   Întrebarea de sub el ține cont de ce se întâmplă: un chat care așteaptă răspuns, unul la lucru, prima prioritate a zilei, următoarea
   automatizare; altfel, una potrivită cu momentul zilei și cu ziua săptămânii.

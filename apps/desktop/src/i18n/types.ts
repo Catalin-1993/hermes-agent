@@ -966,6 +966,8 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       brainGreetingDesc: string
       dayDashboardTitle: string
       dayDashboardDesc: string
+      windowFrameTitle: string
+      windowFrameDesc: string
       modelPricingTitle: string
       modelPricingDesc: string
       reactionsTitle: string

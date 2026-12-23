@@ -1425,6 +1425,8 @@
   "settings.appearance.uiScaleTitle": ["ar"],
   "settings.appearance.vibeHeartsDesc": ["ru"],
   "settings.appearance.vibeHeartsTitle": ["ru"],
+  "settings.appearance.windowFrameDesc": ["ar","de","es","fr","ja","ru","zh","zh-hant"],
+  "settings.appearance.windowFrameTitle": ["ar","de","es","fr","ja","ru","zh","zh-hant"],
   "settings.backup.acknowledge": ["ar","de","es","fr","ja","ru","zh","zh-hant"],
   "settings.backup.backup": ["ar","de","es","fr","ja","ru","zh","zh-hant"],
   "settings.backup.backupCommand": ["ar","de","es","fr","ja","ru","zh","zh-hant"],

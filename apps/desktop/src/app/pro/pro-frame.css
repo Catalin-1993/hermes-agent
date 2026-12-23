@@ -51,7 +51,16 @@
 
 @media (min-width: 640px) {
   :root[data-shell='portal'][data-pro-mode] {
-    --brain-sheet-gap: 0.5rem;
+    /* Without the frame (Settings › Appearance, store/window-frame.ts) the columns stand straight from the window's top
+       to its bottom, square, on a hairline between them. */
+    --brain-sheet-radius: 0px;
+    --brain-sheet-shadow: none;
+
+    &[data-brain-framed] {
+      --brain-sheet-gap: 0.5rem;
+      --brain-sheet-radius: var(--portal-radius-frame);
+      --brain-sheet-shadow: var(--portal-shadow-workspace);
+    }
 
     /* The community's one card around every column gives way to a sheet a column. */
     & [data-slot='layout-cover']::before,
@@ -69,41 +78,41 @@
     & [data-slot='layout-tree'] [data-tree-group]:not([data-pane-host], [data-composer-owner]),
     & [data-overlay-surface][data-page-surface] [data-glass-raised] {
       border: 0;
-      border-radius: var(--portal-radius-frame);
-      box-shadow: var(--portal-shadow-workspace);
+      border-radius: var(--brain-sheet-radius);
+      box-shadow: var(--brain-sheet-shadow);
     }
 
     /* A page's own menu keeps to its sheet's corner. */
     & [data-page-surface] :is([data-tour='overlay-nav'], .page-sidebar-panel) {
-      border-start-start-radius: var(--portal-radius-frame);
-      border-end-start-radius: var(--portal-radius-frame);
+      border-start-start-radius: var(--brain-sheet-radius);
+      border-end-start-radius: var(--brain-sheet-radius);
     }
 
     /* A kept pane's body floats over its column: it takes the column's corners. */
     & [data-pane-host] {
-      border-end-start-radius: var(--portal-radius-frame);
-      border-end-end-radius: var(--portal-radius-frame);
+      border-end-start-radius: var(--brain-sheet-radius);
+      border-end-end-radius: var(--brain-sheet-radius);
 
       &:not([data-zone-header]) {
-        border-radius: var(--portal-radius-frame);
+        border-radius: var(--brain-sheet-radius);
       }
     }
 
     /* So does the terminal, whose layer is rounded out to whole pixels: up to one is cut back to the column's edges. */
     & [data-persistent-terminal] {
-      clip-path: inset(0 1px 1px round 0 0 var(--portal-radius-frame) var(--portal-radius-frame));
+      clip-path: inset(0 1px 1px round 0 0 var(--brain-sheet-radius) var(--brain-sheet-radius));
     }
 
     /* Between two sheets the frame shows, as wide as it does around them; there it is dragged to share the room. */
-    & [data-track-seam='x'] {
+    &[data-brain-framed] [data-track-seam='x'] {
       padding-inline-start: var(--brain-sheet-gap);
     }
 
-    & [data-track-seam='y'] {
+    &[data-brain-framed] [data-track-seam='y'] {
       padding-block-start: var(--brain-sheet-gap);
     }
 
-    & [data-track-seam] > [data-sash-overlap] > span {
+    &[data-brain-framed] [data-track-seam] > [data-sash-overlap] > span {
       inset: 0;
       margin: auto;
       border-radius: var(--portal-radius-round);
@@ -116,12 +125,12 @@
       }
     }
 
-    & [data-track-seam='x'] > [data-sash-overlap] > span {
+    &[data-brain-framed] [data-track-seam='x'] > [data-sash-overlap] > span {
       inline-size: 0.25rem;
       block-size: 2.5rem;
     }
 
-    & [data-track-seam='y'] > [data-sash-overlap] > span {
+    &[data-brain-framed] [data-track-seam='y'] > [data-sash-overlap] > span {
       inline-size: 2.5rem;
       block-size: 0.25rem;
     }
@@ -130,7 +139,7 @@
     & [data-narrow-overlay] {
       inset-block: var(--portal-workspace-inset-top) var(--portal-workspace-inset-bottom);
       border: 0;
-      border-radius: var(--portal-radius-frame);
+      border-radius: var(--brain-sheet-radius);
       background-color: var(--brain-sheet);
     }
 

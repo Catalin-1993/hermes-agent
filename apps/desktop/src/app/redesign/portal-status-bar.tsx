@@ -35,6 +35,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import { Tip, TipKeybindLabel } from '@/components/ui/tooltip'
 import { $browserShortViewport, $virtualKeyboardOpen } from '@/lib/browser-viewport'
 import { ESCAPE_PRIORITY, pushEscapeLayer } from '@/lib/escape-layers'
+import { PanelBottom } from '@/lib/icons'
 import { useRootAttribute } from '@/lib/root-attribute'
 import { $gateway } from '@/store/gateway'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
@@ -51,6 +52,7 @@ import {
   orderStatusbarIds,
   resetStatusbarOrder
 } from '@/store/statusbar-prefs'
+import { useBrainFramed } from '@/store/window-frame'
 
 import { usePortalStatusBarCopy } from './portal-status-bar-copy'
 
@@ -89,7 +91,7 @@ const BAR_HIDDEN_QUERY = '(max-width: 639.98px), (max-height: 30rem)'
 /** Whether the responsive CSS has taken the bar off screen: the phone breakpoint, or a browser's
  *  short-viewport or raised-keyboard signal (lib/browser-viewport.ts). The bar's preference can still
  *  say "open" there, so the System popover has to take over everything the bar would have carried. */
-function useBarHiddenByViewport(): boolean {
+export function useBarHiddenByViewport(): boolean {
   const short = useStore($browserShortViewport)
   const keyboard = useStore($virtualKeyboardOpen)
 
@@ -193,11 +195,13 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
   const advanced = useStore($showsAdvancedChrome)
   const open = useStore($portalStatusBarOpen)
   const pro = useProMode()
+  const framed = useBrainFramed()
   const menuOpen = useStore($sidebarOpen)
   const narrow = useStore($narrowViewport)
   // In Brain (Pro Mode) its toggle is in the left menu's last line (pro/brain-status.tsx); the bar draws its own only
-  // while that menu is out of sight: put away, or a sheet over a narrow window.
-  const shown = portal && advanced && (open || !pro)
+  // while that menu is out of sight: put away, or a sheet over a narrow window. In a window that wears its frame it
+  // always draws it, in the frame's own corner, and in Simple too: what the menu's last line held stands on the bar.
+  const shown = portal && (framed || (advanced && (open || !pro)))
   const effectiveOpen = shown && open
   const copy = usePortalStatusBarCopy()
   const label = open ? copy.collapse : copy.open
@@ -217,10 +221,11 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
   if (!shown) {
     return null
   }
+
   const frame = (
-    <div data-open={open || undefined} data-slot="portal-status-bar">
+    <div data-framed={framed || undefined} data-open={open || undefined} data-slot="portal-status-bar">
       <PortalStatusBarMenuContext.Provider value={open}>{children}</PortalStatusBarMenuContext.Provider>
-      {!(pro && menuOpen && !narrow) && (
+      {(framed || !(pro && menuOpen && !narrow)) && (
         <Tip label={<TipKeybindLabel actionId="view.toggleStatusbar" text={label} />}>
           <button
             aria-expanded={open}
@@ -229,7 +234,7 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
             onClick={() => setPortalStatusBarOpen(!open)}
             type="button"
           >
-            <span aria-hidden />
+            {framed ? <PanelBottom aria-hidden /> : <span aria-hidden />}
           </button>
         </Tip>
       )}

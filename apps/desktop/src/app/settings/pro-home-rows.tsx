@@ -1,6 +1,7 @@
 /**
- * Brain (Pro Mode): what an empty chat opens on — Brain's own splash or the day's dashboard, one switch each. They
- * sit right under the Pro Mode switch that brings them, and the splash's switch is the Welcome screen's own setting.
+ * Brain (Pro Mode): what an empty chat opens on — Brain's own splash or the day's dashboard, one switch each — and
+ * whether the window wears its frame. They sit right under the Pro Mode switch that brings them, and the splash's
+ * switch is the Welcome screen's own setting.
  */
 
 import { useStore } from '@nanostores/react'
@@ -8,6 +9,7 @@ import { useStore } from '@nanostores/react'
 import { useI18n } from '@/i18n'
 import { $dayDashboard, $homeFace, setBrainFace, setDayDashboard } from '@/store/day-dashboard'
 import { useProMode } from '@/store/pro-mode'
+import { $windowFrame, setWindowFrame } from '@/store/window-frame'
 
 import { ToggleRow } from './primitives'
 import { SETTING_IDS, settingElementId } from './settings-manifest'
@@ -20,6 +22,7 @@ export function ProHomeRows() {
   const pro = useProMode()
   const face = useStore($homeFace)
   const dashboard = useStore($dayDashboard)
+  const frame = useStore($windowFrame)
 
   if (!pro) {
     return null
@@ -40,6 +43,13 @@ export function ProHomeRows() {
         id={settingElementId(ids.dayDashboard)}
         label={a.dayDashboardTitle}
         onChange={setDayDashboard}
+      />
+      <ToggleRow
+        checked={frame}
+        description={a.windowFrameDesc}
+        id={settingElementId(ids.windowFrame)}
+        label={a.windowFrameTitle}
+        onChange={setWindowFrame}
       />
     </>
   )

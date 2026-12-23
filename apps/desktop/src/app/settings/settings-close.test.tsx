@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { RootTooltipProvider } from '@/components/ui/tooltip'
+import { $globalNavHidden } from '@/store/global-nav'
+import { setProMode } from '@/store/pro-mode'
 import { $shellChoice } from '@/store/shell-variant'
 
 import { SettingsView } from './index'
@@ -11,6 +13,8 @@ import { SettingsView } from './index'
 afterEach(() => {
   cleanup()
   $shellChoice.set(null)
+  setProMode(false)
+  $globalNavHidden.set(false)
   delete document.documentElement.dataset.hermesDesktopHost
 })
 
@@ -68,4 +72,22 @@ it('keeps classic’s one close button', () => {
   expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
   fireEvent.click(buttons[0])
   expect(close).toHaveBeenCalledOnce()
+})
+
+// Brain: a full page beside the left menu, like Connectors. The window's own Back stands in its corner, so it closes
+// from the other end, and a menu put away is out while it is open.
+it('opens Brain’s Settings as a page beside the left menu', () => {
+  $shellChoice.set(true)
+  setProMode(true)
+  $globalNavHidden.set(true)
+  const close = vi.fn()
+  const { unmount } = renderSettings(close)
+
+  expect($globalNavHidden.get()).toBe(false)
+  expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+  fireEvent.click(closeButton()!)
+  expect(close).toHaveBeenCalledOnce()
+
+  unmount()
+  expect($globalNavHidden.get()).toBe(true)
 })

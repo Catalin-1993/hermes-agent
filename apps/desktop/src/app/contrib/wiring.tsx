@@ -92,6 +92,7 @@ import { reportPendingUpdateRun } from '@/store/shared-metrics'
 import { usePortalShell } from '@/store/shell-variant'
 import { $companionSide, $sideChatOpener, $sideConversationOpener } from '@/store/side-chat'
 import { $archivedSessions } from '@/store/sidebar-archive'
+import { useBrainFramed } from '@/store/window-frame'
 import { isAuxiliaryWindow, isBrowserWindow, isHudWindow } from '@/store/windows'
 import { useSkinCommand } from '@/themes/use-skin-command'
 import type { SessionInfo } from '@/types/hermes'
@@ -131,6 +132,7 @@ import {
   WebhooksView
 } from '../page-views'
 import { PetGenerateOverlay } from '../pet-generate/pet-generate-overlay'
+import { BrainStatusItems } from '../pro/brain-status'
 import { ProNavSections } from '../pro/pro-nav-sections'
 import { ProRailFoot } from '../pro/pro-rail-foot'
 import { PortalFreeTierSignIn } from '../redesign/portal-free-tier-sign-in'
@@ -251,7 +253,14 @@ function PortalStatusBarSource(props: {
   const advanced = useStore($showsAdvancedChrome)
   const open = useStore($portalStatusBarOpen)
 
-  return <PortalStatusBar>{advanced && open && <StatusbarSurface {...props} chatStatus />}</PortalStatusBar>
+  const framed = useBrainFramed()
+
+  return (
+    <PortalStatusBar>
+      {advanced && open && <StatusbarSurface {...props} chatStatus />}
+      {framed && open && <BrainStatusItems readouts={<StatusbarSurface {...props} variant="readouts" />} />}
+    </PortalStatusBar>
+  )
 }
 
 function useStatusbarSurfaces(

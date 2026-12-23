@@ -16,10 +16,11 @@ import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-sta
 import { setProMode } from '@/store/pro-mode'
 import { clearAllSessionStates, publishSessionState } from '@/store/session-states'
 import { $shellChoice } from '@/store/shell-variant'
+import { setWindowFrame } from '@/store/window-frame'
 
 import { PortalStatusBar } from '../redesign/portal-status-bar'
 
-import { BrainStatus } from './brain-status'
+import { BrainStatus, BrainStatusItems } from './brain-status'
 
 const words = en.pro.status
 
@@ -50,6 +51,7 @@ afterEach(() => {
     setInterfaceMode('advanced')
     setSidebarOpen(true)
     setProMode(false)
+    setWindowFrame(false)
     $shellChoice.set(null)
   })
 })
@@ -122,4 +124,37 @@ it('closes the open strip from the left menu alone, and from the strip itself on
   act(() => setSidebarOpen(false))
   fireEvent.click(document.querySelector('[data-slot="portal-status-bar-toggle"]')!)
   expect($portalStatusBarOpen.get()).toBe(false)
+})
+
+it('in a framed window leaves only the button in the corner, and holds the rest on the bar while it is open', () => {
+  $shellChoice.set(true)
+  setProMode(true)
+  setWindowFrame(true)
+  // Simple too: the machines have no other place there.
+  setInterfaceMode('simple')
+
+  const bar = (open: boolean) => (
+    <I18nProvider configClient={null} initialLocale="en">
+      <RootTooltipProvider>
+        <MemoryRouter>
+          <PortalStatusBar>{open && <BrainStatusItems readouts={null} />}</PortalStatusBar>
+          <BrainStatus readouts={null} />
+        </MemoryRouter>
+      </RootTooltipProvider>
+    </I18nProvider>
+  )
+
+  const { rerender } = render(bar(false))
+
+  expect(document.querySelector('[data-slot="brain-status"]')).toBeNull()
+  expect(screen.getAllByRole('button')).toHaveLength(1)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open status bar' }))
+  expect($portalStatusBarOpen.get()).toBe(true)
+  rerender(bar(true))
+  expect(screen.getByRole('button', { name: 'Manage machines' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Collapse status bar' })).toBeTruthy()
+
+  act(() => setWindowFrame(false))
+  expect(document.querySelector('[data-slot="brain-status"]')).toBeTruthy()
 })

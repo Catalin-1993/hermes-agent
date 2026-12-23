@@ -1160,6 +1160,9 @@ export const en: Translations = {
       dayDashboardTitle: 'Day dashboard',
       dayDashboardDesc:
         'Your day in place of the brain and the greeting: the list with its top three, the time, your progress and what is live.',
+      windowFrameTitle: 'Frame around the window',
+      windowFrameDesc:
+        'The left menu’s color runs along the top, the bottom and the right edge. The buttons at the foot of the menu move into the status bar, which opens from the bottom right corner.',
       modelPricingTitle: 'Model Pricing',
       modelPricingDesc: 'Show input, output, and cache-read prices per million tokens in the model picker.',
       reactionsTitle: 'Message Reactions',

@@ -54,6 +54,7 @@ import { installProModeAttribute, installProModeMigration } from './store/pro-mo
 import { installShellAttribute } from './store/shell-variant'
 import { installSidebarSnapshotBoot } from './store/sidebar-snapshot'
 import { installVisitorAccess } from './store/visitor-access'
+import { installWindowFrameAttribute } from './store/window-frame'
 import { redialAfterNousSignIn } from './store/window-machine-redial'
 import { isAuxiliaryWindow } from './store/windows'
 import { ThemeProvider } from './themes/context'
@@ -76,6 +77,7 @@ startUiPreferencesSync(window.hermesDesktop?.uiPreferences)
 // Brain: the old Pro Mode was the classic shell; carry it over once onto the community base (store/pro-mode.ts).
 installProModeMigration()
 installProModeAttribute()
+installWindowFrameAttribute()
 // <html data-shell> gates every redesign rule, including body-portalled surfaces;
 // set it before the first render and keep it in step with runtime toggles.
 installShellAttribute()

@@ -7,6 +7,7 @@ import {
   PORTAL_TITLEBAR_HEIGHT,
   PRO_MODE_KEY,
   SHELL_CHOICE_KEY,
+  WINDOW_FRAME_KEY,
   windowButtonPosition
 } from './window-chrome'
 import { createWindowChromeBands } from './window-chrome-bands'
@@ -60,9 +61,12 @@ test('Brain’s Pro Mode moves the traffic lights level with its tabs, and back 
   bands.applyPreferences({ [PRO_MODE_KEY]: 'true' })
   assert.deepEqual(win.positions.at(-1), windowButtonPosition(PORTAL_TITLEBAR_HEIGHT, true))
 
+  bands.applyPreferences({ [PRO_MODE_KEY]: 'true', [WINDOW_FRAME_KEY]: 'true' })
+  assert.deepEqual(win.positions.at(-1), windowButtonPosition(PORTAL_TITLEBAR_HEIGHT, true, 1, true))
+
   bands.applyPreferences({ [PRO_MODE_KEY]: 'false' })
   assert.deepEqual(win.positions.at(-1), windowButtonPosition(PORTAL_TITLEBAR_HEIGHT))
-  assert.equal(relaid.length, 2)
+  assert.equal(relaid.length, 3)
 })
 
 test('only macOS seats traffic lights', () => {

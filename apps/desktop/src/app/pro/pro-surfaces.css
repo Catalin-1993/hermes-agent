@@ -1,5 +1,5 @@
-/* Brain (Pro Mode) over the community (Portal) interface: the left rail's own name and folded column, Settings as a
-   card over the app, and the chat bar's menus. The window's frame and its sheets are pro-frame.css. Gated on
+/* Brain (Pro Mode) over the community (Portal) interface: the left rail's own name and folded column, and the
+   chat bar's menus. The window's frame and its sheets are pro-frame.css. Gated on
    `<html data-pro-mode>` (store/pro-mode.ts), so with Pro Mode off the community look is untouched. */
 
 /* The rail wears Brain's name in the display voice of the account's name below it (styles.css, `display-italic`),
@@ -75,47 +75,6 @@
 
 :root[data-pro-mode] [data-slot='global-nav'][data-collapsed='true'] [data-slot='profile-switcher-name'] {
   display: none;
-}
-
-/* ── Settings as a card ── Brain's Settings (settings/index.tsx) floats over the whole app on a dimmed backdrop, as the
-   original Hermes opens it: the frame's inset around a page and the flat, square no-frame look above both stand down
-   for it, and the card keeps the community's rounded corners, hairline and shadow. */
-:root[data-shell='portal'] [data-overlay-surface][data-page-surface][data-overlay-card] {
-  padding: 1.5rem;
-  padding-block-start: calc(var(--titlebar-height) + 0.5rem);
-  /* The page paints the canvas over the whole window; here the app stays in view behind a light veil. */
-  background: var(--portal-surface-scrim-quiet);
-}
-
-/* The app around the card is out of focus, not gone. Each part of it is blurred itself: a `backdrop-filter` over the
-   whole window mirrors the window's edges back into view. */
-:root[data-shell='portal'][data-overlay-card-open]
-  :is([data-slot='global-nav'], [data-slot='layout-cover'], .brain-window-nav) {
-  filter: blur(0.25rem);
-}
-
-:root[data-shell='portal'][data-overlay-card-open] .brain-window-nav {
-  z-index: auto;
-}
-
-/* One column: as wide as its reading measure asks, not as a page with a menu beside it. */
-:root[data-shell='portal'] [data-overlay-surface][data-overlay-card] > div {
-  max-inline-size: var(--portal-settings-card-width);
-}
-
-:root[data-shell='portal'][data-pro-mode]
-  [data-overlay-surface][data-page-surface][data-overlay-card]
-  [data-glass-raised] {
-  border: 1px solid var(--portal-stroke-hairline);
-  border-radius: var(--portal-radius-frame);
-  box-shadow: var(--portal-shadow-workspace);
-}
-
-@media (max-width: 639.98px) {
-  :root[data-shell='portal'] [data-overlay-surface][data-page-surface][data-overlay-card] {
-    padding: 0.5rem;
-    padding-block-start: calc(var(--titlebar-height) + 0.25rem);
-  }
 }
 
 /* ── The chat bar's menus (Pro Mode) ── read at the left menu's scale, not larger than it. */

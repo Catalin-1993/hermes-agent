@@ -139,6 +139,14 @@ export const SETTINGS_MANIFEST = {
       ),
       available: () => $proMode.get()
     },
+    windowFrame: {
+      ...appearanceSetting(
+        'general',
+        ['border', 'edge', 'band', 'strip', 'color', 'status bar', 'layout', 'pro mode'],
+        'windowFrame'
+      ),
+      available: () => $proMode.get()
+    },
     modelPricing: redesignedAppearanceSetting(
       'general',
       ['price', 'cost', 'tokens', 'model picker', 'cache'],

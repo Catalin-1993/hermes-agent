@@ -42,6 +42,7 @@ import { cn } from '@/lib/utils'
 import { $commandPaletteOpen, openCommandPalettePage } from '@/store/command-palette'
 import { $activeConnectionId } from '@/store/connections'
 import { recordFeatureUse, settingsArea } from '@/store/desktop-metrics'
+import { $globalNavHidden } from '@/store/global-nav'
 import { bindingsFor } from '@/store/keybinds'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import { useProMode } from '@/store/pro-mode'
@@ -389,6 +390,19 @@ function defaultSettingsView(pro: boolean, simplified: boolean): SettingsViewId 
   return simplified ? 'billing' : ('config:model' as SettingsViewId)
 }
 
+/** Brain (Pro Mode): Settings is a page beside the left menu, so a menu put away comes back for as long as it is open. */
+function useLeftMenuBesideSettings(pro: boolean) {
+  useEffect(() => {
+    if (!pro || !$globalNavHidden.get()) {
+      return
+    }
+
+    $globalNavHidden.set(false)
+
+    return () => $globalNavHidden.set(true)
+  }, [pro])
+}
+
 export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statusItems }: SettingsPageProps) {
   const simplified = usePortalShell()
   const pro = useProMode()
@@ -399,6 +413,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   const navigate = useNavigate()
   const { hash, pathname, search } = useLocation()
   useSettingsTypeToSearch()
+  useLeftMenuBesideSettings(pro)
 
   // Every `?tab=<section>` URL keeps rendering its detail page untouched.
   const requestedTab = new URLSearchParams(search).get('tab')
@@ -861,10 +876,10 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   return (
     <OverlayView
       // The redesign trades classic's corner close for a Back arrow at the top-start corner: it
-      // returns to the page Settings was opened from (HADESK-717), as Escape does.
-      back={simplified}
+      // returns to the page Settings was opened from (HADESK-717), as Escape does. Brain's corner holds the
+      // window's own back and forward: its Settings closes from the other end.
+      back={simplified && !pro}
       besideSidebar={false}
-      card={pro}
       closeLabel={t.settings.closeSettings}
       hideClose={hidesClose(simplified, pro)}
       onClose={onClose}

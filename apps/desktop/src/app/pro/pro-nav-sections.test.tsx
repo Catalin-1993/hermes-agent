@@ -159,7 +159,7 @@ describe('ProNavSections', () => {
     expect(within(section).getByText('Plan the launch')).toBeTruthy()
   })
 
-  it('keeps the sections in the rail while Settings is open: Settings is a card over it, not a list in it', () => {
+  it('keeps the sections in the rail while Settings is open: Settings is a page beside it, not a list in it', () => {
     act(() => $proMode.set(true))
     const { container } = show(actions(), '/settings')
 

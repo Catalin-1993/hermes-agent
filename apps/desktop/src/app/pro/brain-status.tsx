@@ -1,4 +1,5 @@
-/** Brain (Pro Mode): the last line of the left menu. How many chats are at work, the way to a Nous account while there
+/** Brain (Pro Mode): the last line of the left menu, or, while the window wears its frame (store/window-frame.ts), the end
+ *  of the status bar, in sight only while that is open. How many chats are at work, the way to a Nous account while there
  *  is none, and icons: the machines, then in place of the chips that stood at the window's end what the chat uses, as
  *  rows in a small window; the version; and the strip of chips itself, put away until it is asked for
  *  (store/portal-status-bar.ts). */
@@ -7,6 +8,7 @@ import { useStore } from '@nanostores/react'
 import { type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { useBarHiddenByViewport } from '@/app/redesign/portal-status-bar'
 import { usePortalStatusBarCopy } from '@/app/redesign/portal-status-bar-copy'
 import { SETTINGS_ROUTE } from '@/app/routes'
 import { Button } from '@/components/ui/button'
@@ -24,6 +26,7 @@ import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-status-bar'
 import { $workingSessionIds } from '@/store/session-states'
 import { $desktopVersion, openUpdatesWindow } from '@/store/updates'
+import { useBrainFramed } from '@/store/window-frame'
 
 interface BrainStatusProps {
   /** The rows of the small window. They are mounted while it is open, and their status poll with them. */
@@ -31,6 +34,24 @@ interface BrainStatusProps {
 }
 
 export function BrainStatus({ readouts }: BrainStatusProps) {
+  const advanced = useStore($showsAdvancedChrome)
+  const framed = useBrainFramed()
+  const barHidden = useBarHiddenByViewport()
+
+  // A window with no room for the bar keeps them here.
+  if (framed && !barHidden) {
+    return null
+  }
+
+  return (
+    <div className="brain-status" data-slot="brain-status">
+      <BrainStatusItems readouts={readouts} />
+      {advanced && !framed && <StripToggle />}
+    </div>
+  )
+}
+
+export function BrainStatusItems({ readouts }: BrainStatusProps) {
   const { t } = useI18n()
   const c = t.pro.status
   const working = useStoreSelector($workingSessionIds, ids => ids.length)
@@ -41,7 +62,7 @@ export function BrainStatus({ readouts }: BrainStatusProps) {
   const machines = t.profiles.connectGateway.replace(/…$/, '')
 
   return (
-    <div className="brain-status" data-slot="brain-status">
+    <>
       {working > 0 && (
         <Tip label={c.showWorking}>
           <RowButton className="brain-status-link" onClick={() => showOnlyChats('working')}>
@@ -87,8 +108,7 @@ export function BrainStatus({ readouts }: BrainStatusProps) {
           </Button>
         </Tip>
       )}
-      {advanced && <StripToggle />}
-    </div>
+    </>
   )
 }
 

@@ -4,7 +4,7 @@
 // shell choice from the machine's shared UI preferences (window-chrome.ts), adopted where
 // main reads and re-applies it. Messages resolve at use time, so a toggle needs no restart.
 
-import { portalShellPreferred, proModePreferred } from './window-chrome'
+import { portalShellPreferred, proModePreferred, windowFramePreferred } from './window-chrome'
 
 let portalShell = portalShellPreferred(null)
 
@@ -18,6 +18,7 @@ export function adoptShellPreference(values: Readonly<Record<string, string>> | 
 /** What the window chrome follows, read once before the first window: the shell, adopted, and Brain's Pro Mode. */
 export const adoptWindowPreferences = (values: Parameters<typeof adoptShellPreference>[0]) => ({
   portal: adoptShellPreference(values),
+  framed: windowFramePreferred(values),
   pro: proModePreferred(values)
 })
 

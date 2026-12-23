@@ -13,6 +13,7 @@ import {
   proModePreferred,
   windowButtonPosition,
   type WindowChromeKind,
+  windowFramePreferred,
   windowTitlebarHeight
 } from './window-chrome'
 
@@ -32,11 +33,14 @@ interface WindowChromeBandsOptions<W> {
   portal: boolean
   /** Brain's Pro Mode, read with it. */
   pro?: boolean
+  /** The frame around its window, read with it. */
+  framed?: boolean
   /** Re-apply the platform overlay and tell the renderer where its controls now sit. */
   relayout: (win: W) => void
 }
 
 export function createWindowChromeBands<W extends BandWindow>({
+  framed = false,
   isMac,
   portal,
   pro = false,
@@ -44,6 +48,7 @@ export function createWindowChromeBands<W extends BandWindow>({
 }: WindowChromeBandsOptions<W>) {
   let portalShell = portal
   let proMode = pro
+  let windowFrame = framed
   const bandWindows = new Set<W>()
   const classicChromeWindows = new WeakSet<object>()
 
@@ -51,7 +56,7 @@ export function createWindowChromeBands<W extends BandWindow>({
   const kindOf = (win?: null | object): WindowChromeKind => (win && classicChromeWindows.has(win) ? 'browser' : 'chat')
 
   const buttonPositionFor = (kind: WindowChromeKind, zoom?: number) =>
-    windowButtonPosition(titlebarHeightFor(kind), proMode, zoom)
+    windowButtonPosition(titlebarHeightFor(kind), proMode, zoom, windowFrame)
 
   function placeButtons(win: W) {
     if (isMac && !win.isDestroyed()) {
@@ -79,13 +84,15 @@ export function createWindowChromeBands<W extends BandWindow>({
     applyPreferences(values: Readonly<Record<string, string>> | null | undefined) {
       const next = portalShellPreferred(values)
       const nextPro = proModePreferred(values)
+      const nextFrame = windowFramePreferred(values)
 
-      if (next === portalShell && nextPro === proMode) {
+      if (next === portalShell && nextPro === proMode && nextFrame === windowFrame) {
         return
       }
 
       portalShell = next
       proMode = nextPro
+      windowFrame = nextFrame
 
       for (const win of bandWindows) {
         placeButtons(win)
