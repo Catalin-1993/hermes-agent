@@ -23,7 +23,7 @@ import { $shellChoice } from '@/store/shell-variant'
 
 import { useComposerActions } from '../../hooks/use-composer-actions'
 import type { QueueEditState } from '../composer-utils'
-import { type ComposerTarget, getActiveComposer, markActiveComposer } from '../focus'
+import { type ComposerTarget, getActiveComposer, markActiveComposer, requestComposerInsert } from '../focus'
 import { caretOffsetInEditor, composerPlainText } from '../rich-editor'
 import { type ComposerScope, ComposerScopeProvider, MAIN_COMPOSER_SCOPE } from '../scope'
 
@@ -640,6 +640,17 @@ describe('useComposerDraft — same-draft scope rekey preserves only the focused
 
     expect(composerPlainText(editor)).toBe('alpha beta\ngamma')
     expect(caretOffsetInEditor(editor)).toBe(composerPlainText(editor).length)
+  })
+
+  it('puts the caret after an inserted command, also when another composer held it', async () => {
+    const view = renderDraft('lineage-root')
+    const editor = view.draft.editorRef.current!
+
+    markActiveComposer('tile:elsewhere')
+    act(() => requestComposerInsert('/learn', { mode: 'prefix', target: 'main' }))
+    await waitFor(() => expect(composerPlainText(editor)).toBe('/learn '))
+
+    expect(caretOffsetInEditor(editor)).toBe('/learn '.length)
   })
 })
 

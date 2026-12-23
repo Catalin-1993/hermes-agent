@@ -275,6 +275,11 @@ export function useComposerDraft({
         return false
       }
 
+      // The insert takes the focus, so it takes the caret too: to the end, also when another composer held it.
+      if (visibleRef.current && editorRef.current && !isElementInHiddenPane(editorRef.current)) {
+        markActiveComposer(target)
+      }
+
       // 'prefix' puts the value at the START of the draft — slash commands
       // only route when they lead the message.
       if (mode === 'prefix') {
@@ -293,7 +298,7 @@ export function useComposerDraft({
 
       return true
     },
-    [paintDraft]
+    [paintDraft, target]
   )
 
   // Keep-alive tabs keep this composer mounted. A background session whose
