@@ -3,6 +3,7 @@ owner edited or deleted is respected, and "About you" is the real memory."""
 
 import json
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -17,6 +18,12 @@ def conn():
     with ldb.connect_closing() as c:
         nb.ensure_schema(c)
         yield c
+
+
+def _store_listing(*rows):
+    """A profile's store reader whose listing answers ``rows``."""
+    entries = [SimpleNamespace(as_list_row=lambda row=row: dict(row)) for row in rows]
+    return SimpleNamespace(sessions=SimpleNamespace(list_sessions=lambda *_a, **_k: entries))
 
 
 def _conversation(conn, sid="s1", summary="We chose Postgres.", parent=None):
@@ -153,19 +160,17 @@ def test_a_conversation_lands_in_its_conversation_project_and_topic_pages(conn, 
 def test_only_quiet_conversations_with_something_new_are_picked(conn):
     now = time.time()
 
-    class Db:
-        def list_sessions_rich(self, **_):
-            return [{"id": "quiet", "last_active": now - 4000, "message_count": 8},
-                    {"id": "busy", "last_active": now - 60, "message_count": 8},
-                    {"id": "done", "last_active": now - 4000, "message_count": 8},
-                    {"id": "grown", "last_active": now - 4000, "message_count": 12}]
+    db = _store_listing({"id": "quiet", "last_active": now - 4000, "message_count": 8},
+                        {"id": "busy", "last_active": now - 60, "message_count": 8},
+                        {"id": "done", "last_active": now - 4000, "message_count": 8},
+                        {"id": "grown", "last_active": now - 4000, "message_count": 12})
 
     for sid, count in (("done", 8), ("grown", 8)):
         conn.execute("INSERT INTO notebook_sessions VALUES (?, ?, ?)", (sid, count, 1))
     conn.execute("INSERT INTO notebook_ignored VALUES ('session:quiet')")
     conn.commit()
 
-    assert [r["id"] for r in scribe.pending_sessions(conn, Db(), idle_seconds=1800, min_messages=4)] == ["grown"]
+    assert [r["id"] for r in scribe.pending_sessions(conn, db, idle_seconds=1800, min_messages=4)] == ["grown"]
 
 
 def test_a_page_brain_changed_can_be_put_back_and_a_new_page_can_be_withdrawn(conn):
@@ -228,14 +233,46 @@ def test_conversations_of_another_profile_are_kept_under_that_profile(conn):
 
 
 def test_the_same_session_id_in_two_profiles_is_two_conversations(conn):
-    now = time.time()
-
-    class Db:
-        def list_sessions_rich(self, **_):
-            return [{"id": "same", "last_active": now - 4000, "message_count": 8}]
+    db = _store_listing({"id": "same", "last_active": time.time() - 4000, "message_count": 8})
 
     conn.execute("INSERT INTO notebook_sessions VALUES ('same', 8, 1)")
     conn.commit()
 
-    assert scribe.pending_sessions(conn, Db(), idle_seconds=1800, min_messages=4) == []
-    assert [r["id"] for r in scribe.pending_sessions(conn, Db(), idle_seconds=1800, min_messages=4, scope="ds-ceo:")] == ["same"]
+    assert scribe.pending_sessions(conn, db, idle_seconds=1800, min_messages=4) == []
+    assert [r["id"] for r in scribe.pending_sessions(conn, db, idle_seconds=1800, min_messages=4, scope="ds-ceo:")] == ["same"]
+
+
+def test_a_run_reads_whole_conversations_from_every_profiles_store(conn, monkeypatch, tmp_path):
+    from hermes_constants import get_hermes_home
+    from persistence.conversation.messages import NewMessage
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
+
+    def seed(home, prefix):
+        with open_persistence(profile_scope(home=home), eager=True) as store:
+            def talk(sid, source="cli", parent=None):
+                store.sessions.create(NewSession(session_id=sid, source=source, parent_session_id=parent))
+                for n in range(6):
+                    store.messages.append(sid, NewMessage(role="assistant" if n % 2 else "user",
+                                                          content=f"{sid} says line number {n}"))
+
+            talk(f"{prefix}-start")
+            store.sessions.end(f"{prefix}-start", "compression")
+            talk(f"{prefix}-rest", parent=f"{prefix}-start")
+            talk(f"{prefix}-cron", source="cron")
+
+    other = tmp_path / "other-profile"
+    other.mkdir()
+    seed(get_hermes_home(), "own")
+    seed(other, "other")
+    asked = []
+    monkeypatch.setattr(scribe, "_other_profiles", lambda: [("ds-ceo", other / "state.db")])
+    monkeypatch.setattr(scribe, "ask_model", lambda **kw: asked.append(kw["transcript"]))
+
+    result = scribe.run_once(days=1, idle_minutes=0)
+
+    assert result == {"ran": True, "documented": 0}
+    assert len(asked) == 2  # one per profile: the compressed chain is one conversation, cron runs are left out
+    for transcript, prefix in zip(asked, ("own", "other")):
+        assert f"Owner: {prefix}-start says line number 0" in transcript
+        assert f"Brain: {prefix}-rest says line number 5" in transcript

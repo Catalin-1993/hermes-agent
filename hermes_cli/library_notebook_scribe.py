@@ -16,7 +16,6 @@ import re
 import sqlite3
 import threading
 import time
-from contextlib import closing
 from pathlib import Path
 from typing import Any, Optional
 
@@ -93,9 +92,11 @@ def pending_sessions(conn: sqlite3.Connection, db, *, idle_seconds: float, min_m
                      since: Optional[float] = None, limit: int = 200, scope: str = "") -> list[dict]:
     """Conversations that are quiet and have something new since they were last documented, oldest first.
     ``scope`` is the profile's name plus a colon for a profile other than the one running (ids repeat across profiles)."""
+    from persistence.conversation.sessions import SessionOrder, SessionQuery, SessionWindow
+
     now = time.time()
-    rows = db.list_sessions_rich(order_by_last_active=True, min_message_count=min_messages, limit=limit,
-                                 exclude_sources=["cron"])
+    query = SessionQuery(order=SessionOrder.LAST_ACTIVE, min_message_count=min_messages, exclude_sources=("cron",))
+    rows = [entry.as_list_row() for entry in db.sessions.list_sessions(query, SessionWindow(limit=limit))]
     seen = {r[0]: r[1] for r in conn.execute("SELECT session_id, msg_count FROM notebook_sessions")}
     picked = []
     for row in rows:
@@ -112,11 +113,13 @@ def pending_sessions(conn: sqlite3.Connection, db, *, idle_seconds: float, min_m
 
 
 def _transcript(db, session_id: str) -> str:
-    from agent.message_content import flatten_message_text
     from agent.redact import redact_for_egress
+    from persistence.conversation.messages import TranscriptRead
+    from session_rules.turns import flatten_message_text
 
     lines = []
-    for message in db.get_messages(session_id, include_ancestors=True):
+    for row in db.messages.read_transcript(session_id, TranscriptRead(include_lineage=True)):
+        message = row.as_wire_row()
         role = message.get("role")
         if role not in ("user", "assistant"):
             continue
@@ -204,7 +207,7 @@ def _project_of(row: dict) -> Optional[dict]:
     from pathlib import Path
 
     from hermes_cli import projects_db
-    from hermes_state_sessions import workspace_key
+    from persistence.conversation.sessions import workspace_key
 
     folder = workspace_key(row)
     if not folder or Path(folder).expanduser() == Path.home():
@@ -391,9 +394,10 @@ def run_once(*, days: Optional[int] = None, limit: Optional[int] = None, idle_mi
     try:
         from hermes_cli.library_notebook_about import refresh
         from hermes_cli.library_notebook_work import refresh as refresh_work
-        from hermes_state import SessionDB
+        from persistence_assembly import open_persistence_reader, profile_scope
 
-        with ldb.connect_closing() as conn, closing(SessionDB(read_only=True)) as own_db:
+        with ldb.connect_closing() as conn, open_persistence_reader(profile_scope().profile_dir) as own_db:
+            own_db.ready()  # a store that cannot open fails the run here, before anything is written
             nb.ensure_skeleton(conn)
             nb.set_meta(conn, "last_run", int(time.time()))
             budget = cfg["max_per_run"] if days is None else (limit or 25)
@@ -407,7 +411,7 @@ def run_once(*, days: Optional[int] = None, limit: Optional[int] = None, idle_mi
             for name, path in _other_profiles() if cfg["include_profiles"] else []:
                 if documented >= budget:
                     break
-                with closing(SessionDB(db_path=path, read_only=True)) as db:
+                with open_persistence_reader(path) as db:
                     rows = pending_sessions(conn, db, scope=f"{name}:", **ask)[:budget - documented]
                     documented += _document_all(conn, [(name, db, r) for r in rows])
             refresh(conn)

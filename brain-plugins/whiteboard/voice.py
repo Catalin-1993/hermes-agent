@@ -1,6 +1,6 @@
 """Dictation for the Whiteboard's bar: the page records the microphone and sends the clip here.
 
-The clip is transcribed the way the app's chat bar transcribes it (``tools.voice_mode.transcribe_recording``,
+The clip is transcribed the way the app's chat bar transcribes it (``speech.voice.mode.transcribe_recording``,
 which filters Whisper hallucinations and reports silence as an empty transcript), so the board's bar and the
 chat bar hear the same words. Nothing is kept: the clip lives in a temp file for the length of the call.
 """
@@ -45,7 +45,7 @@ def transcribe(data_url: object, mime_type: object, run=None) -> dict:
         return {"error": decoded}
     audio, suffix = decoded
     if run is None:
-        from tools.voice_mode import transcribe_recording as run
+        from speech.voice.mode import transcribe_recording as run
     with tempfile.NamedTemporaryFile(prefix="hermes-whiteboard-voice-", suffix=suffix, delete=False) as tmp:
         tmp.write(audio)
         path = tmp.name

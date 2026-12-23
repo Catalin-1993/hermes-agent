@@ -26,7 +26,7 @@ _THREADED = ("telegram", "discord")  # "<chat>:<thread>" is how these name a top
 
 def send_message(platform: str, target: str, message: str) -> str:
     """Send through Hermes; an empty string when it went out, else why not."""
-    from tools.send_message_tool import send_message_tool
+    from gateway.outbound.send import send_message_tool
 
     ref = f"{platform}:{target}" if target else platform
     result = json.loads(send_message_tool({"action": "send", "target": ref, "message": message}))
