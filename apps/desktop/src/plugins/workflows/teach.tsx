@@ -173,6 +173,11 @@ export function TeachMenu({ children, tip }: { children: ReactNode; tip?: boolea
   const show = () => {
     setOpen(false)
     $showing.set(true)
+
+    // Shown, not said: learn mode has nothing to wait for. A lesson under way goes on.
+    if ($lesson.get()?.phase === 'say') {
+      $lesson.set(null)
+    }
   }
 
   return (

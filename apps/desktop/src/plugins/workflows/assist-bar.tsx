@@ -130,17 +130,34 @@ function useDockHeight() {
   const [height, setHeight] = useState(0)
 
   useLayoutEffect(() => {
-    const dock = box.current?.querySelector<HTMLElement>('[data-slot="composer-dock"]')
+    const root = box.current
 
-    if (!dock) {
+    if (!root) {
       return
     }
 
-    const observer = new ResizeObserver(() => setHeight(dock.offsetHeight))
+    const dockOf = () => root.querySelector<HTMLElement>('[data-slot="composer-dock"]')
+    const size = new ResizeObserver(() => setHeight(dockOf()?.offsetHeight ?? 0))
 
-    observer.observe(dock)
+    // The bar is loaded when first shown, so its dock may come after this.
+    const arrival = new MutationObserver(() => watch())
 
-    return () => observer.disconnect()
+    const watch = () => {
+      const dock = dockOf()
+
+      if (dock) {
+        arrival.disconnect()
+        size.observe(dock)
+      }
+    }
+
+    arrival.observe(root, { childList: true, subtree: true })
+    watch()
+
+    return () => {
+      arrival.disconnect()
+      size.disconnect()
+    }
   }, [])
 
   return { box, height }

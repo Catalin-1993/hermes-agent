@@ -47,8 +47,23 @@
 
 @container (max-width: 46rem) {
   .wf-start-cards {
-    max-width: 28rem;
+    max-width: 30rem;
     flex-direction: column;
+  }
+
+  /* Each one then a low row: its icon, its words, and what it is recommended for at the end. */
+  .wf-start-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 0.875rem 1rem;
+  }
+
+  .wf-start-head {
+    display: contents;
+  }
+
+  .wf-start-chip {
+    order: 1;
   }
 }
 

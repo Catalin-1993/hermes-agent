@@ -64,7 +64,7 @@ function StartCard({
       )}
       type="button"
     >
-      <span className="flex items-center justify-between gap-2">
+      <span className="wf-start-head flex items-center justify-between gap-2">
         <KindTile icon={icon} size="xl" tone={tone} />
         {recommended && (
           <span className="wf-start-chip rounded-full bg-[color-mix(in_srgb,var(--ui-accent)_14%,transparent)] px-2 py-0.5 text-[0.65625rem] font-medium text-(--ui-accent)">
@@ -72,7 +72,7 @@ function StartCard({
           </span>
         )}
       </span>
-      <span className="flex flex-col gap-1">
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-[1.0625rem] font-medium text-(--ui-text-primary)">{title}</span>
         <span className="text-[0.78125rem] leading-relaxed text-(--ui-text-tertiary)">{hint}</span>
       </span>
@@ -136,8 +136,8 @@ function Start({
           </header>
         </WorkspacePageHeaderControl>
       )}
-      <div className="flex h-full items-center justify-center overflow-y-auto px-8 pt-8 pb-36">
-        <div className="flex w-full max-w-4xl flex-col items-center gap-7 text-center">
+      <div className="flex h-full overflow-y-auto px-8 pt-8 pb-36">
+        <div className="m-auto flex w-full max-w-4xl flex-col items-center gap-7 text-center">
           <div className="flex flex-col items-center gap-2">
             <h1 className={cn(DISPLAY, 'm-0 text-[2.125rem] leading-[1.05] text-(--ui-text-primary)')}>
               {texts.title}
@@ -164,7 +164,7 @@ function Start({
               <StartCard hint={COPY.teach.hint} icon="mortar-board" title={COPY.teach.title} tone="var(--ui-blue)" />
             </TeachMenu>
           </div>
-          <ImportButton className={cn(BTN_GHOST, 'h-8 w-auto px-3 text-[0.8125rem]')} onImported={onImported}>
+          <ImportButton className={cn(BTN_GHOST, 'h-8 w-auto gap-1.5 px-3 text-[0.8125rem]')} onImported={onImported}>
             <Codicon name="cloud-upload" size="0.8125rem" />
             {COPY.files.import}
           </ImportButton>
