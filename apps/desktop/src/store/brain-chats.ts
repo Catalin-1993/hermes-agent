@@ -7,8 +7,9 @@ import type { SessionStatusBucket } from './session-dot-state'
  *  with instead. Chosen in the section's options and remembered. */
 export const $brainChatsByAgent = persistentAtom<boolean>('hermes.desktop.brainChatsByAgent.v1', false, Codecs.bool)
 
-/** Brain's Chats section is unfolded, as Pinned above it. */
-export const $brainChatsOpen = persistentAtom('hermes.desktop.brainChatsOpen.v1', true, Codecs.bool)
+/** Brain's Chats section is unfolded, as Pinned above it. (v2: the list by day is met open, also where the list it
+ *  replaced had been folded away.) */
+export const $brainChatsOpen = persistentAtom('hermes.desktop.brainChatsOpen.v2', true, Codecs.bool)
 
 /** Lists the chats in one state alone, unfolding the section they are in. */
 export function showOnlyChats(status: SessionStatusBucket) {

@@ -13,6 +13,7 @@ import { atom } from 'nanostores'
 
 import { requestOneShot } from '@/lib/oneshot'
 import { Codecs, persistentAtom } from '@/lib/persisted'
+import { readableError } from '@/store/notifications'
 
 import {
   CATCH_UP_INSTRUCTIONS,
@@ -59,7 +60,10 @@ async function writing<T>(key: string, run: () => Promise<T>): Promise<T | undef
   try {
     return await run()
   } catch (error) {
-    $boardErrors.set({ ...$boardErrors.get(), [key]: error instanceof Error ? error.message : String(error) })
+    $boardErrors.set({
+      ...$boardErrors.get(),
+      [key]: readableError(error, 'Brain could not write this. Try again.').message
+    })
 
     return undefined
   } finally {
@@ -68,8 +72,10 @@ async function writing<T>(key: string, run: () => Promise<T>): Promise<T | undef
   }
 }
 
-// Room for models that think before they answer: a short budget ended replies mid-JSON ("unreadable").
+// Room for models that think before they answer: a short budget ended replies mid-JSON ("unreadable"), and a short wait
+// gave up on a slow one that was still writing.
 const ANSWER_TOKENS = 6000
+const ANSWER_TIMEOUT_MS = 120_000
 
 const RETRY_NOTE = '\n\nReply with the JSON object only — start with { and end with }.'
 
@@ -82,7 +88,8 @@ async function ask<T>(instructions: string, input: string, read: (reply: string)
       maxTokens: ANSWER_TOKENS,
       sessionId: null,
       task: 'title_generation',
-      temperature: 0.2
+      temperature: 0.2,
+      timeoutMs: ANSWER_TIMEOUT_MS
     })
 
     const value = read(reply)

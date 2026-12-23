@@ -30,6 +30,8 @@ export interface OneShotRequest {
    * configured auxiliary backend instead.
    */
   sessionId?: string | null
+  /** How long the model may take. The gateway client's own deadline when absent. */
+  timeoutMs?: number
 }
 
 /**
@@ -48,16 +50,22 @@ export async function requestOneShot(req: OneShotRequest): Promise<string> {
   // A session-bound one-shot borrows that session's model, so it must reach the
   // backend that OWNS the session: the ambient socket answers only for the
   // launch profile and refuses a secondary profile's session_id.
-  const result = await requestForOwnedSession<{ text?: string }>(sessionId, ambientRequestFor(gateway), 'llm.oneshot', {
-    input: req.input,
-    instructions: req.instructions,
-    max_tokens: req.maxTokens,
-    session_id: sessionId ?? undefined,
-    task: req.task,
-    temperature: req.temperature,
-    template: req.template,
-    variables: req.variables
-  })
+  const result = await requestForOwnedSession<{ text?: string }>(
+    sessionId,
+    ambientRequestFor(gateway),
+    'llm.oneshot',
+    {
+      input: req.input,
+      instructions: req.instructions,
+      max_tokens: req.maxTokens,
+      session_id: sessionId ?? undefined,
+      task: req.task,
+      temperature: req.temperature,
+      template: req.template,
+      variables: req.variables
+    },
+    req.timeoutMs
+  )
 
   return (result?.text ?? '').trim()
 }

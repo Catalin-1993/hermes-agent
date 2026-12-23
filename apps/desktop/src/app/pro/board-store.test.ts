@@ -12,15 +12,24 @@ vi.mock('@/store/active-route-request', () => ({
   }
 }))
 
-const oneshot = vi.hoisted(() => ({ replies: [] as string[] }))
+const oneshot = vi.hoisted(() => ({ failure: null as Error | null, replies: [] as string[] }))
 
-vi.mock('@/lib/oneshot', () => ({ requestOneShot: async () => oneshot.replies.shift() ?? '' }))
+vi.mock('@/lib/oneshot', () => ({
+  requestOneShot: async () => {
+    if (oneshot.failure) {
+      throw oneshot.failure
+    }
+
+    return oneshot.replies.shift() ?? ''
+  }
+}))
 
 const { $activeSessionId } = await import('@/store/session')
 const { $boardErrors, $projectMaps, writeProjectMap } = await import('./board-store')
 
 afterEach(() => {
   gateway.calls = []
+  oneshot.failure = null
   $activeSessionId.set(null)
   $projectMaps.set({})
   $boardErrors.set({})
@@ -44,6 +53,15 @@ describe('project map', () => {
     oneshot.replies.push('Sorry, here is the map you asked for.', '{"idea": "Second try."}')
 
     expect((await writeProjectMap('/p'))?.idea).toBe('Second try.')
+  })
+
+  it('tells a model that never answered in plain words, not in the request’s own', async () => {
+    $activeSessionId.set('run-1')
+    oneshot.failure = new Error('request timed out after 120s: llm.oneshot')
+
+    await writeProjectMap('/p')
+
+    expect($boardErrors.get()['map:/p']).toMatch(/taking too long/)
   })
 
   it('says to open a chat when none is on screen, instead of failing with invalid params', async () => {
