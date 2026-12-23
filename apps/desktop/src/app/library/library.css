@@ -944,6 +944,16 @@
   translate: 0 -50%;
 }
 
+/* One indicator, not two: while the rail shows, it says how long the page is and where you are in it. A page too short
+   for a rail keeps its scrollbar. */
+:root .library-page-scroll:has(~ .library-page-rail) {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .library-editor .bn-block-outer {
   scroll-margin-top: 1.5rem;
 }

@@ -8,7 +8,7 @@ import { SidebarProvider } from '@/components/ui/sidebar'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { en } from '@/i18n/en'
 import { createClientSessionState } from '@/lib/chat-runtime'
-import { $brainChatsByAgent, $brainChatsOpen } from '@/store/brain-chats'
+import { $brainChatsByAgent, $brainChatsOpen, $brainListsAside } from '@/store/brain-chats'
 import { $sidebarStatusFilter } from '@/store/layout'
 import { $proMode } from '@/store/pro-mode'
 import { $profiles } from '@/store/profile'
@@ -79,6 +79,7 @@ describe('ProNavSections', () => {
       $proMode.set(false)
       $brainChatsByAgent.set(false)
       $brainChatsOpen.set(true)
+      $brainListsAside.set(false)
       $sidebarStatusFilter.set([])
       clearAllSessionStates()
       $sessions.set([])
@@ -144,6 +145,25 @@ describe('ProNavSections', () => {
 
     fireEvent.click(chatsSection().getByRole('button', { name: new RegExp(en.pro.chats.showAll) }))
     expect(chatsSection().getByText('Plan the launch')).toBeTruthy()
+  })
+
+  it('folds the lists while the menu under your name is open, and gives them back as they were', () => {
+    act(() => $proMode.set(true))
+    show(actions())
+    const title = () => chatsSection().getByRole('button', { name: en.simplifiedAgents.chats })
+
+    act(() => $brainListsAside.set(true))
+    expect(title().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText('Plan the launch')).toBeNull()
+
+    act(() => $brainListsAside.set(false))
+    expect(screen.getByText('Plan the launch')).toBeTruthy()
+
+    // A press on the folded caption asks for the list, whatever it was before.
+    act(() => $brainListsAside.set(true))
+    fireEvent.click(title())
+    act(() => $brainListsAside.set(false))
+    expect(screen.getByText('Plan the launch')).toBeTruthy()
   })
 
   it('folds Chats from its title, as Pinned folds', () => {

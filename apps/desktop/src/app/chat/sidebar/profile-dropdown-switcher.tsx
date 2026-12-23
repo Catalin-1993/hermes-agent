@@ -58,6 +58,7 @@ import { CreateProfileDialog } from '../../profiles/create-profile-dialog'
 import { RenameProfileDialog } from '../../profiles/rename-profile-dialog'
 import { CAPABILITIES_ROUTE, PROFILES_ROUTE, SETTINGS_ROUTE } from '../../routes'
 
+import { AccountMenu, AccountMenuIcon, useAccountMenuInPlace } from './account-menu'
 import { AccountMenuRows } from './brain-menu-rows'
 import { FleetGatewayMenuGroup } from './fleet-gateway-menu-group'
 import { buildRestGroups, type FleetAgent, fleetRouteKey } from './fleet-rail'
@@ -73,9 +74,10 @@ import { useProfileRailRefreshOnActive } from './use-profile-rail-refresh-on-act
  * on click, one menu for everything about who you are here: this gateway's profiles, every other
  * gateway's agents in fleet mode, new / import / manage (in the Webapp also right-click
  * open-in-new-window / set-as-default), a photo for the active profile, the gateways page and
- * Settings. The colored rail (drag-order, hold-to-recolor) stays an opt-in strip above it.
+ * Settings. With a `menuPlace` the menu's rows stand there, in the sidebar itself (account-menu.tsx).
+ * The colored rail (drag-order, hold-to-recolor) stays an opt-in strip above it.
  */
-export function ProfileSwitcher() {
+export function ProfileSwitcher({ menuPlace = null }: { menuPlace?: HTMLElement | null }) {
   const { t } = useI18n()
   const p = t.profiles
   const navigate = useNavigate()
@@ -223,6 +225,8 @@ export function ProfileSwitcher() {
 
   const railFolded = useStore($globalNavCollapsed)
   const pro = useProMode()
+  // Folded to icons the rail has no room for the rows, so there they float.
+  const inPlace = railFolded ? null : menuPlace
 
   return (
     <div
@@ -232,7 +236,7 @@ export function ProfileSwitcher() {
       data-slot="profile-switcher"
       role="group"
     >
-      <DropdownMenu onOpenChange={setMenuOpen} open={menuOpen}>
+      <DropdownMenu modal={!inPlace} onOpenChange={setMenuOpen} open={menuOpen}>
         {/* Folded to icons, the rail hides the name: it says it on hover, as every other icon there does. */}
         <Tip disabled={!railFolded} label={triggerLabel} placement="left-rail">
           <DropdownMenuTrigger asChild>
@@ -267,13 +271,7 @@ export function ProfileSwitcher() {
             </Button>
           </DropdownMenuTrigger>
         </Tip>
-        <DropdownMenuContent
-          align="start"
-          className="profile-menu min-w-56 max-w-72"
-          collisionPadding={8}
-          side="top"
-          sideOffset={6}
-        >
+        <AccountMenu onClose={() => setMenuOpen(false)} open={menuOpen} place={inPlace}>
           <DropdownMenuRadioGroup onValueChange={choose} value={value}>
             {ordered.map(profile => (
               <ProfileItem
@@ -302,7 +300,7 @@ export function ProfileSwitcher() {
             {ordered.length > 1 && (
               <DropdownMenuRadioItem className="min-w-0" value={ALL_PROFILES}>
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <Codicon aria-hidden="true" className="text-(--ui-text-tertiary)" name="layers" size="0.875rem" />
+                  <AccountMenuIcon name="layers" />
                   <span className="truncate">{p.allProfiles}</span>
                 </span>
               </DropdownMenuRadioItem>
@@ -334,7 +332,7 @@ export function ProfileSwitcher() {
           {/* The free tier's standing Sign in rides the account menu, above who you are here. */}
           {freeTierSignIn && (
             <DropdownMenuItem onSelect={() => openFreeTierSignIn()}>
-              <Codicon aria-hidden="true" name="account" size="0.875rem" />
+              <AccountMenuIcon name="account" />
               <span className="truncate">{t.freeTier.signIn}</span>
             </DropdownMenuItem>
           )}
@@ -371,7 +369,7 @@ export function ProfileSwitcher() {
               ))}
             </div>
           </AccountMenuRows>
-        </DropdownMenuContent>
+        </AccountMenu>
       </DropdownMenu>
 
       <input
@@ -467,6 +465,7 @@ interface ProfileItemProps {
 
 function ProfileItem({ color, connectionId, isDefault, label, launchMenu, name, onEdit, unserved }: ProfileItemProps) {
   const { cancelPrewarm, notePointerMove, startPrewarm } = useProfilePrewarm(name, prewarmProfilePick)
+  const inPlace = useAccountMenuInPlace()
 
   const row = (
     <DropdownMenuRadioItem
@@ -478,7 +477,11 @@ function ProfileItem({ color, connectionId, isDefault, label, launchMenu, name, 
       value={name}
     >
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <ProfileRowGlyph color={color} isDefault={isDefault} name={name} unserved={unserved} />
+        {isDefault && inPlace ? (
+          <AccountMenuIcon name="home" />
+        ) : (
+          <ProfileRowGlyph color={color} isDefault={isDefault} name={name} unserved={unserved} />
+        )}
         <span className="truncate">{label}</span>
       </span>
       {unserved && <UnservedProfileNote />}

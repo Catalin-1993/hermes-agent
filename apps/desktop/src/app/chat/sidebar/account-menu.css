@@ -1,0 +1,123 @@
+/* The menu under your name as rows of Brain's left menu (account-menu.tsx): the marks, names and row heights of the
+   destinations above it (app/pro/pro-nav-sections.css), on the frame's own ground. It takes its room from the list over
+   it, which shortens, fades at its end and scrolls, so the two never lie on each other. */
+
+.brain-account-place {
+  display: flex;
+  flex-direction: column;
+
+  /* The menu library floats what it opens; here it stands in the column. */
+  & > [data-radix-popper-content-wrapper] {
+    position: static !important;
+    min-inline-size: 0 !important;
+    transform: none !important;
+  }
+}
+
+.brain-account-menu {
+  /* On a short window the rows scroll, and the destinations keep a few rows in sight. */
+  max-block-size: max(8rem, calc(100dvh - 24rem));
+  padding-block: 0.25rem 0.375rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  outline: none;
+  scrollbar-width: none;
+  interpolate-size: allow-keywords;
+
+  & [role='group'] {
+    display: contents;
+  }
+
+  & [role^='menuitem'] {
+    block-size: var(--brain-row);
+    min-block-size: 0;
+    margin-block-end: 1px;
+    padding: 0 0.125rem 0 var(--brain-row-start);
+    gap: var(--brain-row-gap);
+    border-radius: var(--brain-row-radius);
+    background: none;
+    color: var(--brain-frame-ink);
+    font-size: var(--portal-type-body-size);
+    font-weight: var(--portal-weight-regular);
+    cursor: pointer;
+
+    &:is(:hover, :focus, [data-highlighted], [data-state='open']) {
+      background: var(--brain-frame-hover);
+      color: var(--brain-frame-ink);
+    }
+
+    /* An agent's name comes wrapped with its mark: the same column and gap as every other row. */
+    & > .flex:first-child {
+      gap: var(--brain-row-gap);
+    }
+
+    /* The mark, in the column of the icons above. */
+    & > :is(svg, .codicon):first-child,
+    & > .flex:first-child > :first-child {
+      display: grid;
+      inline-size: var(--brain-row-mark);
+      block-size: var(--brain-row-mark);
+      flex: none;
+      padding: calc((var(--brain-row-mark) - var(--nav-glyph-size)) / 2);
+      place-items: center;
+      color: var(--brain-frame-ink-glyph);
+      font-size: var(--nav-glyph-size) !important;
+    }
+
+    /* An agent's initial on its own colour, and the home of the first one. */
+    & > .flex:first-child > span[style] {
+      padding: 0;
+      border-radius: 0.375rem;
+      font-size: var(--portal-type-micro-size) !important;
+    }
+
+    & > .flex:first-child > span > svg {
+      inline-size: var(--nav-glyph-size);
+      block-size: var(--nav-glyph-size);
+      color: var(--brain-frame-ink-glyph);
+    }
+
+    & > .flex:first-child > button {
+      color: var(--brain-frame-ink-glyph);
+    }
+
+    /* What is chosen, in the column of the arrows at the rows' ends. */
+    & > .ml-auto:last-child {
+      inline-size: 1.75rem;
+      padding: 0;
+      justify-content: center;
+      color: var(--brain-frame-ink);
+    }
+  }
+
+  /* Groups stand apart by room alone. */
+  & [data-slot='dropdown-menu-separator'] {
+    block-size: 0.625rem;
+    margin: 0;
+    background: none;
+  }
+
+  & [data-slot='dropdown-menu-label'] {
+    padding-inline: var(--brain-row-start);
+    color: var(--brain-frame-ink-label);
+    font-size: var(--portal-type-meta-size);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brain-account-menu[data-state='open'] {
+    animation: brain-account-rise var(--portal-motion-slow) var(--portal-ease);
+  }
+
+  .brain-account-menu[data-state='closed'] {
+    animation: brain-account-rise var(--portal-motion-fast) var(--portal-ease) reverse forwards;
+  }
+}
+
+@keyframes brain-account-rise {
+  from {
+    block-size: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
+}

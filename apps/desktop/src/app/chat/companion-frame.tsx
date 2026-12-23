@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router'
 
 import { PROFILES_ROUTE, SETTINGS_ROUTE } from '@/app/routes'
 import { TITLEBAR_HEIGHT } from '@/app/shell/titlebar'
-import { ProNotificationsBell, useSidebarEdges } from '@/app/shell/titlebar-controls'
+import { useSidebarEdges } from '@/app/shell/titlebar-controls'
+import { usePaneVisible } from '@/components/pane-shell/pane-visibility'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -113,7 +114,6 @@ function CompanionHandles({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <ProNotificationsBell />
       <Tip label={copy.closeChat}>
         <Button
           aria-label={copy.closeChat}
@@ -131,7 +131,7 @@ function CompanionHandles({
 }
 
 /** A chat opened beside a page runs without tab chrome (see `bare` in the layout tree): this frame gives it its
- *  two handles. Any other chat passes through untouched. */
+ *  two handles, for as long as no tab row stands over it. Any other chat passes through untouched. */
 export function CompanionFrame({
   children,
   companion,
@@ -149,10 +149,23 @@ export function CompanionFrame({
   // The room this chat asked of the window's controls; read back so `measure` sees them where they stand unmoved.
   const inset = useRef(0)
 
+  const visible = usePaneVisible()
+
   const measure = useCallback(() => {
     const rect = frame.current?.getBoundingClientRect()
 
-    if (rect && rect.width > 0) {
+    // Only a chat on screen with no tab row over it. Under one, its tab closes it and the window's buttons stand at the
+    // row's end; behind another tab it has nothing to show.
+    const alone = visible && !frame.current?.closest('[data-tree-group][data-zone-header]')
+
+    if (!alone) {
+      if (inset.current !== 0) {
+        inset.current = 0
+        setControlsInset(0)
+      }
+
+      setEdge(null)
+    } else if (rect && rect.width > 0) {
       // The window's own controls (the right sidebar's button, the bell, settings) fill the right end of this strip.
       // A chat that reaches under them keeps its handles at its own edge — the corner — and moves those controls left
       // by the handles' width, so the two never land on each other.
@@ -175,7 +188,7 @@ export function CompanionFrame({
 
       setEdge(current => (current?.right === right ? current : { right }))
     }
-  }, [])
+  }, [visible])
 
   // Where the chat's right edge is changes with the window, the neighbouring panes and a divider being dragged.
   useLayoutEffect(() => {

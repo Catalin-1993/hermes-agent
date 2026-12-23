@@ -25,9 +25,7 @@ import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $sidebarOpen, CHAT_SIDEBAR_PANE_ID, toggleSidebarOpen } from '@/store/layout'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $proMode, useProMode } from '@/store/pro-mode'
-import { TILE_PANE_PREFIX } from '@/store/session-focus'
 import { usePortalShell } from '@/store/shell-variant'
-import { $companionChats } from '@/store/side-chat'
 import { $tabStripDefault } from '@/store/tabstrip-prefs'
 
 import { $widthClass } from './breakpoints'
@@ -444,8 +442,6 @@ export const portalSheetHead: SheetHead = {
 export function PortalConversationHeader({ groupId, paneId }: { groupId?: string; paneId: string }) {
   const { pathname } = useLocation()
   const page = useStore($workspaceIsPage)
-  // A chat docked beside a page carries its own few controls on its corner (companion-frame.tsx).
-  const companion = useStore($companionChats).includes(paneId.slice(TILE_PANE_PREFIX.length))
   const toolsZone = useStore($windowToolsZone)
   const advanced = useStore($showsAdvancedChrome)
   const cornerZone = useStore($windowCornerZone)
@@ -453,7 +449,7 @@ export function PortalConversationHeader({ groupId, paneId }: { groupId?: string
   const outer = !useProMode() || !groupId || !cornerZone || cornerZone === groupId
   const toolsInPanel = advanced && toolsZone !== null
 
-  if (companion || isOverlayView(appViewForPath(pathname)) || (paneId === 'workspace' && page)) {
+  if (isOverlayView(appViewForPath(pathname)) || (paneId === 'workspace' && page)) {
     return null
   }
 

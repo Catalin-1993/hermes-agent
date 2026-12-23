@@ -9,7 +9,6 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useConnectionsCopy } from '@/app/capabilities/connectors/redesign/connections-copy'
-import { Codicon } from '@/components/ui/codicon'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { PROFILE_IDENTITY_AREA } from '@/contrib/profile-identity'
 import { useContributions } from '@/contrib/react/use-contributions'
@@ -20,6 +19,7 @@ import { $activeGatewayProfile, normalizeProfileKey } from '@/store/profile'
 
 import { CAPABILITIES_ROUTE, CONNECTIONS_ROUTE, PROFILES_ROUTE, SETTINGS_ROUTE } from '../../routes'
 
+import { AccountMenuIcon } from './account-menu'
 import { IdentityMenu } from './identity-menu'
 
 /** The agent menu's rows below the profile list: Brain's in Pro Mode, otherwise the ones passed in. */
@@ -51,7 +51,7 @@ function BrainMenuRows() {
 
   const row = ({ icon, label, route }: (typeof rows)[number]) => (
     <DropdownMenuItem key={route} onSelect={() => navigate(route)}>
-      <Codicon aria-hidden="true" name={icon} size="0.875rem" />
+      <AccountMenuIcon name={icon} />
       <span className="truncate">{label}</span>
     </DropdownMenuItem>
   )

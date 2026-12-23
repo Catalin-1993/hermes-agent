@@ -315,12 +315,14 @@ function hasRunningTransformTransition(element: HTMLElement): boolean {
     return false
   }
 
-  return element.getAnimations().some(
-    animation =>
-      animation.playState === 'running' &&
-      'transitionProperty' in animation &&
-      (animation as CSSTransition).transitionProperty === 'transform'
-  )
+  return element
+    .getAnimations()
+    .some(
+      animation =>
+        animation.playState === 'running' &&
+        'transitionProperty' in animation &&
+        (animation as CSSTransition).transitionProperty === 'transform'
+    )
 }
 
 function useViewportHorizontalClamp(
@@ -541,6 +543,31 @@ function DropdownMenuContent({
           />
         </HoverSubmenusContext.Provider>
       </MenuPortalContainerContext.Provider>
+    </DropdownMenuPrimitive.Portal>
+  )
+}
+
+/** A menu whose rows stand in the page instead of floating over it: it is drawn in `container`, where the page makes
+ *  room for it, with no surface of its own. Keys, picking and closing are the menu's own. Its root takes
+ *  `modal={false}`, so what is around it still answers a click. */
+function DropdownMenuInPlaceContent({
+  container,
+  ...props
+}: Omit<React.ComponentProps<typeof DropdownMenuPrimitive.Content>, 'side'> & { container: HTMLElement }) {
+  const [hoverSubmenus] = React.useState(createHoverSubmenus)
+
+  React.useEffect(() => hoverSubmenus.dispose, [hoverSubmenus])
+
+  return (
+    <DropdownMenuPrimitive.Portal container={container}>
+      <HoverSubmenusContext.Provider value={hoverSubmenus}>
+        <DropdownMenuPrimitive.Content
+          avoidCollisions={false}
+          data-slot="dropdown-menu-in-place"
+          side="top"
+          {...props}
+        />
+      </HoverSubmenusContext.Provider>
     </DropdownMenuPrimitive.Portal>
   )
 }
@@ -857,6 +884,7 @@ export {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuInPlaceContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuPortal,

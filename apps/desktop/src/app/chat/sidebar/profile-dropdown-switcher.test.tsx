@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { $brainListsAside } from '@/store/brain-chats'
 import { $proMode } from '@/store/pro-mode'
 import { $profiles, refreshActiveProfile } from '@/store/profile'
 import { $profileRailVisible } from '@/store/profile-rail-prefs'
@@ -284,4 +285,39 @@ it('lists the Brain destinations in Pro Mode instead of the profile action icons
   } finally {
     act(() => $proMode.set(false))
   }
+})
+
+// Brain's left menu: the rows stand in the menu itself, and what is around them still answers a click.
+it('draws its rows in the place it is given, the lists aside, until a click elsewhere in the menu has done its work', async () => {
+  const newChat = vi.fn()
+  const place = window.document.createElement('div')
+
+  place.className = 'brain-account-place'
+  act(() => $proMode.set(true))
+
+  render(
+    <div data-slot="global-nav">
+      <button onClick={() => newChat($brainListsAside.get())} type="button">
+        New chat
+      </button>
+      <div ref={node => void node?.append(place)} />
+      <ProfileSwitcher menuPlace={place} />
+    </div>
+  )
+
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Profiles: default' }), { button: 0, ctrlKey: false })
+  expect(place.contains(await screen.findByRole('menuitem', { name: 'Hermes Market' }))).toBe(true)
+  expect($brainListsAside.get()).toBe(true)
+
+  const elsewhere = screen.getByRole('button', { name: 'New chat' })
+
+  fireEvent.pointerDown(elsewhere)
+  expect(screen.queryByRole('menu')).not.toBeNull()
+  fireEvent.click(elsewhere)
+
+  // Nothing had moved under the pointer when the click landed.
+  expect(newChat).toHaveBeenCalledWith(true)
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  expect($brainListsAside.get()).toBe(false)
+  act(() => $proMode.set(false))
 })

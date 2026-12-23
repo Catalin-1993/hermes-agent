@@ -46,6 +46,9 @@ stau sus.
   Board, Settings.
 - **O conversație fără nume se numește „New chat”**, iar textele spun „Brain”, nu „Hermes”.
 - **Iconițele de stare din colțul din dreapta jos** stau acum la baza meniului din stânga.
+- **Meniul numelui tău, jos în stânga, nu mai stă într-un chenar:** rândurile lui urcă direct în meniu, aliniate cu New chat,
+  Automations și Library. Cât e deschis, Projects, Pinned și Chats se strâng, apoi revin cum erau.
+- **În paginile din Library rămân doar liniuțele din dreapta.** Bara de derulare apare numai la paginile prea scurte pentru ele.
 - **În conversația unei rutine se văd cuvintele tale**, nu și instrucțiunile tehnice pe care le adaugă aplicația.
 
 **Reparat:**
@@ -57,6 +60,7 @@ stau sus.
 - Două boarduri care lucrează în același dosar rămân la același proiect. Înainte, la fiecare pornire apărea jos eroarea „folder already belongs to project”.
 - **Teach a task în Automations:** al treilea buton de sus, lângă New routine și New workflow. Descrii sarcina sau i-o arăți în browser, într-o conversație nouă.
 - Notificările stau deasupra câmpului de scris, nu peste el.
+- Clopoțelul și butonul de închidere nu mai apar de două ori în dreapta sus când deschizi o a doua conversație lângă o pagină.
 - Bara de jos are un singur buton de închidere, cel din meniul din stânga. Când meniul e ascuns, butonul apare la capătul barei.
 - Rezumatul din Activity așteaptă mai mult un model lent, iar dacă nu vine niciun răspuns, o spune în cuvinte simple.
 

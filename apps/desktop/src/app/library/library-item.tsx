@@ -585,7 +585,7 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
       </PageActionsRow>
 
       <div
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [&:fullscreen]:bg-(--ui-surface-background)"
+        className="library-page-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [&:fullscreen]:bg-(--ui-surface-background)"
         ref={pageScroller}
       >
         {agentEdit && <AgentEditNote edit={agentEdit} onDismiss={() => setAgentEdit(null)} onUndo={undoAgentEdit} />}

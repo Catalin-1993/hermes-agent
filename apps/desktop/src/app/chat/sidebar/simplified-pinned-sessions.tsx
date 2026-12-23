@@ -15,6 +15,7 @@ import {
   $portalPinnedSectionOpen,
   $portalPinnedShowDetails
 } from '@/store/agent-sidebar-preferences'
+import { $brainListsAside, toggleBrainSection } from '@/store/brain-chats'
 import { recordIaAction } from '@/store/ia-metrics'
 
 import { FocusedSessionList } from './focused-session-list'
@@ -321,7 +322,8 @@ function PinnedDetailsToggle({ hideLabel, showLabel }: DetailsToggleProps) {
  *  shelf (see PortalPinnedShelf). */
 export function SimplifiedPinnedSessions(props: ComponentProps<typeof FocusedSessionList>) {
   const { t } = useI18n()
-  const pinsOpen = useStore($portalPinnedSectionOpen)
+  const aside = useStore($brainListsAside)
+  const pinsOpen = useStore($portalPinnedSectionOpen) && !aside
   const height = useStore($portalPinnedSectionHeight)
   const showDetails = useStore($portalPinnedShowDetails)
   const sectionRef = useRef<HTMLElement | null>(null)
@@ -354,7 +356,7 @@ export function SimplifiedPinnedSessions(props: ComponentProps<typeof FocusedSes
         label={t.sidebar.pinned}
         onToggle={() => {
           recordIaAction(pinsOpen ? 'ia.section.pinned_collapsed' : 'ia.section.pinned_expanded')
-          $portalPinnedSectionOpen.set(!pinsOpen)
+          toggleBrainSection($portalPinnedSectionOpen)
         }}
         open={pinsOpen}
       />

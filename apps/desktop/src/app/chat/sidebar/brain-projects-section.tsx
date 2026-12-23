@@ -16,7 +16,7 @@ import { Tip } from '@/components/ui/tooltip'
 import type { SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { Plus } from '@/lib/icons'
-import { $brainProjectsAll, $brainProjectsOpen } from '@/store/brain-chats'
+import { $brainListsAside, $brainProjectsAll, $brainProjectsOpen, toggleBrainSection } from '@/store/brain-chats'
 import { $newProjectDropPlacement, openProjectCreate } from '@/store/projects'
 import { sessionPinId } from '@/store/session'
 
@@ -55,7 +55,8 @@ export function BrainProjectsSection({
   scanning
 }: ProjectsSectionProps) {
   const p = useI18n().t.pro.projects
-  const open = useStore($brainProjectsOpen)
+  const aside = useStore($brainListsAside)
+  const open = useStore($brainProjectsOpen) && !aside
   const every = useStore($brainProjectsAll)
   const listed = projects.filter(project => !project.isNoProject)
   const ids = listed.map(project => project.id)
@@ -106,7 +107,7 @@ export function BrainProjectsSection({
             </div>
           }
           label={label}
-          onToggle={() => $brainProjectsOpen.set(!open)}
+          onToggle={() => toggleBrainSection($brainProjectsOpen)}
           open={open}
         />
         {open && (

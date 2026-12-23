@@ -1,3 +1,5 @@
+import { atom, type WritableAtom } from 'nanostores'
+
 import { type Codec, Codecs, persistentAtom } from '@/lib/persisted'
 
 import { $sidebarStatusFilter, SIDEBAR_SORT_KEYS, type SidebarSortKey } from './layout'
@@ -10,6 +12,15 @@ export const $brainChatsByAgent = persistentAtom<boolean>('hermes.desktop.brainC
 /** Brain's Chats section is unfolded, as Pinned above it. (v2: the list by day is met open, also where the list it
  *  replaced had been folded away.) */
 export const $brainChatsOpen = persistentAtom('hermes.desktop.brainChatsOpen.v2', true, Codecs.bool)
+
+/** The menu under your name is open at the foot of the left menu, in the room of the lists above it: Projects, Pinned
+ *  and Chats stay folded until it closes. Not a choice of theirs, so it is not remembered. */
+export const $brainListsAside = atom(false)
+
+/** A section's caption was pressed. While the lists stand aside a press asks for this one back, open. */
+export function toggleBrainSection(section: WritableAtom<boolean>) {
+  section.set($brainListsAside.get() || !section.get())
+}
 
 /** Lists the chats in one state alone, unfolding the section they are in. */
 export function showOnlyChats(status: SessionStatusBucket) {

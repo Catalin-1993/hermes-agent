@@ -3,7 +3,10 @@
  * Chats; the one it was last opened from marks it (pro-nav-sections.css), so one row alone is ever the open one.
  */
 
-import { type MouseEvent, type ReactNode, useState } from 'react'
+import { useStore } from '@nanostores/react'
+import { type MouseEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+
+import { $brainListsAside } from '@/store/brain-chats'
 
 const PROJECT = '[data-sessions-project]'
 
@@ -12,6 +15,17 @@ const OPENS = `:is(.portal-session-row, ${PROJECT}) :not([data-row-actions], [da
 
 export function BrainMenuScroll({ children }: { children: ReactNode }) {
   const [openedFrom, setOpenedFrom] = useState<'chats' | 'projects'>('chats')
+
+  const scroller = useRef<HTMLDivElement>(null)
+  const at = useRef(0)
+  const aside = useStore($brainListsAside)
+
+  // Folded for the menu under your name, the lists come back where they were being read.
+  useLayoutEffect(() => {
+    if (!aside && scroller.current) {
+      scroller.current.scrollTop = at.current
+    }
+  }, [aside])
 
   const note = ({ target }: MouseEvent) => {
     if (target instanceof Element && target.matches(OPENS)) {
@@ -25,6 +39,12 @@ export function BrainMenuScroll({ children }: { children: ReactNode }) {
       data-opened-from={openedFrom}
       data-slot="brain-menu-scroll"
       onClickCapture={note}
+      onScroll={({ currentTarget }) => {
+        if (!$brainListsAside.get()) {
+          at.current = currentTarget.scrollTop
+        }
+      }}
+      ref={scroller}
     >
       {children}
     </div>

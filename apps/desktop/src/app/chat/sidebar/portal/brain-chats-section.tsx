@@ -9,7 +9,7 @@ import { useStore } from '@nanostores/react'
 import type { ReactNode } from 'react'
 
 import { useI18n } from '@/i18n'
-import { $brainChatsOpen } from '@/store/brain-chats'
+import { $brainChatsOpen, $brainListsAside, toggleBrainSection } from '@/store/brain-chats'
 
 import { PortalSectionHeader } from './portal-section-header'
 
@@ -23,7 +23,9 @@ interface BrainChatsSectionProps {
 
 export function BrainChatsSection({ action, children, searching }: BrainChatsSectionProps) {
   const label = useI18n().t.simplifiedAgents.chats
-  const open = useStore($brainChatsOpen) || searching
+  const aside = useStore($brainListsAside)
+  const unfolded = useStore($brainChatsOpen) || searching
+  const open = unfolded && !aside
 
   return (
     <section
@@ -37,7 +39,7 @@ export function BrainChatsSection({ action, children, searching }: BrainChatsSec
       <PortalSectionHeader
         action={<div className="brain-section-actions">{action}</div>}
         label={label}
-        onToggle={() => $brainChatsOpen.set(!$brainChatsOpen.get())}
+        onToggle={() => toggleBrainSection($brainChatsOpen)}
         open={open}
       />
       {open && <div className="portal-section-body">{children}</div>}

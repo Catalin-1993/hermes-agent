@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { PaneVisibleContext } from '@/components/pane-shell/pane-visibility'
 import { $sessionTiles } from '@/store/session-states'
 
 import { CompanionFrame } from './companion-frame'
@@ -29,7 +30,6 @@ vi.mock('@/i18n', () => ({
 const toggleRight = vi.fn()
 
 vi.mock('@/app/shell/titlebar-controls', () => ({
-  ProNotificationsBell: () => null,
   useSidebarEdges: () => ({ right: { open: false, toggle: toggleRight } })
 }))
 
@@ -124,4 +124,32 @@ it('folds the side panel toggle into the ⋯ menu', async () => {
   fireEvent.click(await screen.findByText('Show right sidebar'))
 
   expect(toggleRight).toHaveBeenCalled()
+})
+
+// Under a tab row the chat is a tab like any other: its tab closes it and the window's own buttons end the row, so a
+// second set of them would stand beside the first, out of line.
+it('draws no buttons of its own under a tab row, or behind another tab', () => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rectOf(880, 1200))
+
+  const chat = (
+    <MemoryRouter>
+      <CompanionFrame companion onClose={() => undefined} storedSessionId="s1">
+        <p>chat</p>
+      </CompanionFrame>
+    </MemoryRouter>
+  )
+
+  const tabbed = render(
+    <div data-tree-group="g" data-zone-header="">
+      {chat}
+    </div>
+  )
+
+  expect(screen.getByText('chat')).toBeTruthy()
+  expect(screen.queryByLabelText('Close chat')).toBeNull()
+  expect(controlsInset() || '0px').toBe('0px')
+  tabbed.unmount()
+
+  render(<PaneVisibleContext value={false}>{chat}</PaneVisibleContext>)
+  expect(screen.queryByLabelText('Close chat')).toBeNull()
 })

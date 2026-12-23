@@ -1,7 +1,8 @@
 /**
  * Brain (Pro Mode) at the foot of the community (Portal) rail: Brain's account row (chat/sidebar/account-row.tsx) —
  * the profile button, whose menu holds Sign in, profiles, Personalization, Capabilities, Identity and new / import /
- * manage, with the Settings gear beside it — and under it the line of what runs and what it uses (brain-status.tsx).
+ * manage, with the Settings gear beside it; the menu's rows rise over it on the frame itself
+ * (chat/sidebar/account-menu.tsx) — and under it the line of what runs and what it uses (brain-status.tsx).
  * The rail's own Settings row and Sign in row stand down for it
  * (simplified-global-nav.tsx, portal-free-tier-sign-in.tsx); Brain's bell stands at the chat's top right
  * (titlebar-controls.tsx). With Pro Mode off the foot keeps the community bell, as it ships.
@@ -13,7 +14,7 @@ import './pro-chrome.css'
 import './pro-surfaces.css'
 import './pro-rail-foot.css'
 
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { useProMode } from '@/store/pro-mode'
 
@@ -23,12 +24,17 @@ import { NotificationBell } from '../discovery/notification-tray'
 import { BrainStatus } from './brain-status'
 
 export function ProRailFoot({ readouts }: { readouts: ReactNode }) {
-  return useProMode() ? (
+  return useProMode() ? <BrainFoot readouts={readouts} /> : <NotificationBell />
+}
+
+function BrainFoot({ readouts }: { readouts: ReactNode }) {
+  const [menuPlace, setMenuPlace] = useState<HTMLDivElement | null>(null)
+
+  return (
     <div className="brain-rail-account" data-slot="brain-rail-account">
-      <SidebarAccountRow />
+      <div className="brain-account-place" ref={setMenuPlace} />
+      <SidebarAccountRow menuPlace={menuPlace} />
       <BrainStatus readouts={readouts} />
     </div>
-  ) : (
-    <NotificationBell />
   )
 }
