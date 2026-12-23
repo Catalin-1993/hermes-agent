@@ -54,6 +54,9 @@ stau sus.
 - Bara de scris de pe Automations nu mai e strânsă când Pro Mode e oprit.
 - Panoul din dreapta se deschide și într-o fereastră îngustă, iar taburile care nu încap se găsesc sub „+N”.
 - Cu multe conversații deschise, tabul ales rămâne la vedere și după repornire. Rândul derulat cu mâna stă unde l-ai lăsat.
+- Două boarduri care lucrează în același dosar rămân la același proiect. Înainte, la fiecare pornire apărea jos eroarea „folder already belongs to project”.
+- Notificările stau deasupra câmpului de scris, nu peste el.
+- Bara de jos are un singur buton de închidere, cel din meniul din stânga. Când meniul e ascuns, butonul apare la capătul barei.
 - Rezumatul din Activity așteaptă mai mult un model lent, iar dacă nu vine niciun răspuns, o spune în cuvinte simple.
 
 ### Meniul din stânga și panoul din dreapta — 21 decembrie 2026

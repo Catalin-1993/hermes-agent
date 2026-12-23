@@ -30,6 +30,7 @@ import {
   StatusbarItemView,
   StatusbarVisibilityRows
 } from '@/app/shell/statusbar-controls'
+import { $narrowViewport } from '@/components/pane-shell/tree/store'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Tip, TipKeybindLabel } from '@/components/ui/tooltip'
 import { $browserShortViewport, $virtualKeyboardOpen } from '@/lib/browser-viewport'
@@ -37,6 +38,7 @@ import { ESCAPE_PRIORITY, pushEscapeLayer } from '@/lib/escape-layers'
 import { useRootAttribute } from '@/lib/root-attribute'
 import { $gateway } from '@/store/gateway'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
+import { $sidebarOpen } from '@/store/layout'
 import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-status-bar'
 import { useProMode } from '@/store/pro-mode'
 import { $gatewayState } from '@/store/session'
@@ -191,7 +193,10 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
   const advanced = useStore($showsAdvancedChrome)
   const open = useStore($portalStatusBarOpen)
   const pro = useProMode()
-  // Put away in Brain (Pro Mode), its toggle is in the left menu's last line (pro/brain-status.tsx).
+  const menuOpen = useStore($sidebarOpen)
+  const narrow = useStore($narrowViewport)
+  // In Brain (Pro Mode) its toggle is in the left menu's last line (pro/brain-status.tsx); the bar draws its own only
+  // while that menu is out of sight: put away, or a sheet over a narrow window.
   const shown = portal && advanced && (open || !pro)
   const effectiveOpen = shown && open
   const copy = usePortalStatusBarCopy()
@@ -215,17 +220,19 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
   const frame = (
     <div data-open={open || undefined} data-slot="portal-status-bar">
       <PortalStatusBarMenuContext.Provider value={open}>{children}</PortalStatusBarMenuContext.Provider>
-      <Tip label={<TipKeybindLabel actionId="view.toggleStatusbar" text={label} />}>
-        <button
-          aria-expanded={open}
-          aria-label={label}
-          data-slot="portal-status-bar-toggle"
-          onClick={() => setPortalStatusBarOpen(!open)}
-          type="button"
-        >
-          <span aria-hidden />
-        </button>
-      </Tip>
+      {!(pro && menuOpen && !narrow) && (
+        <Tip label={<TipKeybindLabel actionId="view.toggleStatusbar" text={label} />}>
+          <button
+            aria-expanded={open}
+            aria-label={label}
+            data-slot="portal-status-bar-toggle"
+            onClick={() => setPortalStatusBarOpen(!open)}
+            type="button"
+          >
+            <span aria-hidden />
+          </button>
+        </Tip>
+      )}
     </div>
   )
 

@@ -3,7 +3,8 @@
  *
  * - `linkProjects()` ties what already belongs together (a board whose project id or work folder is the
  *   project's) and gives each board no project holds a project of its own: its work folder, else the board's Lead
- *   folder. Each project also holds its board's Lead folder, so the Lead chat is listed under the project.
+ *   folder. A second board working in a project's folder stays with that project: one folder is one project. Each
+ *   project also holds the Lead folder of every board it has, so their Lead chats are listed under it.
  * - `boardForProject(project)` answers the project's board, making one (named after the project, working in its
  *   folder) the first time the project is opened.
  */
@@ -123,8 +124,13 @@ export function linkProjects(projects: NamedProject[]): Promise<void> {
   return running
 }
 
+/** Whether the board works for the project: it names it, or works in one of its folders. */
+const worksFor = (board: BoardMeta, project: NamedProject) =>
+  board.project_id === project.id || project.folders.some(folder => samePath(folder, board.default_workdir))
+
 async function link(projects: NamedProject[]) {
   const boards = (await freshBoards()).filter(board => board.slug !== DEFAULT_BOARD)
+  const known = [...projects]
   const held = new Set<string>()
 
   for (const project of projects) {
@@ -148,6 +154,16 @@ async function link(projects: NamedProject[]) {
       continue
     }
 
+    const owner = known.find(project => worksFor(board, project))
+
+    if (owner) {
+      if (!holdsLead(owner, board.slug)) {
+        await holdLeadFolder(owner, board)
+      }
+
+      continue
+    }
+
     const folder =
       board.default_workdir ||
       (
@@ -164,19 +180,22 @@ async function link(projects: NamedProject[]) {
       name: board.name || board.slug
     })
 
-    if (id && board.default_workdir) {
-      await holdLeadFolder(
-        {
-          boardSlug: board.slug,
-          color: null,
-          folder,
-          folders: [folder],
-          icon: null,
-          id,
-          name: board.name || board.slug
-        },
-        board
-      )
+    if (id) {
+      const made: NamedProject = {
+        boardSlug: board.slug,
+        color: null,
+        folder,
+        folders: [folder],
+        icon: null,
+        id,
+        name: board.name || board.slug
+      }
+
+      known.push(made)
+
+      if (board.default_workdir) {
+        await holdLeadFolder(made, board)
+      }
     }
   }
 }

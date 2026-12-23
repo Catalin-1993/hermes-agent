@@ -7,9 +7,13 @@ import { I18nProvider } from '@/i18n'
 import { en } from '@/i18n/en'
 import { createClientSessionState } from '@/lib/chat-runtime'
 import { setInterfaceMode } from '@/store/interface-mode'
-import { $sidebarStatusFilter } from '@/store/layout'
+import { $sidebarStatusFilter, setSidebarOpen } from '@/store/layout'
 import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-status-bar'
+import { setProMode } from '@/store/pro-mode'
 import { clearAllSessionStates, publishSessionState } from '@/store/session-states'
+import { $shellChoice } from '@/store/shell-variant'
+
+import { PortalStatusBar } from '../redesign/portal-status-bar'
 
 import { BrainStatus } from './brain-status'
 
@@ -31,6 +35,9 @@ afterEach(() => {
     $sidebarStatusFilter.set([])
     setPortalStatusBarOpen(false)
     setInterfaceMode('advanced')
+    setSidebarOpen(true)
+    setProMode(false)
+    $shellChoice.set(null)
   })
 })
 
@@ -62,4 +69,23 @@ it('leaves both out of Simple mode', () => {
 
   expect(screen.queryByRole('button', { name: words.readouts })).toBeNull()
   expect(document.querySelector('[data-slot="brain-status-strip"]')).toBeNull()
+})
+
+it('closes the open strip from the left menu alone, and from the strip itself once the menu is put away', () => {
+  $shellChoice.set(true)
+  setProMode(true)
+  setPortalStatusBarOpen(true)
+
+  render(
+    <RootTooltipProvider>
+      <PortalStatusBar />
+      <BrainStatus readouts={null} />
+    </RootTooltipProvider>
+  )
+
+  expect(screen.getAllByRole('button', { name: 'Collapse status bar' })).toHaveLength(1)
+
+  act(() => setSidebarOpen(false))
+  fireEvent.click(document.querySelector('[data-slot="portal-status-bar-toggle"]')!)
+  expect($portalStatusBarOpen.get()).toBe(false)
 })

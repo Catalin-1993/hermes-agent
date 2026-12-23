@@ -2,7 +2,7 @@ import { type NamedProject, projectsApi } from '@hermes/plugin-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as KanbanApi from './api'
-import { createBoard, fetchBoards } from './api'
+import { createBoard } from './api'
 import { boardForProject, boardSlugFor, linkProjects } from './project-link'
 import type { BoardMeta } from './types'
 
@@ -33,8 +33,7 @@ const project = (over: Partial<NamedProject>): NamedProject => ({
 describe('project ↔ board', () => {
   beforeEach(() => {
     boards = [{ name: 'Default', slug: 'default' }]
-    vi.mocked(createBoard).mockClear()
-    vi.mocked(fetchBoards).mockClear()
+    vi.clearAllMocks()
     vi.spyOn(projectsApi, 'addFolder').mockResolvedValue()
     vi.spyOn(projectsApi, 'create').mockResolvedValue('p_new')
     vi.spyOn(projectsApi, 'setBoard').mockResolvedValue()
@@ -68,6 +67,30 @@ describe('project ↔ board', () => {
       expect.objectContaining({ boardSlug: 'shop', folder: '/kanban/boards/shop/lead', name: 'Shop' })
     )
     expect(projectsApi.create).not.toHaveBeenCalledWith(expect.objectContaining({ boardSlug: 'default' }))
+  })
+
+  it('leaves a second board in a project’s folder with that project, making no duplicate', async () => {
+    boards.push(
+      { default_workdir: '/work/cafe', name: 'Old cafe', slug: 'cafe' },
+      { default_workdir: '/work/cafe', name: 'Cafe', project_id: 'p_cafe', slug: 'cafe-2' }
+    )
+
+    await linkProjects([project({ boardSlug: 'cafe-2', folders: ['/work/cafe', '/kanban/boards/cafe-2/lead'] })])
+
+    expect(projectsApi.create).not.toHaveBeenCalled()
+    expect(projectsApi.setBoard).not.toHaveBeenCalled()
+    expect(projectsApi.addFolder).toHaveBeenCalledWith('p_cafe', '/kanban/boards/cafe/lead', 'Lead')
+  })
+
+  it('makes one project for two boards working in the same folder', async () => {
+    boards.push(
+      { default_workdir: '/work/crypto', name: 'Crypto', slug: 'crypto' },
+      { default_workdir: '/work/crypto', name: 'Crypto again', slug: 'crypto-2' }
+    )
+
+    await linkProjects([])
+
+    expect(projectsApi.create).toHaveBeenCalledTimes(1)
   })
 
   it('makes a project its board once, however many surfaces ask', async () => {

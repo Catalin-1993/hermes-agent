@@ -822,9 +822,10 @@
   }
 }
 
-/* ── Toasts ── they rest above Brain's writing bar as they do above the community's, never over it. */
+/* ── Toasts ── they rest above the open chat's writing bar, never over it. The chats live in the kept-alive hosts,
+   outside the zones' own frames, and only the one on screen is measured. */
 :root[data-shell='portal'][data-pro-mode]
-  [data-zone-pane='workspace']
+  [data-pane-host]:not([data-pane-hidden])
   [data-chat-surface]:not([data-chat-landing='true'])
   [data-slot='composer-dock']:not([data-popped-out]) {
   anchor-name: --portal-toast-floor;
