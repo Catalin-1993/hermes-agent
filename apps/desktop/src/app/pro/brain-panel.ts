@@ -1,7 +1,8 @@
 /**
- * Brain (Pro Mode): what the side panel's first tab shows. The three lines open Activity; the panel's own button opens
- * the tools menu (tools-menu.tsx) in the same place, full height. Each button closes the panel when it is pressed
- * again, and the menu gives the tab back to Activity as soon as something else is in front.
+ * Brain (Pro Mode): what the side panel's first tab shows. The bell opens the notifications (brain-notices.tsx), the
+ * three lines Activity, and the panel's own button the tools menu (tools-menu.tsx): one place, one ground. Each button
+ * swaps to its page, or closes the panel when that page is already up, and the tab is Activity again as soon as
+ * something else is in front.
  */
 
 import { atom, computed } from 'nanostores'
@@ -15,7 +16,7 @@ import {
 } from '@/app/redesign/developer-tool-panel'
 import { $overviewOpen, openOverviewPane } from '@/store/overview-pane'
 
-export type BrainPanelView = 'activity' | 'tools'
+export type BrainPanelView = 'activity' | 'notifications' | 'tools'
 
 export const $brainPanelView = atom<BrainPanelView>('activity')
 
@@ -43,9 +44,8 @@ export function toggleBrainPanel(view: BrainPanelView): void {
   }
 }
 
-/** The menu is a way to somewhere, not a place: out of sight, the tab is Activity again. */
+/** The menu and the notifications are looked at in passing: out of sight, the tab is Activity again. */
 export function bindBrainPanelView(): void {
-  $brainPanelView.subscribe(view => document.documentElement.toggleAttribute('data-brain-tools', view === 'tools'))
   $overviewPaneVisible.listen(visible => {
     if (!visible) {
       $brainPanelView.set('activity')

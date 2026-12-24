@@ -1,6 +1,6 @@
 /**
- * Brain (Pro Mode): the side panel's menu, in the middle of the panel and on the left menu's own ground, with
- * everything that opens beside the chat: the tools, a side conversation, the project's own doors, and the window's
+ * Brain (Pro Mode): the side panel's menu, drawn as the panel's other pages are (pane-page.tsx), with everything that
+ * opens beside the chat: the tools, a side conversation, the project's own doors, and the window's
  * layout. The panel's button opens it (brain-panel.ts).
  */
 
@@ -24,9 +24,10 @@ import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $sideConversationOpener } from '@/store/side-chat'
 
 import { $brainPanelView, type BrainPanelView, toggleBrainPanel } from './brain-panel'
+import { PaneBlock, PaneLine, PaneLines, PaneLink, PanePage } from './pane-page'
 
-/** One of the corner's two doors to the panel: Activity (three lines) or this menu. */
-export function BrainPanelButton({ view }: { view: BrainPanelView }) {
+/** Two of the corner's doors to the panel: Activity (three lines) or this menu. The third is the bell. */
+export function BrainPanelButton({ view }: { view: Exclude<BrainPanelView, 'notifications'> }) {
   const { t } = useI18n()
   const showing = useStore($overviewPaneVisible)
   const current = useStore($brainPanelView)
@@ -65,35 +66,31 @@ interface MenuRowProps {
 function MenuRow({ icon, label, onAnother, onClick, open }: MenuRowProps) {
   const { t } = useI18n()
 
-  const row = (
-    <button className="portal-nav-row" data-open={open || undefined} onClick={onClick} type="button">
-      <span aria-hidden className="portal-nav-row-icon">
-        <Codicon name={icon} size="1.125rem" />
-      </span>
-      <span className="portal-nav-row-label">{label}</span>
-    </button>
-  )
-
-  return onAnother ? (
-    <div className="brain-tools-row">
-      {row}
-      <Tip label={t.pro.tools.another}>
-        <Button aria-label={t.pro.tools.another} onClick={onAnother} size="icon-xs" type="button" variant="ghost">
-          <Codicon name="add" size="0.875rem" />
-        </Button>
-      </Tip>
-    </div>
-  ) : (
-    row
+  return (
+    <PaneLine
+      control={
+        onAnother && (
+          <Tip label={t.pro.tools.another}>
+            <PaneLink aria-label={t.pro.tools.another} onClick={onAnother}>
+              <Codicon name="add" />
+            </PaneLink>
+          </Tip>
+        )
+      }
+      mark={<Codicon name={icon} />}
+      meta={open && <span aria-hidden className="brain-tools-open" />}
+      onClick={onClick}
+    >
+      {label}
+    </PaneLine>
   )
 }
 
 function MenuGroup({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <section aria-label={label}>
-      <h3 className="brain-tools-caption">{label}</h3>
-      <div className="brain-tools-card">{children}</div>
-    </section>
+    <PaneBlock title={label}>
+      <PaneLines>{children}</PaneLines>
+    </PaneBlock>
   )
 }
 
@@ -146,25 +143,23 @@ export function BrainToolsMenu() {
   }
 
   return (
-    <nav aria-label={t.pro.menu} className="brain-tools" data-slot="brain-tools">
-      <div className="brain-tools-list">
-        <MenuGroup label={copy.open}>
-          {tools.map(({ icon, id, label, onAnother, onSelect, open }) => (
-            <MenuRow icon={icon} key={id} label={label} onAnother={onAnother} onClick={onSelect} open={open} />
-          ))}
-          {openSideConversation && (
-            <MenuRow icon="comment-discussion" label={copy.sideConversation} onClick={startSideConversation} />
-          )}
-        </MenuGroup>
-        <ProjectGroup />
-        {(layoutEditor || hud || closeTabs) && (
-          <MenuGroup label={copy.window}>
-            {layoutEditor && <MenuRow icon="layout" label={t.titlebar.layoutEditor} onClick={layoutEditor} />}
-            {hud && <MenuRow icon="hubot" label={t.titlebar.enterHud} onClick={hud} />}
-            {closeTabs && <MenuRow icon="close-all" label={copy.closeTabs} onClick={closeTabs} />}
-          </MenuGroup>
+    <PanePage aria-label={t.pro.menu} data-slot="brain-tools">
+      <MenuGroup label={copy.open}>
+        {tools.map(({ icon, id, label, onAnother, onSelect, open }) => (
+          <MenuRow icon={icon} key={id} label={label} onAnother={onAnother} onClick={onSelect} open={open} />
+        ))}
+        {openSideConversation && (
+          <MenuRow icon="comment-discussion" label={copy.sideConversation} onClick={startSideConversation} />
         )}
-      </div>
-    </nav>
+      </MenuGroup>
+      <ProjectGroup />
+      {(layoutEditor || hud || closeTabs) && (
+        <MenuGroup label={copy.window}>
+          {layoutEditor && <MenuRow icon="layout" label={t.titlebar.layoutEditor} onClick={layoutEditor} />}
+          {hud && <MenuRow icon="hubot" label={t.titlebar.enterHud} onClick={hud} />}
+          {closeTabs && <MenuRow icon="close-all" label={copy.closeTabs} onClick={closeTabs} />}
+        </MenuGroup>
+      )}
+    </PanePage>
   )
 }

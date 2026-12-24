@@ -61,7 +61,7 @@ interface TrayAction {
   run: () => void
 }
 
-interface TrayCardViewProps {
+export interface TrayCardViewProps {
   /** The row's glyph: a codicon name. */
   glyph: string
   title: string
@@ -76,6 +76,9 @@ interface TrayCardViewProps {
   clear?: { label: string; run: () => void }
   unseen: boolean
 }
+
+/** Draws every {@link TrayCard} under it another way (Brain's notifications page has its own row). */
+export const TrayCardViewContext = createContext<ComponentType<TrayCardViewProps> | null>(null)
 
 /** The tray's one row shape (Figma E6 18677:29931): a glyph, the title and its line, the action at
  *  the end with its chevron, in the welcome card's row language. Items compose it so every entry
@@ -93,7 +96,12 @@ export function TrayCard({
   const copy = useDiscoveryCopy()
   const { t } = useI18n()
   const clearFromTray = use(TrayItemClearContext)
-  const clear = ownClear ?? (clearFromTray && { label: copy.tray.dismiss, run: clearFromTray })
+  const View = use(TrayCardViewContext)
+  const clear = ownClear ?? (clearFromTray ? { label: copy.tray.dismiss, run: clearFromTray } : undefined)
+
+  if (View) {
+    return <View {...{ action, actions, clear, description, detail, glyph, title, unseen }} />
+  }
 
   return (
     <article className="discovery-tray-card" data-slot="tray-card" data-unseen={unseen || undefined}>

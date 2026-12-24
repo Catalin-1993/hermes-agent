@@ -24,7 +24,7 @@ function returnFocus(opener: Element | null): HTMLElement | null {
     return opener
   }
 
-  const fromTray = opener?.closest('[data-slot="notification-tray"]')
+  const fromTray = opener?.closest('[data-slot="notification-tray"], [data-slot="brain-notices"]')
 
   return document.querySelector<HTMLElement>(
     fromTray ? '[data-nav-spot="notifications"]' : '[data-slot="new-session-split"] button'

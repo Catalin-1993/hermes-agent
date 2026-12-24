@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Brain's side panel: Activity and Menu are two views of its first page, each behind a button of its own. */
+/** Brain's side panel: Notifications, Activity and Menu are three views of its first page, each behind a button of its own. */
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { $overviewPaneVisible } from '@/app/redesign/developer-tool-panel'
@@ -41,29 +41,24 @@ afterEach(() => {
   $shellChoice.set(null)
 })
 
-const menuShown = () => document.documentElement.hasAttribute('data-brain-tools')
+it('opens each view from its button, swaps between them in place, and closes on the same button', () => {
+  for (const view of ['activity', 'tools', 'notifications'] as const) {
+    toggleBrainPanel(view)
+    expect($overviewPaneVisible.get()).toBe(true)
+    expect($brainPanelView.get()).toBe(view)
+  }
 
-it('opens each view from its button, swaps between the two in place, and closes on the same button', () => {
-  toggleBrainPanel('activity')
-  expect($overviewPaneVisible.get()).toBe(true)
-  expect(menuShown()).toBe(false)
-
-  toggleBrainPanel('tools')
-  expect($overviewPaneVisible.get()).toBe(true)
-  expect(menuShown()).toBe(true)
-
-  toggleBrainPanel('tools')
+  toggleBrainPanel('notifications')
   expect($overviewPaneVisible.get()).toBe(false)
 })
 
 it('gives the page back to Activity once something else is in front', () => {
-  toggleBrainPanel('tools')
+  toggleBrainPanel('notifications')
   $hiddenTreePanes.set(new Set())
   revealTreePane('files')
 
   expect(isPaneVisible('files')).toBe(true)
   expect($brainPanelView.get()).toBe('activity')
-  expect(menuShown()).toBe(false)
 })
 
 it('keeps Activity in the panel whatever opened it, behind the page in front', async () => {

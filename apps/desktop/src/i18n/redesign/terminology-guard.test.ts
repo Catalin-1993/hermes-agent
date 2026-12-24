@@ -233,6 +233,8 @@ const REDESIGN_ONLY_BASE = [
   'simplifiedAgents.',
   'firstRun.guide.',
   'settings.appearance.redesign.',
+  // Brain's Notifications page, which only the redesign's Pro Mode draws.
+  'pro.notices.',
   'skills.openToolLibrary',
   'skills.inventoryScopeHint'
 ]

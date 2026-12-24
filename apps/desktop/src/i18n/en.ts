@@ -1161,8 +1161,7 @@ export const en: Translations = {
       dayDashboardDesc:
         'Your day in place of the brain and the greeting: the list with its top three, the time, your progress and what is live.',
       windowFrameTitle: 'Frame around the window',
-      windowFrameDesc:
-        'The left menu’s color runs along the top, the bottom and the right edge. The buttons at the foot of the menu move into the status bar, which opens from the bottom right corner.',
+      windowFrameDesc: 'The left menu’s color runs along the top, the bottom and the right edge.',
       modelPricingTitle: 'Model Pricing',
       modelPricingDesc: 'Show input, output, and cache-read prices per million tokens in the model picker.',
       reactionsTitle: 'Message Reactions',
@@ -4914,6 +4913,26 @@ export const en: Translations = {
       window: 'Window'
     },
     agent: { choose: 'Choose a companion', stop: 'Stop', waiting: 'Waiting for you', working: 'Working…' },
+    notices: {
+      chats: 'Chats and routines',
+      clear: 'Clear',
+      dismiss: 'Dismiss',
+      markAllRead: 'Mark all read',
+      openPlugins: 'Open plugins',
+      plugin: {
+        failed: 'The new version could not be installed.',
+        needsHermes: 'It needs a newer Brain first. Nothing was changed.',
+        needsReview: 'The new version needs your OK first. Nothing was changed.',
+        updated: 'Updated on its own.'
+      },
+      pluginNotUpdated: name => `${name} was not updated`,
+      pluginsUpdated: names => (names.length === 1 ? `${names[0]} is up to date` : `${names.length} plugins updated`),
+      review: 'Review',
+      serverDown: 'This connection is not answering.',
+      serverSignIn: 'This connection needs you to sign in again.',
+      times: count => `${count} times`,
+      updates: 'Updates'
+    },
     projects: {
       more: count => `${count} more`,
       none: 'Start your first project',

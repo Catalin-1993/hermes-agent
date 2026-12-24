@@ -1,9 +1,7 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 
 import { notificationTray } from '@/app/discovery/tray-items'
-import { openSessionFromPicker, openSessionIntentFromModifiers } from '@/app/open-session'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
@@ -17,11 +15,10 @@ import {
   clearFeed,
   type FeedItem,
   type FeedKind,
-  markFeedItemRead,
   markFeedRead
 } from '@/store/notification-feed'
-import { requestSessionResume } from '@/store/session'
 
+import { useOpenFeedItem } from './open-feed-item'
 import { TraySection } from './tray-section'
 
 const NOTHING_NEW: ReadonlySet<string> = new Set()
@@ -121,7 +118,7 @@ export function NotificationsPanel({
 }) {
   const { t } = useI18n()
   const copy = t.notificationFeed
-  const navigate = useNavigate()
+  const openItem = useOpenFeedItem()
   const items = useStore($notificationFeed)
   const unread = useStore($notificationFeedUnread)
   const trayListed = useStore(notificationTray.$listed)
@@ -129,22 +126,8 @@ export function NotificationsPanel({
 
   useViewedInterval(() => setNow(Date.now()), 30_000, items.length > 0)
 
-  // A session opens like it does from ⌘K (⌘-click: a tab, ⇧⌘-click: a window), on the backend its row
-  // named when it was recorded.
   const open = (item: FeedItem, event: React.MouseEvent) => {
-    markFeedItemRead(item.id)
-    const target = item.target
-
-    if (target?.kind === 'session') {
-      if (target.owner) {
-        requestSessionResume(target.storedSessionId, target.owner)
-      }
-
-      openSessionFromPicker(target.storedSessionId, navigate, openSessionIntentFromModifiers(event))
-    } else if (target?.kind === 'route') {
-      navigate(target.path)
-    }
-
+    openItem(item, event)
     onOpened?.()
   }
 

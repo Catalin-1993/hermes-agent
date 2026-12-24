@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { MemoryRouter, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { $brainPanelView } from '@/app/pro/brain-panel'
 import { PANE_TOGGLE_REVEAL_EVENT } from '@/components/pane-shell'
 import { $narrowOverlayPaneIds } from '@/components/pane-shell/narrow-overlay-state'
 import { findGroupOfPane, group, split } from '@/components/pane-shell/tree/model'
@@ -151,9 +152,11 @@ describe('TitlebarControls fixed clusters', () => {
     renderHeader()
     expect(bell()?.closest('[hidden]')).toBeNull()
     expect(bell()?.closest('[data-slot="portal-chat-bar-tools"]')).not.toBeNull()
-    // It opens the community's own tray, not a panel of Brain's.
+    // It asks for its page in the side panel, never a window over it.
     fireEvent.click(bell()!)
-    expect(window.document.querySelector('[data-slot="notification-tray"]')).not.toBeNull()
+    expect($brainPanelView.get()).toBe('notifications')
+    expect(window.document.querySelector('[data-slot="notification-tray"]')).toBeNull()
+    $brainPanelView.set('activity')
     cleanup()
     $proMode.set(false)
   })

@@ -103,6 +103,10 @@ token-for-token parity with the portal is claimed or checked.
   whatever the OS notification settings say) and by two watchers for what never notifies
   (`sources.ts`: cron runs and agents settling); `store/notification-feed.ts` keeps the last 60,
   persisted, primary window only. It is not a pane and repeats nothing the shell already shows.
+  In Brain it is a page of the side panel instead (`app/pro/brain-notices.tsx`), in three blocks, an empty one not
+  drawn: Needs you (amber, with the button that settles it), Chats and routines, Updates. Rows about one chat, routine
+  or plugin are one row; a title and a plain sentence say it, and the program's own words are folded under Details
+  (`notices-model.ts`). Marking read and clearing touch only the block they stand in.
 - **What the agent says about the installation waits in Brain's bell** (`store/startup-notices.ts`): a plugin that
   could not update, a migration's outcome, a disk running full. Hermes having stopped without a normal quit, or
   reloaded its window, is told there too, with Open logs and Get help; each crash is news again. One row per message however many agents repeat it; a
@@ -2713,9 +2717,9 @@ ink beside the brand pixel.
   by air: no card, no tile behind a glyph (`data-row-icon`), no chip behind a value (`data-row-value`). What waits for the
   person is one amber dot everywhere, what works a blue one, what is new a blue count.
 - **The window's top-right corner** is always the bell, Activity (three lines) and Menu, at the window's edge; of two
-  chats side by side, only the one in the corner carries them. Activity and Menu are two views of the panel's first tab
-  (`app/pro/brain-panel.ts`): each button opens its own, swaps to it, or closes the panel when its view is already up.
-  Menu (`app/pro/tools-menu.tsx`) stands in the middle of the panel, on the frame, as three groups of rows: Open (Files,
+  chats side by side, only the one in the corner carries them. The three are pages of the panel's first tab
+  (`app/pro/brain-panel.ts`), on one ground and in one set of pieces (`pane-page.tsx`): each button opens its own, swaps to it, or closes the panel when its page is already up.
+  Menu (`app/pro/tools-menu.tsx`) is three blocks of rows: Open (Files,
   Browser, Terminal, Review, Side conversation), the project's own doors while the chat works in one (a plugin lists them
   as `ProjectPanelMenu` on `PROJECT_PANEL_AREA`), and Window (layout editor, HUD, close the tool tabs). What is already
   open carries the tabs' dot. The panel belongs to the window, not to one chat: chats side by side share it.

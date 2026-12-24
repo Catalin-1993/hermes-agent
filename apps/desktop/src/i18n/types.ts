@@ -4235,6 +4235,21 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       using: string
     }
     agent: { choose: string; stop: string; waiting: string; working: string }
+    notices: {
+      chats: string
+      clear: string
+      dismiss: string
+      markAllRead: string
+      openPlugins: string
+      plugin: Record<'failed' | 'needsHermes' | 'needsReview' | 'updated', string>
+      pluginNotUpdated: (name: string) => string
+      pluginsUpdated: (names: string[]) => string
+      review: string
+      serverDown: string
+      serverSignIn: string
+      times: (count: number) => string
+      updates: string
+    }
     projects: {
       more: (count: number) => string
       none: string

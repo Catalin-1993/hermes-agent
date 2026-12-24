@@ -13,11 +13,12 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import { NotificationBell } from '@/app/discovery/notification-tray'
 import { notificationTray } from '@/app/discovery/tray-items'
 import { hudTargetSessionId } from '@/app/hud/handoff'
 import { NotificationsPanel } from '@/app/notifications'
+import { $brainPanelView, toggleBrainPanel } from '@/app/pro/brain-panel'
 import { $widthClass } from '@/app/redesign/breakpoints'
+import { $overviewPaneVisible } from '@/app/redesign/developer-tool-panel'
 import { $developerToolShown, toggleDeveloperToolPanel } from '@/app/redesign/developer-tool-panel'
 import { PortalBandAgentSettings } from '@/app/redesign/portal-agent-settings'
 import { togglePaneReveal } from '@/components/pane-shell'
@@ -930,38 +931,44 @@ const NOTHING_NEW: ReadonlySet<string> = new Set()
  * Its count is what you have not opened yet — feed rows plus the app's own news (updates, routine results);
  * it stands beside the right-sidebar toggle in every layout.
  */
-/** Brain (Pro Mode) over the community interface: the community's own bell and tray, standing at the
- *  top-right of the chat beside the side-panel toggle instead of at the foot of the rail. */
+/** Brain (Pro Mode) over the community interface: the bell at the top-right of the chat, beside the side panel's other
+ *  two doors. Its page is the panel's (app/pro/brain-notices.tsx); the dot is news not looked at yet. */
 export function ProNotificationsBell({ floating = false }: { floating?: boolean }) {
   const { t } = useI18n()
   const pro = useProMode()
+  const showing = useStore($overviewPaneVisible)
+  const view = useStore($brainPanelView)
+  const unseen = useStore(notificationTray.$unseen).size + useStore($notificationFeedUnread)
 
   if (!pro) {
     return null
   }
 
   return (
-    <NotificationBell
-      button={unseen => (
-        <Button
-          aria-label={
-            unseen > 0
-              ? `${t.sidebar.notifications} · ${t.titlebar.unreadNotifications(unseen)}`
-              : t.sidebar.notifications
-          }
-          className={cn(floating ? 'portal-simple-panel-toggle me-2' : 'portal-chrome-button', 'select-none')}
-          data-nav-spot="notifications"
-          data-slot="notifications-bell"
-          onPointerDown={event => event.stopPropagation()}
-          size="icon-titlebar"
-          type="button"
-          variant="ghost"
-        >
-          <TitlebarIcon name="bell" />
-          {unseen > 0 && <span aria-hidden className="brain-bell-news" />}
-        </Button>
-      )}
-    />
+    <Tip label={t.sidebar.notifications} placement="toolbar">
+      <Button
+        aria-label={
+          unseen > 0
+            ? `${t.sidebar.notifications} · ${t.titlebar.unreadNotifications(unseen)}`
+            : t.sidebar.notifications
+        }
+        aria-pressed={showing && view === 'notifications'}
+        className={cn(
+          floating ? 'portal-simple-panel-toggle me-2' : 'portal-chrome-button',
+          'select-none [-webkit-app-region:no-drag]'
+        )}
+        data-nav-spot="notifications"
+        data-slot="notifications-bell"
+        onClick={() => toggleBrainPanel('notifications')}
+        onPointerDown={event => event.stopPropagation()}
+        size="icon-titlebar"
+        type="button"
+        variant="ghost"
+      >
+        <TitlebarIcon name="bell" />
+        {unseen > 0 && <span aria-hidden className="brain-bell-news" />}
+      </Button>
+    </Tip>
   )
 }
 

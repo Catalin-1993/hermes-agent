@@ -97,11 +97,17 @@ function markRead(matches: (item: FeedItem) => boolean): void {
 
 export const markFeedItemRead = (id: string) => markRead(item => item.id === id)
 
+export const markFeedItemsRead = (ids: ReadonlySet<string>) => markRead(item => ids.has(item.id))
+
 export const markFeedRead = () => markRead(() => true)
 
 /** You are looking at this session now: whatever the feed says about it has been seen. */
 export const markFeedSessionRead = (storedSessionId: string) =>
   markRead(item => item.target?.kind === 'session' && item.target.storedSessionId === storedSessionId)
+
+export function removeFeedItems(ids: ReadonlySet<string>): void {
+  $notificationFeed.set($notificationFeed.get().filter(item => !ids.has(item.id)))
+}
 
 export function clearFeed(): void {
   $notificationFeed.set([])

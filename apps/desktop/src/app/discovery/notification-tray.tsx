@@ -1,7 +1,7 @@
 import './discovery.css'
 
 import { useStore } from '@nanostores/react'
-import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
@@ -26,11 +26,8 @@ const NOTHING_UNSEEN: ReadonlySet<string> = new Set()
  * one row per item of the registry (tray-items.tsx) in one card, then the introduction's way back
  * and Mark all read. A dot on the bell while an item has news you have not seen; opening the tray
  * sees it, and the rows that were new say so until it closes or Mark all read clears them.
- *
- * `button` stands the same bell and tray outside the rail (Brain, the chat's top right): it draws the
- * trigger from the unseen count, and the tray drops under it.
  */
-export function NotificationBell({ button }: { button?: (unseen: number) => ReactElement } = {}) {
+export function NotificationBell() {
   const copy = useDiscoveryCopy()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
@@ -44,9 +41,6 @@ export function NotificationBell({ button }: { button?: (unseen: number) => Reac
   const [open, setOpen] = useState(false)
   const [newOnOpen, setNewOnOpen] = useState(NOTHING_UNSEEN)
   const railPadding = useRailMenuCollisionPadding()
-  const place = button
-    ? ({ collisionPadding: 8, side: 'bottom', sideOffset: 6, tip: 'toolbar', tipOff: false } as const)
-    : ({ collisionPadding: railPadding, side: 'right', sideOffset: 0, tip: 'left-rail', tipOff: !collapsed } as const)
   useEffect(() => setOpen(false), [pathname, search])
   // A card that takes the person elsewhere (the splash, an update) keeps focus there on close.
   const handedOff = useRef(false)
@@ -79,7 +73,7 @@ export function NotificationBell({ button }: { button?: (unseen: number) => Reac
   // exclusive, so whichever the ledger can reopen is the one this opens.
   const openIntroduction = renameReopenable ? reopenRenameSplash : firstTimeReopenable ? reopenFirstTimeSplash : null
 
-  const trigger = button?.(unseen.size) ?? (
+  const trigger = (
     <button
       aria-description={hasNews ? copy.tray.unseen : undefined}
       aria-label={copy.tray.title}
@@ -102,14 +96,14 @@ export function NotificationBell({ button }: { button?: (unseen: number) => Reac
 
   return (
     <Popover onOpenChange={onOpenChange} open={open}>
-      <Tip disabled={place.tipOff} label={copy.tray.title} placement={place.tip}>
+      <Tip disabled={!collapsed} label={copy.tray.title} placement="left-rail">
         <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       </Tip>
       <PopoverContent
         align="end"
         aria-label={copy.tray.title}
         className="portal-rail-popover discovery-tray"
-        collisionPadding={place.collisionPadding}
+        collisionPadding={railPadding}
         data-slot="notification-tray"
         onCloseAutoFocus={event => {
           if (handedOff.current) {
@@ -118,8 +112,8 @@ export function NotificationBell({ button }: { button?: (unseen: number) => Reac
           }
         }}
         ref={trayRef}
-        side={place.side}
-        sideOffset={place.sideOffset}
+        side="right"
+        sideOffset={0}
         tabIndex={-1}
         variant="menu"
       >

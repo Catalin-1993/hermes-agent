@@ -1,0 +1,204 @@
+/* Brain (Pro Mode): the bell's page (brain-notices.tsx), in the side panel's own measures (pane-page.css). */
+
+.notice {
+  position: relative;
+  display: flex;
+  isolation: isolate;
+  gap: 0.625rem;
+  padding: 0.625rem 0;
+
+  & + & {
+    border-block-start: 1px solid var(--ui-stroke-tertiary);
+  }
+
+  &[data-opens]:hover::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -0.5rem;
+    border-radius: var(--portal-radius-control);
+    background: var(--brain-sheet-veil);
+  }
+}
+
+.notice-new {
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border-radius: var(--portal-radius-round);
+  background: var(--portal-text-brand);
+}
+
+.notice-text {
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.notice-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.notice-title {
+  display: -webkit-box;
+  overflow: hidden;
+  min-inline-size: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-box-orient: vertical;
+  color: var(--portal-text-secondary);
+  font: inherit;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  text-align: start;
+
+  .notice[data-strong] & {
+    color: var(--portal-text-primary);
+    font-weight: var(--portal-weight-medium);
+  }
+}
+
+/* The whole row is the title's: what else can be pressed stands over it. */
+.notice[data-opens] {
+  & button.notice-title::after {
+    content: '';
+    position: absolute;
+    inset: 0 -0.5rem;
+  }
+
+  &:has(.notice-title:focus-visible) {
+    border-radius: var(--portal-radius-control);
+    outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
+    outline-offset: var(--portal-focus-ring-offset);
+  }
+
+  & .notice-title:focus-visible {
+    outline: none;
+  }
+}
+
+.notice-time {
+  flex: none;
+  color: var(--portal-text-tertiary);
+  font-size: var(--portal-type-meta-size);
+  white-space: nowrap;
+}
+
+.pane-page .notice-remark {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-block-start: 0.125rem;
+  -webkit-box-orient: vertical;
+  color: var(--portal-text-tertiary);
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.notice-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  margin-block-start: 0.5rem;
+}
+
+.notice-detail {
+  position: relative;
+  z-index: 1;
+  margin-block-start: 0.375rem;
+  color: var(--portal-text-tertiary);
+  font-size: var(--portal-type-meta-size);
+
+  & > summary {
+    inline-size: fit-content;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--portal-text-primary);
+    }
+  }
+
+  & > p {
+    margin-block-start: 0.25rem;
+    line-height: 1.0625rem;
+    overflow-wrap: anywhere;
+    user-select: text;
+    white-space: pre-line;
+  }
+}
+
+/* Under the pointer, or reached by key, the × takes the time's place. */
+.notice-clear {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0.5rem;
+  inset-inline-end: -0.25rem;
+  display: grid;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--portal-radius-chip);
+  background: none;
+  color: var(--portal-text-tertiary);
+  opacity: 0;
+  place-items: center;
+
+  &:hover {
+    background: var(--brain-sheet-veil);
+    color: var(--portal-text-primary);
+  }
+
+  &:focus-visible {
+    outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
+  }
+
+  .notice:is(:hover, :focus-within) > & {
+    opacity: 1;
+  }
+
+  .notice:is(:hover, :focus-within):has(> &) .notice-time {
+    opacity: 0;
+  }
+}
+
+/* No pointer to rest on it: the × is there all along, beside the time. */
+@media (hover: none) {
+  .notice > .notice-clear {
+    opacity: 1;
+  }
+
+  .notice:has(> .notice-clear) .notice-head {
+    padding-inline-end: 1.5rem;
+  }
+
+  .notice:is(:hover, :focus-within):has(> .notice-clear) .notice-time {
+    opacity: 1;
+  }
+}
+
+.notices-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding-block-end: var(--portal-chat-bar-height);
+  color: var(--portal-text-tertiary);
+  text-align: center;
+
+  & > p:first-child {
+    color: var(--portal-text-primary);
+    font-size: var(--portal-type-ui-size);
+    font-weight: var(--portal-weight-medium);
+  }
+
+  & > p {
+    max-inline-size: 16rem;
+  }
+}

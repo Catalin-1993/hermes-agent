@@ -786,7 +786,7 @@
   text-transform: none;
 }
 
-/* ── The bell ── news is a dot on it; opened, a solid sheet: a title, its rows parted by hairlines, words for buttons. */
+/* ── The bell ── news is a dot on it; its page is the side panel's (brain-notices.css). */
 :root[data-shell='portal'][data-pro-mode] [data-slot='notifications-bell'] {
   position: relative;
 }
@@ -801,25 +801,6 @@
   background: var(--portal-text-brand);
   box-shadow: 0 0 0 2px var(--brain-sheet);
   pointer-events: none;
-}
-
-:root[data-shell='portal'][data-pro-mode] [data-slot='notification-tray'] {
-  background-color: var(--portal-surface-elevated);
-}
-
-:root[data-shell='portal'][data-pro-mode] .discovery-tray {
-  & .discovery-tray-items {
-    padding-inline: 0.25rem;
-    background: none;
-  }
-
-  & .discovery-tray-card {
-    align-items: flex-start;
-  }
-
-  & .discovery-tray-card-action {
-    font-family: var(--portal-font-body);
-  }
 }
 
 /* ── Toasts ── they rest above the open chat's writing bar, never over it. The chats live in the kept-alive hosts,
