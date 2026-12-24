@@ -82,6 +82,7 @@ import {
   packagedReleaseChannel
 } from './app-version'
 import { installApplicationMenuAfterFirstWindow } from './application-menu-startup'
+import { installArchiveMedia } from './archive-media'
 import { registerArchiveUndoShortcut } from './archive-undo-shortcut'
 import { joinBackendApiUrl } from './backend-api-url'
 import { stopBackendChild as stopBackendChildImpl, waitForBackendExit } from './backend-child'
@@ -8043,11 +8044,6 @@ function installRemoteHeaderRulesOnSession(sess, finish?) {
   }
 
   attachRemoteRequestHeaderListener(sess, headersForRemoteRequest, finish)
-}
-
-// The window's own session: it also carries the chat's embedded YouTube player, which needs a Referer.
-function installRemoteHeaderRules() {
-  installRemoteHeaderRulesOnSession(session.defaultSession, stampEmbedReferer)
 }
 
 function readDesktopConnectionConfig() {
@@ -17395,7 +17391,9 @@ app.whenReady().then(async () => {
   installMediaPermissions()
   installDownloadHandling()
   registerMediaProtocol()
-  installRemoteHeaderRules()
+  // The window's own session: it also carries the chat's embedded YouTube player, which needs a Referer.
+  installRemoteHeaderRulesOnSession(session.defaultSession, stampEmbedReferer)
+  installArchiveMedia(session.defaultSession)
 
   if (!preReadyDockSteps.includes('register-deep-link')) {
     registerDeepLinkProtocol()

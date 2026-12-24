@@ -24,6 +24,12 @@ stau sus.
 
 ## Nelansat
 
+### Filmele din Internet Archive, cu imagine îmbunătățită — 24 decembrie 2026
+
+**Reparat:**
+- Filmele din **Internet Archive** pornesc și când pagina de Streaming le prelucrează imaginea sau le face subtitrări
+  live. Serverele lor omiteau un antet, iar playerul refuza fișierul.
+
 ### Bara de chat fixă și bara de jos fără linie — 24 decembrie 2026
 
 **Schimbat (în Pro Mode):**
