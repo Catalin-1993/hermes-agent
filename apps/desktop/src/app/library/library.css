@@ -103,6 +103,30 @@
   letter-spacing: -0.015em;
 }
 
+/* The page's title leads (2rem): the headings in its text step down from it, never past it. */
+.library-editor [data-content-type='heading']:is(:not([data-level]), [data-level='1']) {
+  --level: 1.75em;
+}
+
+.library-editor [data-content-type='heading'][data-level='2'] {
+  --level: 1.375em;
+}
+
+.library-editor [data-content-type='heading'][data-level='3'] {
+  --level: 1.125em;
+}
+
+/* BlockNote's own cell line is one light grey, near white on the dark page. */
+.library-editor .bn-editor [data-content-type='table'] :is(td, th) {
+  border-color: var(--ui-stroke-secondary);
+}
+
+/* A table keeps room at its left for its handles; that room goes in the margin, so its edge stands under the text. */
+.library-editor .bn-editor [data-content-type='table'] .tableWrapper {
+  margin-inline-start: calc(-1 * var(--bn-table-handle-size));
+  width: calc(100% + var(--bn-table-handle-size));
+}
+
 /* Transparent images sit on a quiet checkerboard (the image viewer). */
 .library-checker {
   background-color: var(--ui-bg-quinary);

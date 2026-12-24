@@ -16,7 +16,7 @@ export const when = (iso: null | string | undefined) => (iso ? relativeTime(Date
 
 function Section({ children, title }: { children: React.ReactNode; title: string }) {
   return (
-    <section className="border-t border-(--ui-stroke-quaternary) px-5 py-4 first:border-t-0">
+    <section className="border-t border-(--ui-stroke-quaternary) ml-5 mr-2 py-5 first:border-t-0 first:pt-0">
       <h3 className={SECTION_TITLE}>{title}</h3>
       {children}
     </section>

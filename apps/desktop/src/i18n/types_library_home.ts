@@ -1,13 +1,20 @@
 /** All as the agent's long-term memory: the Library's Memory view (`app/library/home/`). */
 export interface LibraryHomeTranslations {
-  memory: string
-  graphHint: string
   graphLabel: string
   modes: Record<'entities' | 'experience' | 'observation' | 'world', string>
   linkKinds: Record<'causal' | 'cooccurrence' | 'entity' | 'semantic' | 'temporal', string>
-  few: string
-  many: string
+  display: string
   fit: string
+  linksShown: string
+  noMatch: string
+  onlyAround: (name: string) => string
+  search: string
+  showAll: string
+  showNames: string
+  themes: string
+  zoom: string
+  zoomIn: string
+  zoomOut: string
   graphCount: (nodes: number, links: number) => string
   mentions: (count: number) => string
   links: (count: number) => string
@@ -52,5 +59,8 @@ export interface LibraryHomeTranslations {
     saved: string
     extracted: string
     transcript: string
+    connected: string
+    showAround: string
+    showWhole: string
   }
 }

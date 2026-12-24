@@ -616,10 +616,17 @@
 }
 
 :root[data-shell='portal'][data-pro-mode] .library .library-column {
-  max-width: calc(
-    var(--page-content-max-width) + 2 * (var(--portal-page-scrollbar-gutter) - var(--portal-scrollbar-size))
-  );
-  padding-inline: calc(var(--page-content-inset) + var(--portal-page-scrollbar-gutter) - var(--portal-scrollbar-size));
+  /* The inset is a share (6%) of the width around it, and here that width is short of both scrollbar gutters: the
+     same share of the gutters is given back, or the list would start a hair left of the title. */
+  --library-inset: calc(var(--page-content-inset) + 0.12 * var(--portal-page-scrollbar-gutter));
+
+  max-width: calc(var(--page-content-max-width) + 0.24 * var(--portal-page-scrollbar-gutter));
+  padding-inline: var(--library-inset);
+}
+
+/* The graph's frame does not scroll: it keeps the room the list's scrollbar takes, so both start on one edge. */
+:root[data-shell='portal'][data-pro-mode] .library .library-home-frame {
+  padding-inline: var(--portal-page-scrollbar-gutter);
 }
 
 :root[data-shell='portal'][data-pro-mode] {

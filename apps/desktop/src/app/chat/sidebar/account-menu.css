@@ -67,7 +67,7 @@
     /* An agent's initial on its own colour, and the home of the first one. */
     & > .flex:first-child > span[style] {
       padding: 0;
-      border-radius: 0.375rem;
+      border-radius: var(--portal-radius-surface);
       font-size: var(--portal-type-micro-size) !important;
     }
 

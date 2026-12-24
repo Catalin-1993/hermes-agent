@@ -42,10 +42,12 @@ interface MemoryCardProps {
   anchor: { bottom: number; left: number; right: number; top: number }
   children: React.ReactNode
   kind: AtlasMode
+  /** Another colour than the kind's: the graph's records wear their theme's. */
+  tint?: string
 }
 
 /** The glass card beside a hovered memory: the kind in its colour, then whatever the body says. */
-export function MemoryCard({ anchor, children, kind }: MemoryCardProps) {
+export function MemoryCard({ anchor, children, kind, tint }: MemoryCardProps) {
   const copy = useI18n().t.library.home
   const right = anchor.right + CARD_GAP
   const left = right + CARD_WIDTH > window.innerWidth - 12 ? anchor.left - CARD_GAP - CARD_WIDTH : right
@@ -53,7 +55,11 @@ export function MemoryCard({ anchor, children, kind }: MemoryCardProps) {
   const top = Math.max(12, Math.min(middle - 40, window.innerHeight - 220))
 
   return createPortal(
-    <div className="memory-card" data-memory-kind={kind} style={{ left: Math.max(12, left), top, width: CARD_WIDTH }}>
+    <div
+      className="memory-card"
+      data-memory-kind={kind}
+      style={{ '--memory-tint': tint, left: Math.max(12, left), top, width: CARD_WIDTH } as CSSProperties}
+    >
       <div className="memory-card-eyebrow">
         <MemoryGlyph mode={kind} />
         {copy.modes[kind]}

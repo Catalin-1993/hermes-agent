@@ -455,7 +455,8 @@ export function PageHeadLook({ item, onChange }: PageLookProps) {
         )}
       <div
         className={cn(
-          'flex h-7 items-center gap-1 opacity-0 transition-opacity duration-150 group-hover/head:opacity-100 focus-within:opacity-100 has-data-[state=open]:opacity-100',
+          // The first button's own padding goes in the margin: its glyph stands over the title's first letter.
+          '-ml-2 flex h-7 items-center gap-1 opacity-0 transition-opacity duration-150 group-hover/head:opacity-100 focus-within:opacity-100 has-data-[state=open]:opacity-100',
           !item.icon && covered && 'mt-4'
         )}
       >

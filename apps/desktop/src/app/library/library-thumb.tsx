@@ -8,7 +8,7 @@ import type { LibraryItem } from './data'
 import { DECK_THEMES } from './deck'
 import { Slide } from './deck-slide'
 import { FileGlyph } from './file-glyph'
-import { extensionOf, fileCategoryOf, ITEM_TYPE_ICON, ITEM_TYPE_TINT, itemTypeOf } from './file-types'
+import { excerptOf, extensionOf, fileCategoryOf, ITEM_TYPE_ICON, ITEM_TYPE_TINT, itemTypeOf } from './file-types'
 
 // One resolution per file for the window's life: a list re-render never re-reads the image.
 const sources = new Map<string, Promise<string>>()
@@ -127,7 +127,7 @@ export function LibraryThumb({
     <span
       className={cn(
         'relative grid shrink-0 place-items-center overflow-hidden',
-        large ? 'h-24 w-full' : 'size-8 rounded-lg',
+        large ? 'h-28 w-full' : 'size-8 rounded-lg',
         className
       )}
       ref={ref}
@@ -166,7 +166,7 @@ export function LibraryThumb({
         <span className="absolute inset-x-3 top-3 bottom-0 rounded-t-md bg-(--ui-bg-editor) px-2.5 pt-2 shadow-[0_0_0_0.0625rem_var(--ui-stroke-tertiary)]">
           {item.icon && <span className="mb-1 block text-base leading-none">{item.icon}</span>}
           <span className="line-clamp-4 text-[0.5625rem] leading-relaxed text-(--ui-text-tertiary)">
-            {item.excerpt || ' '}
+            {excerptOf(item) || ' '}
           </span>
         </span>
       ) : (

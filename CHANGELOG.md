@@ -24,6 +24,22 @@ stau sus.
 
 ## Nelansat
 
+### Librăria, cu un graf nou și pagini mai bine așezate — 24 decembrie 2026
+
+**Adăugat:**
+- **Graph view, refăcut.** Memoria lui Brain se grupează singură pe teme, fiecare cu numele și culoarea ei. Atingi o temă în
+  legendă și celelalte se retrag; alegi un element și vezi cu ce e legat, iar „Show only its connections” lasă pe ecran doar
+  vecinii lui.
+- **Căutare în graf** și un meniu **Display**: numele și felurile de legături care se văd. Mărirea, micșorarea și încadrarea
+  au butoane proprii, iar tastele + − 0 și săgețile fac același lucru.
+- **O pagină goală propune modele** (notițe de ședință, listă de sarcini, plan de proiect și altele), cu un singur clic.
+
+**Schimbat:**
+- Lista, grila și graful sunt trei butoane vizibile, unul lângă altul; meniul de alături rămâne doar pentru sortare și filtre.
+- Titlul, filele, lista, grila și graful pornesc de pe aceeași linie. Cartonașele din grilă sunt mai mari.
+- În pagini, titlurile din text sunt mai mici decât titlul paginii, iar tabelele și butoanele de pictogramă stau pe linia textului.
+- O pagină care începe cu propriul titlu nu îl mai arată de două ori, nici în rezumatul din listă.
+
 ### Rulările automatizărilor, în panoul de notificări — 24 decembrie 2026
 
 **Schimbat:**

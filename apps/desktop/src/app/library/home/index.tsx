@@ -2,7 +2,7 @@ import './home.css'
 
 import { useStore } from '@nanostores/react'
 import type * as React from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -12,7 +12,7 @@ import { useI18n } from '@/i18n'
 import { $gatewayState } from '@/store/session'
 
 import { LibraryHeader } from '../library-browser'
-import { GraphViewMenu } from '../sort-filter-menu'
+import { ViewSwitch } from '../view-switch'
 
 import {
   $atlasMode,
@@ -20,7 +20,6 @@ import {
   $atlasSelection,
   $atlasWakeTried,
   ATLAS_MODES,
-  type AtlasLink,
   type AtlasNode,
   type AtlasOverview,
   type AtlasState,
@@ -31,24 +30,16 @@ import {
   wakeAtlas
 } from './atlas-data'
 import { AtlasDetail } from './atlas-detail'
-import { AtlasGraph, LINK_KINDS } from './atlas-graph'
+import { AtlasGraph } from './atlas-graph'
 import { AtlasSide } from './atlas-side'
+import { aroundNode, buildModel, type GraphData } from './graph-model'
+import { GraphDisplayMenu, GraphLegend, GraphSearch } from './graph-tools'
+import { $graphView, resetGraphView, setGraphView } from './graph-view'
 
 type Phase = 'loading' | 'waking' | AtlasState
 
-interface GraphData {
-  links: AtlasLink[]
-  nodes: AtlasNode[]
-}
-
-/** Each kind's tint, mixed over the filaments’ silver as the graph draws it (`.library-home-kind`). */
-const LINK_DOT: Record<(typeof LINK_KINDS)[number], string> = {
-  causal: '[--atlas-kind:var(--ui-purple)]',
-  cooccurrence: '[--atlas-kind:var(--ui-accent)]',
-  entity: '[--atlas-kind:var(--ui-orange)]',
-  semantic: '[--atlas-kind:var(--ui-blue)]',
-  temporal: '[--atlas-kind:var(--ui-cyan)]'
-}
+/** The page is wider than it is tall; the themes are packed to that shape. */
+const GRAPH_ASPECT = 1.35
 
 /** Reads the overview and the graph for the current mode; a sleeping local memory is woken once. */
 function useAtlas() {
@@ -177,6 +168,18 @@ export function LibraryMemory({ actions, onItems, tabs }: LibraryMemoryProps) {
     []
   )
 
+  const { around } = useStore($graphView)
+
+  const whole = useMemo(() => (graph?.nodes.length ? buildModel(graph, mode, GRAPH_ASPECT) : null), [graph, mode])
+
+  const model = useMemo(
+    () => (graph && whole && around ? buildModel(aroundNode(graph, around.id), mode, GRAPH_ASPECT, whole) : whole),
+    [around, graph, mode, whole]
+  )
+
+  // Another kind of memory has other themes and links: the tools start again with it.
+  useEffect(() => resetGraphView, [mode])
+
   const retry = (
     <Button onClick={refreshAtlas} size="sm" variant="outline">
       {copy.retry}
@@ -194,25 +197,42 @@ export function LibraryMemory({ actions, onItems, tabs }: LibraryMemoryProps) {
 
   const modeOptions = ATLAS_MODES.filter(id => id !== 'experience' || (counts?.experience ?? 0) > 0).map(id => ({
     id,
-    label: counts ? `${copy.modes[id]}  ${id === 'entities' ? counts.entities : counts[id]}` : copy.modes[id]
+    label: (
+      <>
+        {copy.modes[id]}
+        {counts && (
+          <span className="text-(--ui-text-quaternary) tabular-nums">
+            {id === 'entities' ? counts.entities : counts[id]}
+          </span>
+        )}
+      </>
+    )
   }))
 
   return (
     <>
-      <LibraryHeader actions={actions} tabs={tabs} tools={<GraphViewMenu onItems={onItems} />} />
+      <LibraryHeader
+        actions={actions}
+        tabs={tabs}
+        tools={
+          <>
+            {model && (
+              <>
+                <GraphSearch mode={mode} model={model} />
+                <GraphDisplayMenu model={model} />
+              </>
+            )}
+            <ViewSwitch onItems={onItems} view="graph" />
+          </>
+        }
+      />
       <div className="library-home-frame library-gutter min-h-0 flex-1 px-8 pb-6" data-library-home>
         <div className="library-home library-column h-full">
           <section className="library-home-graph relative flex min-h-0 flex-col" data-memory-kind={mode}>
-            <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
-              <div className="mr-auto">
-                <div className="text-[0.9375rem] font-semibold tracking-tight text-(--ui-text-primary)">
-                  {copy.memory}
-                </div>
-                <div className="text-[0.6875rem] text-(--ui-text-tertiary)">{copy.graphHint}</div>
-              </div>
-              {phase === 'ready' && (
+            {phase === 'ready' && (
+              <div className="pt-4">
                 <SegmentedControl
-                  className="[&>button]:px-3 [&>button]:py-1 [&>button]:text-xs [&>button]:whitespace-pre"
+                  className="[&>button]:px-3 [&>button]:py-1 [&>button]:text-xs"
                   onChange={id => {
                     $atlasSelection.set(null)
                     $atlasMode.set(id)
@@ -221,8 +241,8 @@ export function LibraryMemory({ actions, onItems, tabs }: LibraryMemoryProps) {
                   sizing="content"
                   value={mode}
                 />
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="relative min-h-0 flex-1">
               {phase === 'ready' ? (
@@ -230,8 +250,8 @@ export function LibraryMemory({ actions, onItems, tabs }: LibraryMemoryProps) {
                   <div className="grid size-full place-items-center">
                     <Loader />
                   </div>
-                ) : graph.nodes.length ? (
-                  <AtlasGraph links={graph.links} mode={mode} nodes={graph.nodes} onSelect={onSelect} />
+                ) : model ? (
+                  <AtlasGraph mode={mode} model={model} onSelect={onSelect} />
                 ) : (
                   <StateCard
                     body={copy.emptyModeBody}
@@ -246,31 +266,25 @@ export function LibraryMemory({ actions, onItems, tabs }: LibraryMemoryProps) {
               ) : (
                 states[phase]
               )}
+              {phase === 'ready' && around && (
+                <Button
+                  className="absolute top-3 left-0"
+                  onClick={() => setGraphView({ around: null })}
+                  size="sm"
+                  variant="outline"
+                >
+                  {copy.onlyAround(around.label)}
+                  <Codicon aria-label={copy.detail.showWhole} name="close" size="0.75rem" />
+                </Button>
+              )}
             </div>
 
-            {phase === 'ready' && graph && graph.nodes.length > 0 && (
-              <div className="pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pb-1 text-[0.6875rem] text-(--ui-text-tertiary)">
-                <span className="tabular-nums">{copy.graphCount(graph.nodes.length, graph.links.length)}</span>
-                <span className="flex items-center gap-1.5">
-                  {copy.few}
-                  <span className="library-home-heat h-1.5 w-14 rounded-full" />
-                  {copy.many}
-                </span>
-                <span className="ml-auto flex flex-wrap items-center gap-3">
-                  {LINK_KINDS.filter(kind => graph.links.some(link => link.type === kind)).map(kind => (
-                    <span className="flex items-center gap-1.5" key={kind}>
-                      <span className={`library-home-kind h-px w-3 rounded-full ${LINK_DOT[kind]}`} />
-                      {copy.linkKinds[kind]}
-                    </span>
-                  ))}
-                </span>
-              </div>
-            )}
+            {phase === 'ready' && model && <GraphLegend model={model} />}
           </section>
 
-          <aside className="library-home-side relative min-h-0 overflow-hidden border-l border-(--ui-stroke-quaternary)">
+          <aside className="library-home-side relative min-h-0 overflow-hidden border-l border-(--ui-stroke-quaternary) pt-4">
             {selection ? (
-              <AtlasDetail />
+              <AtlasDetail model={model} />
             ) : (
               <div className="size-full overflow-y-auto">
                 {overview && phase === 'ready' ? (

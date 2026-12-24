@@ -7,6 +7,9 @@
   --memory-world: #0369a1;
   --memory-experience: #6d28d9;
   --memory-observation: #4d7c0f;
+  /* Two more for the Library graph's themes (graph-model.ts), which can be more than the kinds. */
+  --memory-rose: #be185d;
+  --memory-teal: #0f766e;
   --memory-card-bg: rgb(255 255 255 / 0.88);
   --memory-card-stroke: rgb(0 0 0 / 0.08);
   --memory-card-shadow:
@@ -18,6 +21,8 @@
   --memory-world: #7cc8ff;
   --memory-experience: #b8a6ff;
   --memory-observation: #c8f26b;
+  --memory-rose: #ff9ecb;
+  --memory-teal: #5eead4;
   --memory-card-bg: rgb(16 16 18 / 0.82);
   --memory-card-stroke: rgb(255 255 255 / 0.09);
   --memory-card-shadow:

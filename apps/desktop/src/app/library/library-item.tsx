@@ -50,6 +50,7 @@ import { TagSubmenu } from './organize-ui'
 import type { PageEditorChange } from './page-editor'
 import { PageCoverBand, PageHeadLook } from './page-look'
 import { PageRail } from './page-rail'
+import { PageStart } from './page-start'
 import { rasterizeElement } from './rasterize'
 import { NotebookBadge } from './space-switch'
 import { clearLibraryView, setLibraryView } from './view-context'
@@ -81,7 +82,7 @@ const countWords = (markdown: string) => markdown.match(/[\p{L}\p{N}][\p{L}\p{N}
 /** One opened item: a page in the block editor, or a saved file shown as itself, under the path to
  *  it. Edits save on their own a moment after typing stops, and again when the view closes. */
 export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: LibraryItemViewProps) {
-  const { locale, t } = useI18n()
+  const { t } = useI18n()
   const copy = t.library
   const [item, setItem] = useState<LibraryItem | null>(null)
   const [moving, setMoving] = useState(false)
@@ -98,7 +99,8 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
   const remote = isDesktopFsRemoteMode()
   const layout = useStore($pageLayoutPrefs)[itemId] ?? {}
   // The page's words as last typed (the item keeps what was loaded): the menu counts and copies these.
-  const latestMarkdown = useRef<null | string>(null)
+  /** The page as last typed here; null until then. */
+  const [written, setWritten] = useState<null | PageEditorChange>(null)
 
   useEffect(() => {
     const sync = () =>
@@ -317,6 +319,15 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
   // Leaving the page (back, another item, closing the view) writes what is still pending.
   useEffect(() => () => void flush(), [flush])
 
+  /** Show the page as it was just stored elsewhere. The editor seeds from its first content only: it starts afresh. */
+  const adopt = (saved: LibraryItem) => {
+    known.set(saved.id, saved)
+    setWritten(null)
+    setItem(saved)
+    setTitle(saved.title)
+    setEditorRound(n => n + 1)
+  }
+
   // One step back: Hermes's tool keeps the page exactly as it was before each edit (see
   // tools/library_tool.py), so the newest version is what the owner had.
   const undoAgentEdit = async () => {
@@ -329,10 +340,7 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
 
       const restored = await restoreLibraryVersion(itemId, previous.id)
 
-      known.set(restored.id, restored)
-      setItem(restored)
-      setTitle(restored.title)
-      setEditorRound(n => n + 1)
+      adopt(restored)
       setAgentEdit(null)
       bumpLibraryRevision()
       notify({ durationMs: 3000, kind: 'info', message: copy.withHermes.undone })
@@ -377,7 +385,7 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
     }
   }
 
-  const pageMarkdown = () => latestMarkdown.current ?? item?.markdown ?? ''
+  const pageMarkdown = () => written?.markdown ?? item?.markdown ?? ''
 
   const copyMarkdown = async () => {
     try {
@@ -523,13 +531,7 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
                   $organizeDialog.set({
                     item,
                     kind: 'versions',
-                    onRestored: restored => {
-                      known.set(restored.id, restored)
-                      setItem(restored)
-                      setTitle(restored.title)
-                      // The editor seeds from its first content only: a restore starts it afresh.
-                      setEditorRound(n => n + 1)
-                    }
+                    onRestored: adopt
                   })
                 )
               }
@@ -572,12 +574,7 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
             {isPage && (
               <>
                 <DropdownMenuSeparator />
-                <div className="flex flex-col gap-0.5 px-2 pt-1 pb-1.5 text-[0.6875rem] leading-snug text-(--ui-text-quaternary)">
-                  <span>{copy.actions.words(countWords(pageMarkdown()))}</span>
-                  <span>
-                    {copy.explorer.created} {new Date(item.created_at * 1000).toLocaleDateString(locale)}
-                  </span>
-                </div>
+                <PageFacts created={item.created_at} markdown={pageMarkdown()} />
               </>
             )}
           </DropdownMenuContent>
@@ -652,13 +649,15 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
                   key={`${item.id}:${editorRound}`}
                   markdown={item.markdown ?? ''}
                   onChange={(change: PageEditorChange) => {
-                    latestMarkdown.current = change.markdown
+                    setWritten(change)
                     queue(change)
                   }}
                   onOpenPage={onOpenItem}
                   pageId={item.id}
+                  title={item.title}
                 />
               </div>
+              <PageStart before={flush} item={item} onStarted={adopt} title={title} written={written} />
             </Suspense>
           ) : (
             <LibraryFileView
@@ -683,6 +682,20 @@ export function LibraryItemView({ itemId, onBack, onNavigate, onOpenItem }: Libr
         }}
         open={moving}
       />
+    </div>
+  )
+}
+
+/** The foot of a page's ⋯ menu: how long it is and since when. */
+function PageFacts({ created, markdown }: { created: number; markdown: string }) {
+  const { locale, t } = useI18n()
+
+  return (
+    <div className="flex flex-col gap-0.5 px-2 pt-1 pb-1.5 text-[0.6875rem] leading-snug text-(--ui-text-quaternary)">
+      <span>{t.library.actions.words(countWords(markdown))}</span>
+      <span>
+        {t.library.explorer.created} {new Date(created * 1000).toLocaleDateString(locale)}
+      </span>
     </div>
   )
 }

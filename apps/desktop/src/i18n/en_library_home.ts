@@ -3,8 +3,6 @@ import type { LibraryHomeTranslations } from './types_library_home'
 const plural = (count: number, one: string, many: string) => `${count.toLocaleString()} ${count === 1 ? one : many}`
 
 export const enLibraryHome: LibraryHomeTranslations = {
-  memory: 'Memory',
-  graphHint: 'What Brain remembers, and how it connects',
   graphLabel: 'Memory graph',
   modes: { entities: 'Entities', experience: 'Experience', observation: 'Observations', world: 'World facts' },
   linkKinds: {
@@ -14,9 +12,18 @@ export const enLibraryHome: LibraryHomeTranslations = {
     semantic: 'Semantic',
     temporal: 'Temporal'
   },
-  few: 'few',
-  many: 'many',
+  display: 'Display',
   fit: 'Fit to view',
+  linksShown: 'Links shown',
+  noMatch: 'Nothing in this graph matches.',
+  onlyAround: name => `Around ${name}`,
+  search: 'Find in the graph',
+  showAll: 'Show everything',
+  showNames: 'Names',
+  themes: 'Themes',
+  zoom: 'Zoom',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
   graphCount: (nodes, links) => `${plural(nodes, 'node', 'nodes')} · ${plural(links, 'link', 'links')}`,
   mentions: count => plural(count, 'mention', 'mentions'),
   links: count => plural(count, 'link', 'links'),
@@ -60,6 +67,9 @@ export const enLibraryHome: LibraryHomeTranslations = {
     observations: 'Observations',
     saved: 'Saved',
     extracted: 'Extracted',
-    transcript: 'Transcript'
+    transcript: 'Transcript',
+    connected: 'Connected to',
+    showAround: 'Show only its connections',
+    showWhole: 'Show the whole graph'
   }
 }

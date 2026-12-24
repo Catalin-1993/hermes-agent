@@ -10,6 +10,9 @@ import { useI18n } from '@/i18n'
 
 import { $atlasMode, $atlasSelection, type AtlasSelection, fetchAtlasDetail } from './atlas-data'
 import { SECTION_TITLE, when } from './atlas-side'
+import { type GraphModel, nodeName } from './graph-model'
+import { groupColor, GroupDot } from './graph-tools'
+import { $graphView, setGraphView } from './graph-view'
 
 type Record_ = Record<string, unknown>
 
@@ -144,6 +147,49 @@ function DocumentBody({ item }: { item: Record_ }) {
   )
 }
 
+const CONNECTED = 12
+
+/** What the open record is linked to in the graph, strongest first: each opens in turn. */
+function Connections({ model, selection }: { model: GraphModel; selection: AtlasSelection }) {
+  const copy = useI18n().t.library.home
+  const alone = useStore($graphView).around?.id === selection.id
+  const near = model.neighbours.get(selection.id) ?? []
+
+  if (!near.length) {
+    return null
+  }
+
+  return (
+    <>
+      <h4 className={`${SECTION_TITLE} mt-6`}>{copy.detail.connected}</h4>
+      <div className="-mx-2">
+        {near.slice(0, CONNECTED).map(node => (
+          <button
+            className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-(--ui-text-primary) transition-colors hover:bg-(--ui-row-hover-background)"
+            key={node.id}
+            onClick={() => $atlasSelection.set({ id: node.id, kind: selection.kind, label: nodeName(node) })}
+            type="button"
+          >
+            <GroupDot group={node.group} />
+            <span className="min-w-0 flex-1 truncate">{nodeName(node)}</span>
+            <span className="text-(--ui-text-quaternary) tabular-nums">{node.weight}</span>
+          </button>
+        ))}
+      </div>
+      <Button
+        className="mt-3"
+        onClick={() =>
+          setGraphView({ around: alone ? null : { id: selection.id, label: selection.label }, group: null })
+        }
+        size="sm"
+        variant="outline"
+      >
+        {alone ? copy.detail.showWhole : copy.detail.showAround}
+      </Button>
+    </>
+  )
+}
+
 const BODY: Record<AtlasSelection['kind'], (props: { item: Record_ }) => React.ReactNode> = {
   document: DocumentBody,
   entity: EntityBody,
@@ -151,7 +197,7 @@ const BODY: Record<AtlasSelection['kind'], (props: { item: Record_ }) => React.R
 }
 
 /** One memory, entity or conversation in full, in the right column's place. */
-export function AtlasDetail() {
+export function AtlasDetail({ model }: { model: GraphModel | null }) {
   const copy = useI18n().t.library.home
   const selection = useStore($atlasSelection)
   const mode = useStore($atlasMode)
@@ -190,13 +236,15 @@ export function AtlasDetail() {
   }
 
   const Body = BODY[selection.kind]
-  // A memory or entity is drawn in its kind's colour, as in the graph; a conversation has none.
+  const node = model?.nodes.find(entry => entry.id === selection.id)
   const kind = selection.kind === 'entity' ? 'entities' : selection.kind === 'memory' ? mode : null
+  // A memory or an entity wears its theme's colour, as in the graph; a conversation has none.
+  const tint = node ? ({ '--memory-tint': groupColor(node.group) } as React.CSSProperties) : undefined
   const name = selection.kind === 'entity' ? str(item?.canonical_name) || selection.label : null
 
   return (
-    <div className="library-home-detail flex size-full flex-col" data-memory-kind={kind ?? undefined}>
-      <div className="flex items-center gap-2 px-5 pt-4 pb-1">
+    <div className="library-home-detail flex size-full flex-col" style={tint}>
+      <div className="flex items-center gap-2 pr-1 pb-1 pl-5">
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.6875rem] font-medium text-[var(--memory-tint,var(--ui-text-tertiary))]">
           {kind && <MemoryGlyph mode={kind} />}
           {kind ? copy.modes[kind] : copy.detail.kinds[selection.kind]}
@@ -205,10 +253,13 @@ export function AtlasDetail() {
           <Codicon name="close" size="0.875rem" />
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-5">
+      <div className="min-h-0 flex-1 overflow-y-auto pt-1 pr-2 pb-5 pl-5">
         {name && <h3 className="mt-0 mb-3 text-base font-semibold tracking-tight text-(--ui-text-primary)">{name}</h3>}
         {item ? (
-          <Body item={item} />
+          <>
+            <Body item={item} />
+            {model && <Connections model={model} selection={selection} />}
+          </>
         ) : failed ? (
           <p className="m-0 text-xs text-(--ui-text-tertiary)">{copy.detail.failed}</p>
         ) : (

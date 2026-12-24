@@ -80,6 +80,7 @@ import { SortFilterMenu } from './sort-filter-menu'
 import { NotebookBar, SpaceSwitch } from './space-switch'
 import { LIBRARY_TEMPLATES, type LibraryTemplateId } from './templates'
 import { enqueueLibraryFiles, enqueueLibraryFolder } from './upload-queue'
+import { ViewSwitch } from './view-switch'
 
 export type LibrarySection = 'all' | 'favorites' | 'files' | 'images' | 'pages' | 'recents' | 'trash'
 
@@ -801,12 +802,12 @@ export function LibraryBrowser({
       />
       <SortFilterMenu
         filters={filters}
-        onGraph={onGraph}
         order={order}
         prefs={prefs}
         setFilters={setFilters}
         sortable={section !== 'recents'}
       />
+      <ViewSwitch onGraph={onGraph} view={prefs.view} />
     </>
   )
 

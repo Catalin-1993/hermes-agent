@@ -28,6 +28,7 @@ import { PageIdContext } from './interactive-block'
 import { htmlTitle } from './interactive-html'
 import { OpenPageContext } from './page-block'
 import { type PageDocument, type PageEditorInstance, pageSchema, parseDocument } from './page-schema'
+import { withoutTitle } from './page-text'
 
 const schema = pageSchema
 
@@ -147,16 +148,17 @@ interface PageEditorProps {
   /** Open another Library page (a sub-page this one links). */
   onOpenPage: (id: string) => void
   pageId: string
+  title: string
 }
 
 /** The Notion-style block editor for one page. Mounted per page id (the caller keys it). */
-export default function PageEditor({ content, markdown, onChange, onOpenPage, pageId }: PageEditorProps) {
+export default function PageEditor({ content, markdown, onChange, onOpenPage, pageId, title }: PageEditorProps) {
   const { renderedMode } = useTheme()
   const { t } = useI18n()
   const copy = t.library
   // Only what the page opened with seeds the editor; later saves never reset it.
   const [initialContent] = useState(() => parseDocument(content))
-  const [seedMarkdown] = useState(markdown)
+  const [seedMarkdown] = useState(() => withoutTitle(markdown, title))
   const importing = useRef(false)
   // The sub-pages the document links now, and those it unlinked (and so trashed) this session.
   const linked = useRef(subpagesOf(initialContent))
@@ -175,7 +177,7 @@ export default function PageEditor({ content, markdown, onChange, onOpenPage, pa
   // A page written as markdown (by Hermes, or from a template) becomes blocks on first open. That
   // conversion is not an edit: it must not bump "last edited" or mark the page dirty. `importing` is a
   // guard flag around one synchronous call, not a mirrored reactive value.
-  // eslint-disable-next-line no-restricted-syntax
+  // oxlint-disable-next-line hermes-desktop/no-atom-mirrored-ref
   useEffect(() => {
     if (initialContent || !seedMarkdown.trim()) {
       return

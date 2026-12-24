@@ -198,10 +198,10 @@ Notion-style pages and saved files; what sessions generated (the former Artifact
   name; the title row ends in **Templates** and a single **+ New** menu (Page, Folder, Upload files…, Upload folder…;
   Empty trash in Trash). Below, the views as pills — All · Recent · Pages · Images · Files · Favorites,
   with Generated and Trash behind "N more…" — ending in the search magnifier (opens into a field),
-  one **Sort & filter** menu (`sort-filter-menu.tsx`: the sorts and their direction first, then the
+  one **Sort · Filter** menu (`sort-filter-menu.tsx`: the sorts and their direction first, then the
   filters — type / Hermes access / created by / tag — under their own headings; Recents has no sort)
-  and one view button that always offers the other view (Grid while listing, List while in the grid;
-  view and sort are remembered, `library-prefs.ts`). There is no Info button: ⌘I and Get info open the
+  and the view as three visible buttons — List, Grid, Graph (`view-switch.tsx`; view and sort are
+  remembered, `library-prefs.ts`). There is no Info button: ⌘I and Get info open the
   panel, its own ✕ closes it. Templates sit behind one **Templates** button beside + New: a menu
   of every template (tinted glyph, name, one-line summary); a template (`templates.ts`) is a full working document —
   property table, one-line brief, sections, tables and checklists — and gives its page an emoji icon. All browses the folder tree (folders first); the other tabs are
@@ -232,7 +232,7 @@ Notion-style pages and saved files; what sessions generated (the former Artifact
   still ask), opens it, and sends the request to the chat beside it. Pressing Hermes on an item whose
   chat is already docked returns to that chat instead of stacking another pane.
 - **Views** (`index.tsx`): the pills are the everyday few — All · Recents · Favorites · From chats —
-  and "N more…" holds Pages, Images, Files, Generated and Trash (a kind is also a Sort & filter choice).
+  and "N more…" holds Pages, Images, Files, Generated and Trash (a kind is also a Sort · Filter choice).
 - **From chats** (`chats-view.tsx`): what Hermes made or changed, one card per conversation (the tool
   stamps `session_id`; a compressed chat stays one card), newest work first. The card heads with the
   chat's title, "N items · when" and Open chat; below, the items as small cards. A block under a page in
@@ -391,7 +391,7 @@ content="api.example.com">` — and the block asks, in a banner on itself: Allow
   exported (`library.export` — a hard link under its real name, pages as `<title>.md`, in
   `library/exports/<id>/`) and goes in as an ordinary file attachment.
 - **Files:** one type table (`file-types.ts`: extension → category → glyph, tint, and next the
-  previewer). Gallery cards (compact, `minmax(8.5rem,1fr)`) show images and video frames themselves, pages as a sheet with their
+  previewer). Gallery cards (compact, `minmax(11rem,1fr)`) show images and video frames themselves, pages as a sheet with their
   first lines, everything else as its glyph and extension on a quiet tint. Uploads queue in a
   corner panel (`upload-panel.tsx`) with per-file progress, cancel and retry; a local backend
   copies by path, otherwise files cross in chunks (`library.upload_*`). A duplicate — identical
@@ -2676,14 +2676,17 @@ ink beside the brand pixel.
   orbits only under the hand.
   Memory's look is shared (`components/memory/memory-card.tsx` + `.css`): one colour per kind
   (`data-memory-kind` → `--memory-tint`), a line glyph per kind, and the glass card under the pointer.
-  The Library's memory graph uses it too, without the brain: no frame or surface, stars in the kind's colour,
-  the strongest badged with its glyph; a hovered star badges, ripples once and grows its links out to its
-  neighbours. A picked record replaces the side column, not an overlay: kind, words, then quiet rows.
-  The graph reads as galaxies: each community among the links (label propagation) is pulled to its own
-  centre and drawn under its stars as a nebula, a core and slowly turning spiral arms of dust, over a
-  three-layer deep field; the canvas fades out at its edges. A quick pass of the pointer sways it with
-  parallax and leans it a few degrees; a held press flies in toward the star under it on the same spring as
-  the Home figure, tipping the canvas toward it, and springs back to the view before the press on release.
+  The Library's Graph view (`app/library/home/`) uses the card too, and draws the memory as a still, flat graph
+  on the bare page. `graph-model.ts` finds the themes among the links (Louvain), names each after its strongest
+  record, gives each its place and one of six colours (`GROUP_VARS`), and runs the layout to rest before anything
+  is drawn, so the same memory always opens the same way. A record's size is how much it comes up; its colour is
+  its theme's, also on the hover card, the detail and the legend. Names stand under, over or beside their record,
+  strongest first; one with no room waits until the graph comes closer. Hover or pick steps everything but the
+  record and its neighbours back. The controls stand where they act: find and **Display** in the header beside the
+  view buttons, zoom in the graph's corner, the themes as a legend under it (press one to look at it alone). A
+  picked record replaces the side column, not an overlay: its words, quiet rows, what it is connected to, and
+  "Show only its connections". Where the tabs and the graph's tools do not fit on one line, the tools take the next.
+  An empty page offers the templates under its first line (`page-start.tsx`), gone at the first word.
 - The day's dashboard (`components/chat/day-dashboard.tsx`, Pro Mode) can stand in for Brain's hero: under the Pro
   Mode switch in Appearance there is one switch for each (`pro-home-rows.tsx`), and the page shows one or the other
   (`$homeFace`). The header carries the title, the day's progress as a ring and the time. Under one rule, on the bare

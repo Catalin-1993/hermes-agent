@@ -39,7 +39,7 @@ import {
   updateLibraryItem
 } from './data'
 import { exportItem } from './export-actions'
-import { fileCategoryOf, itemTypeOf } from './file-types'
+import { excerptOf, fileCategoryOf, itemTypeOf } from './file-types'
 import { LibraryThumb } from './library-thumb'
 import { $organizeDialog } from './organize'
 import { TagDots, TagSubmenu } from './organize-ui'
@@ -111,7 +111,7 @@ function useItemMeta() {
       // A trashed folder's contents went with it: its live count says nothing.
       parts.push(item.trashed_at ? copy.types.folder : copy.workspace.items(item.child_count ?? 0))
     } else if (item.kind === 'page') {
-      parts.push(item.excerpt || copy.types.page)
+      parts.push(excerptOf(item) || copy.types.page)
     } else {
       parts.push(copy.types[fileCategoryOf(item)])
       const size = formatBytes(item.size)
@@ -557,7 +557,7 @@ export function LibraryGridView({ model }: { model: LibraryViewModel }) {
   const { sentinel, shown } = useProgressive(model.items, 'col-span-full')
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
       {shown.map(item => {
         const selected = model.selected.has(item.id)
 

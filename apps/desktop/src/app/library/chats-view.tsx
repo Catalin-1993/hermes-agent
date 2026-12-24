@@ -21,6 +21,7 @@ import { $libraryViewPrefs, type LibraryFilters, naturalOrder, NO_FILTERS } from
 import { LibraryThumb } from './library-thumb'
 import { SearchTool } from './library-tools'
 import { SortFilterMenu } from './sort-filter-menu'
+import { ViewSwitch } from './view-switch'
 
 export interface ChatGroup {
   /** The chat's stored id to open it by — its lineage root when the list knows it. */
@@ -122,12 +123,12 @@ export function ChatsView({ actions, onCreateWithHermes, onGraph, onOpen, tabs }
       />
       <SortFilterMenu
         filters={filters}
-        onGraph={onGraph}
         order={prefs.order ?? naturalOrder(prefs.sort)}
         prefs={prefs}
         setFilters={setFilters}
         sortable
       />
+      <ViewSwitch onGraph={onGraph} view={prefs.view} />
     </>
   )
 

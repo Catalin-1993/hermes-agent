@@ -195,3 +195,10 @@ export const FILTER_TYPES: readonly LibraryItemType[] = [
   'archive',
   'file'
 ]
+
+/** A page's first words, without its own title when the text repeats it: the title already stands above them. */
+export function excerptOf({ excerpt, title }: Pick<LibraryItem, 'excerpt' | 'title'>): string {
+  const text = (excerpt ?? '').trim()
+
+  return title && (text === title || text.startsWith(`${title} `)) ? text.slice(title.length).trim() : text
+}
