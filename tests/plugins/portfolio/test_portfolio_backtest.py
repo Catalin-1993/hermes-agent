@@ -257,3 +257,16 @@ def test_fixed_risk_without_a_stop_says_so(service_modules):
                           strategy="buy_hold", params={}, capital=10_000, fee_pct=0.1, execution={"risk_pct": 1})
 
     assert answer["notes"] == ["risk_without_stop"]
+
+
+def test_a_day_that_closes_outside_its_own_range_does_not_stop_the_run(monkeypatch):
+    """The provider gives such days now and then; the engine would refuse the whole history for one."""
+    monkeypatch.syspath_prepend(str(SERVICE_DIR))
+    from portfolio_service import backtest
+
+    rows = [["2026-03-01", 100.0, 101.0, 99.0, 101.5, 5.0], ["2026-03-02", 98.0, 103.0, 98.5, 102.0, 5.0]]
+
+    bars = backtest._epoch_bars(rows)
+
+    assert [(high, low) for _, _, high, low, _, _ in bars] == [(101.5, 99.0), (103.0, 98.0)]
+    assert [close for *_, close, _ in bars] == [101.5, 102.0]

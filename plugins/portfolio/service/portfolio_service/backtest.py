@@ -278,12 +278,17 @@ def _simulate(bars: list[list], kind: str, symbol: str, currency: str, wants: li
 
 
 def _epoch_bars(rows: list[list]) -> list[list]:
-    """``[date, o, h, l, c, v]`` rows (the service's daily bars) as ``[seconds, o, h, l, c, v]``."""
+    """``[date, o, h, l, c, v]`` rows (the service's daily bars) as ``[seconds, o, h, l, c, v]``.
+
+    The provider sometimes gives a day whose close sits just outside its own high and low (the day still
+    open, a currency conversion); the engine refuses the whole history for one, so the range takes it in."""
     out = []
     for row in rows:
         day = dt.date.fromisoformat(str(row[0])[:10])
         seconds = int(dt.datetime(day.year, day.month, day.day, tzinfo=dt.UTC).timestamp())
-        out.append([seconds, *[float(v) for v in row[1:5]], float(row[5]) if len(row) > 5 else 0.0])
+        opened, high, low, close = (float(v) for v in row[1:5])
+        out.append([seconds, opened, max(opened, high, low, close), min(opened, high, low, close), close,
+                    float(row[5]) if len(row) > 5 else 0.0])
     return out
 
 
