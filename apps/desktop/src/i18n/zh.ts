@@ -1,6 +1,7 @@
 // health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
+import { appsMenuCopy } from './apps-menu'
 import { defineLocale, type TranslationOverrides } from './define-locale'
 import { introZh } from './intro-zh'
 import { portalComposerCopy } from './portal-composer-copy'
@@ -60,6 +61,7 @@ export const zhOverrides = {
     assignee: '负责人',
     labels: '标签'
   },
+  appsMenu: appsMenuCopy['zh'],
   simplifiedAgents: simplifiedAgentsCopy['zh'],
   gatewayGroupOpen: {
     opening: '正在打开群聊…',

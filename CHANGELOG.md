@@ -24,6 +24,18 @@ stau sus.
 
 ## Nelansat
 
+### Meniul Aplicații, lângă bara de chat — 24 decembrie 2026
+
+**Adăugat:**
+- **Un buton nou la stânga barei de chat** deschide meniul Aplicații, în stilul macOS: o foaie de sticlă cu căutare, aplicațiile
+  folosite recent și toate aplicațiile instalate, ca plăcuțe colorate. În jurul lui, Brain se vede estompat.
+- Orice plugin cu pagină proprie apare singur în meniu când îl instalezi. Merge și din tastatură: scrii și apeși Enter, te miști cu
+  săgețile, închizi cu Esc.
+
+**Schimbat:**
+- **Bara de chat e puțin mai scurtă în stânga**, cât să încapă butonul.
+- **Meniul din stânga păstrează doar** New chat, automatizările, librăria și inboxul. Restul paginilor s-au mutat în Aplicații.
+
 ### Portofoliul, mai profesional și mai aerisit — 24 decembrie 2026
 
 **Adăugat:**

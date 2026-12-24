@@ -1,6 +1,7 @@
 // health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
+import { appsMenuCopy } from './apps-menu'
 import { deApproval } from './de_approval'
 import { deBoot } from './de_boot'
 import { deFloatingVideo, deInlineWidget, deLibraryConsent } from './de_chat_visuals'
@@ -69,6 +70,7 @@ export const deOverrides = {
     assignee: 'Zuständig',
     labels: 'Labels'
   },
+  appsMenu: appsMenuCopy['de'],
   simplifiedAgents: simplifiedAgentsCopy['de'],
   gatewayGroupOpen: {
     opening: 'Gruppenchat wird geöffnet…',

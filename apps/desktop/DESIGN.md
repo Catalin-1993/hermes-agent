@@ -2740,8 +2740,13 @@ ink beside the brand pixel.
   leads the name and its tip says who; a group's tab carries its members' faces (`components/ui/agent-team-face.tsx`).
   Nothing floats over a conversation in Brain's Advanced view. An agent has one name wherever it is said (`agentTitle`,
   `useAgentLabel`): its Bot Mode title, else its display name, and the main one is Brain until it is renamed.
+- **Brain's Apps menu** (`app/pro/brain-apps-menu.tsx`) opens from the button at the start of the chat bar: a sheet of
+  glass (`--brain-glass`) with a search, the apps last used over a hairline and every app under it, each a tile in the tone
+  its id gives it. The app behind goes out of focus (`data-brain-backdrop`, `app/pro/pro-surfaces.css`): that attribute is
+  the one blurred backdrop, for any window that asks for it.
 - **Brain's left menu** opens with its name and search, then New chat, whose arrow opens the rest (a chat with a named
-  agent, a group chat, a new agent), and the destinations. Under them Projects, Pinned and Chats are one scroll that only
+  agent, a group chat, a new agent), and three destinations: automations, the library and the inbox. Every other installed
+  page is an app, in the Apps menu. Under them Projects, Pinned and Chats are one scroll that only
   its owner moves (`app/pro/brain-menu-scroll.tsx`). Chats (`portal/brain-chats-section.tsx`) is the history by day, group
   chats among the chats by last activity: each row a face, the name on one line and, at its end, what it is doing now; who
   it is with and when, its tip says. The button beside its title is the one place for search, filters, order, what to

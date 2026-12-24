@@ -77,6 +77,18 @@
   display: none;
 }
 
+/* ── The app behind a window of its own ── it is out of focus, not gone, under a light veil: the backdrop Brain's Settings
+   opened on (`data-brain-backdrop` on <html>, held while the window is open). Each part of the app is blurred itself: a
+   `backdrop-filter` over the whole window mirrors the window's edges back into view. */
+:root[data-shell='portal'][data-pro-mode][data-brain-backdrop]
+  :is([data-slot='global-nav'], [data-slot='layout-cover'], [data-slot='portal-status-bar'], .brain-window-nav) {
+  filter: blur(0.25rem);
+}
+
+:root[data-shell='portal'][data-pro-mode][data-brain-backdrop] .brain-window-nav {
+  z-index: auto;
+}
+
 /* ── The chat bar's menus (Pro Mode) ── read at the left menu's scale, not larger than it. */
 
 /* Model: the whole panel (usage, thinking, the list) a step smaller, type and room alike. */
