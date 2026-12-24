@@ -24,6 +24,14 @@ stau sus.
 
 ## Nelansat
 
+### Rulările automatizărilor, în panoul de notificări — 24 decembrie 2026
+
+**Schimbat:**
+- **Mesajele care apar singure nu mai acoperă bara de chat.** O automatizare care s-a terminat, a eșuat sau te așteaptă,
+  un rezultat nou în Inbox și o alertă de preț atinsă se văd în panoul de notificări, nu în colțul de jos. Aceeași
+  automatizare eșuată de mai multe ori este un singur rând, cu numărul de ori și motivul.
+- Pluginurile au `host.announce` pentru astfel de vești. În varianta comunității rămân mesajele de dinainte.
+
 ### Portofoliul, mai profesional și mai aerisit — 24 decembrie 2026
 
 **Adăugat:**

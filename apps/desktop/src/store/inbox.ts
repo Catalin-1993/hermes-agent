@@ -30,6 +30,7 @@ import {
 } from '@/store/live-sync'
 import { dispatchNativeNotification } from '@/store/native-notifications'
 import { notify } from '@/store/notifications'
+import { $proMode } from '@/store/pro-mode'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $gatewayState } from '@/store/session'
 
@@ -130,7 +131,11 @@ function announce(fresh: InboxItem[]): void {
   const title = single ? first.job_name : translateNow('inbox.newResultsTitle', fresh.length)
   const body = single ? first.preview || translateNow('inbox.noPreview') : translateNow('inbox.newResultsBody')
 
-  notify({ icon: 'inbox', kind: 'info', message: body, title })
+  // Brain says it twice already: the Inbox row's count, and the run's row in the bell.
+  if (!$proMode.get()) {
+    notify({ icon: 'inbox', kind: 'info', message: body, title })
+  }
+
   // Global: a cron result belongs to no open chat. Fires only while Hermes is
   // in the background; a click lands on the Inbox page via the activate path.
   dispatchNativeNotification({

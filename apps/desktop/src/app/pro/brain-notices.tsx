@@ -55,7 +55,8 @@ const FEED_LINE: Record<FeedItem['kind'], (copy: FeedCopy, failed: boolean) => s
   agent: (copy, failed) => (failed ? copy.agentFailed : copy.agent),
   approval: copy => copy.approval,
   error: copy => copy.error,
-  plugin: copy => copy.plugin,
+  // Its title already says what happened.
+  plugin: () => '',
   process: (copy, failed) => (failed ? copy.processFailed : copy.process),
   question: copy => copy.question,
   reply: copy => copy.reply,
@@ -224,7 +225,8 @@ function FeedRow({ group, now }: { group: FeedEntryGroup; now: number }) {
   const line = [
     FEED_LINE[lead.kind](t.notificationFeed, failed),
     group.items.length > 1 ? t.pro.notices.times(group.items.length) : '',
-    lead.detail
+    lead.detail,
+    said
   ].filter(Boolean)
 
   return (
@@ -235,12 +237,7 @@ function FeedRow({ group, now }: { group: FeedEntryGroup; now: number }) {
         markFeedItemsRead(new Set(group.items.map(item => item.id)))
         openItem(lead, event)
       }}
-      remark={
-        <>
-          {line.join(' · ')}
-          {said && ` · ${said}`}
-        </>
-      }
+      remark={line.join(' · ') || undefined}
       time={formatAgo(lead.at, t.agents, now)}
       title={plainLine(lead.title)}
     />
@@ -291,7 +288,7 @@ function useIntroduction(listed: readonly TrayItemDefinition[]): (() => void) | 
 
   return leading(() => {
     reopen()
-    navigate(NEW_CHAT_ROUTE)
+    void navigate(NEW_CHAT_ROUTE)
   })
 }
 

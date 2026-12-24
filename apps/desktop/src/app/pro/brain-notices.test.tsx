@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type * as OpenSession from '@/app/open-session'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { en } from '@/i18n/en'
+import { announce } from '@/store/announce'
 import { $notificationFeed, clearFeed, recordFeedItem } from '@/store/notification-feed'
 import { setProMode } from '@/store/pro-mode'
 import { $startupNotices, recordStartupNotice, withdrawStartupNotice } from '@/store/startup-notices'
@@ -118,4 +119,25 @@ it('lists a chat that waits for an answer apart, and clearing the others never t
 
   fireEvent.click(screen.getByRole('button', { name: 'Deploy the site' }))
   expect(openSessionFromPicker).toHaveBeenCalledWith('b', expect.any(Function), expect.anything())
+})
+
+it('says a routine that keeps failing once, with how often and why', () => {
+  for (const run of ['1', '2', '3']) {
+    announce({
+      detail: 'The step has no task.',
+      key: run,
+      kind: 'error',
+      message: '“Report” failed.',
+      path: '/workflows'
+    })
+  }
+
+  show()
+
+  const chats = within(block(copy.chats))
+  expect(chats.getAllByRole('listitem')).toHaveLength(1)
+  expect(chats.getByText(`${copy.times(3)} · The step has no task.`)).toBeTruthy()
+
+  fireEvent.click(chats.getByRole('button', { name: '“Report” failed.' }))
+  expect(screen.getByRole('status').textContent).toBe('/workflows')
 })

@@ -53,6 +53,7 @@ import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { traceIdentityChange } from '@/lib/identity-trace'
 import { completeMcpOAuth as completeMcpOAuthForHost } from '@/lib/mcp-oauth-host'
 import { stableRecord } from '@/lib/stable-array'
+import { announce } from '@/store/announce'
 import { $focusedAgentOwner, $focusedAgentProfile, type FocusedAgentOwner } from '@/store/focused-agent'
 import {
   $gateway,
@@ -592,6 +593,9 @@ export const host = {
   /** Toast into the app's notification stack. */
   notify,
   notifyError,
+  /** Tell of something that happened on its own, not of what the person just did: a row in Brain's bell, a toast in
+   *  the community app. */
+  announce,
 
   // NOTE: every host door is async-safe — wrapped so a sync throw from an
   // internal helper (e.g. no desktop bridge in a plain browser) becomes a

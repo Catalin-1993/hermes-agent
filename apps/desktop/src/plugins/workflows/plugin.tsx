@@ -38,24 +38,30 @@ function announce(event: WorkflowEvent, seen: Set<string>) {
   }
 
   seen.add(key)
-  const action = { label: COPY.notify.open, onClick: () => host.navigate(WORKFLOWS_ROUTE) }
+
+  const told = {
+    action: { label: COPY.notify.open, onClick: () => host.navigate(WORKFLOWS_ROUTE) },
+    key,
+    path: WORKFLOWS_ROUTE
+  }
 
   if (event.type === 'notification') {
-    host.notify({ action, kind: 'info', message: event.message ?? '', title: event.workflow })
+    host.announce({ ...told, kind: 'info', message: event.message ?? '', title: event.workflow })
 
     return
   }
 
   const messages: Partial<Record<string, () => void>> = {
     failed: () =>
-      host.notify({
-        action,
+      host.announce({
+        ...told,
         detail: event.error ?? undefined,
         kind: 'error',
         message: COPY.notify.failed(event.workflow)
       }),
-    succeeded: () => host.notify({ action, kind: 'success', message: COPY.notify.succeeded(event.workflow) }),
-    waiting: () => host.notify({ action, kind: 'warning', message: COPY.notify.waiting(event.workflow) })
+    succeeded: () => host.announce({ ...told, kind: 'success', message: COPY.notify.succeeded(event.workflow) }),
+    waiting: () =>
+      host.announce({ ...told, kind: 'warning', message: COPY.notify.waiting(event.workflow), waits: true })
   }
 
   messages[event.status ?? '']?.()

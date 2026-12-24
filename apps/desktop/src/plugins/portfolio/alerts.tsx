@@ -55,16 +55,18 @@ export function useAlertNotices() {
   const seen = useRef<null | PriceAlert[]>(null)
 
   // Compares each answer with the previous one; the first answer only sets the baseline.
-  // eslint-disable-next-line no-restricted-syntax
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref
   useEffect(() => {
     if (!data) {
       return
     }
 
     for (const alert of seen.current ? newlyReached(seen.current, data.alerts) : []) {
-      host.notify({
+      host.announce({
+        key: `price-alert:${alert.id}`,
         kind: 'success',
-        message: COPY.alerts.reachedToast(describeAlert(alert), quotePrice(alert.triggered_price ?? alert.price))
+        message: COPY.alerts.reachedToast(describeAlert(alert), quotePrice(alert.triggered_price ?? alert.price)),
+        path: '/portfolio'
       })
     }
 
