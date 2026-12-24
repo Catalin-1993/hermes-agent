@@ -2,12 +2,14 @@ import { PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
 import { useStore } from '@nanostores/react'
 import {
+  type ComponentProps,
   Fragment,
   type HTMLAttributes,
   type KeyboardEvent,
   memo,
   type MouseEvent,
   type PointerEvent,
+  type ReactElement,
   type ReactNode,
   useCallback,
   useEffect,
@@ -781,6 +783,50 @@ function handEscapeToListDrag() {
   window.addEventListener('blur', off, { once: true })
 }
 
+type RowLookProps = Pick<SessionRowProps, 'agentLabel' | 'brainRow'>
+
+/** Whose chat it is, said on hover and to a screen reader where Brain's row shows only a face. */
+const brainAgentName = (
+  { agentLabel, brainRow }: RowLookProps,
+  row: SessionInfo,
+  nameOf: (profile: string) => string
+) => (brainRow ? agentLabel?.(row) || nameOf(row.profile || 'default') : undefined)
+
+function RowFace({
+  branch,
+  brainRow,
+  row,
+  state
+}: Pick<SessionRowProps, 'brainRow' | 'row'> &
+  Pick<ComponentProps<typeof SessionRowMark>, 'state'> & { branch: boolean }) {
+  return brainRow ? (
+    <BrainRowFace look={branch ? 'name' : brainRow} row={row} />
+  ) : (
+    <SessionRowMark row={row} state={state} />
+  )
+}
+
+interface RowTitleTipProps extends Pick<SessionRowProps, 'now' | 'row'> {
+  agentName?: string
+  children: ReactElement
+  title: string
+}
+
+function RowTitleTip({ agentName, children, now, row, title }: RowTitleTipProps) {
+  const { t } = useI18n()
+
+  return agentName ? (
+    <Tip
+      label={<BrainRowTip detail={`${agentName} · ${formatRowAge(row, now, t).absolute}`} title={title} />}
+      placement="row"
+    >
+      {children}
+    </Tip>
+  ) : (
+    <OverflowTip label={title}>{children}</OverflowTip>
+  )
+}
+
 function StoredSessionRow({
   row,
   selected,
@@ -870,7 +916,7 @@ function StoredSessionRow({
   // focusable button, as in the classic sidebar: plugin decorations (`sessionRow.*`) sit in the row
   // beside that button, never inside it, so an interactive one stays a control of its own.
   // Both wear aria-current: the row for the selection rule, the button so Tab announces the page.
-  const agentName = props.brainRow ? props.agentLabel?.(row) || nameOf(row.profile || 'default') : undefined
+  const agentName = brainAgentName(props, row, nameOf)
   const titleSpan = (
     <span
       className={revealing ? 'portal-session-title portal-title-reveal' : 'portal-session-title'}
@@ -955,11 +1001,7 @@ function StoredSessionRow({
       }
       ref={attachRow}
     >
-      {props.brainRow ? (
-        <BrainRowFace look={branchParent ? 'name' : props.brainRow} row={row} />
-      ) : (
-        <SessionRowMark row={row} state={dotState} />
-      )}
+      <RowFace brainRow={props.brainRow} branch={Boolean(branchParent)} row={row} state={dotState} />
       {/* Wrappers with no box: a row no plugin decorates (or one it declines) keeps its geometry. */}
       <span className="contents" data-slot="session-row-leading">
         <SessionRowSlot area={SESSION_ROW_AREAS.leading} sessionId={sessionPinId(row)} />
@@ -967,7 +1009,7 @@ function StoredSessionRow({
       <RowButton
         aria-current={selected ? 'page' : undefined}
         aria-describedby={popoverOpenHere ? popoverId : undefined}
-        aria-label={agentName ? `${rowAccessibleName}, ${agentName}` : rowAccessibleName}
+        aria-label={[rowAccessibleName, agentName].filter(Boolean).join(', ')}
         className="portal-session-open"
         onBlur={() => {
           setBranchTipOpen(false)
@@ -991,15 +1033,10 @@ function StoredSessionRow({
         <BranchArrow branchParent={branchParent} />
         {popoverEligible ? (
           titleSpan
-        ) : agentName ? (
-          <Tip
-            label={<BrainRowTip detail={`${agentName} · ${formatRowAge(row, now, t).absolute}`} title={title} />}
-            placement="row"
-          >
-            {titleSpan}
-          </Tip>
         ) : (
-          <OverflowTip label={title}>{titleSpan}</OverflowTip>
+          <RowTitleTip agentName={agentName} now={now} row={row} title={title}>
+            {titleSpan}
+          </RowTitleTip>
         )}
       </RowButton>
       {branchTag && (

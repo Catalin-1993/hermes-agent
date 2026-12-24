@@ -7,7 +7,7 @@ let deliverSizes: () => void
 
 /** A strip `room` wide over tabs of these widths; like the browser, it never stands past its own end. */
 function strip(room: number, widths: number[]) {
-  const list = document.createElement('div')
+  const list = window.document.createElement('div')
   let at = 0
   const reach = () => Math.max(0, widths.reduce((sum, width) => sum + width, 0) - room)
 
@@ -24,7 +24,7 @@ function strip(room: number, widths: number[]) {
   })
 
   widths.forEach((_, index) => {
-    const tab = document.createElement('div')
+    const tab = window.document.createElement('div')
     tab.dataset.treeTab = `chat-${index}`
     tab.getBoundingClientRect = () =>
       new DOMRect(widths.slice(0, index).reduce((sum, width) => sum + width, 0) - list.scrollLeft, 0, widths[index], 36)

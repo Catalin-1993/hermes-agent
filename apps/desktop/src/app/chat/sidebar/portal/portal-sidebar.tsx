@@ -465,6 +465,13 @@ function buildAgentChatLimits(
   })
 }
 
+/** Inside Brain's menu the whole menu scrolls, so there is no height of its own to fit chats into: each open agent
+ *  keeps the plain cap. */
+const NO_HEIGHT = { agentsViewportHeight: 0, screenChromePx: 0, sectionsHeight: 0 }
+
+/** The orders that follow the chats' own activity, or the hand that moved them. */
+const BY_ACTIVITY: ReadonlySet<string> = new Set(['manual', 'updated'])
+
 /** `embedded` (Brain, Pro Mode — app/pro/pro-nav-sections.tsx): the sections alone, inside Brain's menu. New chat is
  *  the menu's own first row there, and the sessions column, still mounted but folded, goes on owning what the app
  *  has one of: the dialogs, the popover host, the live region and the project upkeep. */
@@ -720,7 +727,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
 
   // Brain's menu carries the pages too: over one of them, the page's row is the one selected, and no chat is.
   const covered = embedded && props.currentView !== 'chat'
-  const byActivity = ordering === 'updated' || ordering === 'manual'
+  const byActivity = BY_ACTIVITY.has(ordering)
   const searching = Boolean(query.trim())
   // Nothing in flight: a settled list may show its empty notes.
   const quiet = !loading && !search.pending && !search.failed
@@ -754,32 +761,44 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
     )
   }
 
+  const pinnedList = () =>
+    pinned.length > 0 ? (
+      <SimplifiedPinnedSessions
+        {...shared}
+        agentLabel={pinnedAgentLabel}
+        brainRow={embedded ? 'face' : undefined}
+        covered={covered}
+        onReorder={byActivity ? rows => setPinnedSessionOrder(rows.map(row => sessionPinId(row))) : undefined}
+        onResumeSession={resumePinned}
+        sessions={byActivity ? pinned : sortPortalSessions(pinned, ordering, dotStates)}
+      />
+    ) : (
+      !searching && !statusOrArchivedFiltering && <PortalPinnedShelf />
+    )
+
   // A search answers from every section: chats (pinned or under an agent), agents by name, and
   // group chats; only when none of them holds a match does it say so.
   const sections = (groups?: GroupChatMatches) => {
+    const groupRows = groups ? groups.rooms.length + groups.names.length : 0
+    // Brain's one list has no agent rows to answer with.
+    const answering = byAgent || !embedded ? agents.agents : []
+
     const nothingFound =
       searching &&
       settled &&
-      pinned.length === 0 &&
-      // Brain's one list has no agent rows to answer with.
-      !((byAgent || !embedded) && agents.agents.some(agent => agent.label.toLowerCase().includes(needle))) &&
-      !(groups && groups.rooms.length + groups.names.length > 0)
+      pinned.length + groupRows === 0 &&
+      !answering.some(agent => agent.label.toLowerCase().includes(needle))
 
     // An empty Group chats leaves no section behind: New group chat moves up to the Agents header
     // so the first one is still a click away (HADESK-132).
-    const noGroupChats = !searching && groups && groups.rooms.length + groups.names.length === 0
+    const noGroupChats = !searching && groups && groupRows === 0
 
     const { backendOwnersByAgent, resolvedProjectsByAgent } = agentChats
-    // Inside Brain's menu the whole menu scrolls, so there is no height of its own to fit chats into: each open agent
-    // keeps the plain cap.
-    const fitted = embedded ? { agentsViewportHeight: 0, screenChromePx: 0, sectionsHeight: 0 } : layoutMetrics
     const dynamicLimits = buildAgentChatLimits(agentChats, {
-      agentsViewportHeight: fitted.agentsViewportHeight,
+      ...(embedded ? NO_HEIGHT : layoutMetrics),
       compact: compactDensity,
-      groupRows: groups ? groups.rooms.length + groups.names.length : 0,
-      pinnedRows: pinned.length,
-      screenChromePx: fitted.screenChromePx,
-      sectionsHeight: fitted.sectionsHeight
+      groupRows,
+      pinnedRows: pinned.length
     })
     const agentList = () => (
       <SimplifiedAgentList
@@ -970,19 +989,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
           onKeyDown={moveRowFocus}
           ref={setSectionsEl}
         >
-          {pinned.length > 0 ? (
-            <SimplifiedPinnedSessions
-              {...shared}
-              agentLabel={pinnedAgentLabel}
-              brainRow={embedded ? 'face' : undefined}
-              covered={covered}
-              onReorder={byActivity ? rows => setPinnedSessionOrder(rows.map(row => sessionPinId(row))) : undefined}
-              onResumeSession={resumePinned}
-              sessions={byActivity ? pinned : sortPortalSessions(pinned, ordering, dotStates)}
-            />
-          ) : (
-            !searching && !statusOrArchivedFiltering && <PortalPinnedShelf />
-          )}
+          {pinnedList()}
           {embedded ? (
             <BrainChatsSection
               action={

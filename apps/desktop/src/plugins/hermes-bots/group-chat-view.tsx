@@ -107,7 +107,7 @@ import { GroupMemberPicker } from './group-chat-view-members'
 import { compressGroupMemberHistory } from './group-compress'
 import { gatewayGroupEngine, type GatewayGroupEngine } from './group-engine'
 import { sweepExternalGroupWrites } from './group-external-writes'
-import { GroupTabFace } from './group-faces'
+import { groupTabLead } from './group-faces'
 import { GroupHoldStatus } from './group-hold-status'
 import {
   botGroups,
@@ -2011,10 +2011,7 @@ export function openGroupChat(group: string, origin: CanonicalGroupOrigin): void
   // The in-flight host navigation may complete underneath this workspace,
   // but it may not later close or visually steal the room the user chose.
   bumpBotOpenGeneration()
-  $groupNeedsYou.set({
-    ...$groupNeedsYou.get(),
-    [group]: false
-  })
+  $groupNeedsYou.set({ ...$groupNeedsYou.get(), [group]: false })
   recordGroupOpenOrigin(group, origin)
   const ownerKey = groupWorkspaceOwnerKey(group)
   setBotsWorkspaceOwner(ownerKey, null, botsText().group.startInComposer())
@@ -2033,8 +2030,7 @@ export function openGroupChat(group: string, origin: CanonicalGroupOrigin): void
         title,
         minWidth: '24rem',
         render: () => <GroupChatMainView group={group} origin={origin} />,
-        // The community's tab is the group's name alone.
-        tabLead: brain => (brain ? <GroupTabFace group={group} /> : null),
+        tabLead: groupTabLead(group),
         onClose: () => {
           dropGroupMainTab(group)
 

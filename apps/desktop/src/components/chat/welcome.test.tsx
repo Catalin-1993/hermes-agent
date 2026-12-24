@@ -30,9 +30,9 @@ it('turns from evening to morning on a window left open overnight', () => {
   expect(screen.getByText('Good evening')).toBeTruthy()
 
   vi.setSystemTime(new Date(2026, 0, 7, 8, 0))
-  act(() => vi.advanceTimersByTime(60_000))
+  act(() => void vi.advanceTimersByTime(60_000))
   expect(screen.getByText('Good morning')).toBeTruthy()
-  expect(hourLines(8, 3, words)).toContain(document.querySelector('.intro-body')!.textContent)
+  expect(hourLines(8, 3, words)).toContain(window.document.querySelector('.intro-body')!.textContent)
 })
 
 it('speaks of what is going on, the chat that waits first and a finished list last', () => {

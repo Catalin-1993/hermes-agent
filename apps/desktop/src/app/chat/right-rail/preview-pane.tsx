@@ -422,6 +422,21 @@ function PortalAnnotatePill({
   )
 }
 
+const backOnEscape = (event: React.KeyboardEvent<HTMLElement>, goBack: () => boolean) => {
+  const target = event.target as HTMLElement | null
+  const writing = target?.closest?.('input, textarea, [contenteditable="true"], [contenteditable=""]')
+
+  if (event.key === 'Escape' && !writing && goBack()) {
+    event.preventDefault()
+  }
+}
+
+/** The way out to a window of its own, for a Browser tab that may have one. */
+const popOutFor = (plain: boolean, target: PreviewPaneProps['target'], tabId: string | undefined) =>
+  plain || target.kind !== 'url' || isBrowserWindow() || !tabId || !canOpenBrowserWindow()
+    ? undefined
+    : () => popOutBrowserTab(tabId)
+
 export function PreviewPane({
   embedded = false,
   onClose,
@@ -921,24 +936,7 @@ export function PreviewPane({
   // surface inside the pane (the browser bar's address input, an annotate
   // note), Escape keeps its native meaning for that control and does not
   // also navigate.
-  const onPaneKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLElement>) => {
-      if (event.key !== 'Escape') {
-        return
-      }
-
-      const target = event.target as HTMLElement | null
-
-      if (target?.closest?.('input, textarea, [contenteditable="true"], [contenteditable=""]')) {
-        return
-      }
-
-      if (goBack()) {
-        event.preventDefault()
-      }
-    },
-    [goBack]
-  )
+  const onPaneKeyDown = useCallback((event: React.KeyboardEvent<HTMLElement>) => backOnEscape(event, goBack), [goBack])
 
   // Gestures that land on the app's chrome (⌘R from the address bar, a mouse
   // button over the frame). A gesture made INSIDE the page is answered by main
@@ -1517,11 +1515,7 @@ export function PreviewPane({
             onNavigate={navigateTo}
             onOpenExternal={externalOpenerFor(currentUrl)}
             onPopIn={isBrowserWindow() ? () => window.close() : undefined}
-            onPopOut={
-              plain || target.kind !== 'url' || isBrowserWindow() || !tabId || !canOpenBrowserWindow()
-                ? undefined
-                : () => popOutBrowserTab(tabId)
-            }
+            onPopOut={popOutFor(plain, target, tabId)}
             onReload={reloadPreview}
             onToggleAnnotate={plain ? undefined : toggleAnnotate}
             onToggleConsole={() => consoleState.setOpen(open => !open)}

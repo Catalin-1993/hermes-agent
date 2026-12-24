@@ -157,6 +157,7 @@ export function ProjectPanel() {
   const portal = usePortalShell()
   // Brain's window: its menu leads to Setup and Full Kanban. The classic one keeps the tabs that do.
   const brain = useProMode() && portal
+  const brainPage = brain && page === 'overview'
   const setup = page === 'overview' && tab === 'setup'
 
   // No slug yet: the project was just opened and its board is being found, or made.
@@ -182,7 +183,7 @@ export function ProjectPanel() {
       >
         {brain && setup ? (
           <Header onBack={() => $panelTab.set('overview')} title={PANEL.setupTitle} />
-        ) : brain && page === 'overview' ? null : page === 'overview' ? (
+        ) : brainPage ? null : page === 'overview' ? (
           <ProjectPanelTabs onChange={next => $panelTab.set(next)} trailing={<FullKanbanLink />} value={tab} />
         ) : (
           <Header onBack={() => $boardView.set('overview')} title={TITLES[page]} />
@@ -193,7 +194,7 @@ export function ProjectPanel() {
           </div>
         ) : setup ? (
           <PanelSetup board={board} />
-        ) : brain && page === 'overview' ? (
+        ) : brainPage ? (
           <BrainProjectPage board={board} items={items} onOpen={setOpenId} />
         ) : page === 'overview' ? (
           <PanelHome

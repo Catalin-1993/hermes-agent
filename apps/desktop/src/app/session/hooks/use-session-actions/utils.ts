@@ -26,7 +26,6 @@ import {
   $sessions,
   commitWorkspaceCwdForSelectedSession,
   getSessionOwnerHint,
-  isUnsentSession,
   knownSessionOwner,
   ownerLookupSessionRows,
   releaseWorkspaceCwdOwner,
@@ -57,6 +56,7 @@ import {
 } from '@/store/session-removal'
 import type { SessionProfileRoute } from '@/store/session-request-router'
 import { $sessionStates, runtimeSessionOwner, sessionTileOwnerRoute } from '@/store/session-states'
+import { isUnsentSession } from '@/store/unsent-session'
 
 // Re-exported for the many session-actions/tile call sites that already import
 // it from here; the canonical definition lives in @/store/session.
@@ -1813,12 +1813,9 @@ function upsertResolvedSession(
   const lineage = session._lineage_root_id ?? session.id
 
   // A hidden row (canonical Bot Chat, room plumbing) is unlisted by design:
-  // inserting it into $sessions paints a sidebar row until the next refresh,
-  // and the keep-list then holds it there (#113273). Park it on the off-list
-  // owner atom the draft stubs ride — owner resolution still finds it via
-  // ownerLookupSessionRows, the sidebar never does. A chat nothing was said in
-  // yet waits there too, as it did before the app was closed: the next refresh
-  // leaves it out of $sessions, and its open tab would lose its row and face.
+  // in $sessions the keep-list would hold its sidebar row (#113273). Park it on the
+  // off-list owner atom, read by ownerLookupSessionRows alone. A chat nothing was
+  // said in yet too: a refresh drops it from $sessions, and its tab its row and face.
   if (session.hidden || isUnsentSession(session)) {
     setUnlistedSessionOwnerRows(prev => [
       session,

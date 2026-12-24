@@ -25,12 +25,12 @@ import {
   $newChatWorkspaceTarget,
   $selectedStoredSessionId,
   $sessions,
-  $unlistedSessionOwnerRows,
-  isUnsentSession
+  $unlistedSessionOwnerRows
 } from '@/store/session'
 import { TILE_PANE_PREFIX } from '@/store/session-focus'
 import { $removedSessionIds } from '@/store/session-removal'
 import { $sessionStates, $sessionTiles, type SessionTile } from '@/store/session-states'
+import { isUnsentSession } from '@/store/unsent-session'
 
 import { sessionRowKey } from './simplified-session-identity'
 
@@ -160,9 +160,7 @@ export function mainDraftOwner(): MainDraft | null {
 export function collectCurrentProvisionalChats(untitledLabel: string): SessionInfo[] {
   return collectProvisionalChats({
     mainDraft: mainDraftOwner(),
-    realIds: new Set(
-      [...$sessions.get(), ...$cronSessions.get(), ...$messagingSessions.get()].map(row => row.id)
-    ),
+    realIds: new Set([...$sessions.get(), ...$cronSessions.get(), ...$messagingSessions.get()].map(row => row.id)),
     removed: $removedSessionIds.get(),
     stubs: $unlistedSessionOwnerRows.get(),
     tabFolders: $draftTabFolders.get(),

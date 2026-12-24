@@ -31,7 +31,7 @@ export const botFaces = (members: readonly RosterRow[]): ReactNode[] =>
   ))
 
 /** Brain (Pro Mode): a group's tab wears its team's faces, as its row in the left menu does. */
-export function GroupTabFace({ group }: { group: string }) {
+function GroupTabFace({ group }: { group: string }) {
   const room = useGatewayGroupRooms().find(({ key }) => key === group)
 
   const $members = useMemo(
@@ -46,3 +46,6 @@ export function GroupTabFace({ group }: { group: string }) {
 
   return <AgentTeamFace>{room ? roomFaces(room) : botFaces(members)}</AgentTeamFace>
 }
+
+/** The community's tab is the group's name alone. */
+export const groupTabLead = (group: string) => (brain: boolean) => (brain ? <GroupTabFace group={group} /> : null)

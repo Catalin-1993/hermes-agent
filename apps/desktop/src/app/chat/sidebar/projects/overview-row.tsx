@@ -294,6 +294,8 @@ function OverviewLoadOlderRow({
   )
 }
 
+const chatsClass = (brain: boolean, plain?: string) => (brain ? 'brain-project-chats' : plain)
+
 export function ProjectOverviewRow({
   brain = false,
   project,
@@ -449,12 +451,12 @@ export function ProjectOverviewRow({
         </ProjectContextMenu>
       )}
       {open && preview.length === 0 && onNewSession && (
-        <SidebarRowNest className={brain ? 'brain-project-chats' : undefined}>
+        <SidebarRowNest className={chatsClass(brain)}>
           <WorkspaceShowMoreRow label={s.newSessionIn(project.label)} onClick={() => onNewSession(newSessionPath)} />
         </SidebarRowNest>
       )}
       {open && preview.length > 0 && (
-        <SidebarRowNest className={brain ? 'brain-project-chats' : 'pl-3'}>
+        <SidebarRowNest className={chatsClass(brain, 'pl-3')}>
           <IdleChatGlyphContext value>{renderRows?.(rows)}</IdleChatGlyphContext>
           {offerShowAll && (
             <WorkspaceShowMoreRow disabled={expanding} label={s.projects.showAllCount(total)} onClick={showAll} />

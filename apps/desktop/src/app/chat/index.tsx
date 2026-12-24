@@ -12,7 +12,6 @@ import { BranchTipProvider } from '@/components/assistant-ui/thread/branch-tip'
 import { TranscriptWindowProvider } from '@/components/assistant-ui/thread/transcript-window'
 import { FreePlanLimitProvider, useFreePlanLimitOwner } from '@/components/assistant-ui/thread/use-free-plan-limit'
 import { ChatIdentityChip } from '@/components/chat-identity-chip'
-import { useDraftAgent } from '@/components/chat/agent-intro'
 import { useSetupChatView } from '@/components/onboarding/first-run/assembly'
 import { IntroCopy } from '@/components/onboarding/first-run/intro-copy'
 import { usePaneGroup, usePaneVisible } from '@/components/pane-shell/pane-visibility'
@@ -26,7 +25,6 @@ import { useStoreSelector } from '@/lib/use-session-slice'
 import { cn } from '@/lib/utils'
 import type { VoiceAside } from '@/lib/voice-aside'
 import { parkQueuedPrompts } from '@/store/composer-queue'
-import { $homeFace } from '@/store/day-dashboard'
 import { $activeGatewayProfile, $gatewaySwapTarget, $hydrationSyncProfile } from '@/store/profile'
 import { $profileSwitchFailure } from '@/store/profile-switch-state'
 import {
@@ -35,8 +33,6 @@ import {
   $freshDraftKey,
   $freshDraftReady,
   $gatewayState,
-  $introPersonality,
-  $introSeed,
   $resumeExhaustedSessionId,
   $sessions,
   getSessionOwnerHint,
@@ -57,6 +53,7 @@ import { primaryRouteSelectedSessionId, routeSessionId } from '../routes'
 
 import { ChatDropOverlay } from './chat-drop-overlay'
 import { ChatHeader, type ChatHeaderProps } from './chat-header'
+import { useChatHomeFace } from './chat-home-face'
 import { dropOverlayKind, useShowChatBar } from './chat-surface-state'
 import { ChatSwitchIndicator } from './chat-switch-indicator'
 import { ChatBar, ChatBarFallback } from './composer'
@@ -563,16 +560,13 @@ const ChatViewContent = memo(function ChatViewContent({
   const currentProvider = useStore(view.$provider)
   const freshDraftReady = useStore($freshDraftReady)
   const freshDraftKey = useStore($freshDraftKey)
-  const gatewayState = useStore($gatewayState)
+  const gatewayOpen = useStore($gatewayState) === 'open'
   const gatewaySwapTarget = useStore($gatewaySwapTarget)
   const hydrationSyncProfile = useStore($hydrationSyncProfile)
   const profileSwitchFailure = useStore($profileSwitchFailure)
   const switchTarget = useSwitchSendTarget()
-  const gatewayOpen = gatewayState === 'open'
-  const introPersonality = useStore($introPersonality)
-  const introSeed = useStore($introSeed)
-  const homeFace = useStore($homeFace)
-  const draftAgent = useDraftAgent()
+  const homeFace = useChatHomeFace()
+  const shownProfile = modelOptionsProfile || activeGatewayProfile
   // PERF: ChatView must not subscribe to the view's $messages — the atom is
   // replaced on every streaming delta flush (~30×/s) and a subscription here
   // re-renders the entire chat shell (header, chat bar, thread wrapper) per
@@ -672,7 +666,7 @@ const ChatViewContent = memo(function ChatViewContent({
   const showIntro = shouldShowIntro({
     activeSessionId,
     auxiliaryWindow: isAuxiliaryWindow(),
-    enabled: homeFace !== 'none' || draftAgent !== null,
+    enabled: homeFace.enabled,
     freshDraftReady,
     messagesEmpty,
     primary: isPrimary,
@@ -682,7 +676,7 @@ const ChatViewContent = memo(function ChatViewContent({
 
   // A visitor's message held until sign up takes the new chat's landing (held-exchange.tsx).
   const introShown = useIntroUnlessHeld(showIntro, { primary: isPrimary, routed: isRoutedSessionView })
-  const landing = useChatLanding(introShown, introHoldsThread, setupChat, introPersonality, introSeed)
+  const landing = useChatLanding(introShown, introHoldsThread, setupChat, homeFace.personality, homeFace.seed)
   const composerLanding = useComposerLanding(landing.centered, isPrimary, composerScope.target, gatewayOpen)
 
   const showChatBar = useShowChatBar({ resumeExhausted })
@@ -778,8 +772,6 @@ const ChatViewContent = memo(function ChatViewContent({
             <Thread
               clampToComposer={showChatBar}
               cwd={currentCwd}
-              dayDashboard={homeFace === 'dashboard'}
-              draftAgent={draftAgent}
               gateway={gateway}
               intro={landing.intro}
               loading={threadLoading}
@@ -788,9 +780,10 @@ const ChatViewContent = memo(function ChatViewContent({
               onDismissError={onDismissError}
               onRestoreToMessage={onRestoreToMessage}
               onRetryFailedTurn={onReload}
-              scrollProfile={modelOptionsProfile || activeGatewayProfile}
+              scrollProfile={shownProfile}
               sessionId={activeSessionId}
               sessionKey={threadKey}
+              {...homeFace.thread}
             />
             {classicPrimary && <IntroCopy />}
             <ChatDiscovery primary={isPrimary} routedSessionId={routedSessionId} />
@@ -839,7 +832,7 @@ const ChatViewContent = memo(function ChatViewContent({
                   onSteerHidden={onSteerHidden}
                   onSubmit={onSubmit}
                   onTranscribeAudio={onTranscribeAudio}
-                  profile={modelOptionsProfile || activeGatewayProfile}
+                  profile={shownProfile}
                   queueSessionKey={queueSessionKey}
                   sessionId={activeSessionId}
                   sessionLoading={loadingSession}

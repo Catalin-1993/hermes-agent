@@ -158,9 +158,9 @@ import type { SidebarNavItem } from '../../types'
 import { type NewSessionSplitHandler, startNewSessionDrag } from '../new-session-drag'
 
 import { SidebarAccountRow } from './account-row'
-import { BrainProjectsSection } from './brain-projects-section'
 import { SidebarSectionAddButton } from './chrome'
 import { SidebarCronJobsSection } from './cron-jobs-section'
+import { embeddedRail } from './embedded-rail'
 import { SidebarFilterMenu } from './filter-menu'
 import { buildGatewaySessionGroups, scopeGatewaySessionGroups, useGatewaySessionGroups } from './gateway-group-model'
 import { SidebarLoadMoreRow } from './load-more-row'
@@ -190,7 +190,6 @@ import {
   useGatewayProjectTree,
   useRepoWorktreeMap
 } from './projects'
-import { SidebarProjectsSection } from './projects-section'
 import { WorktreeDialog } from './projects/worktree-dialog'
 import { RouteSections, sessionsSectionHeader, useRouteSections } from './route-sections'
 import { searchResultToSession } from './search-result-to-session'
@@ -486,14 +485,13 @@ export function ChatSidebar({
   const pinnedSessionIds = useStore($pinnedSessionIds)
   const unconfirmedPinWrites = useStore($unconfirmedPinWrites)
   const recentsOpen = useStore($sidebarRecentsOpen)
-  const ProjectsSection = embedded ? BrainProjectsSection : SidebarProjectsSection
   const cronOpen = useStore($sidebarCronOpen)
   // The sidebar highlight tracks the FOCUSED session — the interacted tile's
   // tab, else the main selection — so it stays 1:1 with whatever tab is active.
   const selectedSessionId = useStore($focusedStoredSessionId)
   const focusedSessionIsTile = useStore($focusedSessionIsTile)
-  // Inside Brain's menu the view arrives resolved (pro-nav-sections.tsx): over a page, no chat is the selected row.
-  const currentView = focusedSessionIsTile && !embedded ? 'chat' : routeView
+  const rail = embeddedRail({ embedded, focusedSessionIsTile, gutter: SCROLL_GUTTER, routeView })
+  const { currentView, ProjectsSection } = rail
 
   // Built-in rows are current on their own view; contributed rows at their own route.
   const navRowActive = (item: SidebarNavItem) =>
@@ -1599,8 +1597,10 @@ export function ChatSidebar({
   // every background refresh instead of the empty state.
   const showSessionSkeletons = sessionsLoading && scopedSessions.length === 0
 
+  const listsCron = !embedded && showsAdvancedChrome && cronJobs.length > 0
+
   const showSessionSections = hasSessionArea({
-    cronJobs: showsAdvancedChrome && !embedded ? cronJobs.length : 0,
+    cronJobs: Number(listsCron),
     loading: showSessionSkeletons || Boolean(sessionsLoadError) || filtersActive,
     messaging: messagingGroups.length,
     profileGroups: profileGroups?.length ?? 0,
@@ -1927,8 +1927,7 @@ export function ChatSidebar({
 
         {(showSessionSections || trimmedQuery) && (
           <div
-            // Brain's menu scrolls as a whole: a gutter here would only pull the Projects buttons off the Chats ones.
-            className={cn('flex min-h-0 flex-1 flex-col pb-1.75', SCROLL_Y, !embedded && SCROLL_GUTTER)}
+            className={cn('flex min-h-0 flex-1 flex-col pb-1.75', SCROLL_Y, rail.gutter)}
             data-sessions-mode={sessionsMode}
             data-sessions-project={inProject ? (enteredProjectId ?? undefined) : undefined}
           >
@@ -1993,7 +1992,7 @@ export function ChatSidebar({
                 }
               />
             )}
-            {!trimmedQuery && (!embedded || inProject) && (
+            {!trimmedQuery && rail.showsChats(inProject) && (
               <SidebarSessionsSection
                 activeProjectId={activeProjectId}
                 activeSessionId={activeSidebarSessionId}
@@ -2154,7 +2153,7 @@ export function ChatSidebar({
             )}
 
             {/* Embedded (Brain in the community rail): Routines left the rail for Automations, so their list goes too. */}
-            {!embedded && !trimmedQuery && !worktreeGroupingActive && showsAdvancedChrome && cronJobs.length > 0 && (
+            {listsCron && !trimmedQuery && !worktreeGroupingActive && (
               <SidebarCronJobsSection
                 jobs={cronJobs}
                 label={s.cronJobs}
@@ -2175,8 +2174,7 @@ export function ChatSidebar({
             strip is an opt-in extra above it (Filter menu → Profile rail). Settings is not page
             navigation, so it lives here rather than among the nav rows; the gear opens the same
             route as ⌘, and the titlebar tool. */}
-        {/* The sidebar's foot: messaging sources (API, Telegram, …) rest hidden above the account row and
-            open while the pointer is down here. */}
+        {/* The foot: messaging sources (API, Telegram, …) rest hidden here and open under the pointer. */}
         {!embedded && (
           <div className="group/sidebar-foot shrink-0">
             {/* With the status bar showing, the sources sit in it beside the command center; otherwise here. */}

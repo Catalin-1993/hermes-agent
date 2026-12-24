@@ -119,7 +119,7 @@ it.each([false, true])(
 
     const { rerender } = render(bar(false))
 
-    expect(document.querySelector('[data-slot="brain-status"]')).toBeNull()
+    expect(window.document.querySelector('[data-slot="brain-status"]')).toBeNull()
     expect(screen.getAllByRole('button')).toHaveLength(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'Open status bar' }))

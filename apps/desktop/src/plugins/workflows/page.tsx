@@ -317,6 +317,10 @@ export function WorkflowsPage() {
 const isBlankDraft = ({ last_run, name, trigger, version }: WorkflowSummary) =>
   version === 1 && !last_run && trigger === 'manual' && NEW_WORKFLOW_NAMES.has(name)
 
+/** No automation at all, or none picked and the latest is a draft nobody has touched. */
+const nothingBegun = (taken: readonly unknown[], flow: undefined | WorkflowSummary, picked: null | string) =>
+  !taken.some(Boolean) && (!flow || (!picked && isBlankDraft(flow)))
+
 function Automations() {
   // First, so every word below is already in the app's language; the tree is keyed on it, so a
   // language switch redraws the whole page (the open workflow and the list stay as they were).
@@ -342,9 +346,7 @@ function Automations() {
   // One thing is open at a time: a new routine, the routine that was picked, else a workflow, else the first routine.
   const routine = creating ? null : (shown ?? (current || isLoading ? null : (routines[0] ?? null)))
 
-  // Nothing begun: no automation at all, or none picked and the latest is a draft nobody has touched.
-  const starting =
-    !isLoading && !error && !loading && !routine && !creating && (!openFlow || (!openId && isBlankDraft(openFlow)))
+  const starting = nothingBegun([isLoading, loading, creating, error, routine], openFlow, openId)
 
   const open = (workflow: WorkflowDetail | WorkflowSummary) => {
     if ('nodes' in workflow) {

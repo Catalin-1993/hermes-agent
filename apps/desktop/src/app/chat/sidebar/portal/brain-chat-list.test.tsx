@@ -91,7 +91,7 @@ it('names the days: today’s chats lead with no name, then Yesterday and Earlie
     groups: [group('yesterday group', now - day)]
   })
 
-  const list = document.querySelector('.brain-chat-list')!.textContent!
+  const list = window.document.querySelector('.brain-chat-list')!.textContent!
   const at = (text: string) => list.indexOf(text)
 
   expect(at('today')).toBeGreaterThanOrEqual(0)
@@ -142,7 +142,7 @@ it('lets go of the chat a group chat’s tab covers, and selects it again when t
   $selectedStoredSessionId.set('one')
   mount([chat('one', 1)])
 
-  const selected = () => document.querySelector('[aria-current="page"]')?.textContent
+  const selected = () => window.document.querySelector('[aria-current="page"]')?.textContent
   const team = `${GROUP_CHAT_PANE_PREFIX}team`
   const front = (active: string) => act(() => $layoutTree.set(paneGroup(['workspace', team], { active, id: 'main' })))
 

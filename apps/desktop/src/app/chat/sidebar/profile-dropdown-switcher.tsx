@@ -14,12 +14,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { ProfileAvatar } from '@/components/ui/profile-avatar'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { hostHas } from '@/lib/host-capabilities'
-import { Loader2 } from '@/lib/icons'
 import { resolveProfileColor } from '@/lib/profile-color'
 import {
   $activeConnectionId,
@@ -53,7 +51,6 @@ import {
 import { $profileAvatars, avatarFromFile, clearProfileAvatar, setProfileAvatar } from '@/store/profile-avatars'
 import { runImportProfileFlow } from '@/store/profile-share'
 
-import { SolidGlyph } from '../../pro/solid-glyph'
 import { CreateProfileDialog } from '../../profiles/create-profile-dialog'
 import { RenameProfileDialog } from '../../profiles/rename-profile-dialog'
 import { CAPABILITIES_ROUTE, PROFILES_ROUTE, SETTINGS_ROUTE } from '../../routes'
@@ -64,6 +61,7 @@ import { FleetGatewayMenuGroup } from './fleet-gateway-menu-group'
 import { buildRestGroups, type FleetAgent, fleetRouteKey } from './fleet-rail'
 import { useLocalDeviceSwitch } from './local-device-switch'
 import { ProfileLaunchContextMenu } from './profile-launch-menu'
+import { SwitcherFace } from './switcher-face'
 import { ProfileRowGlyph, UnservedProfileNote, useUnservedProfiles } from './unserved-profiles'
 import { useFleetRoster } from './use-fleet-roster'
 import { useProfilePrewarm } from './use-profile-prewarm'
@@ -246,22 +244,13 @@ export function ProfileSwitcher({ menuPlace = null }: { menuPlace?: HTMLElement 
               type="button"
               variant="ghost"
             >
-              {pendingRoute !== null ? (
-                <span className="grid size-7 shrink-0 place-items-center">
-                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                </span>
-              ) : showAll || !active ? (
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-(--ui-control-hover-background) text-(--ui-text-tertiary)">
-                  {pro ? <SolidGlyph name="layers" /> : <Codicon aria-hidden="true" name="layers" size="0.875rem" />}
-                </span>
-              ) : (
-                <ProfileAvatar
-                  aria-hidden="true"
-                  color={active.is_default ? null : resolveProfileColor(active.name, colors)}
-                  image={photo}
-                  label={triggerLabel}
-                />
-              )}
+              <SwitcherFace
+                active={Boolean(active)}
+                color={active && !active.is_default ? resolveProfileColor(active.name, colors) : null}
+                label={triggerLabel}
+                photo={photo}
+                switching={pendingRoute !== null}
+              />
               <span
                 className="display-italic min-w-0 flex-1 truncate text-left text-[1.25rem] leading-none tracking-tight"
                 data-slot="profile-switcher-name"

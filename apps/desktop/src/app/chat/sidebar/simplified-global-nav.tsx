@@ -1141,14 +1141,9 @@ export function SimplifiedGlobalNav({
     // Brain (Pro Mode): these open from the agent menu at the foot of the sidebar (brain-menu-rows.tsx).
   ].filter(item => !(pro && ACCOUNT_MENU_DESTINATIONS.has(item.id)))
 
-  let pluginSplit = items.length
-
-  while (pluginSplit > 0 && items[pluginSplit - 1].area === 'plugin' && !('core' in items[pluginSplit - 1])) {
-    pluginSplit -= 1
-  }
-
-  const primaryItems = items.slice(0, pluginSplit)
-  const pluginItems = items.slice(pluginSplit)
+  const pluginStart = items.findLastIndex(item => item.area !== 'plugin' || 'core' in item) + 1
+  const primaryItems = items.slice(0, pluginStart)
+  const pluginItems = items.slice(pluginStart)
 
   const openItem = (item: (typeof items)[number]) => {
     RAIL_LANDINGS[item.area]?.()

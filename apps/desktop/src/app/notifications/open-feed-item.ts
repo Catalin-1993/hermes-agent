@@ -21,7 +21,7 @@ export function useOpenFeedItem(): (item: FeedItem, event: MouseEvent) => void {
 
       openSessionFromPicker(target.storedSessionId, navigate, openSessionIntentFromModifiers(event))
     } else if (target?.kind === 'route') {
-      navigate(target.path)
+      void navigate(target.path)
     }
   }
 }

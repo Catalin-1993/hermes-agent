@@ -195,7 +195,7 @@ describe('Settings under Brain (Pro Mode)', () => {
     $shellChoice.set(true)
     $proMode.set(true)
     renderSettings('/settings')
-    expect(document.querySelector('[data-tour="overlay-nav"]')).toBeNull()
+    expect(window.document.querySelector('[data-tour="overlay-nav"]')).toBeNull()
 
     const url = () => decodeURIComponent(screen.getByTestId('settings-search').textContent ?? '')
     for (const [label, tab] of [

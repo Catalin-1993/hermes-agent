@@ -37,7 +37,7 @@ const said = [
   { id: 'u1', parts: [{ text: 'Plan the launch', type: 'text' }], role: 'user' }
 ] as unknown as ChatMessage[]
 
-const section = (name: string) => document.querySelector<HTMLElement>(`[data-section="${name}"]`)!
+const section = (name: string) => window.document.querySelector<HTMLElement>(`[data-section="${name}"]`)!
 const detail = (label: string) => screen.getByText(label).closest<HTMLElement>('.pane-row')!
 
 const mount = () =>
@@ -126,7 +126,7 @@ it('leads with what waits for you, then where the work stands and what it made',
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1')
   expect(section('progress').querySelector('[data-now]')?.textContent).toContain('Build the page')
 
-  const order = [...document.querySelectorAll('[data-section]')].map(node => node.getAttribute('data-section'))
+  const order = [...window.document.querySelectorAll('[data-section]')].map(node => node.getAttribute('data-section'))
   expect(order).toEqual(['needs', 'progress', 'items', 'details'])
 })
 

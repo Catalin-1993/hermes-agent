@@ -18,14 +18,9 @@
  *  - `ui.*` — the design language, so plugin UI looks native by default.
  */
 import { computed, type ReadableAtom } from 'nanostores'
-import { createElement, lazy, Suspense } from 'react'
 
 import { capabilityScoped, getApiRequestConnection } from '@/api/client'
 import { mutateSessionFenced } from '@/api/sessions'
-import type { EmbeddedChatBarProps } from '@/app/chat/composer/embedded-chat-bar'
-import { isLearnRequest, learnTask } from '@/app/chat/composer/learn-task'
-import { teachTask } from '@/app/chat/composer/teach-task'
-import type { TaskRecorderBrowserProps } from '@/app/chat/right-rail/task-recorder-browser'
 import { PRIMARY_SESSION_VIEW } from '@/app/chat/session-view'
 import { openSession, type OpenSessionIntent } from '@/app/open-session'
 import { dockReady } from '@/app/pro/plugin-pane-dock'
@@ -128,37 +123,18 @@ import {
 import { sessionsHost } from './sessions'
 import { desktopSettings } from './settings'
 import { spellcheckHost } from './spellcheck'
+import { teachHost } from './teach'
 import { $viewport, type ViewportRect } from './viewport'
 
 /** Pane, status bar and titlebar slots; see `./areas` for the mount rules. */
 export * from './areas'
+/** What Brain's own pages are made of, and the app's surfaces a page can embed. */
+export * from './brain'
 /** The owner's Library (`library.createPage`, `library.createFolder`, `library.get`) and `askHermesBeside`. */
 export * from './library'
 export * from './page-kit'
 /** The plugin authoring contract (`HermesPlugin`, `PluginContext`, `ctx.*` door types). */
 export type * from './plugin-contract'
-
-// The app's chat bar loads on first mount: a static import would pull the composer (and, through its voice
-// strip, Bot Mode's plugin modules) into this barrel while it is still loading — an import cycle that hands
-// those modules a half-built SDK.
-const LazyEmbeddedChatBar = lazy(() =>
-  import('@/app/chat/composer/embedded-chat-bar').then(module => ({ default: module.EmbeddedChatBar }))
-)
-
-/** The app's own chat bar, for a page that embeds one (Kanban's For you chat, the workflow assist bar). */
-export function EmbeddedChatBar(props: EmbeddedChatBarProps) {
-  return createElement(Suspense, { fallback: null }, createElement(LazyEmbeddedChatBar, props))
-}
-
-// Loaded when a task is first shown: the Browser is a heavy page of its own.
-const LazyTaskRecorderBrowser = lazy(() =>
-  import('@/app/chat/right-rail/task-recorder-browser').then(module => ({ default: module.TaskRecorderBrowser }))
-)
-
-/** Brain: the app's Browser with Record, for a page to be shown a task in. */
-export function TaskRecorderBrowser(props: TaskRecorderBrowserProps) {
-  return createElement(Suspense, { fallback: null }, createElement(LazyTaskRecorderBrowser, props))
-}
 
 // -- state: readonly views over the app's live atoms -------------------------
 
@@ -1453,14 +1429,7 @@ export const host = {
 
   composer: composerHost,
 
-  /** Brain: "Teach a task" on a page with a chat bar of its own. `describe` leads the bar's draft with `/learn`
-   *  (`barId` is its `EmbeddedChatBar` id); a send that `isRequest` goes to `learn`, which has the agent keep the task
-   *  as a skill in a chat of its own. To show the task instead, `TaskRecorderBrowser`. */
-  teach: {
-    describe: (barId: string): void => teachTask('describe', `embedded:${barId}`),
-    isRequest: isLearnRequest,
-    learn: learnTask
-  },
+  teach: teachHost,
 
   /** Chromium's custom spell-check dictionary, one validated word per call. */
   spellcheck: spellcheckHost,
@@ -1584,19 +1553,6 @@ export {
   PanelRowMenu,
   PanelSectionLabel
 } from '@/app/overlays/panel'
-/** Brain (Pro Mode): what a page of the side panel is made of, so a plugin's page there reads as the app's own. */
-export {
-  PaneAct,
-  PaneBlock,
-  PaneLine,
-  PaneLines,
-  PaneLink,
-  PaneMeter,
-  type PaneOpen,
-  PanePage,
-  PaneRow,
-  PaneRows
-} from '@/app/pro/pane-page'
 /** A project's panel tabs (Overview | Setup) and its Setup cards (Files & memory, Abilities, How it runs): the same
  *  in a plain project and the Kanban project panel, which fills the slots with its own brief, files and pages. */
 export {
@@ -1696,7 +1652,6 @@ export { StatusDot, type StatusTone } from '@/components/status-dot'
 export { AgentMark } from '@/components/ui/agent-mark'
 export { AgentOrb } from '@/components/ui/agent-orb'
 export { AgentOrbPicker } from '@/components/ui/agent-orb-picker'
-export { AgentTeamFace } from '@/components/ui/agent-team-face'
 export { Badge } from '@/components/ui/badge'
 export { Button } from '@/components/ui/button'
 export { Checkbox } from '@/components/ui/checkbox'
@@ -1751,7 +1706,6 @@ export { Kbd, KbdGroup } from '@/components/ui/kbd'
 export { LogView } from '@/components/ui/log-view'
 export { PixelIcon } from '@/components/ui/pixel-icon'
 export { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-export { type PortalGlyphState, PortalStatusGlyph } from '@/components/ui/portal-status-glyph'
 /** Full-row / region click target. Imposes NO styling — the caller keeps its own
  *  layout classes — it just bakes in `type="button"` and a stable `data-slot`.
  *  Use it for rows and regions; `Button` is for ordinary compact actions. */
@@ -1932,8 +1886,6 @@ export {
   type TranscriptDirectiveProps
 } from '@/lib/transcript-directives'
 export { cn } from '@/lib/utils'
-/** Every agent by the name its person knows it by: `useAgentLabel()('writer')`. */
-export { useAgentLabel } from '@/store/agent-label'
 export { $artifactRegistry, artifactPreviewTarget, type ArtifactRecord } from '@/store/artifacts'
 export { gatewayActivationEpoch, useGatewayActivationEpoch } from '@/store/gateway'
 export {
@@ -1949,8 +1901,6 @@ export {
   setPortalAgentAvatar
 } from '@/store/portal-agent-avatar'
 export { openPreview } from '@/store/preview'
-/** Whether Brain's Pro Mode is on: the window's own menu then lists a project panel's doors. */
-export { useProMode } from '@/store/pro-mode'
 export { defaultAgentDisplayName, setProfileColor } from '@/store/profile'
 /** Bot-mode scope of a chat opened as a bot's canonical forever-chat. A real
  *  canonical Bot Chat is `hidden` and excluded from `$sessions`, so a surface
