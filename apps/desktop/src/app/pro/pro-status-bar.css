@@ -1,9 +1,4 @@
-/* Brain's status bar (Pro Mode; portal-status-bar.tsx draws it): 34px of floor, with 20px chips. */
-@media (hover: hover) and (pointer: fine) {
-  :root[data-shell='portal'][data-pro-mode] {
-    --portal-status-bar-open-inset: 2.125rem;
-  }
-}
+/* Brain's status bar (Pro Mode; portal-status-bar.tsx draws it), as thick as tokens/space.css says. */
 
 /* Shut, it is its button alone, in the window's corner. Open, the button does not move. */
 :root[data-shell='portal'][data-pro-mode] [data-slot='portal-status-bar'][data-brain] {
@@ -103,9 +98,6 @@
 }
 
 :root[data-shell='portal'][data-pro-mode] {
-  /* What a page's own corner row keeps free for the button (routines.css). */
-  --portal-status-bar-corner: 0.75rem;
-
   &[data-butterbar] [data-slot='portal-status-bar'][data-brain]:not([data-open]) {
     inset-block-end: var(--portal-notice-strip-height);
   }

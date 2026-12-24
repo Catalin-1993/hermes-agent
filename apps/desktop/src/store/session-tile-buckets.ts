@@ -29,6 +29,21 @@ export const brainTileScope = (connectionId: null | string): string => backendSc
 export const isSharedTileBucket = (bucket: string): boolean =>
   bucket === BOTS_TILE_BUCKET || bucket === BRAIN_TILE_BUCKET || bucket.endsWith(`::${BRAIN_TILE_BUCKET}`)
 
+/** Existing profile-only buckets belong to the local connection. New remote buckets carry the same backend scope key as
+ *  the socket pool; never collapse them back into a same-named local profile on reload. */
+function storedBucket(name: string): { key: string; scoped: boolean } {
+  const separator = name.lastIndexOf('::')
+  const scoped = name.startsWith('conn:') && separator > 'conn:'.length
+
+  if (name === BOTS_TILE_BUCKET) {
+    return { key: name, scoped: false }
+  }
+
+  const profile = normalizeProfileKey(scoped ? name.slice(separator + 2) : name)
+
+  return { key: scoped ? backendScopeKey(name.slice('conn:'.length, separator), profile) : profile, scoped }
+}
+
 export function loadTilesByProfile(): Record<string, StoredTile[]> {
   const byProfile: Record<string, StoredTile[]> = Object.create(null)
   const parsed = readJson<unknown>(TILES_KEY)
@@ -36,21 +51,7 @@ export function loadTilesByProfile(): Record<string, StoredTile[]> {
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
     for (const [profile, list] of Object.entries(parsed as Record<string, unknown>)) {
       const tiles = parseTileList(list)
-      // Existing profile-only buckets belong to the local connection. New
-      // remote buckets carry the same backend scope key as the socket pool;
-      // never collapse them back into a same-named local profile on reload.
-      const separator = profile.lastIndexOf('::')
-      const isScopedBucket = profile.startsWith('conn:') && separator > 'conn:'.length
-
-      const key =
-        profile === BOTS_TILE_BUCKET
-          ? BOTS_TILE_BUCKET
-          : isScopedBucket
-            ? backendScopeKey(
-                profile.slice('conn:'.length, separator),
-                normalizeProfileKey(profile.slice(separator + 2))
-              )
-            : normalizeProfileKey(profile)
+      const { key, scoped } = storedBucket(profile)
 
       // Emptied is not the same as never filled: every tab was closed there.
       if (tiles.length === 0 && isSharedTileBucket(key) && key !== BOTS_TILE_BUCKET) {
@@ -65,8 +66,7 @@ export function loadTilesByProfile(): Record<string, StoredTile[]> {
           // Old profile-only buckets can contain remote tiles whose owner was
           // already recorded. Preserve those tabs on upgrade; unknown owners
           // stay local rather than being guessed onto another backend.
-          const scope =
-            isScopedBucket || isSharedTileBucket(key) ? key : backendScopeKey(tile.ownerRoute?.connectionId, key)
+          const scope = scoped || isSharedTileBucket(key) ? key : backendScopeKey(tile.ownerRoute?.connectionId, key)
 
           byProfile[scope] = [...(byProfile[scope] ?? []), tile]
         }

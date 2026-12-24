@@ -45,7 +45,7 @@
       & > :has([data-icon-set]) {
         background: none;
         color: var(--brain-frame-ink-glyph);
-        font-size: 1.375rem;
+        font-size: var(--brain-foot-glyph-size);
       }
     }
 
@@ -57,9 +57,9 @@
       color: var(--brain-frame-ink-glyph);
 
       & > * {
-        font-size: 1.375rem !important;
-        inline-size: 1.375rem;
-        block-size: 1.375rem;
+        font-size: var(--brain-foot-glyph-size) !important;
+        inline-size: var(--brain-foot-glyph-size);
+        block-size: var(--brain-foot-glyph-size);
       }
 
       &:hover {
@@ -71,7 +71,7 @@
 
   & [data-slot='profile-switcher-name'] {
     font-family: var(--portal-font-body);
-    font-size: 1rem;
+    font-size: var(--brain-foot-name-size);
     font-style: normal;
     font-weight: var(--portal-weight-regular);
     letter-spacing: normal;

@@ -77,6 +77,9 @@
   --brain-dot-size: 0.3125rem;
   /* A glyph beside a name in the left menu's windows. */
   --brain-glyph-size: 1rem;
+  /* The menu's foot, a step over its rows: the account's name, and the glyphs beside it. */
+  --brain-foot-name-size: 1rem;
+  --brain-foot-glyph-size: 1.375rem;
   /* The room ahead of a tab's name that its dot stands in. */
   --brain-dot-lane: 0.875rem;
   --brain-tab-ink: var(--portal-text-tertiary);

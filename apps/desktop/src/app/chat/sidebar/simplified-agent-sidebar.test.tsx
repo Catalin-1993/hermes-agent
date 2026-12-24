@@ -248,9 +248,9 @@ describe('Portal sidebar', () => {
       hydrated: older,
       loaded: false
     })
-    // A carried copy never shadows the chat's loaded row.
-    const stale = makeSessionInfo({ id: 'regular', profile: 'default', title: 'Stale carried copy' })
-    carryPortalSession({ connectionId: null, profile: 'default' }, 'regular', '', { hydrated: stale, loaded: false })
+    // A carried copy never shadows the chat's loaded row, though it names this machine and the row does not.
+    const stale = makeSessionInfo({ connection_id: 'local', id: 'regular', title: 'Stale carried copy' })
+    carryPortalSession({ connectionId: 'local', profile: 'default' }, 'regular', '', { hydrated: stale, loaded: false })
     mount()
 
     expect(screen.getByText('Older moved chat')).toBeTruthy()
@@ -284,16 +284,6 @@ describe('Portal sidebar', () => {
 
     expect(screen.queryByText('Detached after reload')).toBeNull()
     expect(screen.getAllByText('Detached after reload (loaded)')).toHaveLength(1)
-  })
-
-  it('lists a chat once when one source names this machine and another leaves it out', () => {
-    const named = makeSessionInfo({ connection_id: 'local', id: 'regular', profile: 'default', title: 'Same chat' })
-
-    carryPortalSession({ connectionId: 'local', profile: 'default' }, 'regular', '', { hydrated: named, loaded: false })
-    mount()
-
-    expect(screen.queryByText('Same chat')).toBeNull()
-    expect(screen.getAllByText('Regular chat')).toHaveLength(1)
   })
 
   it('does not list a carried chat of this machine under a remote one', () => {

@@ -301,6 +301,15 @@
    app/shell/titlebar.ts BRAIN_CHAT_BAR_HEIGHT). */
 :root[data-shell='portal'][data-pro-mode] {
   --portal-chat-bar-height: 2.125rem;
+  /* What a page's own corner row keeps free for the status bar's button (routines.css). */
+  --portal-status-bar-corner: 0.75rem;
+}
+
+/* Its status bar: 34px of floor under 20px chips. */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-shell='portal'][data-pro-mode] {
+    --portal-status-bar-open-inset: 2.125rem;
+  }
 }
 
 /* Medium (breakpoints.ts: max-width 1023.98px). */
