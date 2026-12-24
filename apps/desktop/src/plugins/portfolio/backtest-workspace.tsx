@@ -5,35 +5,26 @@
  * on the chart. Period, bar length and the owner's own indicators, drawings and notes are on the chart too.
  */
 
-import { Codicon, useQuery } from '@hermes/plugin-sdk'
-import { useMemo, useState } from 'react'
+import { cn, Codicon, useQuery } from '@hermes/plugin-sdk'
+import { type ReactNode, useMemo, useState } from 'react'
 
 import { type BacktestRecord, type BacktestRequest, fetchBacktestPrices } from './api'
 import { DEFAULT_EXECUTION, executionField, YEARS } from './backtest-strategies'
 import { ChartStudio, type PricePick } from './chart-studio'
 import { COPY } from './copy'
 import { weekly } from './indicators'
-import type { Bar } from './market-feed'
+import { type Bar, barFromSeconds } from './market-feed'
 import { Segmented } from './segmented'
 import { signalsOf, strategyLines, strategyWants } from './strategy-preview'
 import type { Marker } from './studio-canvas'
 import type { PriceLineSpec } from './studio-model'
 import { BarDivider, PickMenu, TOP_BTN } from './studio-toolbar'
-import { H2_LARGE } from './ui'
+import { INSET } from './ui'
 
 const UP = '#34d399'
 const DOWN = '#f87171'
 
 type Target = 'stop' | 'target'
-
-const toBar = ([time, open, high, low, close, volume]: number[]): Bar => ({
-  close,
-  high,
-  low,
-  open,
-  time,
-  volume: volume ?? 0
-})
 
 function buyMarker(time: number): Marker {
   return { color: UP, position: 'belowBar', shape: 'arrowUp', text: COPY.backtest.chart.buy, time }
@@ -97,7 +88,7 @@ function useHistory(request: BacktestRequest, enabled: boolean) {
     staleTime: 10 * 60_000
   })
 
-  const daily = useMemo(() => (data?.bars ?? []).map(toBar), [data])
+  const daily = useMemo(() => (data?.bars ?? []).map(barFromSeconds), [data])
 
   const bars = useMemo(
     () => (request.execution.timeframe === '1w' ? weekly(daily) : daily),
@@ -112,12 +103,15 @@ function useHistory(request: BacktestRequest, enabled: boolean) {
 export function BacktestWorkspace({
   canLoad,
   onChange,
+  picker,
   record,
   request
 }: {
   /** False while the market-data service is not ready. */
   canLoad: boolean
   onChange: (next: BacktestRequest) => void
+  /** The symbol's picker, which also names the chart. */
+  picker: ReactNode
   /** The open run, when it is of this symbol: its trades replace the estimated signals. */
   record: BacktestRecord | null
   request: BacktestRequest
@@ -176,30 +170,27 @@ export function BacktestWorkspace({
   )
 
   const header = (
-    <div className="flex flex-col gap-1 px-3 pt-2.5 pb-2 @2xl/pf:px-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className={H2_LARGE}>{copy.title(request.symbol)}</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          {run && (
-            <Segmented
-              label={copy.trades}
-              onSelect={value => setShowRun(value === 'run')}
-              options={[
-                { id: 'run', text: copy.trades },
-                { id: 'signals', text: copy.signals }
-              ]}
-              value={showRun ? 'run' : 'signals'}
-            />
-          )}
-          {!(run && showRun) && (
-            <span className="inline-flex items-center gap-1.5 rounded bg-(--card-well) px-2 py-0.5 text-[0.71875rem] font-medium tabular-nums text-(--ui-text-secondary)">
-              <span className="size-1.5 rounded-full bg-(--ui-green)" />
-              {copy.signalsHint(extras.buys)}
-            </span>
-          )}
-        </div>
+    <div className={cn('flex flex-wrap items-center justify-between gap-3 py-2', INSET)}>
+      {picker}
+      <div className="flex flex-wrap items-center gap-2">
+        {run && (
+          <Segmented
+            label={copy.trades}
+            onSelect={value => setShowRun(value === 'run')}
+            options={[
+              { id: 'run', text: copy.trades },
+              { id: 'signals', text: copy.signals }
+            ]}
+            value={showRun ? 'run' : 'signals'}
+          />
+        )}
+        {!(run && showRun) && (
+          <span className="inline-flex items-center gap-1.5 rounded bg-(--card-well) px-2 py-0.5 text-[0.71875rem] font-medium tabular-nums text-(--ui-text-secondary)">
+            <span className="size-1.5 rounded-full bg-(--ui-green)" />
+            {copy.signalsHint(extras.buys)}
+          </span>
+        )}
       </div>
-      <p className="m-0 max-w-3xl text-[0.71875rem] leading-snug text-(--ui-text-tertiary)">{copy.subtitle}</p>
     </div>
   )
 
@@ -234,6 +225,7 @@ export function BacktestWorkspace({
       daily
       empty={canLoad ? message : copy.needService}
       extras={extras}
+      fullscreenable
       header={header}
       intervalLabel={COPY.backtest.execution.timeframes[request.execution.timeframe]}
       kind={request.kind}

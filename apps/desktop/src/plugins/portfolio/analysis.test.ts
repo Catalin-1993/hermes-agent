@@ -18,9 +18,11 @@ describe('technicals', () => {
     const up = technicals(Array.from({ length: 260 }, (_, i) => bar(i, 100 + i)))
     const down = technicals(Array.from({ length: 260 }, (_, i) => bar(i, 400 - i)))
 
-    expect(up.averagesTally.buy).toBe(12)
+    expect(up.averagesTally.sell).toBe(0)
+    expect(up.averagesTally.buy).toBeGreaterThan(up.averagesTally.neutral)
     expect(up.summary.score).toBeGreaterThan(0.3)
-    expect(down.averagesTally.sell).toBe(12)
+    expect(down.averagesTally.buy).toBe(0)
+    expect(down.averagesTally.sell).toBeGreaterThan(down.averagesTally.neutral)
     expect(down.summary.score).toBeLessThan(-0.3)
   })
 

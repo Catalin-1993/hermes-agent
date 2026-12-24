@@ -4,7 +4,7 @@
  * the agents' work in an ordinary chat, which the owner starts.
  */
 
-import { EmptyState, useQuery } from '@hermes/plugin-sdk'
+import { useQuery } from '@hermes/plugin-sdk'
 import { type ReactNode, useState } from 'react'
 
 import { fetchResearchReports, fetchResearchSheet } from './api'
@@ -14,11 +14,11 @@ import { AskTeamCard } from './research-ask'
 import { ReportReader, ReportsCard } from './research-reports'
 import { SafetyCard } from './research-safety'
 import { SheetCard } from './research-sheet'
-import { type Pick, SymbolPicker, useWatchedSymbols } from './symbol-picker'
-import { Columns, PageHeader } from './ui'
+import { type Pick, PickFirst, SymbolPicker, useWatchedSymbols } from './symbol-picker'
+import { Columns } from './ui'
 import { serviceReady } from './use-stock-feed'
 
-function SheetArea({ dir, pick, side }: { dir: string; pick: Pick; side: ReactNode }) {
+function SheetArea({ dir, pick, picker, side }: { dir: string; pick: Pick; picker: ReactNode; side: ReactNode }) {
   const copy = COPY.research
 
   const { data, error, isLoading } = useQuery({
@@ -28,25 +28,20 @@ function SheetArea({ dir, pick, side }: { dir: string; pick: Pick; side: ReactNo
     staleTime: 60_000
   })
 
-  if (isLoading) {
-    return (
-      <>
-        <EmptyState className="min-h-36" title={copy.loadingSheet} />
-        <Columns main={null} side={side} />
-      </>
-    )
-  }
+  if (isLoading || error || !data) {
+    const message = error instanceof Error ? error.message : undefined
 
-  if (error || !data) {
     return (
-      <>
-        <EmptyState
-          className="min-h-36"
-          description={error instanceof Error ? error.message : undefined}
-          title={copy.sheetFailed}
-        />
-        <Columns main={null} side={side} />
-      </>
+      <Columns
+        main={
+          <PickFirst
+            description={isLoading ? undefined : message}
+            picker={picker}
+            title={isLoading ? copy.loadingSheet : copy.sheetFailed}
+          />
+        }
+        side={side}
+      />
     )
   }
 
@@ -55,9 +50,12 @@ function SheetArea({ dir, pick, side }: { dir: string; pick: Pick; side: ReactNo
       main={
         <>
           {serviceReady(data.status) ? (
-            <SheetCard sheet={data} />
+            <SheetCard picker={picker} sheet={data} />
           ) : (
-            <MarketDataCard status={data.status} where="research" />
+            <>
+              <MarketDataCard status={data.status} where="research" />
+              <PickFirst picker={picker} title={data.symbol} />
+            </>
           )}
           <AskTeamCard dir={dir} sheet={data} />
         </>
@@ -82,6 +80,17 @@ export function ResearchSection() {
   const pick = picked ?? unique[0] ?? null
   const dir = listed?.dir ?? ''
 
+  const picker = (
+    <SymbolPicker
+      current={pick}
+      onPick={next => {
+        setPicked(next)
+        setOpenReport(null)
+      }}
+      suggestions={unique.slice(0, 24)}
+    />
+  )
+
   const side = (
     <>
       <ReportsCard
@@ -98,31 +107,14 @@ export function ResearchSection() {
   )
 
   return (
-    <>
-      <PageHeader subtitle={COPY.research.subtitle} title={COPY.research.title}>
-        <SymbolPicker
-          current={pick}
-          onPick={next => {
-            setPicked(next)
-            setOpenReport(null)
-          }}
-          suggestions={unique.slice(0, 24)}
-        />
-      </PageHeader>
-      <div className="contents" data-portfolio-research="">
-        {openReport ? (
-          <Columns main={<ReportReader name={openReport} onClose={() => setOpenReport(null)} />} side={side} />
-        ) : pick ? (
-          <SheetArea dir={dir} key={`${pick.kind}:${pick.symbol}`} pick={pick} side={side} />
-        ) : (
-          <Columns
-            main={
-              <EmptyState className="min-h-36" description={COPY.research.pickHint} title={COPY.research.pickTitle} />
-            }
-            side={side}
-          />
-        )}
-      </div>
-    </>
+    <div className="contents" data-portfolio-research="">
+      {openReport ? (
+        <Columns main={<ReportReader name={openReport} onClose={() => setOpenReport(null)} />} side={side} />
+      ) : pick ? (
+        <SheetArea dir={dir} key={`${pick.kind}:${pick.symbol}`} pick={pick} picker={picker} side={side} />
+      ) : (
+        <Columns main={<PickFirst picker={picker} />} side={side} />
+      )}
+    </div>
   )
 }

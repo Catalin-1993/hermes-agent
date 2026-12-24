@@ -9,44 +9,9 @@ import { Button, cn, Codicon, MessageTextContent, randomUuid } from '@hermes/plu
 import type { InvestmentPlan, PlanGoal, PlanRule } from './api'
 import { COPY } from './copy'
 import { dateLabel, euro, percent } from './format'
+import { type Editing, PLAN_FIELD as FIELD, NumberField } from './plan-fields'
 import type { ClassRow, GoalProgress, RuleCheck } from './plan-math'
-import { FIELD as BASE_FIELD, BTN, CARD, CARD_PAD, CardHead, CountPill, EmptyDashed, MUTED } from './ui'
-
-/** The plan's editing fields are the page's field, a size down so a row of them fits. */
-const FIELD = cn(BASE_FIELD, 'h-7 w-auto rounded-lg px-2.5 text-[0.8125rem] tabular-nums')
-
-export interface Editing {
-  draft: InvestmentPlan
-  onChange: (next: InvestmentPlan) => void
-}
-
-function NumberField({
-  label,
-  onChange,
-  suffix,
-  value
-}: {
-  label: string
-  onChange: (value: number) => void
-  suffix: string
-  value: number
-}) {
-  return (
-    <span className="inline-flex items-center gap-1">
-      <input
-        aria-label={label}
-        className={cn(FIELD, 'w-16 text-right')}
-        inputMode="decimal"
-        min={0}
-        onChange={event => onChange(Number(event.target.value.replace(',', '.')) || 0)}
-        step="0.5"
-        type="number"
-        value={value}
-      />
-      <span className="text-[0.75rem] text-(--ui-text-tertiary)">{suffix}</span>
-    </span>
-  )
-}
+import { BTN, CARD, CARD_PAD, CardHead, CountPill, EmptyDashed, MUTED } from './ui'
 
 function Bar({ current, target }: { current: number; target: number }) {
   return (
@@ -95,7 +60,7 @@ export function AllocationCard({ editing, rows, sum }: { editing: Editing | null
         <table className="w-full min-w-[22rem] border-collapse text-[0.8125rem]">
           <thead>
             <tr className="text-[0.75rem] text-(--ui-text-tertiary)">
-              <th className="px-1 pb-2.5 text-left font-medium">{copy.class}</th>
+              <th className="px-1 py-1.5 text-left font-medium">{copy.class}</th>
               <th className="px-1 py-1.5 text-right font-medium">{copy.target}</th>
               <th className="px-1 py-1.5 text-right font-medium">{copy.now}</th>
               <th className="hidden w-[28%] px-3 py-1.5 font-medium @xl:table-cell" />
@@ -177,11 +142,10 @@ export function RulesCard({
   const keptCount = RULE_ORDER.filter(rule => !byRule[rule]?.breaches.length).length
 
   return (
-    <section className={cn(CARD, 'gap-2 px-4 pt-3 pb-2')} data-portfolio-plan-rules="">
-      <div className="flex items-center justify-between gap-2 pb-1.5">
-        <h2 className="m-0 text-[0.875rem] font-medium tracking-[-0.01em] text-(--ui-text-primary)">{copy.title}</h2>
+    <section className={cn(CARD, CARD_PAD, 'gap-1.5')} data-portfolio-plan-rules="">
+      <CardHead title={copy.title}>
         <CountPill>{copy.summary(keptCount, RULE_ORDER.length)}</CountPill>
-      </div>
+      </CardHead>
       <ul className="m-0 flex list-none flex-col p-0">
         {RULE_ORDER.map(rule => {
           const check = byRule[rule]
@@ -189,19 +153,14 @@ export function RulesCard({
 
           return (
             <li
-              className="grid grid-cols-[30px_minmax(0,1fr)] gap-3 border-b border-(--card-well-stroke) py-3.5 last:border-b-0"
+              className="grid grid-cols-[1rem_minmax(0,1fr)] gap-2.5 border-t border-(--card-well-stroke) py-2.5 first:border-t-0"
               key={rule}
             >
-              <span
-                className={cn(
-                  'grid size-7 place-items-center rounded-lg',
-                  kept
-                    ? 'bg-[color-mix(in_srgb,var(--ui-green)_12%,transparent)] text-(--ui-green)'
-                    : 'bg-[color-mix(in_srgb,var(--ui-yellow)_12%,transparent)] text-(--ui-yellow)'
-                )}
-              >
-                <Codicon name={kept ? 'check' : 'warning'} size="0.875rem" />
-              </span>
+              <Codicon
+                className={cn('mt-0.5', kept ? 'text-(--ui-green)' : 'text-(--ui-yellow)')}
+                name={kept ? 'check' : 'warning'}
+                size="0.875rem"
+              />
               <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex items-baseline justify-between gap-2.5">
                   <span className="text-[0.8125rem] font-medium text-(--ui-text-primary)">
@@ -291,9 +250,30 @@ function GoalEditor({
   )
 }
 
-function GoalRow({ item }: { item: GoalProgress }) {
+/** How the goal stands: reached, past its date, or what it still takes each month to be there in time. */
+function goalText({ monthlyNeeded, progress, yearlyNeeded, yearsLeft }: GoalProgress): string {
   const copy = COPY.plan.goals
-  const { goal, progress, yearlyNeeded, yearsLeft } = item
+  const share = percent(progress)
+
+  if (progress >= 100) {
+    return copy.reached
+  }
+
+  if (yearsLeft !== null && yearsLeft <= 0) {
+    return copy.overdue(share)
+  }
+
+  if (monthlyNeeded === null) {
+    return copy.progress(share)
+  }
+
+  return monthlyNeeded === 0
+    ? copy.onTheWay(share)
+    : copy.needed(share, euro(monthlyNeeded), yearlyNeeded === null ? null : percent(yearlyNeeded))
+}
+
+function GoalRow({ item }: { item: GoalProgress }) {
+  const { goal, progress } = item
 
   return (
     <li className="flex flex-col gap-1.5 py-2.5">
@@ -310,15 +290,7 @@ function GoalRow({ item }: { item: GoalProgress }) {
           style={{ width: `${progress}%` }}
         />
       </span>
-      <span className="text-[0.6875rem] text-(--ui-text-tertiary)">
-        {progress >= 100
-          ? copy.reached
-          : yearlyNeeded === null
-            ? copy.progress(percent(progress))
-            : yearsLeft !== null && yearsLeft <= 0
-              ? copy.overdue(percent(progress))
-              : copy.needed(percent(progress), percent(yearlyNeeded))}
-      </span>
+      <span className="text-[0.6875rem] text-(--ui-text-tertiary)">{goalText(item)}</span>
     </li>
   )
 }

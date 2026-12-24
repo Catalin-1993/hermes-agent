@@ -4,7 +4,7 @@ import { useQuery } from '@hermes/plugin-sdk'
 
 import { fetchStockBars, type WatchKind } from './api'
 import { COPY } from './copy'
-import { type Bar, barFromRow, fetchBars, type Interval } from './market-feed'
+import { type Bar, barFromSeconds, fetchBars, type Interval } from './market-feed'
 
 /** The intervals a stock chart offers (the service has no minute bars). */
 export const STOCK_INTERVALS: Interval[] = ['15m', '1h', '1d', '1w', '1M']
@@ -19,9 +19,7 @@ export async function stockBars(symbol: string, interval: Interval): Promise<Bar
     throw new Error(answer.error === 'restart' ? COPY.watchlist.restart : answer.error)
   }
 
-  return answer.bars.map(([time, open, high, low, close, volume]) =>
-    barFromRow([time * 1000, open, high, low, close, volume])
-  )
+  return answer.bars.map(barFromSeconds)
 }
 
 export function useBars(kind: WatchKind, symbol: string, interval: Interval, enabled: boolean) {

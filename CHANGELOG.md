@@ -24,6 +24,31 @@ stau sus.
 
 ## Nelansat
 
+### Portofoliul, mai profesional și mai aerisit — 24 decembrie 2026
+
+**Adăugat:**
+- **Watchlist: 13 indicatori noi** (Ichimoku, SAR parabolic, Keltner, Hull, puncte pivot, ADX, Stochastic RSI, CCI, Williams %R,
+  ROC, OBV, MFI, CMF), grupați pe Trend, Moment, Volatilitate, Volum și Niveluri, fiecare cu o explicație scurtă.
+- **Watchlist: unelte noi în bara din stânga graficului**: măsurare (diferență, procent, bare, timp), poziție cu risc și
+  câștig, canal, linie extinsă, alertă.
+- **Watchlist: „Indicatori cheie”** sub grafic: opt cifre explicate și un verdict tehnic, cu detaliile la un clic.
+- **Backtesting: raport complet.** Graficul scăderilor, statistici (Sharpe, Sortino, Calmar, factor de profit, cât a stat sub
+  maxim), câștigul pe fiecare lună și o atenționare când sunt prea puține tranzacții ca să însemne ceva.
+- **Research: fișa pe pagini.** Prezentare cu graficul prețului, puncte forte și la ce să fii atent, riscul unei zile;
+  Fundamente grupate (evaluare, profitabilitate, creștere, sănătate, dividend); Tehnic, Derivate, Sezonalitate, Știri, Comunitate.
+- **Research: două cereri noi pentru echipă**: „Comparativ” și „Ce urmează”.
+- **Plan: profilul tău** (orizont, contribuție lunară, randament presupus, scădere acceptată), **unde merge următoarea
+  contribuție** ca să revii la ținte fără să vinzi, **unde poți ajunge** în trei scenarii și, la obiective, suma lunară necesară.
+
+**Schimbat:**
+- **Titlurile de deasupra paginilor au dispărut**: numele din bara de sus spune pe ce pagină ești.
+- Rezumatul planului stă într-un singur rând de cifre; rulările de backtest stau sub grafic, într-o listă compactă.
+- „Pe scurt” din Dashboard arată doar ce s-a mișcat și cât de concentrat e portofoliul, fără să repete aceeași poziție.
+
+**Reparat:**
+- Un backtest nu mai cade cu „service 500” când sursa de prețuri dă o zi închisă puțin în afara maximului sau minimului ei.
+- Randamentul dividendului și datoriile companiilor erau înmulțite cu 100 în Research (0,33% apărea ca 33%).
+
 ### Un design nou, mai simplu — 23 decembrie 2026
 
 **Adăugat (Pro Mode):**

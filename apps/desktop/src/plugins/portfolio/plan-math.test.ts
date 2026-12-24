@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { InvestmentPlan, PortfolioDashboard, PortfolioPosition } from './api'
-import { classRows, goalProgress, ruleChecks, targetSum } from './plan-math'
+import { classRows, goalProgress, projection, ruleChecks, splitContribution, targetSum } from './plan-math'
 
 const position = (symbol: string, weight: number, pnl_pct: number) => ({ pnl_pct, symbol, weight }) as PortfolioPosition
 
@@ -18,6 +18,7 @@ const data = {
 
 const plan: InvestmentPlan = {
   goals: [],
+  profile: { expected_return_pct: 5, horizon_years: 10, max_drawdown_pct: 30, monthly_eur: 200 },
   rules: { max_position_pct: 25, min_cash_pct: 10, rebalance_band_pp: 5, review_loss_pct: 20 },
   targets: { 'Acțiuni globale': 60, Cripto: 20, Numerar: 10, Obligațiuni: 10 },
   thesis: '',
@@ -66,12 +67,51 @@ describe('plan math', () => {
         { by: '2027-01-01', id: 'c', name: 'Atins', target_eur: 5_000 }
       ],
       10_000,
-      new Date('2026-10-21')
+      new Date('2026-10-21'),
+      plan.profile
     )
 
     expect(dated.progress).toBe(25)
     expect(dated.yearlyNeeded).toBeCloseTo(100, 0) // ×4 in two years: about +100% a year
     expect(open.yearlyNeeded).toBeNull()
-    expect(reached).toMatchObject({ progress: 100, yearlyNeeded: null })
+    expect(reached).toMatchObject({ monthlyNeeded: null, progress: 100, yearlyNeeded: null })
+  })
+
+  it('works out the monthly amount that reaches a goal, less when the money earns', () => {
+    const goal = { by: '2027-10-21', id: 'a', name: 'Un an', target_eur: 12_000 }
+    const needed = (expected_return_pct: number) =>
+      goalProgress([goal], 0, new Date('2026-10-21'), { ...plan.profile, expected_return_pct })[0].monthlyNeeded
+
+    expect(needed(0)).toBeCloseTo(1000, -1)
+    expect(needed(10)).toBeLessThan(needed(0) as number)
+    // Already on the way there without another euro.
+    expect(goalProgress([goal], 11_900, new Date('2026-10-21'), plan.profile)[0].monthlyNeeded).toBe(0)
+  })
+
+  it('sends new money only to the classes under target, and all of it', () => {
+    const rows = classRows(plan, data, CLASSES)
+    const parts = splitContribution(rows, data.total, 1000)
+
+    // Obligațiuni is 10 points short and Numerar 5; the other two are over their targets.
+    expect(parts.map(part => part.name)).toEqual(['Obligațiuni', 'Numerar', 'Acțiuni globale'].slice(0, parts.length))
+    expect(parts.map(part => part.name)).not.toContain('Cripto')
+    expect(parts.reduce((sum, part) => sum + part.amount, 0)).toBeCloseTo(1000)
+    expect(splitContribution(classRows({ ...plan, targets: {} }, data, CLASSES), data.total, 1000)).toEqual([])
+    expect(splitContribution(rows, data.total, 0)).toEqual([])
+    // Targets that leave part of the portfolio undecided say nothing about the next euro.
+    const half = classRows({ ...plan, targets: { Cripto: 50 } }, data, CLASSES)
+    expect(splitContribution(half, data.total, 1000)).toEqual([])
+  })
+
+  it('projects one value a year from today to the horizon, in three markets', () => {
+    const path = projection(1000, { ...plan.profile, expected_return_pct: 10, horizon_years: 2, monthly_eur: 0 })
+
+    expect(path.base.map(Math.round)).toEqual([1000, 1100, 1210])
+    expect(path.paid).toEqual([1000, 1000, 1000])
+    expect(path.low[2]).toBeLessThan(path.base[2])
+    expect(path.high[2]).toBeGreaterThan(path.base[2])
+    expect(projection(0, { ...plan.profile, expected_return_pct: 0, horizon_years: 1, monthly_eur: 100 }).base[1]).toBe(
+      1200
+    )
   })
 })

@@ -27,7 +27,10 @@ function currentPlan(plan: InvestmentPlan): string[] {
     .map(goal => `${goal.name}: ${euro(goal.target_eur)}${goal.by ? ` până la ${goal.by}` : ''}`)
     .join('; ')
 
+  const { expected_return_pct, horizon_years, max_drawdown_pct, monthly_eur } = plan.profile
+
   return [
+    `- Profil: orizont ${horizon_years} ani, contribuție ${euro(monthly_eur)} pe lună, scădere acceptată ${percent(max_drawdown_pct)}, randament presupus ${percent(expected_return_pct)} pe an.`,
     `- Ținte: ${targets || 'nefixate încă'}.`,
     `- Reguli: poziție maximă ${percent(plan.rules.max_position_pct)}, rebalansare la ±${plan.rules.rebalance_band_pp} puncte, numerar minim ${percent(plan.rules.min_cash_pct)}, revizuire la −${percent(plan.rules.review_loss_pct)}.`,
     `- Obiective: ${goals || 'niciunul'}.`,
@@ -41,7 +44,8 @@ const SHAPE = (classes: string[], variant: string) => [
   '{',
   '  "variants": {',
   `    "${variant}": {`,
-  `      "targets": { "<clasă>": <procent> },   // doar clasele: ${classes.join(', ')}; suma 100`,
+  `      "profile": { "horizon_years": 10, "monthly_eur": 300, "expected_return_pct": 5, "max_drawdown_pct": 30 },',
+  '      "targets": { "<clasă>": <procent> },   // doar clasele: ${classes.join(', ')}; suma 100`,
   '      "rules": { "max_position_pct": 25, "rebalance_band_pp": 5, "min_cash_pct": 5, "review_loss_pct": 20 },',
   '      "goals": [ { "name": "<obiectiv>", "target_eur": 50000, "by": "AAAA-LL-ZZ" } ],',
   '      "thesis": "<strategia în câteva paragrafe, în română>",',

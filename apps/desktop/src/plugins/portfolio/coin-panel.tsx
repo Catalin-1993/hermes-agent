@@ -14,6 +14,7 @@ import { ChartTypeMenu, CompareButton, IntervalMenu, type View, ViewMenu } from 
 import { COMPARE_COLORS, resampleCloses } from './compare'
 import { COPY } from './copy'
 import { percent, quotePrice, shortAmount, toneClass } from './format'
+import { KeyIndicators } from './key-indicators'
 import { MarketDataCard } from './market-data-card'
 import { type Bar, DAY_INTERVALS, type Interval, INTERVALS } from './market-feed'
 import type { ChartMode, CompareLine } from './studio-canvas'
@@ -254,40 +255,47 @@ export function CoinPanel({
   }
 
   return (
-    <ChartStudio
-      bars={bars ?? NO_BARS}
-      compare={compare.length ? compare : NO_LINES}
-      controls={
-        <AlertButton
-          currency={kind === 'crypto' ? 'USDT' : (feed.tickers[symbol]?.currency ?? '')}
-          current={feed.tickers[symbol]?.price ?? null}
-          flat
-          kind={kind}
-          symbol={symbol}
-        />
-      }
-      daily={DAY_INTERVALS.includes(interval)}
-      empty={chartMessage(bars, error)}
-      extras={extras}
-      fullscreenable
-      header={header}
-      intervalLabel={COPY.watchlist.intervals[interval]}
-      kind={kind}
-      lead={
-        <>
-          <ViewMenu onView={setView} view={view} />
-          <BarDivider />
-          <IntervalMenu interval={interval} intervals={intervalsFor(kind, INTERVALS)} onInterval={onInterval} />
-          <ChartTypeMenu mode={mode} onMode={setMode} />
-          <CompareButton onPick={addCompare} />
-        </>
-      }
-      live={kind === 'crypto' ? feed.bar : null}
-      mode={mode}
-      name={kind === 'crypto' ? `${symbol} / USDT` : symbol}
-      onRemoveCompare={removeCompare}
-      replayable
-      symbol={symbol}
-    />
+    <>
+      <ChartStudio
+        bars={bars ?? NO_BARS}
+        compare={compare.length ? compare : NO_LINES}
+        controls={
+          <AlertButton
+            currency={kind === 'crypto' ? 'USDT' : (feed.tickers[symbol]?.currency ?? '')}
+            current={feed.tickers[symbol]?.price ?? null}
+            flat
+            kind={kind}
+            symbol={symbol}
+          />
+        }
+        daily={DAY_INTERVALS.includes(interval)}
+        empty={chartMessage(bars, error)}
+        extras={extras}
+        fullscreenable
+        header={header}
+        intervalLabel={COPY.watchlist.intervals[interval]}
+        kind={kind}
+        lead={
+          <>
+            <ViewMenu onView={setView} view={view} />
+            <BarDivider />
+            <IntervalMenu interval={interval} intervals={intervalsFor(kind, INTERVALS)} onInterval={onInterval} />
+            <ChartTypeMenu mode={mode} onMode={setMode} />
+            <CompareButton onPick={addCompare} />
+          </>
+        }
+        live={kind === 'crypto' ? feed.bar : null}
+        mode={mode}
+        name={kind === 'crypto' ? `${symbol} / USDT` : symbol}
+        onRemoveCompare={removeCompare}
+        replayable
+        symbol={symbol}
+      />
+      <KeyIndicators
+        bars={bars ?? NO_BARS}
+        interval={COPY.watchlist.intervals[interval]}
+        onOpen={() => setView('technicals')}
+      />
+    </>
   )
 }

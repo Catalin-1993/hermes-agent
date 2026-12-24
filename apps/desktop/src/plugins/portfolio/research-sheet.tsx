@@ -1,366 +1,315 @@
 /**
- * The asset sheet: what the page knows about one coin or stock without an agent — its price path
- * (returns, the 52-week range, moving averages, RSI, volatility, drawdown) and, for stocks and ETFs,
- * the provider's profile and headline numbers. Provider fields it does not recognise are left out.
+ * The asset's sheet, in views: an overview (price history, strengths and warnings, risk), the company's
+ * figures, and the same analysis views the Watchlist's chart has, read from daily bars. The head stays put
+ * above them: the symbol (its picker), the price and how it moved over a week to a year.
  */
 
-import { cn, Codicon } from '@hermes/plugin-sdk'
-import { type ReactNode, useState } from 'react'
+import { cn, Tip, useQuery } from '@hermes/plugin-sdk'
+import { type ReactNode, useMemo, useState } from 'react'
 
-import type { ResearchSheet } from './api'
-import { AssetIcon } from './asset-icon'
+import { AnalysisView, Message } from './analysis-views'
+import { fetchBacktestPrices, type ResearchSheet, type WatchKind } from './api'
+import type { View } from './chart-topbar'
 import { COPY } from './copy'
-import { dateLabel, percent, quotePrice, shortAmount, toneClass } from './format'
-import { CARD, DISPLAY, HAIRLINE, MUTED } from './ui'
+import { dateLabel, percent, quotePrice, toneClass } from './format'
+import { type Bar, barFromSeconds } from './market-feed'
+import { PriceHistory } from './price-history'
+import { dayRisk, factGroups, type FactSignal, factSignals } from './research-facts'
+import { Segmented } from './segmented'
+import { CARD, CARD_PAD, H2, HAIRLINE, INSET, MUTED } from './ui'
+import { useBars } from './use-bars'
 
-type Format = 'amount' | 'pct' | 'ratio' | 'text'
+type SheetView = 'facts' | 'overview' | Exclude<View, 'chart'>
 
-/** Provider fields shown, in this order, with how each reads. Fractions (0.012) are percent fields. */
-const METRICS: [string, Format][] = [
-  ['market_cap', 'amount'],
-  ['total_assets', 'amount'],
-  ['pe_ratio', 'ratio'],
-  ['forward_pe', 'ratio'],
-  ['peg_ratio', 'ratio'],
-  ['price_to_book', 'ratio'],
-  ['enterprise_to_ebitda', 'ratio'],
-  ['dividend_yield', 'pct'],
-  ['expense_ratio', 'pct'],
-  ['profit_margin', 'pct'],
-  ['return_on_equity', 'pct'],
-  ['revenue_growth', 'pct'],
-  ['earnings_growth', 'pct'],
-  ['debt_to_equity', 'ratio'],
-  ['beta', 'ratio'],
-  ['fund_family', 'text'],
-  ['category', 'text']
-]
-
-function formatted(value: unknown, format: Format): null | string {
-  if (format === 'text') {
-    return typeof value === 'string' && value.trim() ? value : null
-  }
-
-  const number = typeof value === 'number' ? value : Number(value)
-
-  if (!Number.isFinite(number)) {
-    return null
-  }
-
-  return format === 'amount' ? shortAmount(number) : format === 'pct' ? percent(number * 100) : quotePrice(number)
+const VIEWS: Record<WatchKind, SheetView[]> = {
+  crypto: ['overview', 'technicals', 'derivatives', 'seasonals', 'news', 'community'],
+  stocks: ['overview', 'facts', 'technicals', 'seasonals']
 }
 
-/** A small figure on a well: a label above, the number below. */
-function Tile({
-  children,
-  footer,
-  label,
-  tone,
-  value
-}: {
-  children?: ReactNode
-  footer?: ReactNode
-  label: string
-  tone?: number
-  value: string
-}) {
+const NO_BARS: Bar[] = []
+
+/** A small figure under a hairline: its name, the number, what it means. */
+function Tile({ hint, label, tone, value }: { hint?: string; label: string; tone?: number; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 border-t border-(--card-well-stroke) pt-2.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className={cn('text-[0.78125rem]', MUTED)}>{label}</span>
-        {children}
-      </div>
+    <div className={cn('flex min-w-0 flex-col gap-0.5 border-t pt-2', HAIRLINE)}>
+      <span className={cn('text-[0.71875rem]', MUTED)}>{label}</span>
       <span
         className={cn(
-          'text-[0.8125rem] font-medium tabular-nums',
+          'text-[0.9375rem] font-medium tabular-nums',
           tone === undefined ? 'text-(--ui-text-primary)' : toneClass(tone)
         )}
       >
         {value}
       </span>
-      {footer}
+      {hint && <span className={cn('text-[0.71875rem] leading-snug', MUTED)}>{hint}</span>}
     </div>
   )
 }
 
-/** The provider's own figures, in the same small form. */
-function Fact({ label, tone, value }: { label: string; tone?: number; value: string }) {
-  return <Tile label={label} tone={tone} value={value} />
-}
+const TILES = 'grid grid-cols-2 gap-x-6 gap-y-3.5 @3xl/pf:grid-cols-4'
 
-function rsiHint(rsi: null | number | undefined) {
-  const copy = COPY.research.sheet
-
-  return rsi === null || rsi === undefined
-    ? undefined
-    : rsi >= 70
-      ? copy.overbought
-      : rsi <= 30
-        ? copy.oversold
-        : copy.neutral
-}
-
-function trendLine(price: number, sma50?: null | number, sma200?: null | number): null | string {
-  const copy = COPY.research.sheet
-
-  if (!sma200) {
-    return null
-  }
-
-  const above = price >= sma200
-
-  return sma50 ? copy.trend(above, sma50 >= sma200) : copy.trend(above, null)
-}
-
-/** The price over 1 week to 1 year as four cells divided by hairlines, edge to edge of the card. */
-function Periods({ sheet }: { sheet: ResearchSheet }) {
-  const copy = COPY.research.sheet
-  const t = sheet.technicals
-
-  return (
-    <div
-      className={cn(
-        'grid grid-cols-[repeat(auto-fit,minmax(min(110px,100%),1fr))] gap-px border-y bg-(--card-well-stroke)',
-        HAIRLINE
-      )}
-    >
-      {(['1w', '1m', '3m', '1y'] as const).map(key => {
-        const value = t?.change?.[key]
-
-        return (
-          <div className="flex flex-col gap-0.5 bg-(--card-surface) px-4 py-2.5" key={key}>
-            <span className={cn('text-[0.78125rem]', MUTED)}>{copy.periods[key]}</span>
-            <span
-              className={cn(
-                'text-[0.875rem] font-medium tabular-nums',
-                value === null || value === undefined ? MUTED : toneClass(value)
-              )}
-            >
-              {value === null || value === undefined ? '—' : percent(value, true)}
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function RsiTile({ rsi }: { rsi: null | number | undefined }) {
-  const copy = COPY.research.sheet
-  const known = rsi !== null && rsi !== undefined
-
-  return (
-    <Tile
-      footer={
-        known && (
-          <span
-            className="relative mt-1 block h-1 rounded"
-            style={{
-              background:
-                'linear-gradient(90deg, color-mix(in srgb, var(--ui-accent) 28%, transparent) 0 30%, var(--card-well-stroke) 30% 70%, color-mix(in srgb, var(--ui-orange) 32%, transparent) 70% 100%)'
-            }}
-          >
-            <span
-              className="absolute -top-[3px] h-2.5 w-0.5 rounded bg-(--ui-text-primary)"
-              style={{ left: `${Math.min(100, Math.max(0, rsi))}%` }}
-            />
-          </span>
-        )
-      }
-      label={copy.rsi}
-      value={known ? rsi.toFixed(0) : '—'}
-    >
-      <span className="text-xs text-(--ui-text-secondary)">{rsiHint(rsi)}</span>
-    </Tile>
-  )
-}
-
-function TrendBanner({ rising, text }: { rising: boolean; text: string }) {
-  const copy = COPY.research.sheet
-  const tone = rising ? 'var(--ui-green)' : 'var(--ui-red)'
-
-  return (
-    <div
-      className="flex flex-wrap items-center gap-3 rounded-md border px-3.5 py-2.5"
-      style={{
-        background: `color-mix(in srgb, ${tone} 7%, transparent)`,
-        borderColor: `color-mix(in srgb, ${tone} 18%, transparent)`
-      }}
-    >
-      <span
-        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.78125rem] font-semibold whitespace-nowrap"
-        style={{ background: `color-mix(in srgb, ${tone} 14%, transparent)`, color: tone }}
-      >
-        <Codicon name={rising ? 'graph' : 'graph-line'} size="0.8125rem" />
-        {rising ? copy.trendUp : copy.trendDown}
-      </span>
-      <span className="min-w-60 flex-1 text-[0.8125rem] text-(--ui-text-secondary)">{text}</span>
-    </div>
-  )
-}
-
-/** Where the price stands between its 52-week low and high, with the moving averages, RSI and risk beneath. */
-function PricePath({ sheet }: { sheet: ResearchSheet }) {
-  const copy = COPY.research.sheet
-  const t = sheet.technicals
-
-  if (!t?.price) {
-    return (
-      <p className={cn('m-0 px-4 pb-3 text-[0.8125rem]', MUTED)}>
-        {sheet.error ? copy.noPrices(sheet.error) : copy.noHistory}
-      </p>
-    )
-  }
-
-  const low = t.low_52w ?? 0
-  const high = t.high_52w ?? 0
-  const at = high > low ? Math.min(100, Math.max(0, ((t.price - low) / (high - low)) * 100)) : 0
-  const trend = trendLine(t.price, t.sma50, t.sma200)
-  const rising = !t.sma200 || t.price >= t.sma200
-  const rsi = t.rsi14
-
-  return (
-    <div className="flex flex-col gap-3.5 px-4 pt-4 pb-3">
-      <div className="flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <span className="text-[0.8125rem] font-medium text-(--ui-text-primary)">{copy.range52}</span>
-          <span className="text-[0.78125rem] tabular-nums text-(--ui-text-secondary)">
-            {copy.fromHigh}{' '}
-            <span className={cn('font-medium', toneClass(t.from_high_pct ?? 0))}>
-              {percent(t.from_high_pct ?? 0, true)}
-            </span>
-          </span>
-        </div>
-        <div className="relative h-[34px]">
-          <div className="absolute inset-x-0 top-[15px] h-1 rounded bg-(--card-well)" />
-          <div className="absolute top-[15px] left-0 h-1 rounded bg-(--ui-accent)" style={{ width: `${at}%` }} />
-          <div
-            className="absolute top-[9px] size-4 -translate-x-1/2 rounded-full bg-(--ui-text-primary) shadow-[0_0_0_4px_var(--card-surface)]"
-            style={{ left: `${at}%` }}
-          />
-        </div>
-        <div className="-mt-2 flex justify-between gap-3 text-[0.78125rem] tabular-nums">
-          <span className="flex flex-col gap-0.5">
-            <span className={MUTED}>{copy.low52}</span>
-            <span className="font-medium text-(--ui-text-primary)">{quotePrice(low)}</span>
-          </span>
-          <span className="flex flex-col items-end gap-0.5 text-right">
-            <span className={MUTED}>{copy.high52}</span>
-            <span className="font-medium text-(--ui-text-primary)">{quotePrice(high)}</span>
-          </span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(130px,100%),1fr))] gap-2.5">
-        <Tile label={copy.sma50} value={t.sma50 ? quotePrice(t.sma50) : '—'} />
-        <Tile label={copy.sma200} value={t.sma200 ? quotePrice(t.sma200) : '—'} />
-        <RsiTile rsi={rsi} />
-        <Tile label={copy.volatility} value={percent(t.volatility_pct ?? 0)} />
-        <Tile label={copy.drawdown} tone={t.max_drawdown_pct} value={percent(t.max_drawdown_pct ?? 0, true)} />
-      </div>
-
-      {trend && <TrendBanner rising={rising} text={trend} />}
-    </div>
-  )
-}
-
-function Fundamentals({ profile }: { profile: NonNullable<ResearchSheet['profile']> }) {
-  const copy = COPY.research.sheet
-  const [open, setOpen] = useState(false)
-  const about = profile.profile ?? {}
-  const pick = (key: string) => profile.metrics?.[key] ?? about[key]
-
-  const rows = METRICS.map(([key, format]) => ({ key, value: formatted(pick(key), format) })).filter(
-    (row): row is { key: string; value: string } => row.value !== null
-  )
-
-  const description = String(about.long_description ?? about.description ?? '')
-
-  if (profile.error) {
-    return (
-      <p className={cn('m-0 px-4 pb-3 text-[0.8125rem]', MUTED)}>
-        {profile.error === 'restart' ? copy.restart : copy.noProfile}
-      </p>
-    )
-  }
-
-  if (!rows.length && !description) {
-    return null
-  }
-
-  return (
-    <div className="flex flex-col gap-3 px-4 pb-3">
-      {rows.length > 0 && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(130px,100%),1fr))] gap-2.5">
-          {rows.map(row => (
-            <Fact
-              key={row.key}
-              label={copy.metrics[row.key as keyof typeof copy.metrics] ?? row.key}
-              value={row.value}
-            />
-          ))}
-        </div>
-      )}
-      {description && (
-        <div className="text-[0.8125rem] leading-relaxed text-(--ui-text-secondary)">
-          <p className={cn(!open && 'line-clamp-3')}>{description}</p>
-          <button
-            className="mt-1 cursor-pointer text-[0.75rem] text-(--ui-text-tertiary) hover:text-(--ui-text-primary)"
-            onClick={() => setOpen(!open)}
-            type="button"
-          >
-            {open ? copy.less : copy.more}
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-export function SheetCard({ sheet }: { sheet: ResearchSheet }) {
+function Head({ picker, sheet }: { picker: ReactNode; sheet: ResearchSheet }) {
   const copy = COPY.research.sheet
   const about = sheet.profile?.profile ?? {}
   const name = String(about.name ?? about.long_name ?? '')
-  const sector = [about.sector, about.industry].filter(Boolean).join(' · ')
+  const sector = [about.sector, about.industry ?? about.industry_category].filter(Boolean).join(' · ')
+  // What the picker beside it does not say already.
+  const line = sector || (sheet.profile?.fund ? copy.fund : '')
   const t = sheet.technicals
 
   return (
-    <section aria-label={sheet.symbol} className={cn(CARD, 'overflow-hidden')} data-portfolio-sheet={sheet.symbol}>
-      <div className="flex flex-wrap items-end justify-between gap-3 px-4 py-3">
-        <div className="flex items-center gap-3.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-(--card-well)">
-            <AssetIcon kind={sheet.kind} size={28} symbol={sheet.symbol} />
-          </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-xl font-semibold tracking-[-0.01em] text-(--ui-text-primary)">
-              {sheet.symbol}
-              {name && <span className="text-[0.8125rem] font-normal text-(--ui-text-tertiary)"> · {name}</span>}
-            </span>
-            <span className={cn('text-[0.8125rem]', MUTED)}>
-              {sector || (sheet.kind === 'crypto' ? copy.crypto : sheet.profile?.fund ? copy.fund : copy.stock)}
-            </span>
-          </div>
-        </div>
+    <div className={cn('flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3', INSET)}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+        {picker}
         {t?.price && (
-          <div className="flex flex-col items-end gap-1.5">
-            <div className="flex items-baseline gap-2">
-              <span
-                className={cn(
-                  DISPLAY,
-                  'text-[2.5rem] leading-[0.95] tracking-[-0.02em] tabular-nums text-(--ui-text-primary)'
-                )}
-              >
-                {quotePrice(t.price)}
-              </span>
-              <span className="text-[0.8125rem] text-(--ui-text-secondary)">{sheet.currency}</span>
-            </div>
-            <span className={cn('text-[0.78125rem]', MUTED)}>{t.date ? copy.closeOf(dateLabel(t.date)) : null}</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-[1.375rem] leading-none font-medium tracking-[-0.02em] tabular-nums text-(--ui-text-primary)">
+              {quotePrice(t.price)}{' '}
+              <span className={cn('text-[0.75rem] font-normal tracking-normal', MUTED)}>{sheet.currency}</span>
+            </span>
+            {t.date && <span className={cn('text-[0.6875rem]', MUTED)}>{copy.closeOf(dateLabel(t.date))}</span>}
+          </div>
+        )}
+        {(name || line) && (
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-[0.8125rem] font-medium text-(--ui-text-primary)">{name || line}</span>
+            {name && line && <span className={cn('truncate text-[0.75rem]', MUTED)}>{line}</span>}
           </div>
         )}
       </div>
-      {t?.price && <Periods sheet={sheet} />}
-      <PricePath sheet={sheet} />
-      {sheet.profile && <Fundamentals profile={sheet.profile} />}
+      <dl className="m-0 flex gap-5">
+        {(['1w', '1m', '3m', '1y'] as const).map(key => {
+          const value = t?.change?.[key] ?? null
+
+          return (
+            <div className="flex flex-col gap-0.5" key={key}>
+              <dt className={cn('text-[0.6875rem] whitespace-nowrap', MUTED)}>{copy.periods[key]}</dt>
+              <dd
+                className={cn(
+                  'm-0 text-[0.8125rem] font-medium tabular-nums',
+                  value === null ? MUTED : toneClass(value)
+                )}
+              >
+                {value === null ? '—' : percent(value, true)}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+    </div>
+  )
+}
+
+/** Where the price stands between the year's low and high. */
+function YearRange({ sheet }: { sheet: ResearchSheet }) {
+  const copy = COPY.research.sheet
+  const t = sheet.technicals
+  const low = t?.low_52w ?? 0
+  const high = t?.high_52w ?? 0
+
+  if (!t?.price || high <= low) {
+    return null
+  }
+
+  const at = Math.min(100, Math.max(0, ((t.price - low) / (high - low)) * 100))
+
+  return (
+    <div className="flex flex-col gap-2 text-[0.75rem] tabular-nums">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className={H2}>{copy.range52}</h3>
+        <span className={MUTED}>
+          {copy.fromHigh} <span className="font-medium">{percent(t.from_high_pct ?? 0, true)}</span>
+        </span>
+      </div>
+      <div className="relative my-1 h-1 rounded bg-(--card-well)">
+        <div className="absolute inset-y-0 left-0 rounded bg-(--ui-text-quaternary)" style={{ width: `${at}%` }} />
+        <div
+          className="absolute top-1/2 size-3 -translate-1/2 rounded-full bg-(--ui-text-primary) shadow-[0_0_0_3px_var(--card-surface)]"
+          style={{ left: `${at}%` }}
+        />
+      </div>
+      <div className={cn('flex justify-between gap-3', MUTED)}>
+        <span>
+          {copy.low52} <span className="text-(--ui-text-primary)">{quotePrice(low)}</span>
+        </span>
+        <span>
+          {copy.high52} <span className="text-(--ui-text-primary)">{quotePrice(high)}</span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function SignalList({
+  empty,
+  signals,
+  title,
+  tone
+}: {
+  empty: string
+  signals: FactSignal[]
+  title: string
+  tone: string
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <h3 className={H2}>{title}</h3>
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[0.8125rem] leading-snug text-(--ui-text-secondary)">
+        {signals.map(signal => (
+          <li className="flex gap-2.5" key={signal.id}>
+            <span className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', tone)} />
+            {COPY.research.facts.signals[signal.id](signal.value)}
+          </li>
+        ))}
+        {!signals.length && <li className={MUTED}>{empty}</li>}
+      </ul>
+    </div>
+  )
+}
+
+function About({ sheet }: { sheet: ResearchSheet }) {
+  const copy = COPY.research.sheet
+  const [open, setOpen] = useState(false)
+  const about = sheet.profile?.profile ?? {}
+  const description = String(about.long_description ?? about.description ?? '')
+
+  return description ? (
+    <div className={cn('border-t pt-3 text-[0.8125rem] leading-relaxed text-(--ui-text-secondary)', HAIRLINE)}>
+      <p className={cn('m-0', !open && 'line-clamp-2')}>{description}</p>
+      <button
+        className="mt-1 cursor-pointer text-[0.75rem] text-(--ui-text-tertiary) hover:text-(--ui-text-primary)"
+        onClick={() => setOpen(!open)}
+        type="button"
+      >
+        {open ? copy.less : copy.more}
+      </button>
+    </div>
+  ) : null
+}
+
+/** Years of daily bars the overview reads: the longest the service offers a backtest. */
+const YEARS = 5
+
+function Overview({ sheet }: { sheet: ResearchSheet }) {
+  const copy = COPY.research
+  const t = sheet.technicals
+
+  // The service's own history, in the sheet's currency: Binance's dollars would disagree with the euros above.
+  const { data: bars = NO_BARS } = useQuery({
+    queryFn: async () => (await fetchBacktestPrices(sheet.symbol, sheet.kind, YEARS)).bars.map(barFromSeconds),
+    queryKey: ['portfolio', 'research', 'history', sheet.kind, sheet.symbol],
+    staleTime: 600_000
+  })
+
+  const risk = useMemo(() => dayRisk(bars), [bars])
+  const { strengths, warnings } = useMemo(() => factSignals(sheet), [sheet])
+
+  if (!t?.price) {
+    return <Message>{sheet.error ? copy.sheet.noPrices(sheet.error) : copy.sheet.noHistory}</Message>
+  }
+
+  return (
+    <div className={cn(CARD_PAD, 'flex flex-col gap-5')}>
+      {bars.length > 1 && <PriceHistory bars={bars} />}
+      <YearRange sheet={sheet} />
+      <div className="grid gap-x-8 gap-y-4 @3xl/pf:grid-cols-2">
+        <SignalList
+          empty={copy.facts.noStrengths}
+          signals={strengths}
+          title={copy.facts.strengths}
+          tone="bg-(--ui-green)"
+        />
+        <SignalList empty={copy.facts.noWarnings} signals={warnings} title={copy.facts.warnings} tone="bg-(--ui-red)" />
+        <p className={cn('m-0 text-[0.71875rem] @3xl/pf:col-span-2', MUTED)}>{copy.facts.signalsNote}</p>
+      </div>
+      <div className="flex flex-col gap-2.5">
+        <h3 className={H2}>{copy.risk.title}</h3>
+        <div className={TILES}>
+          <Tile hint={copy.risk.volatilityHint} label={copy.sheet.volatility} value={percent(t.volatility_pct ?? 0)} />
+          <Tile
+            hint={copy.risk.drawdownHint}
+            label={copy.sheet.drawdown}
+            tone={t.max_drawdown_pct}
+            value={percent(t.max_drawdown_pct ?? 0, true)}
+          />
+          {risk && (
+            <>
+              <Tile hint={copy.risk.badHint} label={copy.risk.bad} tone={risk.bad} value={percent(risk.bad, true)} />
+              <Tile
+                hint={copy.risk.worstHint(percent(risk.best, true))}
+                label={copy.risk.worst}
+                tone={risk.worst}
+                value={percent(risk.worst, true)}
+              />
+            </>
+          )}
+        </div>
+      </div>
+      <About sheet={sheet} />
+    </div>
+  )
+}
+
+function Facts({ sheet }: { sheet: ResearchSheet }) {
+  const copy = COPY.research.facts
+  const groups = useMemo(() => factGroups(sheet), [sheet])
+
+  if (sheet.profile?.error) {
+    return (
+      <Message>
+        {sheet.profile.error === 'restart' ? COPY.research.sheet.restart : COPY.research.sheet.noProfile}
+      </Message>
+    )
+  }
+
+  if (!groups.length) {
+    return <Message>{copy.none}</Message>
+  }
+
+  return (
+    <div className={cn(CARD_PAD, 'grid gap-x-8 gap-y-5 @3xl/pf:grid-cols-2')}>
+      {groups.map(group => (
+        <div className="flex min-w-0 flex-col gap-1.5" key={group.id}>
+          <h3 className={H2}>{copy.groups[group.id]}</h3>
+          <dl className="m-0 text-[0.78125rem]">
+            {group.facts.map(fact => (
+              <Tip key={fact.id} label={copy.metrics[fact.id].hint}>
+                <div className={cn('flex items-baseline justify-between gap-3 border-t py-1.5', HAIRLINE)}>
+                  <dt className="text-(--ui-text-secondary)">{copy.metrics[fact.id].label}</dt>
+                  <dd className="m-0 font-medium tabular-nums text-(--ui-text-primary)">{fact.value}</dd>
+                </div>
+              </Tip>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function SheetCard({ picker, sheet }: { picker: ReactNode; sheet: ResearchSheet }) {
+  const copy = COPY.research.views
+  const [view, setView] = useState<SheetView>('overview')
+  const { data: bars = NO_BARS } = useBars(sheet.kind, sheet.symbol, '1d', true)
+
+  return (
+    <section aria-label={sheet.symbol} className={cn(CARD, 'overflow-hidden')} data-portfolio-sheet={sheet.symbol}>
+      <Head picker={picker} sheet={sheet} />
+      <div className={cn('border-t py-2', HAIRLINE, INSET)}>
+        <Segmented
+          label={copy.label}
+          onSelect={setView}
+          options={VIEWS[sheet.kind].map(id => ({ id, text: copy[id] }))}
+          value={view}
+        />
+      </div>
+      {view === 'overview' ? (
+        <Overview sheet={sheet} />
+      ) : view === 'facts' ? (
+        <Facts sheet={sheet} />
+      ) : (
+        <AnalysisView bars={bars} interval="1d" kind={sheet.kind} symbol={sheet.symbol} view={view} />
+      )}
     </section>
   )
 }

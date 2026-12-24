@@ -177,8 +177,17 @@ export interface PlanGoal {
   target_eur: number
 }
 
+/** Who the plan is for. The return is the owner's own assumption, never a forecast. */
+export interface PlanProfile {
+  expected_return_pct: number
+  horizon_years: number
+  max_drawdown_pct: number
+  monthly_eur: number
+}
+
 export interface InvestmentPlan {
   goals: PlanGoal[]
+  profile: PlanProfile
   rules: Record<PlanRule, number>
   targets: Partial<Record<string, number>>
   thesis: string

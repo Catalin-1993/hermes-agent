@@ -13,7 +13,7 @@ import { CoinPanel } from './coin-panel'
 import { COPY } from './copy'
 import { type Interval, INTERVALS, isListed } from './market-feed'
 import type { Pick } from './symbol-picker'
-import { COLUMNS, PageHeader, STACK } from './ui'
+import { COLUMNS, STACK } from './ui'
 import { defaultInterval, intervalsFor } from './use-bars'
 import { useMarketFeed } from './use-market-feed'
 import { serviceReady, useStockFeed } from './use-stock-feed'
@@ -108,45 +108,42 @@ export function WatchlistSection() {
   }
 
   return (
-    <>
-      <PageHeader subtitle={copy.subtitle} title={copy.title} />
-      <div className={COLUMNS} data-portfolio-watchlist="">
-        <div className={STACK}>
-          {chart ? (
-            <CoinPanel
-              feed={feed}
-              interval={shownInterval}
-              key={`${chart.kind}:${chart.symbol}`}
-              kind={chart.kind}
-              onInterval={setInterval}
-              onPick={setSearched}
-              symbol={chart.symbol}
-            />
-          ) : (
-            <EmptyState className="min-h-[40vh]" description={copy.emptyHint[active.kind]} title={copy.empty} />
-          )}
-        </div>
-        <div className={STACK}>
-          <WatchLists
-            active={active}
-            alerted={alerted}
-            lists={lists}
-            onChange={next => save.mutate(next)}
-            onSelectList={id => {
-              setSearched(null)
-              setOpenList(id)
-            }}
-            onSelectSymbol={symbol => {
-              setSearched(null)
-              setOpenSymbol(current => ({ ...current, [active.id]: symbol }))
-            }}
-            selected={selected}
-            tickers={feed.tickers}
-            validate={validate}
+    <div className={COLUMNS} data-portfolio-watchlist="">
+      <div className={STACK}>
+        {chart ? (
+          <CoinPanel
+            feed={feed}
+            interval={shownInterval}
+            key={`${chart.kind}:${chart.symbol}`}
+            kind={chart.kind}
+            onInterval={setInterval}
+            onPick={setSearched}
+            symbol={chart.symbol}
           />
-          <AlertsCard />
-        </div>
+        ) : (
+          <EmptyState className="min-h-[40vh]" description={copy.emptyHint[active.kind]} title={copy.empty} />
+        )}
       </div>
-    </>
+      <div className={STACK}>
+        <WatchLists
+          active={active}
+          alerted={alerted}
+          lists={lists}
+          onChange={next => save.mutate(next)}
+          onSelectList={id => {
+            setSearched(null)
+            setOpenList(id)
+          }}
+          onSelectSymbol={symbol => {
+            setSearched(null)
+            setOpenSymbol(current => ({ ...current, [active.id]: symbol }))
+          }}
+          selected={selected}
+          tickers={feed.tickers}
+          validate={validate}
+        />
+        <AlertsCard />
+      </div>
+    </div>
   )
 }

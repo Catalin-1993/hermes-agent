@@ -1,5 +1,6 @@
-"""The investment plan: per portfolio variant, the target allocation by asset class, the rules the
-portfolio keeps, the owner's goals and the strategy in words.
+"""The investment plan: per portfolio variant, the investor's profile (horizon, monthly contribution, the
+return assumed and the fall accepted), the target allocation by asset class, the rules the portfolio
+keeps, the owner's goals and the strategy in words.
 
 It lives beside the journal, in ``plan.json`` (or ``portfolio.plan_file`` in config.yaml), so the
 investment team reads the same plan the page shows and may propose one in the same shape. Whatever
@@ -23,6 +24,12 @@ RULES = {  # name → (default, lowest, highest)
     "rebalance_band_pp": (5.0, 0.5, 50.0),
     "min_cash_pct": (5.0, 0.0, 100.0),
     "review_loss_pct": (20.0, 1.0, 100.0),
+}
+PROFILE = {  # name → (default, lowest, highest)
+    "horizon_years": (10.0, 1.0, 50.0),
+    "monthly_eur": (0.0, 0.0, 1e7),
+    "expected_return_pct": (5.0, 0.0, 30.0),
+    "max_drawdown_pct": (30.0, 1.0, 100.0),
 }
 MAX_GOALS = 10
 MAX_THESIS = 20_000
@@ -60,21 +67,24 @@ def _goal(raw) -> dict | None:
             "name": name, "target_eur": target, "by": by if _DATE.match(by) else ""}
 
 
+def _numbers(raw, fields: dict[str, tuple[float, float, float]]) -> dict[str, float]:
+    """Every field of `fields`, held to its range; one missing or unreadable takes its default."""
+    raw = raw if isinstance(raw, dict) else {}
+    values = {name: _number(raw.get(name), low, high) for name, (_, low, high) in fields.items()}
+    return {name: fields[name][0] if value is None else value for name, value in values.items()}
+
+
 def clean(raw) -> dict:
     """One variant's plan with only what the page understands, in range."""
     raw = raw if isinstance(raw, dict) else {}
     targets_in = raw.get("targets") if isinstance(raw.get("targets"), dict) else {}
     targets = {name: value for name in CLASSES
                if (value := _number(targets_in.get(name), 0, 100)) is not None and value > 0}
-    rules_in = raw.get("rules") if isinstance(raw.get("rules"), dict) else {}
-    rules = {}
-    for name, (default, low, high) in RULES.items():
-        value = _number(rules_in.get(name), low, high)
-        rules[name] = default if value is None else value
     goals = [goal for goal in (_goal(g) for g in (raw.get("goals") or [])[:MAX_GOALS]) if goal]
     return {
+        "profile": _numbers(raw.get("profile"), PROFILE),
         "targets": targets,
-        "rules": rules,
+        "rules": _numbers(raw.get("rules"), RULES),
         "goals": goals,
         "thesis": str(raw.get("thesis") or "")[:MAX_THESIS],
         "updated": str(raw.get("updated") or ""),

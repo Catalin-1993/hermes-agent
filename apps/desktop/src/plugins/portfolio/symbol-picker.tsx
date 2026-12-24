@@ -5,14 +5,14 @@
  * and Backtesting.
  */
 
-import { cn, Codicon, Popover, PopoverContent, PopoverTrigger, useQuery } from '@hermes/plugin-sdk'
-import { type KeyboardEvent, useState } from 'react'
+import { cn, Codicon, EmptyState, Popover, PopoverContent, PopoverTrigger, useQuery } from '@hermes/plugin-sdk'
+import { type KeyboardEvent, type ReactNode, useState } from 'react'
 
 import { fetchWatchlists, type WatchKind, watchlistKey } from './api'
 import { AssetIcon } from './asset-icon'
 import { COPY } from './copy'
 import { Segmented } from './segmented'
-import { BTN } from './ui'
+import { BTN, CARD } from './ui'
 
 /** Every symbol in the watchlists, once each, in list order. */
 export function useWatchedSymbols(): Pick[] {
@@ -92,7 +92,7 @@ export function SymbolPicker({
       <PopoverTrigger asChild>
         <button
           aria-label={copy.label}
-          className={cn(BTN, 'h-[38px] w-fit gap-2 rounded-md py-0 pr-3 pl-1')}
+          className={cn(BTN, 'h-9 w-fit gap-2 rounded-md py-0 pr-2.5 pl-1')}
           data-portfolio-symbol-picker=""
           type="button"
         >
@@ -110,7 +110,7 @@ export function SymbolPicker({
           <Codicon className="text-(--ui-text-tertiary)" name="chevron-down" size="1rem" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-[min(22rem,92vw)] flex-col gap-2 p-2">
+      <PopoverContent align="start" className="flex w-[min(22rem,92vw)] flex-col gap-2 p-2">
         <div className="flex items-center gap-2 rounded-lg bg-(--card-well) px-2.5">
           <Codicon className="text-(--ui-text-tertiary)" name="search" size="0.85rem" />
           <input
@@ -181,5 +181,22 @@ export function SymbolPicker({
         </ul>
       </PopoverContent>
     </Popover>
+  )
+}
+
+/** A card with the picker alone: nothing chosen yet, or the chosen asset still loading or refused. */
+export function PickFirst({
+  description = COPY.research.pickHint,
+  picker,
+  title = COPY.research.pickTitle
+}: {
+  description?: string
+  picker: ReactNode
+  title?: string
+}) {
+  return (
+    <section className={CARD}>
+      <EmptyState action={picker} className="min-h-60" description={description} title={title} />
+    </section>
   )
 }

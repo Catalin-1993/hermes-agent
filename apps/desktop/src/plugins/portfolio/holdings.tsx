@@ -7,11 +7,11 @@ import type { PortfolioDashboard, PortfolioPosition } from './api'
 import { AssetIcon } from './asset-icon'
 import { COPY } from './copy'
 import { euro, percent, signedEuro, toneClass } from './format'
-import { BTN, CARD, CARD_PAD, CountPill, FIGURE, H2, HAIRLINE, INSET, MUTED } from './ui'
+import { CASH_CLASS } from './plan-math'
+import { BTN, CARD, CARD_PAD, CountPill, DISPLAY, FIGURE, H2, HAIRLINE, INSET, MUTED } from './ui'
 
 /** The colour of each class, by its place in the allocation: the theme's own series colours, cash last and quiet. */
 const CLASS_TOKENS = ['--ui-accent', '--ui-purple', '--ui-yellow', '--ui-orange', '--ui-cyan']
-const CASH_CLASS = 'Numerar'
 
 export function classColors(allocation: PortfolioDashboard['allocation']): Record<string, string> {
   let next = 0
@@ -73,7 +73,7 @@ export function Allocation({ allocation, total }: { allocation: PortfolioDashboa
             </g>
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-            <span className="font-[family-name:var(--dt-font-display)] text-[1.25rem] leading-none tabular-nums text-(--ui-text-primary)">
+            <span className={cn(DISPLAY, 'text-[1.0625rem] leading-none tabular-nums text-(--ui-text-primary)')}>
               {euro(total, 0)}
             </span>
             <span className={cn('text-xs', MUTED)}>{copy.allocationTotal}</span>
@@ -95,23 +95,18 @@ export function Allocation({ allocation, total }: { allocation: PortfolioDashboa
   )
 }
 
-function Tile({
-  label,
-  name,
-  tone,
-  value,
-  worth
-}: {
+interface Highlight {
   label: string
   name: string
   tone?: number
   value: string
   worth: number
-}) {
+}
+
+function Tile({ label, name, tone, value, worth }: Highlight) {
   return (
-    <div className={cn(FIGURE, 'gap-2')}>
-      <span className={cn('text-[0.78125rem]', MUTED)}>{label}</span>
-      <span className="truncate text-[0.8125rem] font-medium text-(--ui-text-primary)">{name}</span>
+    <div className={cn(FIGURE, 'gap-1.5')}>
+      <span className={cn('text-[0.75rem]', MUTED)}>{label}</span>
       <div className="flex items-baseline justify-between gap-2">
         <span
           className={cn(
@@ -121,13 +116,49 @@ function Tile({
         >
           {value}
         </span>
-        <span className={cn('text-[0.78125rem] tabular-nums', MUTED)}>{euro(worth, 0)}</span>
+        <span className={cn('text-[0.75rem] tabular-nums', MUTED)}>{euro(worth, 0)}</span>
       </div>
+      <span className="truncate text-[0.78125rem] text-(--ui-text-secondary)">{name}</span>
     </div>
   )
 }
 
-/** The best and worst since purchase, the best of today, and the largest holding. */
+const TOP = 3
+
+/** What moved, only where something did, then how concentrated the portfolio is: four figures at most. */
+function highlightsOf(positions: PortfolioPosition[]): Highlight[] {
+  const copy = COPY.highlights
+
+  const by = (pick: (position: PortfolioPosition) => number) =>
+    positions.reduce((best, next) => (pick(next) > pick(best) ? next : best))
+
+  const best = by(position => position.pnl_pct)
+  const worst = by(position => -position.pnl_pct)
+  const today = by(position => position.day_change_pct)
+  const top = [...positions].sort((a, b) => b.weight - a.weight).slice(0, TOP)
+
+  const moved = (label: string, position: PortfolioPosition, change: number) => ({
+    label,
+    name: position.name,
+    tone: change,
+    value: percent(change, true),
+    worth: position.value
+  })
+
+  return [
+    ...(best.pnl_pct > 0 ? [moved(copy.best, best, best.pnl_pct)] : []),
+    ...(worst.pnl_pct < 0 ? [moved(copy.worst, worst, worst.pnl_pct)] : []),
+    ...(today.day_change_pct > 0 ? [moved(copy.today, today, today.day_change_pct)] : []),
+    { label: copy.largest, name: top[0].name, value: percent(top[0].weight), worth: top[0].value },
+    {
+      label: copy.top(top.length),
+      name: top.map(position => position.symbol).join(' · '),
+      value: percent(top.reduce((sum, position) => sum + position.weight, 0)),
+      worth: top.reduce((sum, position) => sum + position.value, 0)
+    }
+  ].slice(0, 4)
+}
+
 export function Highlights({ positions }: { positions: PortfolioPosition[] }) {
   const copy = COPY.highlights
 
@@ -135,45 +166,15 @@ export function Highlights({ positions }: { positions: PortfolioPosition[] }) {
     return null
   }
 
-  const by = (pick: (position: PortfolioPosition) => number, order: 1 | -1) =>
-    positions.reduce((best, next) => (order * pick(next) > order * pick(best) ? next : best))
-
-  const best = by(position => position.pnl_pct, 1)
-  const worst = by(position => position.pnl_pct, -1)
-  const today = by(position => position.day_change_pct, 1)
-  const largest = by(position => position.weight, 1)
-
   return (
     <section className={cn(CARD, CARD_PAD, 'h-full gap-3')} data-portfolio-highlights="">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className={H2}>{copy.title}</h2>
-        <span className={cn('text-[0.78125rem]', MUTED)}>{copy.subtitle}</span>
-      </div>
+      <h2 className={H2}>{copy.title}</h2>
       {/* Four across when the card has room, two by two otherwise — never three and an orphan. */}
       <div className="@container">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 @2xl:grid-cols-4">
-          <Tile
-            label={copy.best}
-            name={best.name}
-            tone={best.pnl_pct}
-            value={percent(best.pnl_pct, true)}
-            worth={best.value}
-          />
-          <Tile
-            label={copy.worst}
-            name={worst.name}
-            tone={worst.pnl_pct}
-            value={percent(worst.pnl_pct, true)}
-            worth={worst.value}
-          />
-          <Tile
-            label={copy.today}
-            name={today.name}
-            tone={today.day_change_pct}
-            value={percent(today.day_change_pct, true)}
-            worth={today.value}
-          />
-          <Tile label={copy.largest} name={largest.name} value={percent(largest.weight)} worth={largest.value} />
+        <div className="grid grid-cols-2 gap-x-6 gap-y-4 @2xl:grid-cols-4">
+          {highlightsOf(positions).map(highlight => (
+            <Tile key={highlight.label} {...highlight} />
+          ))}
         </div>
       </div>
     </section>

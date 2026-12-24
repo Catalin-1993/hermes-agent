@@ -113,7 +113,7 @@ export function bollinger(values: number[], period: number, width: number) {
   }
 }
 
-const trueRange = (bars: Bar[], i: number) =>
+export const trueRange = (bars: Bar[], i: number) =>
   i === 0
     ? bars[0].high - bars[0].low
     : Math.max(

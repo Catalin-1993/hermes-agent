@@ -56,6 +56,9 @@ export function barFromRow(row: (number | string)[]): Bar {
   }
 }
 
+/** The market-data service writes a bar's time in seconds, where Binance writes milliseconds. */
+export const barFromSeconds = ([time, ...rest]: number[]): Bar => barFromRow([time * 1000, ...rest])
+
 /** The `k` object of a kline stream message. */
 export function barFromStream(k: Record<string, number | string>): Bar {
   return barFromRow([k.t, k.o, k.h, k.l, k.c, k.v])

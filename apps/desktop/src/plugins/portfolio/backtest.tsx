@@ -26,9 +26,9 @@ import { DEFAULT_EXECUTION, defaultParams } from './backtest-strategies'
 import { BacktestWorkspace } from './backtest-workspace'
 import { COPY } from './copy'
 import { MarketDataCard } from './market-data-card'
-import { type Pick, SymbolPicker, useWatchedSymbols } from './symbol-picker'
+import { type Pick, PickFirst, SymbolPicker, useWatchedSymbols } from './symbol-picker'
 import { AgentSelect, CommitteeHint, handToAgent, PanelChoice, usePanel, useTeamAgent } from './team-chat'
-import { CARD, CARD_PAD, CardHead, COLUMNS, PageHeader, STACK } from './ui'
+import { CARD, CARD_PAD, CardHead, COLUMNS, STACK } from './ui'
 import { serviceReady } from './use-stock-feed'
 
 const isFailure = (answer: BacktestFailure | BacktestRecord): answer is BacktestFailure => 'error' in answer
@@ -165,13 +165,11 @@ export function BacktestSection() {
   })
 
   const status = service.data?.status
+  const picker = <SymbolPicker current={pick} onPick={setPicked} suggestions={watched.slice(0, 24)} />
   const record = opened.data
 
   return (
     <>
-      <PageHeader subtitle={copy.subtitle} title={copy.title}>
-        <SymbolPicker current={pick} onPick={next => setPicked(next)} suggestions={watched.slice(0, 24)} />
-      </PageHeader>
       {status && !serviceReady(status) && <MarketDataCard status={status} where="backtest" />}
       <div className={COLUMNS} data-portfolio-backtest="">
         <div className={STACK}>
@@ -179,17 +177,19 @@ export function BacktestSection() {
             <BacktestWorkspace
               canLoad={serviceReady(status)}
               onChange={({ kind: _kind, symbol: _symbol, ...next }) => setSettings(next)}
+              picker={picker}
               record={record ?? null}
               request={{ ...settings, kind: pick.kind, symbol: pick.symbol }}
             />
           ) : (
-            <EmptyState className="min-h-36" description={COPY.research.pickHint} title={COPY.research.pickTitle} />
+            <PickFirst picker={picker} />
           )}
           {failure && (
             <p className="m-0 rounded-md bg-(--card-well) px-4 py-3 text-[0.8125rem] text-(--ui-text-secondary)">
               {failure}
             </p>
           )}
+          <RunsCard onDelete={id => remove.mutate(id)} onOpen={setOpenRun} open={openRun} runs={runs} />
           {record ? (
             <>
               <ResultCard key={record.id} record={record} />
@@ -199,18 +199,15 @@ export function BacktestSection() {
             openRun && opened.isLoading && <EmptyState className="min-h-36" title={copy.loadingRun} />
           )}
         </div>
-        <div className={STACK}>
-          {pick && (
-            <SettingsCard
-              busy={run.isPending}
-              canRun={serviceReady(status)}
-              onChange={({ kind: _kind, symbol: _symbol, ...next }) => setSettings(next)}
-              onRun={() => run.mutate({ ...settings, kind: pick.kind, symbol: pick.symbol })}
-              request={{ ...settings, kind: pick.kind, symbol: pick.symbol }}
-            />
-          )}
-          <RunsCard onDelete={id => remove.mutate(id)} onOpen={setOpenRun} open={openRun} runs={runs} />
-        </div>
+        {pick && (
+          <SettingsCard
+            busy={run.isPending}
+            canRun={serviceReady(status)}
+            onChange={({ kind: _kind, symbol: _symbol, ...next }) => setSettings(next)}
+            onRun={() => run.mutate({ ...settings, kind: pick.kind, symbol: pick.symbol })}
+            request={{ ...settings, kind: pick.kind, symbol: pick.symbol }}
+          />
+        )}
       </div>
     </>
   )

@@ -4,14 +4,14 @@
  */
 
 import { cn, Codicon, useAgentLabel } from '@hermes/plugin-sdk'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 
 import type { ResearchSheet } from './api'
 import { COPY } from './copy'
 import { ANALYSIS_KINDS, type AnalysisKind, researchPrompt } from './research-prompt'
 import { Segmented } from './segmented'
 import { AgentSelect, CommitteeHint, handToAgent, PanelChoice, usePanel, useTeamAgent } from './team-chat'
-import { BTN_PRIMARY, CARD, CARD_PAD, FIELD, H2_LARGE, MUTED } from './ui'
+import { BTN_PRIMARY, CARD, CARD_PAD, CardHead, FIELD, LABEL, MUTED } from './ui'
 
 export function AskTeamCard({ dir, sheet }: { dir: string; sheet: ResearchSheet }) {
   const copy = COPY.research.ask
@@ -33,49 +33,37 @@ export function AskTeamCard({ dir, sheet }: { dir: string; sheet: ResearchSheet 
 
   return (
     <section className={cn(CARD, CARD_PAD, 'gap-3')} data-portfolio-ask="">
+      <CardHead large subtitle={copy.subtitle} title={copy.title(sheet.symbol)} />
       <div className="flex flex-col gap-1.5">
-        <h2 className={H2_LARGE}>{copy.title(sheet.symbol)}</h2>
-        <p className="m-0 text-[0.8125rem] text-(--ui-text-secondary)">{copy.subtitle}</p>
+        <div className="self-start">
+          <Segmented
+            label={copy.kind}
+            onSelect={setKind}
+            options={ANALYSIS_KINDS.map(id => ({ id, text: copy.kinds[id] }))}
+            value={kind}
+          />
+        </div>
+        <span className={cn('text-[0.75rem]', MUTED)}>{copy.kindHint[kind]}</span>
       </div>
-      <div className="flex flex-col gap-3.5">
-        <Step n={1}>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-3">
-            <AgentSelect agent={agent} agents={agents} onChoose={choose} />
-            <PanelChoice onChoose={setPanel} panel={panel} />
-          </div>
-        </Step>
-        <Step n={2}>
-          <div className="flex flex-col gap-2.5">
-            <span className="text-[0.8125rem] font-medium text-(--ui-text-secondary)">{copy.kind}</span>
-            <div className="self-start">
-              <Segmented
-                label={copy.kind}
-                onSelect={setKind}
-                options={ANALYSIS_KINDS.map(id => ({ id, text: copy.kinds[id] }))}
-                value={kind}
-              />
-            </div>
-            <span className="text-[0.8125rem] text-(--ui-text-secondary)">{copy.kindHint[kind]}</span>
-            <CommitteeHint panel={panel} />
-          </div>
-        </Step>
-        <Step n={3}>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[0.8125rem] font-medium text-(--ui-text-secondary)">
-              {copy.noteLabel} <span className={cn('font-normal', MUTED)}>{copy.optional}</span>
-            </span>
-            <textarea
-              className={cn(FIELD, 'h-auto min-h-20 resize-y py-3')}
-              maxLength={600}
-              onChange={event => setNote(event.target.value)}
-              placeholder={copy.notePlaceholder}
-              rows={3}
-              value={note}
-            />
-          </label>
-        </Step>
+      <label className="flex flex-col gap-1.5">
+        <span className={LABEL}>
+          {copy.noteLabel} · {copy.optional}
+        </span>
+        <textarea
+          className={cn(FIELD, 'h-auto min-h-16 resize-y py-2')}
+          maxLength={600}
+          onChange={event => setNote(event.target.value)}
+          placeholder={copy.notePlaceholder}
+          rows={2}
+          value={note}
+        />
+      </label>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-3">
+        <AgentSelect agent={agent} agents={agents} onChoose={choose} />
+        <PanelChoice onChoose={setPanel} panel={panel} />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--card-well-stroke) pt-[18px]">
+      <CommitteeHint panel={panel} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--card-well-stroke) pt-3">
         <span className={cn('text-[0.78125rem]', MUTED)}>
           {copy.howItWorks(agent ? label(agent) : COPY.team.noAgent)}
         </span>
@@ -85,17 +73,5 @@ export function AskTeamCard({ dir, sheet }: { dir: string; sheet: ResearchSheet 
         </button>
       </div>
     </section>
-  )
-}
-
-/** A numbered step of the request: a round number at the left, its controls beside it. */
-export function Step({ children, n }: { children: ReactNode; n: number }) {
-  return (
-    <div className="grid grid-cols-[28px_minmax(0,1fr)] items-start gap-3.5">
-      <span className="mt-0.5 grid size-[26px] place-items-center rounded-full bg-(--card-well) text-xs font-semibold tabular-nums text-(--ui-text-secondary)">
-        {n}
-      </span>
-      {children}
-    </div>
   )
 }

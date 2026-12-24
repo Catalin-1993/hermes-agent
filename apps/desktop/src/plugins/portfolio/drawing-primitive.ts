@@ -17,12 +17,15 @@ import type {
 
 import {
   type Bounds,
+  type Box,
   DRAWING_COLOR,
   geometry,
+  type Geometry,
   HANDLE_RADIUS,
   logicalToTime,
   type Projector,
-  timeToLogical
+  timeToLogical,
+  type Tone
 } from './drawing-model'
 import type { Drawing } from './studio-model'
 
@@ -48,6 +51,7 @@ export function projectorFor(
   const scale = chart.timeScale()
 
   return {
+    bars: (from, to) => timeToLogical(times(), to) - timeToLogical(times(), from),
     price: y => series.coordinateToPrice(y),
     time: x => {
       const logical = scale.coordinateToLogical(x)
@@ -144,11 +148,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
         context.lineWidth = active ? 2 : 1.5
         context.lineCap = 'round'
 
-        if (shape.fill) {
-          context.globalAlpha = 0.12
-          context.fillRect(shape.fill.x1, shape.fill.y1, shape.fill.x2 - shape.fill.x1, shape.fill.y2 - shape.fill.y1)
-          context.globalAlpha = 1
-        }
+        paintBoxes(context, [...(shape.fill ? [shape.fill] : []), ...(shape.boxes ?? [])], color)
 
         if (shape.levels) {
           paintLevels(context, shape.levels, color)
@@ -169,6 +169,10 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
 
         context.restore()
 
+        if (shape.notes) {
+          paintNotes(context, shape.notes, color)
+        }
+
         if (drawing.id === selectedId) {
           for (const handle of shape.handles) {
             context.save()
@@ -185,6 +189,40 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
       }
     })
   }
+}
+
+const TONE: Record<Tone, string> = { gain: '#34d399', loss: '#f87171' }
+
+function paintBoxes(context: CanvasRenderingContext2D, boxes: Box[], color: string) {
+  context.save()
+  context.globalAlpha = 0.14
+
+  for (const box of boxes) {
+    context.fillStyle = box.tone ? TONE[box.tone] : color
+    context.fillRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1)
+  }
+
+  context.restore()
+}
+
+/** What a ruler or a position reads out: dark text on a pill of the side's colour, legible over any candle. */
+function paintNotes(context: CanvasRenderingContext2D, notes: NonNullable<Geometry['notes']>, color: string) {
+  context.save()
+  context.font = '500 11px system-ui, sans-serif'
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+
+  for (const { at, text, tone } of notes) {
+    const width = context.measureText(text).width + 14
+    context.fillStyle = tone ? TONE[tone] : color
+    context.beginPath()
+    context.roundRect(at.x - width / 2, at.y - 9, width, 18, 5)
+    context.fill()
+    context.fillStyle = '#0b0f14'
+    context.fillText(text, at.x, at.y)
+  }
+
+  context.restore()
 }
 
 const price = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 6 })

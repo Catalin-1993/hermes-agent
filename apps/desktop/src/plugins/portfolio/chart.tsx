@@ -18,7 +18,7 @@ import {
   type MouseEventParams,
   type Time
 } from 'lightweight-charts'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { PortfolioDashboard } from './api'
 import { resolveColor } from './chart-colors'
@@ -87,7 +87,14 @@ function Legend({ hover }: { hover: Hover }) {
   )
 }
 
-export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
+export function PortfolioValueCard({
+  data,
+  variants
+}: {
+  data: PortfolioDashboard
+  /** The variant's switch, when there is more than one. */
+  variants: ReactNode
+}) {
   const copy = COPY.chart
   const { candles, history } = data
   const canCandle = candles.length > 1
@@ -203,7 +210,10 @@ export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
     <section aria-label={copy.title} className={cn(CARD, 'overflow-hidden')} data-portfolio-chart={shownMode}>
       <div className={cn(INSET, 'flex flex-wrap items-start justify-between gap-3 pt-3 pb-1')}>
         <div className="flex min-w-0 flex-col gap-3">
-          <span className={cn('text-[0.8125rem]', MUTED)}>{COPY.dashboard.total}</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className={cn('text-[0.8125rem]', MUTED)}>{COPY.dashboard.total}</span>
+            {variants}
+          </div>
           <div
             className={cn(
               DISPLAY,
@@ -229,62 +239,69 @@ export function PortfolioValueCard({ data }: { data: PortfolioDashboard }) {
                 {COPY.dashboard.sinceStart(dateLabel(data.started))}
               </span>
             )}
+            {data.unverified_trades > 0 && (
+              <span className="flex items-center gap-1.5 text-[0.75rem] text-(--ui-yellow)">
+                <Codicon name="warning" size="0.8125rem" />
+                {COPY.dashboard.unverified(data.unverified_trades)}
+              </span>
+            )}
           </div>
         </div>
         <div className="min-w-0 flex-[1_1_26rem] @4xl/pf:max-w-[48%]">
           <StatStrip data={data} />
         </div>
       </div>
-      <div className={cn(INSET, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4')}>
-        <div className="flex items-center gap-2">
-          <PickMenu
-            label={copy.mode}
-            onPick={setMode}
-            options={[
-              { icon: MODE_ICON.line, id: 'line', text: copy.line },
-              { disabled: !canCandle, icon: MODE_ICON.candles, id: 'candles', text: copy.candles }
-            ]}
-            triggerClass={BTN}
-            value={shownMode}
-            width="w-44"
-          >
-            {MODE_ICON[shownMode]}
-            {shownMode === 'candles' ? copy.candles : copy.line}
-            <Codicon className="opacity-60" name="chevron-down" size="0.75rem" />
-          </PickMenu>
-          <PickMenu
-            label={copy.range}
-            onPick={setRange}
-            options={RANGES.map(id => ({ id, text: copy.rangeNames[id] }))}
-            triggerClass={BTN}
-            value={range}
-            width="w-44"
-          >
-            {copy.ranges[range]}
-            <Codicon className="opacity-60" name="chevron-down" size="0.75rem" />
-          </PickMenu>
-        </div>
-        <div className={cn('min-h-4 text-[0.78125rem]', MUTED)}>
-          {hover && (hover.candle || hover.value !== undefined) ? (
-            <Legend hover={hover} />
-          ) : !canCandle ? (
-            copy.candlesMissing
-          ) : shownMode === 'candles' ? (
-            copy.candlesNote
-          ) : (
-            copy.lineNote
-          )}
-        </div>
-      </div>
-      <div className={cn(INSET, 'pt-2.5 pb-3')}>
-        {points.length < 2 ? (
-          <div className={cn('grid h-52 place-items-center text-[0.8125rem]', MUTED)}>
-            {COPY.dashboard.historyWaiting}
+      {/* A portfolio with a single day has nothing to draw: one line says when it will, in place of an empty chart. */}
+      {history.length < 2 ? (
+        <p className={cn(INSET, 'm-0 pt-3 pb-3.5 text-[0.78125rem]', MUTED)}>{COPY.dashboard.historyWaiting}</p>
+      ) : (
+        <>
+          <div className={cn(INSET, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4')}>
+            <div className="flex items-center gap-2">
+              <PickMenu
+                label={copy.mode}
+                onPick={setMode}
+                options={[
+                  { icon: MODE_ICON.line, id: 'line', text: copy.line },
+                  { disabled: !canCandle, icon: MODE_ICON.candles, id: 'candles', text: copy.candles }
+                ]}
+                triggerClass={BTN}
+                value={shownMode}
+                width="w-44"
+              >
+                {MODE_ICON[shownMode]}
+                {shownMode === 'candles' ? copy.candles : copy.line}
+                <Codicon className="opacity-60" name="chevron-down" size="0.75rem" />
+              </PickMenu>
+              <PickMenu
+                label={copy.range}
+                onPick={setRange}
+                options={RANGES.map(id => ({ id, text: copy.rangeNames[id] }))}
+                triggerClass={BTN}
+                value={range}
+                width="w-44"
+              >
+                {copy.ranges[range]}
+                <Codicon className="opacity-60" name="chevron-down" size="0.75rem" />
+              </PickMenu>
+            </div>
+            <div className={cn('min-h-4 text-[0.78125rem]', MUTED)}>
+              {hover && (hover.candle || hover.value !== undefined) ? (
+                <Legend hover={hover} />
+              ) : !canCandle ? (
+                copy.candlesMissing
+              ) : shownMode === 'candles' ? (
+                copy.candlesNote
+              ) : (
+                copy.lineNote
+              )}
+            </div>
           </div>
-        ) : (
-          <div className="h-52" ref={host} />
-        )}
-      </div>
+          <div className={cn(INSET, 'pt-2.5 pb-3')}>
+            <div className="h-52" ref={host} />
+          </div>
+        </>
+      )}
     </section>
   )
 }

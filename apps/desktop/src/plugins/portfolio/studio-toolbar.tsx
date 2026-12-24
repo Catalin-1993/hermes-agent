@@ -6,14 +6,16 @@
  */
 
 import { Button, cn, Codicon, Input, Popover, PopoverContent, PopoverTrigger, Tip } from '@hermes/plugin-sdk'
-import { type ReactNode, useState } from 'react'
+import { Fragment, type ReactNode, useState } from 'react'
 
 import { COPY } from './copy'
+import type { DrawingType } from './drawing-model'
 import { quotePrice } from './format'
 import type { Bar } from './market-feed'
 import {
   CATALOG,
   type Indicator,
+  INDICATOR_GROUPS,
   INDICATOR_ORDER,
   type IndicatorType,
   type LineSpec,
@@ -21,7 +23,7 @@ import {
   shortName
 } from './studio-model'
 
-export type Tool = 'alert' | 'cursor' | 'fib' | 'hline' | 'note' | 'ray' | 'rect' | 'trend' | 'vline'
+export type Tool = 'alert' | 'cursor' | 'note' | DrawingType
 
 /** The look of a button on the chart's top bar: flat until hovered, as TradingView's. */
 export const TOP_BTN =
@@ -30,7 +32,20 @@ export const TOP_BTN =
 /** A hairline between groups of buttons on the top bar. */
 export const BarDivider = () => <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-(--card-well-stroke)" />
 
-const SVG: Record<'fib' | 'hline' | 'ray' | 'rect' | 'trend' | 'vline', ReactNode> = {
+const SVG: Record<DrawingType, ReactNode> = {
+  channel: (
+    <>
+      <path d="M3 11 13 3M7 17 17 9" />
+      <path d="m5 14 10-8" strokeDasharray="2 2" />
+    </>
+  ),
+  extended: (
+    <>
+      <path d="M2 17 18 3" />
+      <circle cx="7" cy="12.6" fill="currentColor" r="1.6" />
+      <circle cx="13" cy="7.4" fill="currentColor" r="1.6" />
+    </>
+  ),
   fib: (
     <>
       <path d="M3 4h14M3 8h10M3 12h10M3 16h14" />
@@ -41,6 +56,18 @@ const SVG: Record<'fib' | 'hline' | 'ray' | 'rect' | 'trend' | 'vline', ReactNod
     <>
       <path d="M2 10h16" />
       <circle cx="10" cy="10" fill="currentColor" r="1.6" />
+    </>
+  ),
+  measure: (
+    <>
+      <path d="M2.5 13.5 13.5 2.5l4 4-11 11z" strokeLinejoin="round" />
+      <path d="m5.5 10.5 1.5 1.5M8 8l2 2M10.5 5.5 12 7" />
+    </>
+  ),
+  position: (
+    <>
+      <rect fill="currentColor" fillOpacity="0.25" height="7" rx="1" width="14" x="3" y="3" />
+      <rect height="4.5" rx="1" width="14" x="3" y="12.5" />
     </>
   ),
   ray: (
@@ -105,7 +132,16 @@ function ToolIcon({ tool }: { tool: Tool }) {
   )
 }
 
-const RAIL_TOOLS: Tool[] = ['cursor', 'trend', 'ray', 'hline', 'vline', 'rect', 'fib', 'note']
+/** The rail's tools, in groups a hairline apart: lines, zones, measuring, and what is left on the chart. */
+const RAIL_TOOLS: Tool[][] = [
+  ['cursor'],
+  ['trend', 'ray', 'extended', 'channel', 'hline', 'vline'],
+  ['rect', 'fib'],
+  ['measure', 'position'],
+  ['note', 'alert']
+]
+
+const RAIL_LINE = <span aria-hidden className="my-1 h-px w-6 shrink-0 bg-(--card-well-stroke)" />
 
 /** The drawing tools, one under another along the chart's left edge. */
 export function ToolRail({
@@ -125,31 +161,36 @@ export function ToolRail({
   return (
     <div
       aria-label={copy.toolsLabel}
-      className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-(--card-well-stroke) py-2.5"
+      className="flex w-11 shrink-0 flex-col items-center gap-0.5 border-r border-(--card-well-stroke) py-2"
       data-portfolio-tools=""
       role="toolbar"
     >
-      {RAIL_TOOLS.map(name => (
-        <Tip key={name} label={copy.tools[name]} side="right">
-          <button
-            aria-label={copy.tools[name]}
-            aria-pressed={tool === name}
-            className={cn(
-              'grid size-7 cursor-pointer place-items-center rounded-lg transition-colors',
-              tool === name
-                ? 'bg-(--card-well) text-(--ui-text-primary) shadow-[inset_0_0_0_1px_var(--card-well-stroke)]'
-                : 'text-(--ui-text-tertiary) hover:bg-(--card-well) hover:text-(--ui-text-primary)'
-            )}
-            onClick={() => onTool(name)}
-            type="button"
-          >
-            <ToolIcon tool={name} />
-          </button>
-        </Tip>
+      {RAIL_TOOLS.map((group, index) => (
+        <Fragment key={group[0]}>
+          {index > 0 && RAIL_LINE}
+          {group.map(name => (
+            <Tip key={name} label={copy.tools[name]} side="right">
+              <button
+                aria-label={copy.tools[name]}
+                aria-pressed={tool === name}
+                className={cn(
+                  'grid size-7 shrink-0 cursor-pointer place-items-center rounded-md transition-colors',
+                  tool === name
+                    ? 'bg-[color-mix(in_srgb,var(--ui-accent)_18%,transparent)] text-(--ui-text-primary)'
+                    : 'text-(--ui-text-tertiary) hover:bg-(--card-well) hover:text-(--ui-text-primary)'
+                )}
+                onClick={() => onTool(name)}
+                type="button"
+              >
+                <ToolIcon tool={name} />
+              </button>
+            </Tip>
+          ))}
+        </Fragment>
       ))}
       {withDrawings && (
         <>
-          <span aria-hidden className="my-1 h-px w-6 bg-(--card-well-stroke)" />
+          {RAIL_LINE}
           <Tip label={copy.clearDrawings} side="right">
             <button
               aria-label={copy.clearDrawings}
@@ -230,10 +271,13 @@ export function IndicatorMenu({ onAdd }: { onAdd: (type: IndicatorType) => void 
   const needle = query.trim().toLowerCase()
 
   const shown = INDICATOR_ORDER.filter(
-    type => !needle || `${type} ${CATALOG[type].label}`.toLowerCase().includes(needle)
+    type => !needle || `${type} ${CATALOG[type].label} ${CATALOG[type].about}`.toLowerCase().includes(needle)
   )
 
-  const group = (pane: boolean) => shown.filter(type => CATALOG[type].pane === pane)
+  const groups = INDICATOR_GROUPS.map(group => ({
+    ...group,
+    types: shown.filter(type => CATALOG[type].group === group.id)
+  })).filter(group => group.types.length)
 
   return (
     <Popover onOpenChange={setOpen} open={open}>
@@ -244,32 +288,41 @@ export function IndicatorMenu({ onAdd }: { onAdd: (type: IndicatorType) => void 
           <Codicon className="-mr-0.5 opacity-60" name="chevron-down" size="0.75rem" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="flex w-72 flex-col gap-2 p-2">
+      <PopoverContent align="start" className="flex w-80 flex-col gap-2 p-2">
         <Input autoFocus onChange={event => setQuery(event.target.value)} placeholder={copy.search} value={query} />
-        <div className="flex max-h-80 flex-col overflow-y-auto">
-          {([false, true] as const).map(pane =>
-            group(pane).length ? (
-              <div className="flex flex-col" key={String(pane)}>
-                <div className="px-2 pt-2 pb-1 text-[0.625rem] font-semibold tracking-wide text-(--ui-text-tertiary) uppercase">
-                  {pane ? copy.inPane : copy.onPrice}
-                </div>
-                {group(pane).map(type => (
-                  <button
-                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.8125rem] text-(--ui-text-primary) hover:bg-(--card-well)"
-                    key={type}
-                    onClick={() => {
-                      onAdd(type)
-                      setOpen(false)
-                      setQuery('')
-                    }}
-                    type="button"
-                  >
-                    <span className="size-2 rounded-full" style={{ backgroundColor: CATALOG[type].color }} />
-                    {CATALOG[type].label}
-                  </button>
-                ))}
+        <div className="flex max-h-96 flex-col overflow-y-auto">
+          {groups.map(group => (
+            <div className="flex flex-col" key={group.id}>
+              <div className="px-2 pt-2.5 pb-1 text-[0.6875rem] font-semibold text-(--ui-text-tertiary)">
+                {group.label}
               </div>
-            ) : null
+              {group.types.map(type => (
+                <button
+                  className="flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-(--card-well)"
+                  key={type}
+                  onClick={() => {
+                    onAdd(type)
+                    setOpen(false)
+                    setQuery('')
+                  }}
+                  type="button"
+                >
+                  <span
+                    className="mt-[5px] size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: CATALOG[type].color }}
+                  />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-[0.8125rem] text-(--ui-text-primary)">{CATALOG[type].label}</span>
+                    <span className="text-[0.71875rem] leading-snug text-(--ui-text-tertiary)">
+                      {CATALOG[type].about}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ))}
+          {!groups.length && (
+            <p className="m-0 px-2 py-6 text-center text-[0.75rem] text-(--ui-text-tertiary)">{copy.noIndicator}</p>
           )}
         </div>
       </PopoverContent>

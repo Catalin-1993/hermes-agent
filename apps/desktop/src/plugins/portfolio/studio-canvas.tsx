@@ -31,7 +31,7 @@ import { resolveColor } from './chart-colors'
 import type { Hit } from './drawing-model'
 import { hitDrawings } from './drawing-model'
 import { DrawingLayer } from './drawing-primitive'
-import { quotePrice } from './format'
+import { quotePrice, shortAmount } from './format'
 import type { Bar } from './market-feed'
 import type { ChartPoint, Drawing, LineSpec, PaneSpec, PriceLineSpec } from './studio-model'
 import { useThemeTick } from './use-theme-tick'
@@ -137,7 +137,8 @@ function baseChart(element: HTMLElement, daily: boolean): IChartApi {
       textColor: resolveColor('var(--ui-text-tertiary)')
     },
     localization: {
-      priceFormatter: quotePrice,
+      // On-balance volume runs into the billions; a price never does.
+      priceFormatter: (price: number) => (Math.abs(price) >= 10_000_000 ? shortAmount(price) : quotePrice(price)),
       timeFormatter: (time: Time) => (daily ? dayOnly : full).format(at(time))
     },
     rightPriceScale: { borderVisible: false, scaleMargins: { bottom: 0.2, top: 0.08 } },
@@ -231,6 +232,7 @@ function addLine(chart: IChartApi, spec: LineSpec, pane = 0) {
         {
           ...options,
           crosshairMarkerVisible: false,
+          ...(spec.dots && { lineVisible: false, pointMarkersRadius: 1.5, pointMarkersVisible: true }),
           lineStyle: spec.dashed ? LineStyle.Dashed : LineStyle.Solid,
           lineWidth: 2
         },
@@ -425,7 +427,7 @@ function shapeOf(props: CanvasProps, themeTick: unknown): string {
     props.bars[0]?.time,
     themeTick,
     props.compare?.map(other => [other.id, other.color, other.label]),
-    props.lines.map(line => [line.id, line.color, line.dashed, line.histogram]),
+    props.lines.map(line => [line.id, line.color, line.dashed, line.dots, line.histogram]),
     props.panes.map(pane => [
       pane.id,
       pane.bands,
@@ -450,7 +452,7 @@ export function StudioCanvas(props: CanvasProps) {
 
   // The chart is a DOM-bound object kept in a ref, rebuilt whole only when its shape changes (a series added
   // or removed, another type, a theme): data that only grows — Replay's next bar — goes in below, in place.
-  // eslint-disable-next-line no-restricted-syntax
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- the chart object itself, not a store mirror
   useEffect(() => {
     const element = host.current
     const now = handlers.current
@@ -563,7 +565,7 @@ export function StudioCanvas(props: CanvasProps) {
 
   // New data in the same shape — the next Replay bar, an indicator that moved — feeds the series in place, so
   // nothing is torn down and nothing flickers; a view parked at the newest bar follows it.
-  // eslint-disable-next-line no-restricted-syntax
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- the chart object itself, not a store mirror
   useEffect(() => {
     const target = drawn.current
 

@@ -6,11 +6,28 @@
 
 import type { ResearchSheet } from './api'
 import { COMMITTEE_KIND, committeeLines, type CommitteeRoles, type Panel } from './committee'
+import { COPY } from './copy'
 import { percent, quotePrice } from './format'
+import { factGroups } from './research-facts'
 
-export type AnalysisKind = 'full' | 'quick' | 'risk'
+export type AnalysisKind = 'catalysts' | 'compare' | 'full' | 'quick' | 'risk'
 
 const ASK: Record<AnalysisKind, { file: string; label: string; want: string }> = {
+  catalysts: {
+    file: 'evenimente',
+    label: 'a evenimentelor',
+    want:
+      'Ce urmează în următoarele trei luni și poate mișca prețul (rezultate financiare, lansări, reglementări, deblocări ' +
+      'de monede, decizii ale băncilor centrale): data, ce așteaptă piața, ce s-ar întâmpla dacă iese mai bine sau mai ' +
+      'prost, și un verdict.'
+  },
+  compare: {
+    file: 'comparativ',
+    label: 'comparativă',
+    want:
+      'O comparație cu cei mai apropiați trei-patru concurenți: un tabel cu evaluarea, creșterea, profitabilitatea și ' +
+      'riscul (la cripto: capitalizare, adopție, ofertă, securitate), unde stă mai bine și unde mai prost, și un verdict.'
+  },
   full: {
     file: 'complet',
     label: 'completă',
@@ -72,7 +89,12 @@ function factLines(sheet: ResearchSheet): string[] {
     lines.push(`- Profil: ${String(name)}${sector ? ` (${sector})` : ''}`)
   }
 
-  return lines
+  const facts = factGroups(sheet).map(
+    group =>
+      `- ${COPY.research.facts.groups[group.id]}: ${group.facts.map(fact => `${COPY.research.facts.metrics[fact.id].label} ${fact.value}`).join(', ')}`
+  )
+
+  return [...lines, ...facts]
 }
 
 export function researchPrompt(input: {
@@ -120,4 +142,4 @@ export function researchPrompt(input: {
   ].join('\n')
 }
 
-export const ANALYSIS_KINDS: AnalysisKind[] = ['full', 'quick', 'risk']
+export const ANALYSIS_KINDS: AnalysisKind[] = ['full', 'quick', 'risk', 'compare', 'catalysts']

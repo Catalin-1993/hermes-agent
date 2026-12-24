@@ -28,7 +28,7 @@ import { PlanSection } from './plan'
 import { ResearchSection } from './research'
 import { Segmented } from './segmented'
 import { DashboardSkeleton } from './summary'
-import { GAP, GROUND, PAGE_CONTAINER, PageHeader } from './ui'
+import { GAP, GROUND, PAGE_CONTAINER } from './ui'
 import { WatchlistSection } from './watchlist'
 
 type Section = 'backtest' | 'dashboard' | 'plan' | 'research' | 'watchlist'
@@ -55,10 +55,10 @@ function SectionTabs({ active, onSelect }: { active: Section; onSelect: (section
   )
 }
 
-function Overview({ data }: { data: PortfolioDashboard }) {
+function Overview({ data, variants }: { data: PortfolioDashboard; variants: ReactNode }) {
   return (
     <>
-      <PortfolioValueCard data={data} />
+      <PortfolioValueCard data={data} variants={variants} />
       <div className={cn('grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))]', GAP)}>
         <Allocation allocation={data.allocation} total={data.total} />
         <Highlights positions={data.positions} />
@@ -92,34 +92,17 @@ function DashboardSection() {
     return <EmptyState description={error instanceof Error ? error.message : undefined} title={copy.loadFailed} />
   }
 
-  const pricesLabel = COPY.prices[data.prices]
+  const variants = data.variants.length > 1 && (
+    <Segmented
+      label={copy.variant}
+      onSelect={setVariant}
+      options={data.variants.map(name => ({ id: name, text: copy.variantName(name) }))}
+      value={data.variant}
+    />
+  )
 
   return (
     <>
-      <PageHeader
-        subtitle={
-          data.has_journal
-            ? copy.subtitle(
-                data.variant,
-                dateLabel(data.started),
-                pricesLabel,
-                data.as_of ? dateLabel(data.as_of) : null
-              )
-            : copy.notStarted
-        }
-        title={copy.title}
-      >
-        {data.variants.length > 1 && (
-          <Segmented
-            label={copy.variant}
-            large
-            onSelect={setVariant}
-            options={data.variants.map(name => ({ id: name, text: copy.variantName(name) }))}
-            value={data.variant}
-          />
-        )}
-      </PageHeader>
-
       {/* Shown even before the first trade: the empty dashboard is the page, with what to do next above it. */}
       {!data.has_journal && (
         <div className="flex items-start gap-2.5">
@@ -135,16 +118,12 @@ function DashboardSection() {
 
       <MarketDataCard status={data.status} />
 
-      {data.unverified_trades > 0 && (
-        <p className="m-0 flex items-center gap-2 text-[0.75rem] text-(--ui-yellow)">
-          <Codicon name="warning" size="0.8125rem" />
-          {copy.unverified(data.unverified_trades)}
-        </p>
-      )}
+      <Overview data={data} variants={variants} />
 
-      <Overview data={data} />
-
-      <p className="m-0 text-[0.6875rem] leading-relaxed text-(--ui-text-tertiary)">{copy.footer(data.journal_dir)}</p>
+      <p className="m-0 px-1 text-[0.6875rem] leading-relaxed text-(--ui-text-tertiary)">
+        {copy.prices(COPY.prices[data.prices], data.as_of ? dateLabel(data.as_of) : null)}{' '}
+        {copy.footer(data.journal_dir)}
+      </p>
     </>
   )
 }

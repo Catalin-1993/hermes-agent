@@ -21,9 +21,11 @@ from hermes_constants import get_hermes_home
 from plugins.portfolio.core.watchlist import KINDS, clean_symbols
 
 INDICATORS = ("sma", "ema", "bollinger", "supertrend", "donchian", "vwap", "levels", "volume", "rsi", "macd",
-              "stochastic", "atr")
-DRAWINGS = ("hline", "vline", "trend", "ray", "rect", "fib")
-ONE_POINT = ("hline", "vline")
+              "stochastic", "atr", "adx", "ichimoku", "psar", "keltner", "hma", "pivots", "stochrsi", "cci",
+              "williams", "roc", "obv", "mfi", "cmf")
+#: Each drawing and how many points anchor it: a channel's third is its other side, a position's its stop.
+DRAWINGS = {"hline": 1, "vline": 1, "trend": 2, "ray": 2, "extended": 2, "rect": 2, "fib": 2, "measure": 2,
+            "channel": 3, "position": 3}
 MAX_INDICATORS, MAX_DRAWINGS, MAX_NOTES, MAX_NOTE, MAX_COMPARE = 12, 60, 200, 2000, 3
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 _ID = re.compile(r"^[a-z0-9]{1,16}$")
@@ -69,8 +71,8 @@ def _point(raw) -> Optional[dict]:
 def _drawing(raw: dict) -> Optional[dict]:
     if not isinstance(raw, dict) or raw.get("type") not in DRAWINGS:
         return None
-    points = [p for p in (_point(p) for p in (raw.get("points") or [])[:2]) if p]
-    if len(points) != (1 if raw["type"] in ONE_POINT else 2):
+    points = [p for p in (_point(p) for p in (raw.get("points") or [])[:3]) if p]
+    if len(points) != DRAWINGS[raw["type"]]:
         return None
     color = str(raw.get("color") or "")
     return {"id": _id(raw.get("id")), "type": raw["type"], "points": points,

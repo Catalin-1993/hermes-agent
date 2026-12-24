@@ -39,16 +39,8 @@ export interface PricePick {
   onPick: (price: number) => void
 }
 
-const HINT: Partial<Record<Tool, string>> = {
-  alert: COPY.studio.hint.alert,
-  fib: COPY.studio.hint.fib,
-  hline: COPY.studio.hint.hline,
-  note: COPY.studio.hint.note,
-  ray: COPY.studio.hint.ray,
-  rect: COPY.studio.hint.rect,
-  trend: COPY.studio.hint.trend,
-  vline: COPY.studio.hint.vline
-}
+/** The tools that wait for a click say so; the cursor waits for nothing. */
+const hintOf = (tool: Tool): string | undefined => (tool === 'cursor' ? undefined : COPY.studio.hint[tool])
 
 function useAlertAt(kind: WatchKind, symbol: string) {
   const queryClient = useQueryClient()
@@ -120,7 +112,7 @@ function hintFor(replay: string, pick: boolean, pending: boolean, tool: Tool): s
     return COPY.studio.replay.pick
   }
 
-  return pick ? COPY.studio.hint.pick : pending ? COPY.studio.hint.second : HINT[tool]
+  return pick ? COPY.studio.hint.pick : pending ? COPY.studio.hint.second : hintOf(tool)
 }
 
 /** Change and remove for the indicators in the legend, saved to the chart. */

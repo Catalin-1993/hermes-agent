@@ -7,7 +7,7 @@
 import { cn } from '@hermes/plugin-sdk'
 import type { ComponentProps, ReactNode } from 'react'
 
-/** A title or the portfolio's value: the theme's display face, upright. Brain sets it in its one typeface
+/** The portfolio's value: the theme's display face, upright. Brain sets it in its one typeface
  *  (`./portfolio.css`). */
 export const DISPLAY = 'pf-display font-[family-name:var(--dt-font-display)] font-normal'
 
@@ -85,34 +85,6 @@ export function Columns({ main, side }: { main: ReactNode; side: ReactNode }) {
       <div className={STACK}>{main}</div>
       <div className={STACK}>{side}</div>
     </div>
-  )
-}
-
-/** The page's head, one compact row: the serif title, its line beside it, the page's own controls at the right. */
-export function PageHeader({
-  children,
-  subtitle,
-  title
-}: {
-  children?: ReactNode
-  subtitle: ReactNode
-  title: string
-}) {
-  return (
-    <header className="pf-header flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <h1
-          className={cn(
-            DISPLAY,
-            'pf-title m-0 text-[1.375rem] leading-none tracking-[-0.01em] text-(--ui-text-primary)'
-          )}
-        >
-          {title}
-        </h1>
-        <p className={cn('m-0 text-[0.75rem]', MUTED)}>{subtitle}</p>
-      </div>
-      {children}
-    </header>
   )
 }
 

@@ -14,6 +14,7 @@ import type { Projector } from './drawing-model'
 
 // 1 second = 1 px across, 1 price unit = 1 px up from a 400 px floor.
 const proj: Projector = {
+  bars: (from, to) => (to - from) / 60,
   price: y => 400 - y,
   time: x => x,
   x: time => time,
@@ -96,5 +97,40 @@ describe('drawings', () => {
 
     expect(withPoint(line, 1, p(400, 250)).points).toEqual([p(100, 100), p(400, 250)])
     expect(shifted(line, p(150, 120), p(170, 110)).points).toEqual([p(120, 90), p(320, 190)])
+  })
+
+  it('measures the move, the bars and the time between two points', () => {
+    const shape = geometry(makeDrawing('measure', 'm', p(0, 100), p(7200, 150)), proj, bounds)
+
+    expect(shape?.fill).toMatchObject({ tone: 'gain', x1: 0, x2: 7200, y1: 250, y2: 300 })
+    expect(shape?.notes?.map(note => note.text)).toEqual(['+50 (+50%)', '120 bare · 2 h 0 min'])
+    expect(geometry(makeDrawing('measure', 'm', p(0, 100), p(60, 80)), proj, bounds)?.fill?.tone).toBe('loss')
+  })
+
+  it('plans a position with a stop half as far as the target, long or short', () => {
+    const long = makeDrawing('position', 'x', p(10, 100), p(50, 140))
+    const short = makeDrawing('position', 'y', p(10, 100), p(50, 60))
+
+    expect(long.points[2]).toEqual(p(50, 80))
+    expect(short.points[2]).toEqual(p(50, 120))
+    const shape = geometry(long, proj, bounds)
+    expect(shape?.boxes?.map(box => box.tone)).toEqual(['gain', 'loss'])
+    expect(shape?.notes?.map(note => note.text)).toEqual(['Țintă 140 (+40%)', 'Risc / câștig 1 : 2', 'Stop 80 (-20%)'])
+    // The stop moves on its own.
+    expect(withPoint(long, 2, p(50, 60)).points).toEqual([p(10, 100), p(50, 140), p(50, 60)])
+  })
+
+  it('draws a channel as two parallel lines and an extended line to both edges', () => {
+    const channel = makeDrawing('channel', 'c', p(100, 100), p(200, 150))
+    const [first, second] = geometry(channel, proj, bounds)?.segments ?? []
+    const slope = (line: [{ x: number; y: number }, { x: number; y: number }]) =>
+      (line[1].y - line[0].y) / (line[1].x - line[0].x)
+
+    expect(slope(second)).toBeCloseTo(slope(first))
+    expect(second[0].y).toBeGreaterThan(first[0].y)
+
+    const [line] = geometry(makeDrawing('extended', 'e', p(300, 200), p(400, 200)), proj, bounds)?.segments ?? []
+    expect(Math.min(line[0].x, line[1].x)).toBeLessThanOrEqual(0)
+    expect(Math.max(line[0].x, line[1].x)).toBeGreaterThanOrEqual(bounds.width)
   })
 })

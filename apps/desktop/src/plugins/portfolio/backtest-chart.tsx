@@ -1,23 +1,20 @@
 /**
- * A backtest's chart, TradingView style: either the strategy's value beside buy-and-hold's, or the
- * price with an arrow at every buy and sell. Daily points, so the axis reads in days (UTC dates).
+ * A backtest's chart, TradingView style: the strategy's value beside buy-and-hold's, how far each sat under
+ * its own high, or the price with an arrow at every buy and sell. Daily points, so the axis reads in days (UTC dates).
  */
 
-import { ColorType, createChart, createSeriesMarkers, CrosshairMode, LineSeries, type Time } from 'lightweight-charts'
+import { AreaSeries, createSeriesMarkers, LineSeries, type Time } from 'lightweight-charts'
 import { useEffect, useRef } from 'react'
 
 import type { BacktestRecord } from './api'
+import { drawdowns } from './backtest-stats'
 import { resolveColor } from './chart-colors'
 import { COPY } from './copy'
-import { quotePrice } from './format'
+import { percent, quotePrice } from './format'
+import { createLineChart, linePoints } from './line-chart'
 import { useThemeTick } from './use-theme-tick'
 
-export type BacktestView = 'equity' | 'price'
-
-const dayLabel = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', timeZone: 'UTC', year: 'numeric' })
-const tickLabel = new Intl.DateTimeFormat('ro-RO', { month: 'short', timeZone: 'UTC', year: '2-digit' })
-
-const points = (rows: [number, number][]) => rows.map(([time, value]) => ({ time: time as Time, value }))
+export type BacktestView = 'drawdown' | 'equity' | 'price'
 
 function markersFor(record: BacktestRecord, up: string, down: string) {
   const copy = COPY.backtest.chart
@@ -60,28 +57,7 @@ export function BacktestChart({ record, view }: { record: BacktestRecord; view: 
     const primary = resolveColor('var(--ui-blue)')
     const muted = resolveColor('var(--ui-text-tertiary)')
 
-    const chart = createChart(element, {
-      autoSize: true,
-      crosshair: { mode: CrosshairMode.Normal },
-      grid: { horzLines: { color: resolveColor('var(--card-well-stroke)') }, vertLines: { visible: false } },
-      layout: {
-        attributionLogo: false,
-        background: { color: 'transparent', type: ColorType.Solid },
-        fontSize: 11,
-        textColor: muted
-      },
-      localization: {
-        priceFormatter: quotePrice,
-        timeFormatter: (time: Time) => dayLabel.format(new Date(Number(time) * 1000))
-      },
-      rightPriceScale: { borderVisible: false },
-      timeScale: {
-        borderVisible: false,
-        fixLeftEdge: true,
-        fixRightEdge: true,
-        tickMarkFormatter: (time: Time) => tickLabel.format(new Date(Number(time) * 1000))
-      }
-    })
+    const chart = createLineChart(element, view === 'drawdown' ? value => percent(value) : quotePrice)
 
     if (view === 'equity') {
       chart
@@ -92,7 +68,7 @@ export function BacktestChart({ record, view }: { record: BacktestRecord; view: 
           priceLineVisible: false,
           title: COPY.backtest.chart.benchmark
         })
-        .setData(points(record.benchmark.curve))
+        .setData(linePoints(record.benchmark.curve))
       chart
         .addSeries(LineSeries, {
           color: primary,
@@ -100,10 +76,31 @@ export function BacktestChart({ record, view }: { record: BacktestRecord; view: 
           priceLineVisible: false,
           title: COPY.backtest.chart.strategy
         })
-        .setData(points(record.result.curve))
+        .setData(linePoints(record.result.curve))
+    } else if (view === 'drawdown') {
+      chart
+        .addSeries(AreaSeries, {
+          bottomColor: resolveColor('var(--ui-red)', 0.04),
+          invertFilledArea: true,
+          lineColor: down,
+          lineWidth: 2,
+          priceLineVisible: false,
+          title: COPY.backtest.chart.strategy,
+          topColor: resolveColor('var(--ui-red)', 0.22)
+        })
+        .setData(linePoints(drawdowns(record.result.curve)))
+      chart
+        .addSeries(LineSeries, {
+          color: muted,
+          lineStyle: 2,
+          lineWidth: 2,
+          priceLineVisible: false,
+          title: COPY.backtest.chart.benchmark
+        })
+        .setData(linePoints(drawdowns(record.benchmark.curve)))
     } else {
       const price = chart.addSeries(LineSeries, { color: primary, lineWidth: 2, priceLineVisible: false })
-      price.setData(points(record.prices))
+      price.setData(linePoints(record.prices))
       createSeriesMarkers(price, markersFor(record, up, down))
     }
 

@@ -18,6 +18,7 @@ const data = {
 
 const plan: InvestmentPlan = {
   goals: [{ by: '2030-01-01', id: 'g', name: 'Avans casă', target_eur: 50_000 }],
+  profile: { expected_return_pct: 5, horizon_years: 10, max_drawdown_pct: 30, monthly_eur: 200 },
   rules: { max_position_pct: 25, min_cash_pct: 5, rebalance_band_pp: 5, review_loss_pct: 20 },
   targets: { Cripto: 15, Numerar: 85 },
   thesis: 'Creștere\n\nprudentă.',
@@ -46,6 +47,7 @@ describe('plan prompt', () => {
 
     expect(prompt).toContain('Scrie planul în /u/BrainTeam/investitii/plan.json, păstrând celelalte variante')
     expect(prompt).toContain('"A": {')
+    expect(prompt).toContain('"profile": { "horizon_years"')
     expect(prompt).toContain('doar clasele: Cripto, Acțiuni globale, Numerar')
     expect(prompt).toContain('Ce vreau în mod special: Vreau mai puțin cripto')
   })
@@ -63,6 +65,7 @@ describe('plan prompt', () => {
 
     expect(prompt).toContain('Alocare acum: Cripto 20,0%')
     expect(prompt).toContain('Ținte: Cripto 15,0%, Numerar 85,0%')
+    expect(prompt).toContain('orizont 10 ani, contribuție 200\u00a0€ pe lună, scădere acceptată 30,0%')
     expect(prompt).toContain('Avans casă')
     expect(prompt).toContain('Strategia, în cuvintele mele: Creștere prudentă.')
     expect(prompt).toContain('nu face tranzacții reale')

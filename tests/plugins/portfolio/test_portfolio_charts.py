@@ -71,3 +71,16 @@ def test_every_drawing_type_keeps_its_points_and_colour_and_a_compare_symbol_is_
         ("v1", "vline", 1, "#ff0000"), ("r1", "ray", 2, None), ("b1", "rect", 2, None), ("h1", "hline", 1, None)]
     assert saved["compare"] == [{"kind": "crypto", "symbol": "ETH", "color": "#34d399"}]
     assert charts.load("crypto", "SOL")["compare"] == []
+
+
+def test_a_channel_and_a_position_need_their_third_point():
+    at = [{"time": 1, "price": 10}, {"time": 2, "price": 12}, {"time": 2, "price": 9}]
+    saved = charts.save("crypto", "BTC", {
+        "indicators": [{"type": "ichimoku", "params": {"conversion": 9}}, {"type": "adx"}],
+        "drawings": [{"type": "position", "points": at}, {"type": "channel", "points": at},
+                     {"type": "position", "points": at[:2]}, {"type": "measure", "points": at[:2]}],
+    })
+
+    assert [(d["type"], len(d["points"])) for d in saved["drawings"]] == [
+        ("position", 3), ("channel", 3), ("measure", 2)]
+    assert [i["type"] for i in saved["indicators"]] == ["ichimoku", "adx"]

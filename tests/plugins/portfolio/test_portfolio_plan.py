@@ -24,6 +24,8 @@ def test_a_variant_without_a_plan_has_the_default_rules_and_no_targets(plan_path
     assert answer["plan"]["targets"] == {} and answer["plan"]["goals"] == []
     assert answer["plan"]["rules"] == {"max_position_pct": 25.0, "rebalance_band_pp": 5.0, "min_cash_pct": 5.0,
                                        "review_loss_pct": 20.0}
+    assert answer["plan"]["profile"] == {"horizon_years": 10.0, "monthly_eur": 0.0, "expected_return_pct": 5.0,
+                                         "max_drawdown_pct": 30.0}
 
 
 def test_saving_one_variant_keeps_the_others_and_says_who_and_when(plan_path):
@@ -43,6 +45,7 @@ def test_an_agents_file_is_cleaned_to_known_classes_ranges_and_goals(plan_path):
         "rules": {"max_position_pct": 0, "min_cash_pct": "nu știu"},
         "goals": [{"name": "Avans casă", "target_eur": 50000, "by": "2030-06-30"},
                   {"name": "", "target_eur": 10}, {"name": "Fără sumă"}, "text"],
+        "profile": {"horizon_years": 200, "monthly_eur": "300", "expected_return_pct": None},
         "thesis": "Creștere pe termen lung.",
         "extra": "ignorat",
     }}}), encoding="utf-8")
@@ -53,6 +56,8 @@ def test_an_agents_file_is_cleaned_to_known_classes_ranges_and_goals(plan_path):
     assert cleaned["rules"]["max_position_pct"] == 1.0  # held to its lowest
     assert cleaned["rules"]["min_cash_pct"] == 5.0  # unreadable → the default
     assert [(g["name"], g["target_eur"], g["by"]) for g in cleaned["goals"]] == [("Avans casă", 50000.0, "2030-06-30")]
+    assert cleaned["profile"] == {"horizon_years": 50.0, "monthly_eur": 300.0, "expected_return_pct": 5.0,
+                                  "max_drawdown_pct": 30.0}
     assert "extra" not in cleaned
 
 

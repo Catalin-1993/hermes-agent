@@ -32,7 +32,9 @@ export const toneClass = (value: number) =>
 
 /** A coin's price in USDT with the digits its size needs: 94.000,12 · 3,42 · 0,00001234. */
 export function quotePrice(price: number): string {
-  const digits = price >= 100 ? 2 : price >= 1 ? 3 : price >= 0.01 ? 4 : 8
+  const size = Math.abs(price)
+  // Zero is an oscillator's middle line, not a coin worth a fraction of a cent.
+  const digits = size >= 100 || size === 0 ? 2 : size >= 1 ? 3 : size >= 0.01 ? 4 : 8
 
   return new Intl.NumberFormat('ro-RO', {
     maximumFractionDigits: digits,
@@ -41,7 +43,9 @@ export function quotePrice(price: number): string {
 }
 
 /** 1,2 mld · 34,5 mil · 120 mii — a traded volume in short form. */
-export const shortAmount = (value: number) =>
-  new Intl.NumberFormat('ro-RO', { compactDisplay: 'short', maximumFractionDigits: 1, notation: 'compact' }).format(
-    value
-  )
+export const shortAmount = (value: number, digits = 1) =>
+  new Intl.NumberFormat('ro-RO', {
+    compactDisplay: 'short',
+    maximumFractionDigits: digits,
+    notation: 'compact'
+  }).format(value)
