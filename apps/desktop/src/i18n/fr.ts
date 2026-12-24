@@ -1,6 +1,7 @@
 // health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
+import { appsMenuCopy } from './apps-menu'
 import { defineLocale, type TranslationOverrides } from './define-locale'
 import { frApproval } from './fr_approval'
 import { frBoot } from './fr_boot'
@@ -69,6 +70,7 @@ export const frOverrides = {
     assignee: 'Responsable',
     labels: 'Étiquettes'
   },
+  appsMenu: appsMenuCopy['fr'],
   simplifiedAgents: simplifiedAgentsCopy['fr'],
   gatewayGroupOpen: {
     opening: 'Ouverture de la discussion de groupe…',

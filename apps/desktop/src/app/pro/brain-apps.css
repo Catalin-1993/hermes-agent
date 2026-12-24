@@ -1,0 +1,191 @@
+/* Brain (Pro Mode): the Apps button beside the chat bar, and the menu it opens (brain-apps-menu.tsx). The app going out
+   of focus behind the menu is pro-surfaces.css. */
+
+:root[data-shell='portal'][data-pro-mode] {
+  /* ── The button ── the bar gives up its start for it. It is one line of the bar tall and made of the bar's own
+     material, and it stays at the bar's foot while the message grows. */
+  & [data-slot='composer-root']:not([data-hud-shell] *) {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+
+  & .brain-apps-button {
+    position: relative;
+    /* Over the band that drags the bar out, as the bar is. */
+    z-index: var(--portal-layer-dock);
+    display: grid;
+    flex: none;
+    place-items: center;
+    /* The bar's line (its tallest control), the padding over and under it, and its hairline. */
+    block-size: calc(var(--composer-control-primary-size) + 0.75rem + 2px);
+    aspect-ratio: 1;
+    border: 1px solid var(--composer-stroke);
+    border-radius: var(--composer-radius);
+    background-color: var(--composer-fill);
+    box-shadow: var(--composer-float-shadow);
+    color: var(--ui-text-secondary);
+    cursor: pointer;
+    transition:
+      color var(--portal-motion-fast),
+      border-color var(--portal-motion-fast);
+
+    &:is(:hover, [aria-expanded='true']) {
+      border-color: var(--composer-stroke-active);
+      color: var(--ui-text-primary);
+    }
+
+    &:focus-visible {
+      outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
+      outline-offset: var(--portal-focus-ring-offset);
+    }
+  }
+
+  /* ── The menu ── a sheet of glass. */
+  & .brain-apps-veil {
+    background-color: var(--portal-surface-scrim-quiet);
+  }
+
+  & [data-slot='dialog-content'].brain-apps {
+    inline-size: min(36rem, 100vw - 2rem);
+    max-inline-size: none;
+    max-block-size: min(38rem, 100dvh - 6rem);
+    border-radius: var(--brain-glass-radius);
+    background: var(--brain-glass);
+    backdrop-filter: blur(2.5rem) saturate(1.6);
+
+    @media (prefers-reduced-transparency: reduce) {
+      background: var(--brain-sheet);
+    }
+
+    /* A narrow window gives other dialogs all of itself (portal-floating.css); this one stays a sheet over the app. */
+    @media (max-width: 639.98px) {
+      inset: 4rem 1rem auto;
+      inline-size: auto;
+      block-size: auto;
+    }
+  }
+
+  & .brain-apps-search {
+    flex: none;
+    inline-size: auto;
+    margin: 1rem 1rem 0;
+    border-color: transparent;
+    background-color: var(--brain-glass-hover);
+  }
+
+  & .brain-apps-grids {
+    min-block-size: 0;
+    padding: 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  & .brain-apps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & .brain-apps-line {
+    block-size: 1px;
+    margin: 0.625rem 0.5rem;
+    background-color: var(--brain-frame-line);
+  }
+
+  & .brain-apps-none {
+    margin: 0;
+    padding: 2rem 1rem;
+    color: var(--ui-text-secondary);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  & .brain-app {
+    --brain-app-tone: var(--ui-blue);
+
+    display: flex;
+    inline-size: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.25rem;
+    border-radius: var(--portal-radius-card);
+    color: var(--ui-text-primary);
+    cursor: pointer;
+    transition: background-color var(--portal-motion-fast);
+
+    &[data-tone='1'] {
+      --brain-app-tone: var(--ui-green);
+    }
+
+    &[data-tone='2'] {
+      --brain-app-tone: var(--ui-orange);
+    }
+
+    &[data-tone='3'] {
+      --brain-app-tone: var(--ui-purple);
+    }
+
+    &[data-tone='4'] {
+      --brain-app-tone: var(--ui-cyan);
+    }
+
+    &[data-tone='5'] {
+      --brain-app-tone: var(--ui-red);
+    }
+
+    &:hover {
+      background-color: var(--brain-glass-hover);
+    }
+
+    &:focus-visible {
+      background-color: var(--brain-glass-hover);
+      outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
+      outline-offset: -1px;
+    }
+
+    &:active .brain-app-icon {
+      scale: 0.95;
+    }
+  }
+
+  & .brain-app-icon {
+    display: grid;
+    place-items: center;
+    inline-size: var(--brain-app-tile);
+    block-size: var(--brain-app-tile);
+    border-radius: var(--brain-app-tile-radius);
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--brain-app-tone) 14%, var(--brain-sheet)),
+      color-mix(in oklab, var(--brain-app-tone) 30%, var(--brain-sheet))
+    );
+    box-shadow: var(--composer-float-shadow);
+    color: var(--brain-app-tone);
+    font-size: var(--brain-app-glyph);
+    transition: scale var(--portal-motion-fast);
+
+    /* An icon the solid set does not have comes from the app's own, which sizes itself for a line of text. */
+    & > * {
+      inline-size: 1em;
+      block-size: 1em;
+      font-size: inherit;
+    }
+  }
+
+  & .brain-app-name {
+    display: -webkit-box;
+    max-inline-size: 100%;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--portal-type-compact-size);
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+}

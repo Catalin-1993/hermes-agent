@@ -5,6 +5,7 @@ import { type ClipboardEvent, type FormEvent, type KeyboardEvent, useCallback, u
 import { clipboardMediaDrops } from '@/app/chat/hooks/use-composer-actions'
 import { useTourMarker } from '@/app/chat/tour-marker'
 import { useHudComposerDrag } from '@/app/hud/composer-drag'
+import { BrainAppsButton } from '@/app/pro/brain-apps-button'
 import { ComposerSurfaceBacking } from '@/app/redesign/composer-surface-backing'
 import { ApprovalModeMenu } from '@/app/shell/approval-mode-menu'
 import { composerFloatingStrip, composerInputBacking, composerSurfaceRing } from '@/components/chat/composer-dock'
@@ -1787,6 +1788,7 @@ export function ChatBar({
               popoutAllowed={popoutAllowed}
               poppedOut={poppedOut}
             />
+            <BrainAppsButton guidedChat={guidedChat} hudMode={hudMode} />
             <div className={cn('relative w-full rounded-[inherit]', portalShellClass(surfaceMode.portal))}>
               {!hudMode && !guidedChat && (
                 <StatusDrawerToggle

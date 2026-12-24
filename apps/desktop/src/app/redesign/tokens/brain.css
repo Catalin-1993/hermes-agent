@@ -87,6 +87,14 @@
   /* The message box rounds a step more than the card it is. */
   --composer-radius: 1rem;
   --composer-stroke-active: color-mix(in srgb, var(--ui-base) 20%, transparent);
+  /* A sheet of glass over the app (the Apps menu): the sheet's own colour, thin enough to be lit by what is behind it. */
+  --brain-glass: color-mix(in srgb, var(--brain-sheet) 64%, transparent);
+  --brain-glass-hover: color-mix(in srgb, var(--ui-base) 7%, transparent);
+  --brain-glass-radius: 1.5rem;
+  /* An app's tile: its tone over the sheet, lighter at the top, with its glyph in the tone itself. */
+  --brain-app-tile: 3.75rem;
+  --brain-app-tile-radius: 1rem;
+  --brain-app-glyph: 1.75rem;
   /* Whatever waits for the person: one amber dot, wherever it stands. */
   --brain-waiting: var(--portal-raw-brain-amber-light);
   /* A state's colour is read as a word on a sheet, not only seen as a mark. */

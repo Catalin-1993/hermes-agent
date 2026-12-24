@@ -67,6 +67,7 @@ import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-na
 import { useConnectionsCopy } from '../../capabilities/connectors/redesign/connections-copy'
 import { $pageHasSidebar, togglePageSidebar } from '../../overlays/page-sidebar'
 import { preloadRailPage } from '../../page-views'
+import { railPluginPages } from '../../pro/brain-apps'
 import { BrainMenuScroll } from '../../pro/brain-menu-scroll'
 import { BrainNewChat } from '../../pro/brain-new-chat'
 import { BrainRailList, BrainRailProjects } from '../../pro/brain-rail-list'
@@ -1111,15 +1112,16 @@ export function SimplifiedGlobalNav({
   })
 
   // Brain (Pro Mode): a plugin page that replaces a core destination takes its place among the core rows, as in
-  // Brain's classic sidebar — Automations stands where Routines stood, and Routines leaves the rail.
-  const replacing = new Map(pro ? pluginPages.flatMap(page => (page.replaces ? [[page.replaces, page]] : [])) : [])
+  // Brain's classic sidebar — Automations stands where Routines stood, and Routines leaves the rail. The other plugin
+  // pages are the Apps menu's (app/pro/brain-apps.ts).
+  const { rows, standIns } = railPluginPages(pluginPages, pro)
 
   const items = [
     ...anchored.map(coreItem),
     ...applySidebarNavPrefs(
       [
         ...movable.map(item => {
-          const page = replacing.get(item.id)
+          const page = standIns.get(item.id)
 
           return page ? { ...pluginRow(page), core: true } : coreItem(item)
         }),
@@ -1132,7 +1134,7 @@ export function SimplifiedGlobalNav({
           metric: undefined,
           spot: undefined
         },
-        ...pluginPages.filter(page => !replacing.has(page.replaces ?? '')).map(pluginRow)
+        ...rows.map(pluginRow)
       ].filter(inboxNavShown(inboxAvailable)),
       navPrefs
     )

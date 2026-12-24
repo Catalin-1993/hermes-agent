@@ -1,6 +1,7 @@
 import type { ErrorCodeKey } from '@/lib/error-surface'
 import type { TipId } from '@/lib/tips/catalog'
 
+import type { AppsMenuCopy } from './apps-menu'
 // health: allow FILE_LINES -- the copy contract for the usage-window plan keys every locale adds (allowance gauges, multiplier/Free chips, the limit card)
 // Desktop i18n type contract.
 //
@@ -115,6 +116,7 @@ interface ModeOptionCopy {
 }
 
 export interface Translations extends NoticeTranslations, BillingTranslations {
+  appsMenu: AppsMenuCopy
   simplifiedAgents: SimplifiedAgentsCopy
   /** Shared-metrics consent: first-run dialog + Settings › Safety toggles. */
   sharedMetrics: SharedMetricsTranslations

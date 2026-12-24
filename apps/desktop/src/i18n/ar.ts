@@ -1,3 +1,4 @@
+import { appsMenuCopy } from './apps-menu'
 import { arArtifacts } from './ar_artifacts'
 import { arAssistant } from './ar_assistant'
 import { arBoot } from './ar_boot'
@@ -43,6 +44,7 @@ export const arOverrides = {
     assignee: 'المكلّف',
     labels: 'التصنيفات'
   },
+  appsMenu: appsMenuCopy['ar'],
   simplifiedAgents: simplifiedAgentsCopy['ar'],
   gatewayGroupOpen: {
     opening: 'جارٍ فتح محادثة المجموعة…',

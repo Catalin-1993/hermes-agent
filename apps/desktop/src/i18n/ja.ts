@@ -1,6 +1,7 @@
 // health: allow FILE_LINES -- locale data: translated copy for the usage-window plan UI (allowance gauges, multiplier/Free chips, the limit card), one key per string
 import { defineFieldCopy } from '@/app/settings/field-copy'
 
+import { appsMenuCopy } from './apps-menu'
 import { defineLocale, type TranslationOverrides } from './define-locale'
 import { introJa } from './intro-ja'
 import { jaApproval } from './ja_approval'
@@ -61,6 +62,7 @@ export const jaOverrides = {
     assignee: '担当者',
     labels: 'ラベル'
   },
+  appsMenu: appsMenuCopy['ja'],
   simplifiedAgents: simplifiedAgentsCopy['ja'],
   keybinds: {
     actions: {

@@ -11,6 +11,7 @@ import { $signInFailed } from '@/store/visitor-access'
 import { isAuxiliaryWindow } from '@/store/windows'
 
 import { SimplifiedGlobalNav } from '../chat/sidebar/simplified-global-nav'
+import { BrainAppsMenu } from '../pro/brain-apps-menu'
 import { BrainWindowNav } from '../pro/window-nav'
 import { $widthClass } from '../redesign/breakpoints'
 import { setChatToolsOffRoute } from '../redesign/chat-tool-panel'
@@ -82,6 +83,7 @@ function NavigationWithChatSidebar(props: Props) {
     <div className="flex shrink-0" style={{ '--titlebar-height': `${titlebarHeight}px` } as CSSProperties}>
       <SimplifiedGlobalNav {...props} />
       <BrainWindowNav />
+      {pro && <BrainAppsMenu onNavigate={props.onNavigate} />}
       <ShellSheetController />
     </div>
   )

@@ -1,3 +1,4 @@
+import { appsMenuCopy } from './apps-menu'
 import { defineLocale, type TranslationOverrides } from './define-locale'
 import { introZhHant } from './intro-zh-hant'
 import { portalComposerCopy } from './portal-composer-copy'
@@ -44,6 +45,7 @@ export const zhHantOverrides = {
     assignee: '負責人',
     labels: '標籤'
   },
+  appsMenu: appsMenuCopy['zh-hant'],
   simplifiedAgents: simplifiedAgentsCopy['zh-hant'],
   keybinds: {
     actions: {

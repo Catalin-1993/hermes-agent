@@ -322,14 +322,14 @@ it('puts Brain’s name, Automations in Routines’ place and no Settings row on
     expect(screen.getByText(en.sidebar.projectName)).toBeTruthy()
     expect(coreLabels()).not.toContain(en.cron.title)
     // New chat stands above the menu's one scroll; the list under it is its owner's to arrange
-    // (app/pro/brain-rail-list.tsx), and plugin pages follow in it with no line between. Until then it opens with
-    // automations and the library. Agents, Connections and Hermes Market live in the agent menu at the foot.
+    // (app/pro/brain-rail-list.tsx). Until then it opens with automations and the library, and any other plugin page is
+    // the Apps menu's (app/pro/brain-apps-menu.tsx). Agents, Connections and Hermes Market live in the agent menu at the foot.
     const scroll = window.document.querySelector('[data-slot="brain-menu-scroll"]') as HTMLElement
     expect(scroll.previousElementSibling?.matches('.brain-new-chat')).toBe(true)
     expect(scroll.querySelector('[data-slot="rail-core"]')).not.toBeNull()
     expect(coreLabels().slice(0, 2)).toEqual(['Automations', en.simplifiedAgents.library])
     expect(coreLabels()).not.toContain(en.profiles.title)
-    expect(coreLabels().at(-1)).toBe('Test board')
+    expect(screen.queryByText('Test board')).toBeNull()
     expect(window.document.querySelector('[data-slot="rail-plugins"]')).toBeNull()
     expect(window.document.querySelector('[data-slot="global-nav-settings"]')).toBeNull()
   } finally {
