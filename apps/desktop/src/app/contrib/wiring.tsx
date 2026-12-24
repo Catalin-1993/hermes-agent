@@ -53,6 +53,7 @@ import { $pinnedSessionIds, pinSession, restoreWorktree, unpinSession } from '@/
 import { notifyError } from '@/store/notifications'
 import { $portalStatusBarOpen } from '@/store/portal-status-bar'
 import { $previewTarget } from '@/store/preview'
+import { useProMode } from '@/store/pro-mode'
 import {
   $activeGatewayProfile,
   $profileScope,
@@ -92,7 +93,6 @@ import { reportPendingUpdateRun } from '@/store/shared-metrics'
 import { usePortalShell } from '@/store/shell-variant'
 import { $companionSide, $sideChatOpener, $sideConversationOpener } from '@/store/side-chat'
 import { $archivedSessions } from '@/store/sidebar-archive'
-import { useBrainFramed } from '@/store/window-frame'
 import { isAuxiliaryWindow, isBrowserWindow, isHudWindow } from '@/store/windows'
 import { useSkinCommand } from '@/themes/use-skin-command'
 import type { SessionInfo } from '@/types/hermes'
@@ -252,13 +252,12 @@ function PortalStatusBarSource(props: {
 }) {
   const advanced = useStore($showsAdvancedChrome)
   const open = useStore($portalStatusBarOpen)
-
-  const framed = useBrainFramed()
+  const pro = useProMode()
 
   return (
     <PortalStatusBar>
       {advanced && open && <StatusbarSurface {...props} chatStatus />}
-      {framed && open && <BrainStatusItems readouts={<StatusbarSurface {...props} variant="readouts" />} />}
+      {pro && open && <BrainStatusItems readouts={<StatusbarSurface {...props} variant="readouts" />} />}
     </PortalStatusBar>
   )
 }

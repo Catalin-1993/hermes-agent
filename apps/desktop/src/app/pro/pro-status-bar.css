@@ -1,10 +1,13 @@
-/* Brain's status bar (Pro Mode; portal-status-bar.tsx draws it). */
+/* Brain's status bar (Pro Mode; portal-status-bar.tsx draws it): 34px of floor, with 20px chips. */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-shell='portal'][data-pro-mode] {
+    --portal-status-bar-open-inset: 2.125rem;
+  }
+}
 
-/* ── In a window that wears its frame ── shut, it is its button alone, in the window's corner: the frame comes up into
-   the sheet around it, curved into the sheet's edges as the open tab is (pro-tabs.css), so the button stands on one
-   ground. Open, the frame's floor holds the bar and the button does not move. */
-:root[data-shell='portal'][data-pro-mode] [data-slot='portal-status-bar'][data-framed] {
-  --brain-corner-size: 2.5rem;
+/* Shut, it is its button alone, in the window's corner. Open, the button does not move. */
+:root[data-shell='portal'][data-pro-mode] [data-slot='portal-status-bar'][data-brain] {
+  --brain-corner-size: var(--portal-status-bar-open-inset);
   --brain-corner-act: 1.625rem;
   --brain-corner-shoulder: 0.625rem;
   --portal-status-bar-floor: calc((var(--brain-corner-size) - var(--portal-status-bar-height)) / 2);
@@ -18,6 +21,12 @@
     block-size: var(--brain-corner-size);
     justify-content: center;
     border-start-start-radius: var(--portal-radius-floating);
+    background: var(--brain-sheet);
+  }
+
+  /* In a window that wears its frame, the frame comes up into the sheet around it, curved into the sheet's edges as the
+     open tab is (pro-tabs.css), so the button stands on one ground. */
+  &[data-framed]:not([data-open]) {
     background: var(--brain-frame-paint);
 
     /* Each curve, and past it the frame's paint over the sheet's shadow, let go little by little: cut short, the shadow
@@ -93,11 +102,11 @@
   }
 }
 
-:root[data-shell='portal'][data-pro-mode][data-brain-framed] {
+:root[data-shell='portal'][data-pro-mode] {
   /* What a page's own corner row keeps free for the button (routines.css). */
   --portal-status-bar-corner: 0.75rem;
 
-  &[data-butterbar] [data-slot='portal-status-bar'][data-framed]:not([data-open]) {
+  &[data-butterbar] [data-slot='portal-status-bar'][data-brain]:not([data-open]) {
     inset-block-end: var(--portal-notice-strip-height);
   }
 }
@@ -112,7 +121,7 @@
     block-size: var(--portal-status-bar-open-inset);
     justify-content: flex-end;
     padding-block: calc((var(--portal-status-bar-open-inset) - var(--portal-status-bar-height)) / 2);
-    padding-inline: 0.75rem;
+    padding-inline: 0.75rem calc((var(--brain-corner-size) - var(--brain-corner-act)) / 2);
     border-block-start: 1px solid var(--portal-stroke-divider);
     background: var(--brain-sheet);
     opacity: 1;

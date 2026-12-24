@@ -286,6 +286,16 @@ describe('Portal sidebar', () => {
     expect(screen.getAllByText('Detached after reload (loaded)')).toHaveLength(1)
   })
 
+  it('lists a chat once when one source names this machine and another leaves it out', () => {
+    const named = makeSessionInfo({ connection_id: 'local', id: 'regular', profile: 'default', title: 'Same chat' })
+
+    carryPortalSession({ connectionId: 'local', profile: 'default' }, 'regular', '', { hydrated: named, loaded: false })
+    mount()
+
+    expect(screen.queryByText('Same chat')).toBeNull()
+    expect(screen.getAllByText('Regular chat')).toHaveLength(1)
+  })
+
   it('does not list a carried chat of this machine under a remote one', () => {
     $apiRequestScope.set({ connectionId: 'remote-b', profile: 'default' })
 
@@ -1575,8 +1585,8 @@ describe('Portal sidebar', () => {
         makeSessionInfo({ connection_id: 'local', id: 'ambient-switch', profile: 'default', title: 'Ambient switch' })
       ])
       mount()
-      // Local ambient: the bare row IS the local row, so the pair is one chat and both offer actions.
-      expect(screen.getAllByRole('button', { name: 'Session actions: Ambient switch' })).toHaveLength(2)
+      // Local ambient: the bare row IS the local row, so the pair is one chat, listed once.
+      expect(screen.getAllByRole('button', { name: 'Session actions: Ambient switch' })).toHaveLength(1)
 
       act(() => $apiRequestScope.set({ connectionId: 'remote-a', profile: 'default' }))
 

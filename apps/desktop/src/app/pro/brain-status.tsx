@@ -1,32 +1,27 @@
-/** Brain (Pro Mode): the last line of the left menu, or, while the window wears its frame (store/window-frame.ts), the end
- *  of the status bar, in sight only while that is open. How many chats are at work, the way to a Nous account while there
- *  is none, and icons: the machines, then in place of the chips that stood at the window's end what the chat uses, as
- *  rows in a small window; the version; and the strip of chips itself, put away until it is asked for
- *  (store/portal-status-bar.ts). */
+/** Brain (Pro Mode): the end of the status bar, in sight only while that is open; a window with no room for the bar keeps
+ *  them as the last line of the left menu. How many chats are at work, the way to a Nous account while there
+ *  is none, and icons: the machines, what the chat uses, as rows in a small window, and the version. */
 
 import { useStore } from '@nanostores/react'
 import { type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useBarHiddenByViewport } from '@/app/redesign/portal-status-bar'
-import { usePortalStatusBarCopy } from '@/app/redesign/portal-status-bar-copy'
 import { SETTINGS_ROUTE } from '@/app/routes'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { RowButton } from '@/components/ui/row-button'
-import { Tip, TipKeybindLabel } from '@/components/ui/tooltip'
+import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { BRAIN_ICON_STROKE } from '@/lib/brain-icons'
-import { Gauge, Info, Monitor, PanelBottom } from '@/lib/icons'
+import { Gauge, Info, Monitor } from '@/lib/icons'
 import { useStoreSelector } from '@/lib/use-session-slice'
 import { showOnlyChats } from '@/store/brain-chats'
 import { $freeTierSignInOpen } from '@/store/free-tier'
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
-import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-status-bar'
 import { $workingSessionIds } from '@/store/session-states'
 import { $desktopVersion, openUpdatesWindow } from '@/store/updates'
-import { useBrainFramed } from '@/store/window-frame'
 
 interface BrainStatusProps {
   /** The rows of the small window. They are mounted while it is open, and their status poll with them. */
@@ -34,19 +29,13 @@ interface BrainStatusProps {
 }
 
 export function BrainStatus({ readouts }: BrainStatusProps) {
-  const advanced = useStore($showsAdvancedChrome)
-  const framed = useBrainFramed()
-  const barHidden = useBarHiddenByViewport()
-
-  // A window with no room for the bar keeps them here.
-  if (framed && !barHidden) {
+  if (!useBarHiddenByViewport()) {
     return null
   }
 
   return (
     <div className="brain-status" data-slot="brain-status">
       <BrainStatusItems readouts={readouts} />
-      {advanced && !framed && <StripToggle />}
     </div>
   )
 }
@@ -129,28 +118,5 @@ function Readouts({ children }: { children: ReactNode }) {
         {children}
       </PopoverContent>
     </Popover>
-  )
-}
-
-function StripToggle() {
-  const copy = usePortalStatusBarCopy()
-  const open = useStore($portalStatusBarOpen)
-  const label = open ? copy.collapse : copy.open
-
-  return (
-    <Tip label={<TipKeybindLabel actionId="view.toggleStatusbar" text={label} />}>
-      <Button
-        aria-expanded={open}
-        aria-label={label}
-        className="brain-status-act"
-        data-slot="brain-status-strip"
-        onClick={() => setPortalStatusBarOpen(!open)}
-        size="icon-xs"
-        type="button"
-        variant="ghost"
-      >
-        <PanelBottom aria-hidden />
-      </Button>
-    </Tip>
   )
 }

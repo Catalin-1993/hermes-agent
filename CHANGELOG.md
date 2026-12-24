@@ -40,12 +40,21 @@ stau sus.
 - **Conversațiile stau pe zile**: cele de azi, apoi Yesterday și Earlier, cu fața agentului și un semn când agentul lucrează
   sau te așteaptă. Proiectele au secțiunea lor.
 - **Un agent are un singur nume peste tot**, cel pe care i l-ai dat („Analist cripto”, nu „analist-cripto”).
-- **Meniul din dreapta e exact în mijlocul panoului.** Activity începe cu ce te așteaptă, iar Project cu obiectivul. Ce e
-  gol ocupă un singur rând.
+- **Cele trei butoane din dreapta sus deschid același panou.** Notifications, Activity și Menu sunt trei pagini pe aceeași
+  foaie: alt buton schimbă pagina, același buton o închide.
+- **Notificările sunt grupate**: ce te așteaptă, conversații și rutine, actualizări. Fiecare spune pe scurt ce s-a
+  întâmplat, cele despre același lucru stau într-un singur rând, iar textul tehnic e sub „Details”.
+- **Activity începe cu ce te așteaptă**, iar Project cu obiectivul. Ce e gol ocupă un singur rând.
 - **Toate paginile au același titlu, aceleași margini și un singur buton colorat**: Library, Automations, Routines, Inbox,
   Board, Settings.
 - **O conversație fără nume se numește „New chat”**, iar textele spun „Brain”, nu „Hermes”.
-- **Iconițele de stare din colțul din dreapta jos** stau acum la baza meniului din stânga.
+- **Bara de stare se deschide din colțul din dreapta jos** și ține tot ce era la baza meniului: calculatoarele, ce folosește
+  conversația, versiunea, conectarea la Nous. Jos în stânga rămân doar numele tău și Settings, mai mari. Bara e cu 15% mai
+  subțire.
+- **Taburile rămân pe loc.** Brain ține un singur rând pentru toți agenții: conversația altui agent nu mai schimbă taburile
+  deschise, iar numele proiectului stă la capătul rândului, unde nu le mai împinge. Tabul ales e cu 15% mai subțire.
+- **O conversație nu mai apare de două ori în meniu** după ce o deschizi cu alt agent.
+- **Linia dintre conversație și panoul din dreapta** se vede mai bine când fereastra nu are ramă.
 - **Meniul numelui tău, jos în stânga, nu mai stă într-un chenar:** rândurile lui urcă direct în meniu, aliniate cu New chat,
   Automations și Library. Cât e deschis, sus rămân doar Brain și New chat; restul revine cum era când îl închizi.
 - **În paginile din Library rămân doar liniuțele din dreapta.** Bara de derulare apare numai la paginile prea scurte pentru ele.
@@ -59,8 +68,7 @@ stau sus.
 - Cu multe conversații deschise, tabul ales rămâne la vedere și după repornire. Rândul derulat cu mâna stă unde l-ai lăsat.
 - Două boarduri care lucrează în același dosar rămân la același proiect. Înainte, la fiecare pornire apărea jos eroarea „folder already belongs to project”.
 - **Fereastra nu mai are ramă colorată.** Meniul din stânga și panoul din dreapta merg drept de sus până jos. Rama se
-  pornește din Settings → Appearance → „Frame around the window”; atunci butoanele de la baza meniului se mută în bara
-  de stare, care se deschide din colțul din dreapta jos.
+  pornește din Settings → Appearance → „Frame around the window”.
 - **Settings se deschide pe toată pagina,** lângă meniul din stânga, nu într-un card peste aplicație. Dacă meniul era
   ascuns, apare cât timp Settings e deschis.
 - **Salutul de pe pagina de start urmează ora calculatorului,** în fusul lui orar, și se schimbă singur dacă fereastra rămâne deschisă.

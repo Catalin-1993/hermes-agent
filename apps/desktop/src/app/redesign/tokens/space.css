@@ -297,10 +297,10 @@
   }
 }
 
-/* Its tab row: a 36px tab hanging from the sheet's top edge and 4px of air under it (mirrored by
+/* Its tab row: a 30px tab hanging from the sheet's top edge and 4px of air under it (mirrored by
    app/shell/titlebar.ts BRAIN_CHAT_BAR_HEIGHT). */
 :root[data-shell='portal'][data-pro-mode] {
-  --portal-chat-bar-height: 2.5rem;
+  --portal-chat-bar-height: 2.125rem;
 }
 
 /* Medium (breakpoints.ts: max-width 1023.98px). */

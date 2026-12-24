@@ -7,7 +7,7 @@ import { $selectedStoredSessionId, setSessions } from '@/store/session'
 import { $sessionTiles } from '@/store/session-states'
 import { makeSessionInfo } from '@/test/session-info'
 
-import { ProjectTabLead } from './project-tab-lead'
+import { ProjectTabName } from './project-tab-name'
 
 const project = (id: string, label: string, extra: Partial<SidebarProjectTree> = {}): SidebarProjectTree => ({
   folders: [`/work/${id}`],
@@ -25,7 +25,7 @@ const named = (...panes: string[]) => {
     <>
       {panes.map(pane => (
         <div key={pane}>
-          <ProjectTabLead paneId={pane} />
+          <ProjectTabName paneId={pane} />
         </div>
       ))}
     </>

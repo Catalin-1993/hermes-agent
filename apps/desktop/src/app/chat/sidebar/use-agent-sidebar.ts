@@ -163,7 +163,8 @@ export function useAgentSidebar(props: ComponentProps<typeof ChatSidebar>) {
   const [loadingMore, setLoadingMore] = useState(false)
 
   const allCandidates = useMemo(() => {
-    const keyFor = (row: SessionInfo) => sessionRowKey(row, sessionPinId(row))
+    // One chat, however its machine is spelled: a list may name this one `local` where another leaves it out.
+    const keyFor = (row: SessionInfo) => sessionOwnerKey(row, sessionPinId(row), ambientOwner)
     const carriedRows = sidebarPortalCarriedRows(carried, owner)
     const liveConnectionIds = connectionsRegistry
       ? new Set(connectionsRegistry.connections.map(connection => connection.id))
@@ -218,6 +219,7 @@ export function useAgentSidebar(props: ComponentProps<typeof ChatSidebar>) {
       )
       .sort((a, b) => (b.last_active ?? b.started_at) - (a.last_active ?? a.started_at))
   }, [
+    ambientOwner,
     carried,
     connectionsRegistry,
     portalNoProjectPreview,

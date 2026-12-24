@@ -103,6 +103,19 @@
       clip-path: inset(0 1px 1px round 0 0 var(--brain-sheet-radius) var(--brain-sheet-radius));
     }
 
+    /* Without the frame, two columns part on a line that is plain to see: the one that answers the pointer, thinner. */
+    &:not([data-brain-framed]) [data-track-seam='x'] > [data-sash-overlap] > span {
+      opacity: 1;
+
+      &:last-child:not(:first-child) {
+        inline-size: 2px;
+      }
+    }
+
+    &:not([data-brain-framed]) [data-track-seam='x'] > [data-sash-overlap]:is(:hover, :focus-visible) > :last-child {
+      inline-size: var(--vscode-sash-hover-size, 0.25rem);
+    }
+
     /* Between two sheets the frame shows, as wide as it does around them; there it is dragged to share the room. */
     &[data-brain-framed] [data-track-seam='x'] {
       padding-inline-start: var(--brain-sheet-gap);

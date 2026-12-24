@@ -14,11 +14,11 @@ export const SHELL_CHOICE_KEY = 'hermes.desktop.agentShell.v1'
 export const PRO_MODE_KEY = 'hermes.desktop.pro-mode.v2'
 /** Shared-preferences key of the frame around Pro Mode's window (src/store/window-frame.ts). */
 export const WINDOW_FRAME_KEY = 'hermes.desktop.window-frame.v1'
-/** Pro Mode has no band: its window controls stand level with the tabs, in the middle of the 36px one that hangs from
+/** Pro Mode has no band: its window controls stand level with the tabs, in the middle of the 30px one that hangs from
  *  the window's top, or from its sheet 8px under it when the window wears its frame, in CSS px (`--brain-window-line`,
  *  app/pro/brain-rail.css; the renderer's own buttons stand on the same line). */
-export const PRO_WINDOW_LINE = 18
-export const PRO_FRAMED_WINDOW_LINE = 26
+export const PRO_WINDOW_LINE = 15
+export const PRO_FRAMED_WINDOW_LINE = 23
 /** Where the lights start in Pro Mode: over the left menu's own glyphs. */
 export const PRO_LIGHTS_START = 18
 /** Classic: Electron's compact band. */

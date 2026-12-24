@@ -83,11 +83,12 @@ it('places group chats among the chats by their last activity', () => {
 
 it('names the days: today’s chats lead with no name, then Yesterday and Earlier', () => {
   const day = 24 * 60 * 60
-  const noon = new Date().setHours(12, 0, 0, 0) / 1000
+  // From this moment, not from a clock hour: after midnight the list's day is still the one before.
+  const now = Date.now() / 1000
 
-  mount([chat('today', noon), chat('last month', noon - 30 * day)], {
+  mount([chat('today', now), chat('last month', now - 30 * day)], {
     byDay: true,
-    groups: [group('yesterday group', noon - day)]
+    groups: [group('yesterday group', now - day)]
   })
 
   const list = document.querySelector('.brain-chat-list')!.textContent!

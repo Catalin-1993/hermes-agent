@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 import { useLocation } from 'react-router'
 
 import { BrainPanelButton } from '@/app/pro/tools-menu'
-import { ProjectTabLead } from '@/app/project/project-tab-lead'
+import { ProjectTabName } from '@/app/project/project-tab-name'
 import { $workspaceIsPage, appViewForPath, isOverlayView } from '@/app/routes'
 import { $openSheet, toggleShellSheet } from '@/app/shell/shell-sheet'
 import { ProNotificationsBell, useSidebarEdges } from '@/app/shell/titlebar-controls'
@@ -191,23 +191,28 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
     return {
       conversationBar: true,
       conversationHeader: <PortalConversationHeader groupId={node.id} paneId={options.active} />,
-      // The project the chat works in stands first in the tab row (nothing outside a project).
+      // The project the chat works in (nothing outside a project): first in the community's tab row, last in Brain's,
+      // whose tabs keep their places from one chat to the next.
       headerLeading: (
         <>
           {compact && <PortalCompactNavToggle paneId={options.active} />}
-          <ProjectTabLead paneId={options.active} />
+          {!pro && <ProjectTabName paneId={options.active} />}
         </>
       ),
       stripless: true,
-      stripTrailing:
-        overflowCount > 0 ? (
-          <PortalTabOverflowChip
-            hiddenCount={overflowCount}
-            onCloseAll={closeAllExtra}
-            searchable
-            tabs={toOverflowEntries()}
-          />
-        ) : null,
+      stripTrailing: (
+        <>
+          {overflowCount > 0 && (
+            <PortalTabOverflowChip
+              hiddenCount={overflowCount}
+              onCloseAll={closeAllExtra}
+              searchable
+              tabs={toOverflowEntries()}
+            />
+          )}
+          {pro && <ProjectTabName paneId={options.active} />}
+        </>
+      ),
       stripVisible: true
     }
   }
@@ -252,7 +257,7 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
     conversationHeader: null,
     // Brain's chat column names its project first in the tab row (nothing outside a project).
     headerLeading:
-      !portal && strip && options.shown.some(isConversationPane) ? <ProjectTabLead paneId={options.active} /> : null,
+      !portal && strip && options.shown.some(isConversationPane) ? <ProjectTabName paneId={options.active} /> : null,
     stripVisible: strip
   }
 }

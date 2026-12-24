@@ -10,7 +10,7 @@ import { $proMode } from './pro-mode'
  *  the macOS buttons level with the tabs (electron/window-chrome.ts). */
 export const $windowFrame = persistentAtom<boolean>('hermes.desktop.window-frame.v1', false, Codecs.bool)
 
-/** The frame is drawn. What the left menu's last line holds stands in the status bar then (app/pro/brain-status.tsx). */
+/** The frame is drawn. */
 export const $brainFramed = computed([$proMode, $windowFrame], (pro, frame) => pro && frame)
 
 export const useBrainFramed = (): boolean => useStore($brainFramed)

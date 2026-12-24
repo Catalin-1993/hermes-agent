@@ -1,7 +1,7 @@
 /**
  * What a chat in a project adds to the chat surface: the one Project hub button and the hub panel it opens (unless
  * a plugin draws the project's panel in the side panel: contrib/project-panel.ts). Brain names the project first in
- * the column's tab row (project-tab-lead.tsx). Chats outside a named project show nothing, and neither does a chat
+ * the column's tab row (project-tab-name.tsx). Chats outside a named project show nothing, and neither does a chat
  * still on the project's page (`onPage`), which shows all of that itself. Also keeps the composer's "+" menu
  * offering your agents.
  *
@@ -124,7 +124,7 @@ function ProjectBar({
   open: boolean
 }) {
   const anchor = useRef<HTMLDivElement>(null)
-  // Portal's Engineer chat bar names the project first in its tab row (project-tab-lead.tsx); its Simple mode has
+  // Portal's Engineer chat bar names the project first in its tab row (project-tab-name.tsx); its Simple mode has
   // no tab row, so the name stays in this bar there.
   const portal = useStore($portalShell)
   const advanced = useStore($showsAdvancedChrome)
@@ -141,7 +141,7 @@ function ProjectBar({
     // The hub drops from the top of the chat.
     <div className="relative z-10 shrink-0" data-project-bar={named.id} ref={anchor}>
       {spot
-        ? // The name stands first in this row already (project-tab-lead.tsx): only the hub button joins it.
+        ? // The name stands first in this row already (project-tab-name.tsx): only the hub button joins it.
           hub &&
           createPortal(
             <HubButton

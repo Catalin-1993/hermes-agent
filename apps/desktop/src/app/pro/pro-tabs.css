@@ -1,5 +1,5 @@
 /* The window's tabs (Pro Mode): the chats' and the side panel's. The open one hangs from its sheet's top edge in the
-   frame's own paint (pro-frame.css), 36px deep, round at the bottom and curved into the edge at the top, as if the
+   frame's own paint (pro-frame.css), 30px deep, round at the bottom and curved into the edge at the top, as if the
    frame ran down into it. The others are their names alone. Every tab keeps the same room at its sides, so a name does
    not move when another is picked, and the open one always shows its name whole. */
 
@@ -12,7 +12,7 @@
     background: none;
   }
 
-  /* 36px of tab, then air: what stands beside the tabs is level with them. */
+  /* 30px of tab, then air: what stands beside the tabs is level with them. */
   & :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header] {
     block-size: var(--portal-chat-bar-height);
     align-items: stretch;
@@ -263,14 +263,16 @@
     padding-inline-start: 2.125rem;
   }
 
-  /* The project a chat works in, ahead of its tabs and parted from them by a short rule. */
-  & [data-project-tab-lead]::after {
-    content: '';
-    inline-size: 1px;
-    block-size: 1rem;
-    flex: none;
-    margin-inline-start: 0.25rem;
-    background-color: var(--ui-stroke-secondary);
+  /* The project a chat works in, at the row's end: a quiet note, not one more tab. */
+  & [data-project-tab-name] {
+    margin-inline-start: auto;
+    padding-inline: 0.75rem 0.5rem;
+
+    & > span:not([data-slot='project-tile']) {
+      color: var(--portal-text-tertiary);
+      font-size: var(--portal-type-meta-size);
+      font-weight: var(--portal-weight-regular);
+    }
   }
 
   /* In a narrow column the project is its face alone and a tab keeps less room at its sides, so the open chat's name
@@ -280,7 +282,7 @@
   }
 
   @container (inline-size < 31rem) {
-    & [data-project-tab-lead] {
+    & [data-project-tab-name] {
       gap: 0.125rem;
 
       & > span:not([data-slot='project-tile']) {
@@ -335,10 +337,6 @@
     /* The first tab stands 32px in from its sheet's corner. */
     & :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header] {
       padding-inline-start: 1.375rem;
-    }
-
-    & :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header]:has(> [data-project-tab-lead]) {
-      padding-inline-start: 0.5rem;
     }
   }
 }

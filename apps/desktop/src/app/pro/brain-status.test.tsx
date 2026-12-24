@@ -10,7 +10,7 @@ import { createClientSessionState } from '@/lib/chat-runtime'
 import { $freeTierStatus } from '@/store/free-tier'
 import { $freeTierSignIn } from '@/store/free-tier-sign-in'
 import { setInterfaceMode } from '@/store/interface-mode'
-import { $sidebarStatusFilter, setSidebarOpen } from '@/store/layout'
+import { $sidebarStatusFilter } from '@/store/layout'
 import { markOnboardingDecided, resetOnboardingDecided } from '@/store/onboarding-presence'
 import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-status-bar'
 import { setProMode } from '@/store/pro-mode'
@@ -35,7 +35,7 @@ const mount = () =>
     <I18nProvider configClient={null} initialLocale="en">
       <RootTooltipProvider>
         <MemoryRouter>
-          <BrainStatus readouts={<p>Context 12%</p>} />
+          <BrainStatusItems readouts={<p>Context 12%</p>} />
           <Where />
         </MemoryRouter>
       </RootTooltipProvider>
@@ -49,7 +49,6 @@ afterEach(() => {
     $sidebarStatusFilter.set([])
     setPortalStatusBarOpen(false)
     setInterfaceMode('advanced')
-    setSidebarOpen(true)
     setProMode(false)
     setWindowFrame(false)
     $shellChoice.set(null)
@@ -65,17 +64,11 @@ it('says how many chats are at work, only while some are, and lists those alone 
   expect($sidebarStatusFilter.get()).toEqual(['working'])
 })
 
-it('keeps what the chat uses behind one icon, and the strip of chips behind another', () => {
+it('keeps what the chat uses behind one icon', () => {
   mount()
   expect(screen.queryByText('Context 12%')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: words.readouts }))
   expect(screen.getByText('Context 12%')).toBeTruthy()
-
-  const strip = document.querySelector('[data-slot="brain-status-strip"]')!
-  expect(strip.getAttribute('aria-expanded')).toBe('false')
-  fireEvent.click(strip)
-  expect($portalStatusBarOpen.get()).toBe(true)
-  expect(strip.getAttribute('aria-expanded')).toBe('true')
 })
 
 it('opens the machines, and offers a Nous account by its name only while there is none', () => {
@@ -97,64 +90,42 @@ it('opens the machines, and offers a Nous account by its name only while there i
   })
 })
 
-it('leaves both out of Simple mode', () => {
+it('leaves the readouts out of Simple mode', () => {
   act(() => setInterfaceMode('simple'))
   mount()
 
   expect(screen.queryByRole('button', { name: words.readouts })).toBeNull()
-  expect(document.querySelector('[data-slot="brain-status-strip"]')).toBeNull()
 })
 
-it('closes the open strip from the left menu alone, and from the strip itself once the menu is put away', () => {
-  $shellChoice.set(true)
-  setProMode(true)
-  setPortalStatusBarOpen(true)
+it.each([false, true])(
+  'leaves only the button in the corner, and holds the rest on the bar while it is open (framed: %s)',
+  framed => {
+    $shellChoice.set(true)
+    setProMode(true)
+    setWindowFrame(framed)
+    // Simple too: the machines have no other place there.
+    setInterfaceMode('simple')
 
-  render(
-    <RootTooltipProvider>
-      <MemoryRouter>
-        <PortalStatusBar />
-        <BrainStatus readouts={null} />
-      </MemoryRouter>
-    </RootTooltipProvider>
-  )
+    const bar = (open: boolean) => (
+      <I18nProvider configClient={null} initialLocale="en">
+        <RootTooltipProvider>
+          <MemoryRouter>
+            <PortalStatusBar>{open && <BrainStatusItems readouts={null} />}</PortalStatusBar>
+            <BrainStatus readouts={null} />
+          </MemoryRouter>
+        </RootTooltipProvider>
+      </I18nProvider>
+    )
 
-  expect(screen.getAllByRole('button', { name: 'Collapse status bar' })).toHaveLength(1)
+    const { rerender } = render(bar(false))
 
-  act(() => setSidebarOpen(false))
-  fireEvent.click(document.querySelector('[data-slot="portal-status-bar-toggle"]')!)
-  expect($portalStatusBarOpen.get()).toBe(false)
-})
+    expect(document.querySelector('[data-slot="brain-status"]')).toBeNull()
+    expect(screen.getAllByRole('button')).toHaveLength(1)
 
-it('in a framed window leaves only the button in the corner, and holds the rest on the bar while it is open', () => {
-  $shellChoice.set(true)
-  setProMode(true)
-  setWindowFrame(true)
-  // Simple too: the machines have no other place there.
-  setInterfaceMode('simple')
-
-  const bar = (open: boolean) => (
-    <I18nProvider configClient={null} initialLocale="en">
-      <RootTooltipProvider>
-        <MemoryRouter>
-          <PortalStatusBar>{open && <BrainStatusItems readouts={null} />}</PortalStatusBar>
-          <BrainStatus readouts={null} />
-        </MemoryRouter>
-      </RootTooltipProvider>
-    </I18nProvider>
-  )
-
-  const { rerender } = render(bar(false))
-
-  expect(document.querySelector('[data-slot="brain-status"]')).toBeNull()
-  expect(screen.getAllByRole('button')).toHaveLength(1)
-
-  fireEvent.click(screen.getByRole('button', { name: 'Open status bar' }))
-  expect($portalStatusBarOpen.get()).toBe(true)
-  rerender(bar(true))
-  expect(screen.getByRole('button', { name: 'Manage machines' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Collapse status bar' })).toBeTruthy()
-
-  act(() => setWindowFrame(false))
-  expect(document.querySelector('[data-slot="brain-status"]')).toBeTruthy()
-})
+    fireEvent.click(screen.getByRole('button', { name: 'Open status bar' }))
+    expect($portalStatusBarOpen.get()).toBe(true)
+    rerender(bar(true))
+    expect(screen.getByRole('button', { name: 'Manage machines' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Collapse status bar' })).toBeTruthy()
+  }
+)

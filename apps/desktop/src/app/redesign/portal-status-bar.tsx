@@ -30,7 +30,6 @@ import {
   StatusbarItemView,
   StatusbarVisibilityRows
 } from '@/app/shell/statusbar-controls'
-import { $narrowViewport } from '@/components/pane-shell/tree/store'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Tip, TipKeybindLabel } from '@/components/ui/tooltip'
 import { $browserShortViewport, $virtualKeyboardOpen } from '@/lib/browser-viewport'
@@ -39,7 +38,6 @@ import { PanelBottom } from '@/lib/icons'
 import { useRootAttribute } from '@/lib/root-attribute'
 import { $gateway } from '@/store/gateway'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
-import { $sidebarOpen } from '@/store/layout'
 import { $portalStatusBarOpen, setPortalStatusBarOpen } from '@/store/portal-status-bar'
 import { useProMode } from '@/store/pro-mode'
 import { $gatewayState } from '@/store/session'
@@ -196,12 +194,8 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
   const open = useStore($portalStatusBarOpen)
   const pro = useProMode()
   const framed = useBrainFramed()
-  const menuOpen = useStore($sidebarOpen)
-  const narrow = useStore($narrowViewport)
-  // In Brain (Pro Mode) its toggle is in the left menu's last line (pro/brain-status.tsx); the bar draws its own only
-  // while that menu is out of sight: put away, or a sheet over a narrow window. In a window that wears its frame it
-  // always draws it, in the frame's own corner, and in Simple too: what the menu's last line held stands on the bar.
-  const shown = portal && (framed || (advanced && (open || !pro)))
+  // In Brain (Pro Mode) it is there in Simple too: the machines and the version stand on it (pro/brain-status.tsx).
+  const shown = portal && (pro || advanced)
   const effectiveOpen = shown && open
   const copy = usePortalStatusBarCopy()
   const label = open ? copy.collapse : copy.open
@@ -223,21 +217,24 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
   }
 
   const frame = (
-    <div data-framed={framed || undefined} data-open={open || undefined} data-slot="portal-status-bar">
+    <div
+      data-brain={pro || undefined}
+      data-framed={framed || undefined}
+      data-open={open || undefined}
+      data-slot="portal-status-bar"
+    >
       <PortalStatusBarMenuContext.Provider value={open}>{children}</PortalStatusBarMenuContext.Provider>
-      {(framed || !(pro && menuOpen && !narrow)) && (
-        <Tip label={<TipKeybindLabel actionId="view.toggleStatusbar" text={label} />}>
-          <button
-            aria-expanded={open}
-            aria-label={label}
-            data-slot="portal-status-bar-toggle"
-            onClick={() => setPortalStatusBarOpen(!open)}
-            type="button"
-          >
-            {framed ? <PanelBottom aria-hidden /> : <span aria-hidden />}
-          </button>
-        </Tip>
-      )}
+      <Tip label={<TipKeybindLabel actionId="view.toggleStatusbar" text={label} />}>
+        <button
+          aria-expanded={open}
+          aria-label={label}
+          data-slot="portal-status-bar-toggle"
+          onClick={() => setPortalStatusBarOpen(!open)}
+          type="button"
+        >
+          {pro ? <PanelBottom aria-hidden /> : <span aria-hidden />}
+        </button>
+      </Tip>
     </div>
   )
 
