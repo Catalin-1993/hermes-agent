@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { hiddenPaneProps, usePaneGroup, usePaneVisible } from '@/components/pane-shell/pane-visibility'
 import type { ChatOverlaySession } from '@/lib/chat-overlay'
 import { useStoreSelector } from '@/lib/use-session-slice'
-import { $composerPopout, $composerPopoutGesturesEnabled } from '@/store/composer-popout'
+import { $composerMayFloat, $composerPopout } from '@/store/composer-popout'
 import { isSecondaryWindow } from '@/store/windows'
 
 import { ChatOverlaySlot } from '../overlay/slot'
@@ -40,7 +40,7 @@ export function FloatingComposerSurface({ children, overlay, suppressOverlay }: 
 
   const { target } = useComposerScope()
   const paneVisible = usePaneVisible()
-  const enabled = useStore($composerPopoutGesturesEnabled)
+  const enabled = useStore($composerMayFloat)
   const floating = useStoreSelector($composerPopout, state => state.poppedOut) && enabled && !isSecondaryWindow()
   const selected = useStoreSelector($floatingComposerOwner, owner => owner?.id === id)
   const visible = paneVisible && (!floating || selected)

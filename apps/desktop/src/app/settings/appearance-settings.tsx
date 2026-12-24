@@ -1242,6 +1242,11 @@ function ComposerPopoutRow() {
   const a = t.settings.appearance
   const enabled = useStore($composerPopoutGesturesEnabled)
 
+  // Brain's chat bar never leaves its dock.
+  if (useProMode()) {
+    return null
+  }
+
   return (
     <ToggleRow
       checked={enabled}

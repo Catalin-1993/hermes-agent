@@ -1,8 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { $composerPopout, $composerPopoutGesturesEnabled } from '@/store/composer-popout'
+import { $proMode } from '@/store/pro-mode'
 
 import { useComposerPopout } from './use-composer-popout'
 
@@ -34,6 +35,7 @@ describe('useComposerPopout', () => {
 
   afterEach(() => {
     cleanup()
+    $proMode.set(false)
     $composerPopout.set({ poppedOut: false, position: { bottom: 24, right: 24 } })
     $composerPopoutGesturesEnabled.set(true)
   })
@@ -44,5 +46,17 @@ describe('useComposerPopout', () => {
     render(<PopoutAffordanceHarness />)
 
     expect(screen.queryByTestId('drag-region')).toBeNull()
+  })
+
+  it('keeps a bar that was floating in its dock in Brain, and lets it float again without Pro Mode', () => {
+    $composerPopout.set({ poppedOut: true, position: { bottom: 24, right: 24 } })
+    $proMode.set(true)
+
+    const { rerender } = render(<PopoutAffordanceHarness />)
+    expect(screen.queryByTestId('drag-region')).toBeNull()
+
+    act(() => $proMode.set(false))
+    rerender(<PopoutAffordanceHarness />)
+    expect(screen.getByTestId('drag-region')).toBeTruthy()
   })
 })

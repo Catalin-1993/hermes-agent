@@ -103,18 +103,23 @@
   }
 }
 
-/* ── Without the frame ── the open bar is the floor of the columns, on their own ground, under a hairline; the left menu
+/* ── Without the frame ── the open bar is the floor of the columns, on their own ground, with no line over it; the left menu
    goes on to the window's bottom beside it. */
 @media (min-width: 640px) {
   :root[data-shell='portal'][data-pro-mode] [data-slot='portal-status-bar'][data-open]:not([data-framed]) {
     inset-block-end: 0;
     inset-inline: var(--global-nav-width) 0;
     max-inline-size: none;
-    block-size: var(--portal-status-bar-open-inset);
+    /* A pixel over the column's end: the two meet on part of one, and the frame's paint would show as a line there. */
+    --brain-bar-lap: 1px;
+
+    block-size: calc(var(--portal-status-bar-open-inset) + var(--brain-bar-lap));
     justify-content: flex-end;
     padding-block: calc((var(--portal-status-bar-open-inset) - var(--portal-status-bar-height)) / 2);
+    padding-block-start: calc(
+      (var(--portal-status-bar-open-inset) - var(--portal-status-bar-height)) / 2 + var(--brain-bar-lap)
+    );
     padding-inline: 0.75rem calc((var(--brain-corner-size) - var(--brain-corner-act)) / 2);
-    border-block-start: 1px solid var(--portal-stroke-divider);
     background: var(--brain-sheet);
     opacity: 1;
   }

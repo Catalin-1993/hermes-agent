@@ -340,3 +340,86 @@
     }
   }
 }
+
+/* ── Without the frame ── the first tab grows out of the line its column starts on: no gap and no curve before it, square
+   against the line, with the curve that meets the line under it. Where the window's controls stand between the two
+   (the menu folded to its icons, or put away), the paint runs on under them, so the menu, the controls and the open
+   tab read as one piece. */
+@media (min-width: 640px) {
+  :root[data-shell='portal'][data-pro-mode]:not([data-brain-framed])
+    :is([data-tree-group], [data-narrow-overlay])
+    > [data-panel-header] {
+    --brain-tab-lead: 0rem;
+
+    position: relative;
+    padding-inline-start: var(--brain-tab-lead);
+
+    & :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs]) [role='tablist'] {
+      padding-inline-start: 0;
+      scroll-padding-inline-start: 0;
+    }
+
+    &
+      :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs])
+      [role='tablist']
+      > [role='tab'][data-active='true']:first-child:not([data-vertical]) {
+      border-end-start-radius: 0;
+
+      &::before {
+        inset-inline-start: 0;
+        mask: radial-gradient(
+            circle at 100% 100%,
+            transparent calc(var(--brain-tab-shoulder) - 0.5px),
+            var(--portal-raw-black) var(--brain-tab-shoulder)
+          )
+          right / var(--brain-tab-shoulder) 100% no-repeat;
+      }
+    }
+
+    &:has([role='tablist']:not([data-overflow-left='true']) > [role='tab'][data-active='true']:first-child) {
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto;
+        display: block;
+        background: var(--brain-frame-paint);
+        opacity: 1;
+        pointer-events: none;
+      }
+
+      &::before {
+        inset-block: 0 0.25rem;
+        inset-inline-start: 0;
+        /* Lapped by a pixel, so no seam shows where the two paints meet on part of one. */
+        inline-size: calc(var(--brain-tab-lead) + 1px);
+      }
+
+      &::after {
+        z-index: 1;
+        inset-block-start: calc(100% - 0.25rem - 1px);
+        inset-inline-start: 0;
+        inline-size: var(--brain-tab-shoulder);
+        block-size: var(--brain-tab-shoulder);
+        mask: radial-gradient(
+          circle at 100% 100%,
+          transparent calc(var(--brain-tab-shoulder) - 0.5px),
+          var(--portal-raw-black) var(--brain-tab-shoulder)
+        );
+      }
+    }
+  }
+
+  :root[data-shell='portal'][data-pro-mode]:not([data-brain-framed])
+    [data-tree-group][data-window-top][data-window-start]
+    > [data-panel-header] {
+    --brain-tab-lead: var(--brain-nav-reserve);
+  }
+
+  /* At the window's own edge there is no line to curve into. */
+  :root[data-shell='portal'][data-pro-mode][data-brain-nav-hidden]:not([data-brain-framed])
+    [data-tree-group][data-window-top][data-window-start]
+    > [data-panel-header]:has([role='tab'][data-active='true']:first-child)::after {
+    display: none;
+  }
+}

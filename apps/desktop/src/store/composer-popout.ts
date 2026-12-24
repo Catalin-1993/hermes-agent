@@ -1,9 +1,10 @@
-import { atom } from 'nanostores'
+import { atom, computed } from 'nanostores'
 
 import { chatSurfaceRoot } from '@/app/chat/surface-vars'
 import { persistBoolean, persistString, storedBoolean, storedString } from '@/lib/storage'
 
 import { recordFeatureToggle } from './desktop-metrics'
+import { $proMode } from './pro-mode'
 
 const POPOUT_STORAGE_KEY = 'hermes.desktop.composerPopout.window.v1'
 const POPOUT_GESTURES_ENABLED_STORAGE_KEY = 'hermes.desktop.composerPopout.gesturesEnabled'
@@ -91,6 +92,10 @@ export const $composerPopout = atom<ComposerPopoutState>({
   poppedOut: gesturesEnabledAtLoad && saved.poppedOut
 })
 export const $composerPopoutGesturesEnabled = atom(gesturesEnabledAtLoad)
+
+/** Whether the chat bar may leave its dock. Brain's (Pro Mode) never does: it stands at the foot of its chat, as wide as
+ *  the conversation. The saved placement is kept for the community app. */
+export const $composerMayFloat = computed([$composerPopoutGesturesEnabled, $proMode], (enabled, pro) => enabled && !pro)
 
 const persist = () => persistString(POPOUT_STORAGE_KEY, JSON.stringify($composerPopout.get()))
 

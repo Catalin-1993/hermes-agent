@@ -4,8 +4,8 @@ import { type RefObject, useCallback, useLayoutEffect, useState } from 'react'
 import { useResizeObserver } from '@/hooks/use-resize-observer'
 import { triggerHaptic } from '@/lib/haptics'
 import {
+  $composerMayFloat,
   $composerPopout,
-  $composerPopoutGesturesEnabled,
   clampPopoutPosition,
   type PopoutPosition,
   setComposerPoppedOut
@@ -89,8 +89,8 @@ function usePopoutPlacement(
 /** Window-wide dock/float gestures. Secondary scratch/watch windows stay docked. */
 export function useComposerPopout({ composerRef, docked = false }: UseComposerPopoutOptions) {
   const surfaceId = useComposerSurfaceId()
-  const gesturesEnabled = useStore($composerPopoutGesturesEnabled)
-  const popoutAllowed = gesturesEnabled && !isSecondaryWindow() && !docked
+  const mayFloat = useStore($composerMayFloat)
+  const popoutAllowed = mayFloat && !isSecondaryWindow() && !docked
   const state = useStore($composerPopout)
   const poppedOut = state.poppedOut && popoutAllowed
 

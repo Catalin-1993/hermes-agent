@@ -24,6 +24,15 @@ stau sus.
 
 ## Nelansat
 
+### Bara de chat fixă și bara de jos fără linie — 24 decembrie 2026
+
+**Schimbat (în Pro Mode):**
+- **Bara de chat stă mereu jos, pe toată lățimea conversației**, ca la Automatizări. Nu se mai desprinde și nu mai
+  plutește într-un colț, deci nici nu mai acoperă bara de jos. Opțiunea „Floating Composer” rămâne doar fără Pro Mode.
+- **Bara de jos** nu mai are linia de deasupra ei.
+- **Primul tab**, fără rama ferestrei, pornește direct din linia din stânga lui, fără gol, la chat și la panoul din
+  dreapta. Cu meniul restrâns sau ascuns, culoarea trece și pe sub săgeți, până la tab. Cu rama, rămâne ca înainte.
+
 ### Meniul Aplicații, lângă bara de chat — 24 decembrie 2026
 
 **Adăugat:**
