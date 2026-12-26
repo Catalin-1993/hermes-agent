@@ -1,4 +1,10 @@
-/* Brain's status bar (Pro Mode; portal-status-bar.tsx draws it), as thick as tokens/space.css says. */
+/* Brain's status bar (Pro Mode; portal-status-bar.tsx draws it). */
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-shell='portal'][data-pro-mode] {
+    --portal-status-bar-open-inset: var(--portal-status-bar-open-inset-brain);
+  }
+}
 
 /* Shut, it is its button alone, in the window's corner. Open, the button does not move. */
 :root[data-shell='portal'][data-pro-mode] [data-slot='portal-status-bar'][data-brain] {

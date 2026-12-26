@@ -3,14 +3,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { PathText } from '@/components/ui/path-text'
 import { useI18n } from '@/i18n'
@@ -31,7 +24,9 @@ import { createPortalProjectSynced, deletePortalProjectSynced, portalSessionRowF
 import { pickProjectFolder } from '@/store/projects'
 import { $sessions } from '@/store/session'
 
+import { CreateProjectShareField, useCreateProjectShareState } from './portal-create-project-share'
 import { usePortalProjectsCopy } from './portal-projects-copy'
+
 /**
  * "Create a new project" modal (Figma 1713:101964, 1713:102008, 1715:9972).
  * Flow A (opened from a chat's Move to project submenu): creates the project and moves that chat.
@@ -43,6 +38,7 @@ export function PortalCreateProjectDialog() {
   const copy = usePortalProjectsCopy()
   const request = useStore($portalCreateProjectDialog)
   const allProjects = useStore($portalAgentProjects)
+  const share = useCreateProjectShareState(request)
   const [name, setName] = useState('')
   const [folder, setFolder] = useState<string | null>(null)
   const [pickingFolder, setPickingFolder] = useState(false)
@@ -122,6 +118,7 @@ export function PortalCreateProjectDialog() {
     )
     const created = await createPortalProjectSynced(owner, trimmed, {
       folder,
+      ...(share.canShare && share.sharedAgents.length > 0 ? { agents: share.sharedAgents } : {}),
       moveSessionId: sessionId
     })
 
@@ -251,8 +248,19 @@ export function PortalCreateProjectDialog() {
                   {pickingFolder ? copy.choosingFolder : copy.attachFolder}
                 </Button>
               )}
-              <p className="portal-create-project-hint">{copy.folderHint}</p>
+              <p className="portal-create-project-hint">
+                {copy.folderHint}
+              </p>
             </div>
+
+            {share.canShare && request ? (
+              <CreateProjectShareField
+                agents={share.machineAgents}
+                onToggle={share.toggle}
+                ownerProfile={request.owner.profile}
+                selected={share.sharedAgents}
+              />
+            ) : null}
 
             <DialogFooter>
               <Button onClick={closePortalCreateProjectDialog} type="button" variant="outline">

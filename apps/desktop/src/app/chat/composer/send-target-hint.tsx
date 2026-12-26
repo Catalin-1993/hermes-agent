@@ -37,10 +37,18 @@ export function useSwitchSendTarget(): null | string {
     const owner = knownOwnerForSession(runtimeId) ?? knownOwnerForSession(storedId)
 
     // An unresolved existing session must never borrow the new-chat pin.
-    return typeof owner === 'string' ? owner : ((owner?.targetProfile || owner?.profile) ?? null)
+    return typeof owner === 'string' ? owner : (owner?.targetProfile || owner?.profile) ?? null
   }
 
   return draftRoute?.targetProfile || draftRoute?.profile || draftProfile || normalizeProfileKey(activeProfile)
+}
+
+function useSessionOpen(): boolean {
+  const view = useSessionView()
+  const runtimeId = useStore(view.$runtimeId)
+  const storedId = useStore(view.$storedId)
+
+  return Boolean(runtimeId || storedId)
 }
 
 /**
@@ -53,8 +61,13 @@ export function SendTargetHint() {
   const target = useSwitchSendTarget()
   const colors = useStore($profileColors)
   const onboarding = useOnboardingChatActive()
+  const swapTarget = useStore($gatewaySwapTarget)
+  const pendingPick = useStore($profileSwitchPending)
+  // Opening a chat dials that chat's own agent. Naming it back for those frames says nothing the chat does not, and
+  // the row it takes above the composer shoved the arriving transcript up and back down.
+  const opensOwnChat = useSessionOpen() && !pendingPick && swapTarget === target
 
-  if (!target || onboarding) {
+  if (!target || onboarding || opensOwnChat) {
     return null
   }
 

@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react'
 
 import { useSessionView } from '@/app/chat/session-view'
 import { PreviewAttachment } from '@/components/chat/preview-attachment'
-import { isReadFileErrorResult, readDesktopFileText } from '@/lib/desktop-fs'
+import { isDesktopFsRemoteMode, isReadFileErrorResult, readDesktopFileText } from '@/lib/desktop-fs'
 import { localPreviewTarget } from '@/lib/local-preview'
+import { deferNetworkPreview } from '@/lib/media'
+import { isContainedPath } from '@/lib/path-compare'
 
 import { WidgetFrame } from './widget-frame'
 import { MAX_HEIGHT, MIN_HEIGHT } from './widget-frame-doc'
@@ -12,8 +14,9 @@ import { MAX_HEIGHT, MIN_HEIGHT } from './widget-frame-doc'
 /**
  * `::preview{file="…"}` — a workspace HTML file rendered LIVE inside the assistant message, in the
  * sealed, themed, self-sizing frame of `widget-frame.tsx`. A `height="480"` attribute only sets the
- * starting height — measurement always wins. Non-HTML targets and files that cannot be read fall back
- * to the standard preview-attachment card rather than a broken frame.
+ * starting height — measurement always wins. Non-HTML targets, files outside the session's workspace
+ * and files that cannot be read fall back to the standard preview-attachment card rather than a broken
+ * frame.
  */
 
 const HTML_FILE_RE = /\.(?:html?|xhtml)$/i
@@ -68,7 +71,14 @@ function InlineHtmlFile({
   const [failed, setFailed] = useState(false)
 
   // Resolve against THIS session's cwd (the file was written by its agent).
-  const path = localPreviewTarget(file, cwd || undefined)?.path ?? null
+  // Only a file inside that workspace renders live unasked; any other path
+  // gets the card, so the user chooses to open a page from elsewhere.
+  const resolved = localPreviewTarget(file, cwd || undefined)
+  const candidate = resolved?.path
+  const path =
+    candidate && cwd && isContainedPath(cwd, candidate) && (isDesktopFsRemoteMode() || !deferNetworkPreview(candidate))
+      ? candidate
+      : null
 
   useEffect(() => {
     // Wait for turn settle: mid-stream the file is often mid-write, and a
@@ -79,7 +89,7 @@ function InlineHtmlFile({
 
     let alive = true
 
-    void Promise.resolve(readDesktopFileText(path))
+    void Promise.resolve(readDesktopFileText(path, undefined, { automatic: true, workspaceRoot: cwd }))
       .then(result => {
         if (!alive) {
           return
@@ -102,7 +112,7 @@ function InlineHtmlFile({
     return () => {
       alive = false
     }
-  }, [path, streaming])
+  }, [cwd, path, streaming])
 
   if (!path || failed) {
     return <PreviewAttachment target={file} />

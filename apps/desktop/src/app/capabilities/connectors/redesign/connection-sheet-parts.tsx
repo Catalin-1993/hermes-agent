@@ -29,7 +29,12 @@ import { canReauthenticate, okProbe, type Probe } from '../../mcp/mcp-status'
 import type { McpServersController } from '../../mcp/use-mcp-servers'
 import { type AccountOperation, retryable, syncAccountOperation } from '../data/account-operations'
 import { aliasProblem, type AliasProblem } from '../data/alias'
-import { accountName, type ConnectorPolicyView, connectorToolRows, memberRevision } from '../data/join'
+import {
+  accountName,
+  type ConnectorPolicyView,
+  connectorToolRows,
+  memberRevision
+} from '../data/join'
 import { useConnectorToolsSave, type WriteOutcome } from '../data/mutations'
 import type { ConnectorToolsView } from '../data/queries'
 import { localServerName, localWord } from '../derive'
@@ -54,8 +59,7 @@ const NO_DISABLED_TOOLS: readonly string[] = []
 
 export const CARD = 'conn-card'
 
-export const CARD_TITLE =
-  'conn-sheet-section-title text-[length:var(--portal-type-section-size)] font-medium text-(--portal-text-primary)'
+export const CARD_TITLE = 'conn-sheet-section-title text-[length:var(--portal-type-section-size)] font-medium text-(--portal-text-primary)'
 export const CARD_BODY = 'mt-1 text-[length:var(--portal-type-ui-size)] text-(--portal-text-tertiary)'
 export const PRIMARY_BUTTON =
   'conn-primary w-full bg-(--portal-surface-brand) text-(--portal-text-on-brand) hover:bg-(--portal-surface-brand-hover)'
@@ -95,7 +99,10 @@ export function facetFromMcpAnnotations(annotations?: McpToolAnnotations): ToolF
   return 'unclassified'
 }
 
-export function canReauthenticateLocal(server: McpServerEntry | undefined, local: ConnectorWayLocal | null): boolean {
+export function canReauthenticateLocal(
+  server: McpServerEntry | undefined,
+  local: ConnectorWayLocal | null
+): boolean {
   if (canReauthenticate(server)) {
     return true
   }
@@ -459,11 +466,11 @@ export function AliasEditor({
         </p>
       ) : null}
       <div className="conn-sheet-actions">
-        <Button disabled={busy} loading={busy} size="xs" type="submit">
-          {submitLabel}
-        </Button>
         <Button disabled={busy} onClick={onCancel} size="xs" type="button" variant="text">
           {t.common.cancel}
+        </Button>
+        <Button disabled={busy} loading={busy} size="xs" type="submit">
+          {submitLabel}
         </Button>
       </div>
     </form>
@@ -586,13 +593,20 @@ function RemoveAccountCard({
   const { t } = useI18n()
 
   return (
-    <section aria-label={copy.sheet.removeAccountTitle(alias)} className="conn-inline-danger" role="alertdialog">
+    <section
+      aria-label={copy.sheet.removeAccountTitle(alias)}
+      className="conn-inline-danger"
+      role="alertdialog"
+    >
       <h3 className={CARD_TITLE}>{copy.sheet.removeAccountTitle(alias)}</h3>
       <p className={CARD_BODY}>{copy.sheet.removeAccountBody(appName)}</p>
       <p className={CARD_BODY} data-slot="disconnect-keeps">
         {copy.disconnect.keeps(appName)}
       </p>
       <div className="conn-sheet-actions mt-3">
+        <Button autoFocus disabled={busy} onClick={onCancel} size="xs" variant="outline">
+          {t.common.cancel}
+        </Button>
         <Button
           className="bg-(--portal-surface-danger-solid) text-(--portal-text-on-danger) hover:opacity-90"
           disabled={busy}
@@ -601,9 +615,6 @@ function RemoveAccountCard({
           size="xs"
         >
           {t.connectorsPage.accounts.remove}
-        </Button>
-        <Button autoFocus disabled={busy} onClick={onCancel} size="xs" variant="outline">
-          {t.common.cancel}
         </Button>
       </div>
     </section>
@@ -886,14 +897,14 @@ export function WaitingCard({
         ) : null}
       </div>
       <div className="conn-sheet-actions">
-        <Button className={cn(PRIMARY_BUTTON, 'w-auto')} disabled>
-          {copy.sheet.waitingFor(appName)}
-        </Button>
         {operation !== null || onStopWaiting !== undefined ? (
           <Button onClick={cancel} size="inline" variant="text">
             {copy.sheet.cancelConnection}
           </Button>
         ) : null}
+        <Button className={cn(PRIMARY_BUTTON, 'w-auto')} disabled>
+          {copy.sheet.waitingFor(appName)}
+        </Button>
       </div>
     </section>
   )
@@ -932,14 +943,14 @@ export function SignInFailedCard({
         <p className={CARD_BODY}>{signInFailure(operation) ?? t.connectorsPage.dialog.connectEnded}</p>
       </div>
       <div className="conn-sheet-actions">
+        <Button onClick={onCancel} size="inline" variant="text">
+          {copy.sheet.cancelConnection}
+        </Button>
         {onRetry ? (
           <Button className={cn(PRIMARY_BUTTON, 'w-auto')} disabled={busy} loading={busy} onClick={onRetry}>
             {copy.errors.tryAgain}
           </Button>
         ) : null}
-        <Button onClick={onCancel} size="inline" variant="text">
-          {copy.sheet.cancelConnection}
-        </Button>
       </div>
     </section>
   )
@@ -1048,7 +1059,12 @@ export function AccountSection({
   const noSignIn = taxonomyAppForCard(card)?.noSignIn === true || ctaKind === 'add'
   const localCard =
     local && (localInstalled || card.ways.hosted === null) ? (
-      <LocalServerCard card={card} local={local} onAuthenticate={onAuthenticate} onOpenPlugins={onOpenPlugins} />
+      <LocalServerCard
+        card={card}
+        local={local}
+        onAuthenticate={onAuthenticate}
+        onOpenPlugins={onOpenPlugins}
+      />
     ) : null
 
   const failedCard = retryable(operation) ? (
@@ -1151,6 +1167,7 @@ export interface ToolPermissionsCardProps {
   tools: ConnectorToolsView
 }
 
+
 export function ToolPermissionsCard({
   card,
   connected,
@@ -1173,12 +1190,17 @@ export function ToolPermissionsCard({
       return localTools.rows
     }
 
-    return editable ? connectorToolRows(policy, card.slug, tools.tools) : toolRows(tools.tools, new Set(disabledTools))
+    return editable
+      ? connectorToolRows(policy, card.slug, tools.tools)
+      : toolRows(tools.tools, new Set(disabledTools))
   }, [card.slug, disabledTools, editable, localTools, policy, tools.tools])
 
   const onBySlug = useMemo(() => new Map(rows.map(row => [row.slug, row.on])), [rows])
 
-  const summary = useMemo(() => facetSummary(rows, slug => onBySlug.get(slug) === true), [onBySlug, rows])
+  const summary = useMemo(
+    () => facetSummary(rows, slug => onBySlug.get(slug) === true),
+    [onBySlug, rows]
+  )
 
   const loadingLocal = localTools?.status === 'loading'
   const knownLocalCount = card.ways.local?.fact?.count ?? 0
@@ -1391,6 +1413,9 @@ export function DisconnectModal({
           </Button>
         ) : null}
         <div className="conn-sheet-actions mt-auto pt-6">
+          <Button autoFocus disabled={busy} onClick={onCancel} variant="outline">
+            {copy.disconnect.cancel}
+          </Button>
           <Button
             className="bg-(--portal-surface-danger-solid) text-(--portal-text-on-danger) hover:opacity-90"
             disabled={busy || blocked}
@@ -1398,9 +1423,6 @@ export function DisconnectModal({
             onClick={onConfirm}
           >
             {copy.disconnect.confirm}
-          </Button>
-          <Button autoFocus disabled={busy} onClick={onCancel} variant="outline">
-            {copy.disconnect.cancel}
           </Button>
         </div>
       </div>

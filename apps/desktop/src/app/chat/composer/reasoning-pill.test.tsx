@@ -1,10 +1,11 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { ChatBarState } from '@/app/chat/composer/types'
 import { PRIMARY_SESSION_VIEW, type SessionView, SessionViewProvider } from '@/app/chat/session-view'
 import { applySessionInfoStatePatch, sessionInfoStatePatch } from '@/app/session/hooks/use-message-stream/utils'
+import { PaneVisibleContext } from '@/components/pane-shell/pane-visibility'
 import { createClientSessionState } from '@/lib/chat-runtime'
 import { queryClient } from '@/lib/query-client'
 import {
@@ -217,23 +218,30 @@ describe('ReasoningPill', () => {
     expect(screen.getByTestId('reasoning-pill')).toBeTruthy()
   })
 
-  it('keeps the disclosure caret on ReasoningPill and opens a scoped floating surface in Portal', () => {
-    $shellChoice.set(true)
-
-    render(
-      <SessionViewProvider value={tileView('high', 'high')}>
-        <ReasoningPill disabled={false} model={modelState({ reasoningMenuContent: <div>Direct effort menu</div> })} />
-      </SessionViewProvider>
+  it('closes its menu when the keep-alive pane hides and refuses to open while hidden', async () => {
+    const pill = (visible: boolean) => (
+      <PaneVisibleContext.Provider value={visible}>
+        <SessionViewProvider value={tileView('high', 'high')}>
+          <ReasoningPill
+            disabled={false}
+            model={modelState({ reasoningMenuContent: <div>Effort choices</div> })}
+          />
+        </SessionViewProvider>
+      </PaneVisibleContext.Provider>
     )
 
-    const pill = screen.getByTestId('reasoning-pill')
+    const { rerender } = render(pill(true))
+    const trigger = screen.getByTestId('reasoning-pill')
 
-    expect(pill.querySelector('.portal-composer-pill-caret')).toBeTruthy()
-    fireEvent.pointerDown(pill)
-    fireEvent.click(pill)
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
+    expect(screen.queryByRole('menu')).not.toBeNull()
 
-    const content = pill.ownerDocument.querySelector('[data-slot="dropdown-menu-content"]')
+    rerender(pill(false))
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 
-    expect(content?.getAttribute('data-model-picker-surface')).toBe('true')
+    // The controlled Root stays closed even if a press somehow reaches the
+    // hidden trigger: `open` is false while the pane is hidden.
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 })

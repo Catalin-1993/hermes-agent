@@ -5,15 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Codicon } from '@/components/ui/codicon'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { requestModelOptions } from '@/lib/model-options'
@@ -22,7 +14,6 @@ import { $profiles } from '@/store/profile'
 
 import { cronModelChoiceValue, parseCronModelChoiceValue } from '../cron/cron-job-model'
 import { CATCH_UP_CHOICES, type CatchUpChoice } from '../cron/run-control'
-import { SettingsDisclosure } from '../settings/settings-card'
 
 import { MODEL_DEFAULT, type RoutineDraft } from './routine-draft'
 import { AgentSelect } from './routine-fields'
@@ -193,7 +184,7 @@ interface AdvancedFieldsProps {
   routineId?: string
 }
 
-/** Advanced, collapsed by default: model, missed runs, run limit, remember last run; each description
+/** The rest of the routine form: model, missed runs, run limit, remember last run; each description
  *  in its field's tooltip. */
 export function AdvancedFields({ draft, routineId, scriptOnly, set }: AdvancedFieldsProps) {
   const { t } = useI18n()
@@ -201,76 +192,74 @@ export function AdvancedFields({ draft, routineId, scriptOnly, set }: AdvancedFi
   const copy = useRoutinesCopy()
 
   return (
-    <SettingsDisclosure className="routines-advanced-disclosure" title={copy.advanced}>
-      <div className="routines-advanced">
-        {!scriptOnly && <ModelField onChange={model => set({ model })} value={draft.model} />}
-        <Field
-          htmlFor="routine-catch-up"
-          label={
-            <span className="routines-label-row">
-              {c.catchUpLabel}
-              <InfoTip hint={copy.missedRunsHint} label={c.catchUpLabel} />
-            </span>
-          }
-        >
-          <Select onValueChange={next => set({ catchUp: next as CatchUpChoice })} value={draft.catchUp}>
-            <SelectTrigger id="routine-catch-up">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CATCH_UP_CHOICES.map(choice => (
-                <SelectItem key={choice} value={choice}>
-                  {c.catchUpChoices[choice]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field
-          htmlFor="routine-run-limit"
-          label={
-            <span className="routines-label-row">
-              {copy.runLimit}
-              <InfoTip hint={copy.runLimitHint} label={copy.runLimit} />
-            </span>
-          }
-        >
-          <span className="routines-when-inline">
-            <span>{copy.stopAfter}</span>
-            <Input
-              className="routines-when-number"
-              id="routine-run-limit"
-              inputMode="numeric"
-              min={1}
-              onChange={event => set({ runLimit: event.target.value.replace(/\D/g, '').slice(0, 4) })}
-              placeholder="∞"
-              type="number"
-              value={draft.runLimit}
-            />
-            <span>{copy.runsUnit}</span>
+    <div className="routines-advanced">
+      {!scriptOnly && <ModelField onChange={model => set({ model })} value={draft.model} />}
+      <Field
+        htmlFor="routine-catch-up"
+        label={
+          <span className="routines-label-row">
+            {c.catchUpLabel}
+            <InfoTip hint={copy.missedRunsHint} label={c.catchUpLabel} />
           </span>
-        </Field>
-        {/* A routine that keeps one conversation already reads its earlier runs there. */}
-        {draft.conversation === 'new' && (
-          <div className="routines-label-row">
-            <label className="routines-check">
-              <Checkbox checked={draft.remember} onCheckedChange={next => set({ remember: next === true })} />
-              <span>{copy.rememberLastRun}</span>
-            </label>
-            <InfoTip hint={copy.rememberHint} label={copy.rememberLastRun} />
-          </div>
-        )}
-        {routineId && (
-          <p className="routines-field-note">
-            {copy.routineId}: <code>{routineId}</code>
-          </p>
-        )}
-      </div>
-    </SettingsDisclosure>
+        }
+      >
+        <Select onValueChange={next => set({ catchUp: next as CatchUpChoice })} value={draft.catchUp}>
+          <SelectTrigger id="routine-catch-up">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CATCH_UP_CHOICES.map(choice => (
+              <SelectItem key={choice} value={choice}>
+                {c.catchUpChoices[choice]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field
+        htmlFor="routine-run-limit"
+        label={
+          <span className="routines-label-row">
+            {copy.runLimit}
+            <InfoTip hint={copy.runLimitHint} label={copy.runLimit} />
+          </span>
+        }
+      >
+        <span className="routines-when-inline">
+          <span>{copy.stopAfter}</span>
+          <Input
+            className="routines-when-number"
+            id="routine-run-limit"
+            inputMode="numeric"
+            min={1}
+            onChange={event => set({ runLimit: event.target.value.replace(/\D/g, '').slice(0, 4) })}
+            placeholder="∞"
+            type="number"
+            value={draft.runLimit}
+          />
+          <span>{copy.runsUnit}</span>
+        </span>
+      </Field>
+      {/* A routine that keeps one conversation already reads its earlier runs there. */}
+      {draft.conversation === 'new' && (
+        <div className="routines-label-row" data-sheet-reveal="line">
+          <label className="routines-check">
+            <Checkbox checked={draft.remember} onCheckedChange={next => set({ remember: next === true })} />
+            <span>{copy.rememberLastRun}</span>
+          </label>
+          <InfoTip hint={copy.rememberHint} label={copy.rememberLastRun} />
+        </div>
+      )}
+      {routineId && (
+        <p className="routines-field-note" data-sheet-reveal="line">
+          {copy.routineId}: <code>{routineId}</code>
+        </p>
+      )}
+    </div>
   )
 }
 
-/** Advanced › Model: the configured providers' available models, as the chat picker offers them. */
+/** Model: the configured providers' available models, as the chat picker offers them. */
 function ModelField({ onChange, value }: { onChange: (value: string) => void; value: string }) {
   const copy = useRoutinesCopy()
 
@@ -286,9 +275,7 @@ function ModelField({ onChange, value }: { onChange: (value: string) => void; va
   // A pinned model that has left the catalog stays visible and re-selectable rather than blank.
   const known =
     value === MODEL_DEFAULT ||
-    providers.some(provider =>
-      (provider.models ?? []).some(model => cronModelChoiceValue(provider.slug, model) === value)
-    )
+    providers.some(provider => (provider.models ?? []).some(model => cronModelChoiceValue(provider.slug, model) === value))
 
   return (
     <Field htmlFor="routine-model" label={copy.model}>

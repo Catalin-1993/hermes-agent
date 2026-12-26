@@ -84,7 +84,9 @@ const BUILT_IN_TOOLS = [OVERVIEW_PANE_ID, ...TOOLS]
 
 // The chat's overview, items, browser tabs, and tool-panel plugin panes share one side panel.
 export const isTool = (paneId: string) =>
-  BUILT_IN_TOOLS.includes(paneId) || paneId.startsWith(`${PREVIEW_TILE_PREFIX}:`) || isRegisteredToolPanelPane(paneId)
+  BUILT_IN_TOOLS.includes(paneId) ||
+  paneId.startsWith(`${PREVIEW_TILE_PREFIX}:`) ||
+  isRegisteredToolPanelPane(paneId)
 
 /** True when a layout zone is the consolidated right-hand side panel (never workspace or sessions). */
 export const isSidePanelZone = (panes: readonly string[]) =>
@@ -214,9 +216,7 @@ function replaceRowIn(node: LayoutNode, row: SplitNode, nextRow: SplitNode): Lay
     return nextRow
   }
 
-  return node.type === 'split'
-    ? { ...node, children: node.children.map(child => replaceRowIn(child, row, nextRow)) }
-    : node
+  return node.type === 'split' ? { ...node, children: node.children.map(child => replaceRowIn(child, row, nextRow)) } : node
 }
 
 /** Dock a block as ONE new column beside the ROW that holds the chat. The group-targeted
@@ -570,12 +570,6 @@ function cornerZone(node: LayoutNode): GroupNode | null {
   return null
 }
 
-/** The zone in that corner, whatever it holds: of two chats side by side, only the outer one ends there. */
-export const $windowCornerZone = computed(
-  [$workspaceLayoutView, $hiddenTreePanes, $dismissedPanes, $collapsedTreeSides, $narrowViewport, $registryVersion],
-  tree => (tree ? (cornerZone(tree)?.id ?? null) : null)
-)
-
 /** The side-panel zone that carries the window's own buttons while it is docked (they belong in the window's
  *  top-right corner, not in the chat column beside it). Null while the chat column reaches that corner: the
  *  panel closed or showing as a sheet, or in classic. */
@@ -706,7 +700,9 @@ function showSidePanel(): void {
   // tab too; re-showing the side must bring it back rather than strand it mounted-but-hidden.
   const tree = $layoutTree.get()
   const panel = tree ? toolPanel(tree) : null
-  const pluginPanes = (panel?.panes ?? []).filter(id => isRegisteredToolPanelPane(id) && $hiddenTreePanes.get().has(id))
+  const pluginPanes = (panel?.panes ?? []).filter(
+    id => isRegisteredToolPanelPane(id) && $hiddenTreePanes.get().has(id)
+  )
 
   pluginPanes.forEach(restoreTreePane)
 
@@ -790,8 +786,9 @@ export const $overviewPaneVisible = computed(
 
 /** Key of the contribution currently displayed in the open Overview pane, or null when Overview is
  *  closed or showing the built-in single-agent view. */
-export const $activeOverviewKey = computed([$overviewPaneVisible, $activeOverviewContribution], (open, active) =>
-  open ? (active?.key ?? null) : null
+export const $activeOverviewKey = computed(
+  [$overviewPaneVisible, $activeOverviewContribution],
+  (open, active) => (open ? (active?.key ?? null) : null)
 )
 
 /** Focus a main-area pane in the layout tree and point Overview's active-content tracker at it. */

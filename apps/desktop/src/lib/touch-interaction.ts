@@ -38,8 +38,7 @@ export function isTouchInteraction(event?: Event): boolean {
   }
 
   const input = event as
-    | (Event & { pointerType?: string; sourceCapabilities?: { firesTouchEvents?: boolean } })
-    | undefined
+    (Event & { pointerType?: string; sourceCapabilities?: { firesTouchEvents?: boolean } }) | undefined
 
   if (input?.pointerType) {
     return input.pointerType === 'touch' || input.pointerType === 'pen'

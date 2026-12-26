@@ -99,9 +99,7 @@ export function overlayInstallScript(source: string, session = ++nextOverlaySess
     `if ((window.__hermesAnnotateSession || 0) >= ${session}) return;` +
     `window.__hermesAnnotateSession = ${session};` +
     'if (window.__hermesAnnotate) window.__hermesAnnotate.teardown();' +
-    'var api=' +
-    source +
-    ';window.__hermesAnnotate=api;api.install();})()'
+    'var api=' + source + ';window.__hermesAnnotate=api;api.install();})()'
   )
 }
 

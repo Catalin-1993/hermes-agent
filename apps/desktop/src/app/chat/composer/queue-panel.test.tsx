@@ -82,16 +82,25 @@ describe('QueuePanel expandable previews', () => {
   })
 })
 
+describe('QueuePanel automatic rows', () => {
+  it('marks what the gateway queued itself, in the row and in the collapsed header', async () => {
+    renderPanel([entry('mine', 'my follow-up'), { ...entry('wake', '[Background process proc_1 heartbeat]'), automatic: true }])
+
+    fireEvent.click(await screen.findByRole('button', { name: '2 Queued · 1 automatic' }))
+
+    const row = (text: string) => screen.getByText(text).closest('[data-slot="status-row"]')
+    expect(row('[Background process proc_1 heartbeat]')?.textContent).toContain('Automatic, not from you')
+    expect(row('my follow-up')?.textContent).not.toContain('Automatic')
+  })
+})
+
 // #134889 NF2: after the gateway is killed mid-turn, owner recovery fences the turn `unknown` and
 // pauses the FIFO behind it. The Discard choice lived inside the collapsed queue section, so the
 // chat showed only "1 Queued" (then "2 Queued" for a follow-up) with no reason and no action.
 describe('QueuePanel lost turn', () => {
   it('shows the lost turn and its Discard without expanding, and names the pause', async () => {
     const onDiscardLost = vi.fn()
-    renderPanel(
-      [{ ...entry('lost', 'doomed turn'), serverStatus: 'unknown' }, entry('next', 'follow up')],
-      onDiscardLost
-    )
+    renderPanel([{ ...entry('lost', 'doomed turn'), serverStatus: 'unknown' }, entry('next', 'follow up')], onDiscardLost)
 
     expect(await screen.findByText('Turn lost during restart')).toBeTruthy()
     expect(screen.getByRole('button', { name: /2 queued — paused/i })).toBeTruthy()

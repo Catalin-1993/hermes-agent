@@ -10,16 +10,7 @@
 
 import { useStore } from '@nanostores/react'
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  type ComponentProps,
-  type CSSProperties,
-  type ReactNode,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef
-} from 'react'
+import { type ComponentProps, type CSSProperties, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import { formatRefValue } from '@/components/assistant-ui/directive-text'
@@ -141,7 +132,13 @@ import { FileActionDialogs } from '../right-sidebar/file-actions'
 import { RemoteFolderPicker } from '../right-sidebar/files/remote-picker'
 import { resetProjectTreeState } from '../right-sidebar/files/use-project-tree'
 import { closeAllTerminals } from '../right-sidebar/terminal/terminals'
-import { CRON_ROUTE, routeSessionId, sessionRoute, SETTINGS_ROUTE, syncWorkspaceRoute } from '../routes'
+import {
+  CRON_ROUTE,
+  routeSessionId,
+  sessionRoute,
+  SETTINGS_ROUTE,
+  syncWorkspaceRoute
+} from '../routes'
 import { SessionImportView } from '../session-import'
 import { SessionPickerOverlay } from '../session-picker-overlay'
 import { SessionSwitcher } from '../session-switcher'
@@ -433,7 +430,8 @@ function openStoredSessionFromWiring(
   sessionId: string,
   session: SessionInfo | SessionOwner | undefined,
   navigate: OpenSessionNavigate,
-  runtimeIdByStoredSessionId: Map<string, string>
+  runtimeIdByStoredSessionId: Map<string, string>,
+  intent: 'in-place' | 'sidebar' = 'in-place'
 ): void {
   // An omitted row still has durable metadata in the unified list; resolve it
   // before deciding the owner and whether a speculative read is safe.
@@ -453,9 +451,11 @@ function openStoredSessionFromWiring(
   if (sessionId && hasExplicitOwner && !alreadyWarm && !alreadyOpen && sessionOwnerOpenable(sessionId, ownerRoute)) {
     void Promise.resolve()
       .then(() =>
-        getLatestSessionMessages(sessionId, transcriptRestScope(ownerRoute, listedRow, ambientResumeConnectionId()), {
-          handoff: 'seed'
-        })
+        getLatestSessionMessages(
+          sessionId,
+          transcriptRestScope(ownerRoute, listedRow, ambientResumeConnectionId()),
+          { handoff: 'seed' }
+        )
       )
       .catch(() => undefined)
   }
@@ -470,7 +470,7 @@ function openStoredSessionFromWiring(
   openSession(
     sessionId,
     navigate,
-    'in-place',
+    intent,
     ownerRoute ? { ownerRoute, workspaceMode: 'sessions' } : { workspaceMode: 'sessions' }
   )
 }
@@ -1132,10 +1132,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   // close GESTURE (⌘-click / middle-click) — the strip reads the closer, not
   // the `uncloseable` flag, so the pane stays undismissable either way.
   useEffect(() => {
-    registerPaneCloser(
-      'workspace',
-      () => void closeWorkspaceTab((id, owner) => promoteSessionToMain(id, navigate, owner))
-    )
+    registerPaneCloser('workspace', () => void closeWorkspaceTab((id, owner) => promoteSessionToMain(id, navigate, owner)))
 
     return () => registerPaneCloser('workspace')
   }, [navigate])
@@ -1217,10 +1214,9 @@ export function ContribWiring({ children }: { children: ReactNode }) {
     onReload: reloadFromMessage,
     onRemoveAttachment: id => void composer.removeAttachment(id),
     onRestoreToMessage: restoreToMessage,
-    // Already on screen (open tile, or the main session)? Jump to its tab;
-    // otherwise load it into main. Same owner-aware door every other session
-    // link uses (openStoredSession).
-    onResumeSession: openStoredSession,
+    // Only a sidebar row targets the last chat split; Cron and Command Center still open in main.
+    onResumeSession: (id, row) =>
+      openStoredSessionFromWiring(id, row, navigate, runtimeIdByStoredSessionIdRef.current, 'sidebar'),
     onRetryResume: sessionId => retryManualRouteResume(resumeSession, sessionId),
     onSteer: steerPrompt,
     onStartVoiceChat: said => createBackendSessionForSend(said, { voiceChat: said }),
@@ -1263,12 +1259,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
 
   const terminalNode = useMemo(() => <TerminalSurface />, [])
 
-  const { statusbarNode, systemStatusNode, globalNavNode } = useStatusbarSurfaces(
-    actions,
-    agentsOpen,
-    chatOpen,
-    commandCenterOpen
-  )
+  const { statusbarNode, systemStatusNode, globalNavNode } = useStatusbarSurfaces(actions, agentsOpen, chatOpen, commandCenterOpen)
 
   // The gateway instance + all chat reactivity are subscribed inside
   // ChatRoutesSurface / ChatView.

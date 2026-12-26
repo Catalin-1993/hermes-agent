@@ -79,16 +79,6 @@ describe('floating composer focus-follow vs transcript selection', () => {
     expect(focusin).toHaveBeenCalledTimes(1)
   })
 
-  it('still focuses the composer on pointermove when nothing is selected outside it', () => {
-    const { editor } = mount()
-    unregister = registerFloatingComposer('surface-1', { groupId: 'g1', target: 'main' })
-
-    expect(window.getSelection()!.rangeCount).toBe(0)
-    movePointerOver(editor)
-
-    expect(document.activeElement).toBe(editor)
-  })
-
   it.each(['touch', 'pen'])('keeps %s transcript gestures from focusing the composer', pointerType => {
     // Touch handling is the browser-hosted Desktop's.
     document.documentElement.dataset.hermesDesktopHost = 'browser'
@@ -96,9 +86,7 @@ describe('floating composer focus-follow vs transcript selection', () => {
     unregister = registerFloatingComposer('surface-1', { groupId: 'g1', target: 'main' })
 
     button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType, clientX: 12, clientY: 20 }))
-    button.dispatchEvent(
-      new PointerEvent('pointermove', { bubbles: true, pointerType, buttons: 0, clientX: 13, clientY: 21 })
-    )
+    button.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType, buttons: 0, clientX: 13, clientY: 21 }))
     button.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType }))
     expect(document.activeElement).not.toBe(editor)
 

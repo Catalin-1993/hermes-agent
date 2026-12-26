@@ -19,6 +19,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { hostHas } from '@/lib/host-capabilities'
+import { connectionMachineName } from '@/lib/machine-label'
 import { resolveProfileColor } from '@/lib/profile-color'
 import {
   $activeConnectionId,
@@ -126,6 +127,12 @@ export function ProfileSwitcher({ menuPlace = null }: { menuPlace?: HTMLElement 
 
   const connections = registry?.connections
   const rowFacts = useMachineRowFactsOf()
+  const activeMachineName = connectionMachineName({
+    connectionId: activeConnectionId,
+    connections,
+    isActiveConnection: true,
+    sources: roster?.sources
+  })
 
   const restGroups = useMemo(
     () =>
@@ -196,9 +203,13 @@ export function ProfileSwitcher({ menuPlace = null }: { menuPlace?: HTMLElement 
     })
   }
 
-  const triggerLabel = showAll ? p.allProfiles : active ? agentTitle(active) : p.title
+  const triggerLabel = showAll
+    ? p.allProfiles
+    : active
+      ? agentTitle(active, active.is_default ? activeMachineName : null)
+      : p.title
 
-  const photo = active && !showAll ? (avatars[active.name] ?? null) : null
+  const photo = active ? (avatars[active.name] ?? null) : null
 
   const choosePhoto = async (file: File | undefined) => {
     const image = file && active ? await avatarFromFile(file) : null
@@ -271,7 +282,7 @@ export function ProfileSwitcher({ menuPlace = null }: { menuPlace?: HTMLElement 
                   connectionId={profile.is_default ? activeConnectionId : namedConnectionId}
                   isDefault={profile.is_default}
                   key={profile.name}
-                  label={agentTitle(profile)}
+                  label={agentTitle(profile, profile.is_default ? activeMachineName : null)}
                   launchMenu={browserHost}
                   name={profile.name}
                   onEdit={

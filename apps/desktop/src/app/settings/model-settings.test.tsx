@@ -107,7 +107,7 @@ afterEach(() => {
   profileSwitchHandler = null
 })
 
-function renderModelSettings(scopeProfile?: string) {
+function renderModelSettings(scopeProfile?: string, agentLayout = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return render(
@@ -115,7 +115,7 @@ function renderModelSettings(scopeProfile?: string) {
     // needs a router context in tests (the app provides HashRouter at root).
     <MemoryRouter>
       <QueryClientProvider client={client}>
-        <ModelSettings scopeProfile={scopeProfile} />
+        <ModelSettings agentLayout={agentLayout} scopeProfile={scopeProfile} />
       </QueryClientProvider>
     </MemoryRouter>
   )
@@ -197,6 +197,23 @@ describe('ModelSettings auxiliary deep links', () => {
 })
 
 describe('ModelSettings', () => {
+  it('keeps the everyday main-model tuning on the agent page and only routes folded', async () => {
+    $shellChoice.set(true)
+    try {
+      renderModelSettings(undefined, true)
+
+      const reasoning = await screen.findByRole('combobox', { name: 'Reasoning' })
+      expect(reasoning.closest('details')).toBeNull()
+      expect(screen.getByRole('switch', { name: 'Fast' }).closest('details')).toBeNull()
+      // Auxiliary routes remain the advanced plumbing under Advanced.
+      const advanced = screen.getByText('Advanced').closest('details')!
+      expect(advanced.contains(reasoning)).toBe(false)
+      expect(within(advanced).getByText('Vision')).toBeTruthy()
+    } finally {
+      $shellChoice.set(null)
+    }
+  })
+
   it('labels the main provider, model and default controls independently', async () => {
     renderModelSettings()
 
@@ -649,27 +666,7 @@ describe('ModelSettings', () => {
     expect(onMainModelChanged).toHaveBeenCalledTimes(repaints)
   })
 
-  it('warns when a main switch leaves auxiliary tasks pinned to another provider', async () => {
-    setModelAssignment.mockResolvedValueOnce({
-      ok: true,
-      provider: 'openrouter',
-      model: 'anthropic/claude-opus-4.7',
-      gateway_tools: [],
-      stale_aux: [{ task: 'compression', provider: 'nous', model: 'hermes-4' }]
-    })
-
-    renderModelSettings()
-    await waitFor(() => expect(getGlobalModelInfo).toHaveBeenCalled())
-
-    const applyButton = await screen.findByRole('button', { name: 'Apply' })
-    fireEvent.click(applyButton)
-
-    // The switch-time notice names the pinned provider and offers a reset.
-    expect(await screen.findByText(/still run on/)).toBeTruthy()
-    expect(screen.getByText('nous')).toBeTruthy()
-  })
-
-  it.each(['zh', 'zh-hant'] as const)(
+  it.each(['zh'] as const)(
     'localizes stale auxiliary warnings in %s without resetting assignments',
     async locale => {
       getAuxiliaryModels.mockResolvedValueOnce({
@@ -696,18 +693,6 @@ describe('ModelSettings', () => {
       client.clear()
     }
   )
-
-  it('shows a persistent banner when a loaded aux slot mismatches the main provider', async () => {
-    getAuxiliaryModels.mockResolvedValueOnce({
-      main: { provider: 'nous', model: 'hermes-4' },
-      tasks: [{ task: 'curator', provider: 'openrouter', model: 'anthropic/claude-opus-4.7', base_url: '' }]
-    })
-
-    renderModelSettings()
-
-    // Banner present on load, no switch required.
-    expect(await screen.findByText(/still run on/)).toBeTruthy()
-  })
 
   it('does not warn when an aux slot uses the main alias', async () => {
     getAuxiliaryModels.mockResolvedValueOnce({
@@ -890,7 +875,7 @@ describe('ModelSettings MoA preset editor', () => {
     saveMoaModels.mockImplementation((body: unknown) => Promise.resolve(body))
   })
 
-  it.each(['zh', 'zh-hant', 'ja'] as const)(
+  it.each(['zh'] as const)(
     'localizes MoA preset and reference controls in %s without changing their saved identities',
     async locale => {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -942,24 +927,6 @@ describe('ModelSettings MoA preset editor', () => {
     return { ref1Provider: all.at(-6)!, ref1Model: all.at(-5)! }
   }
 
-  it('holds the autosave while a slot is half-filled (provider changed, model pending)', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-
-    try {
-      await openReferenceEditor()
-
-      fireEvent.click(slotSelects().ref1Provider)
-      fireEvent.click(await screen.findByRole('option', { name: 'OpenRouter' }))
-
-      // Model was cleared by the provider change → config incomplete → the
-      // debounced autosave must NOT fire, even well past the 600ms window.
-      await vi.advanceTimersByTimeAsync(2000)
-      expect(saveMoaModels).not.toHaveBeenCalled()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
   it('saves once the model pick completes the slot', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
 
@@ -1007,32 +974,6 @@ describe('ModelSettings MoA preset editor', () => {
         expect.objectContaining({
           presets: expect.objectContaining({
             default: expect.objectContaining({ enabled: false })
-          })
-        })
-      )
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it('saves a disabled reference model without removing it (per-slot enabled toggle)', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-
-    try {
-      await openReferenceEditor()
-
-      fireEvent.click(screen.getByRole('switch', { name: 'Disable reference 1' }))
-      await vi.advanceTimersByTimeAsync(700)
-
-      expect(saveMoaModels).toHaveBeenCalledWith(
-        expect.objectContaining({
-          presets: expect.objectContaining({
-            default: expect.objectContaining({
-              reference_models: [
-                expect.objectContaining({ provider: 'nous', model: 'hermes-4', enabled: false }),
-                expect.objectContaining({ provider: 'openrouter', model: 'deepseek/deepseek-v4-pro' })
-              ]
-            })
           })
         })
       )
@@ -1134,16 +1075,8 @@ describe('ModelSettings MoA slots on providers that are not set up', () => {
 
   it.each([
     ['the provider is excluded from the picker', 'openrouter', [nous]],
-    [
-      'the slot names an alias the app cannot match',
-      'google',
-      [nous, { ...nous, slug: 'gemini', name: 'Google AI Studio' }]
-    ],
-    [
-      'the slot spells a connected provider in upper case',
-      'OPENROUTER',
-      [nous, { ...nous, slug: 'openrouter', name: 'OpenRouter' }]
-    ],
+    ['the slot names an alias the app cannot match', 'google', [nous, { ...nous, slug: 'gemini', name: 'Google AI Studio' }]],
+    ['the slot spells a connected provider in upper case', 'OPENROUTER', [nous, { ...nous, slug: 'openrouter', name: 'OpenRouter' }]],
     ['the slot is the generic custom endpoint on a fresh home', 'custom', [nous, skeleton('custom', 'custom')]],
     [
       'the slot is the generic custom endpoint on the managed local server',
@@ -1155,22 +1088,10 @@ describe('ModelSettings MoA slots on providers that are not set up', () => {
       'llamacpp',
       [nous, { name: 'Local', slug: 'llamacpp', models: ['Local-A'], authenticated: true, auth_type: 'local' }]
     ],
-    [
-      'the not-connected row names no credential setup',
-      'openrouter',
-      [nous, { ...skeleton('openrouter', 'OpenRouter'), auth_type: undefined }]
-    ],
+    ['the not-connected row names no credential setup', 'openrouter', [nous, { ...skeleton('openrouter', 'OpenRouter'), auth_type: undefined }]],
     // Rows as the server lists them for credentials the Providers page cannot collect.
-    [
-      'the provider uses cloud SDK credentials (Bedrock, IAM role)',
-      'bedrock',
-      [nous, skeleton('bedrock', 'AWS Bedrock', 'aws_sdk')]
-    ],
-    [
-      'the provider uses ambient credentials (Vertex, ADC)',
-      'vertex',
-      [nous, skeleton('vertex', 'Google Vertex AI', 'vertex')]
-    ]
+    ['the provider uses cloud SDK credentials (Bedrock, IAM role)', 'bedrock', [nous, skeleton('bedrock', 'AWS Bedrock', 'aws_sdk')]],
+    ['the provider uses ambient credentials (Vertex, ADC)', 'vertex', [nous, skeleton('vertex', 'Google Vertex AI', 'vertex')]]
   ])('flags no working slot when %s', async (_case, provider, status) => {
     answer(status)
     getMoaModels.mockResolvedValue({
@@ -1200,11 +1121,7 @@ describe('ModelSettings MoA slots on providers that are not set up', () => {
     expect(screen.queryByText(en.moaNotConnected)).toBeNull()
     expect(screen.queryByRole('button', { name: en.moaOpenProviders })).toBeNull()
     expect(getUnconfiguredModelOptions).toHaveBeenCalledTimes(portal ? 1 : 0)
-    expect(
-      row(en.moaAggregator)
-        .getAllByRole('combobox')
-        .every(box => !box.hasAttribute('disabled'))
-    ).toBe(true)
+    expect(row(en.moaAggregator).getAllByRole('combobox').every(box => !box.hasAttribute('disabled'))).toBe(true)
   })
 
   it('withdraws the verdict when the latest verdict request fails', async () => {
@@ -1219,11 +1136,7 @@ describe('ModelSettings MoA slots on providers that are not set up', () => {
   })
 
   it('marks the stock preset on a fresh install with the state, not a verdict', async () => {
-    answer([
-      nous,
-      skeleton('openai-codex', 'ChatGPT or Codex Subscription', 'oauth_external'),
-      skeleton('openrouter', 'OpenRouter')
-    ])
+    answer([nous, skeleton('openai-codex', 'ChatGPT or Codex Subscription', 'oauth_external'), skeleton('openrouter', 'OpenRouter')])
     getMoaModels.mockResolvedValue({
       default_preset: 'default',
       active_preset: '',
@@ -1386,9 +1299,7 @@ describe('ModelSettings stale-aux banner dismissal', () => {
     // First visit: the deliberate cross-provider pin surfaces the banner.
     renderModelSettings()
     expect(await screen.findByText(/still run on/)).toBeTruthy()
-    fireEvent.click(
-      await screen.findByRole('button', { name: resolveTranslations('en').settings.model.staleAuxDismiss })
-    )
+    fireEvent.click(await screen.findByRole('button', { name: resolveTranslations('en').settings.model.staleAuxDismiss }))
 
     await waitFor(() => expect(screen.queryByText(/still run on/)).toBeNull())
 

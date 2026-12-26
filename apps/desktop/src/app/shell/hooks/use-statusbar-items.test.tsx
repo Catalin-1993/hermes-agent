@@ -30,7 +30,11 @@ import {
 } from '@/store/session'
 import { $focusedTreePaneId as $focusedTreePaneIdMock } from '@/store/session-focus'
 import { $sessionStates, $sessionTiles } from '@/store/session-states'
-import { $statusbarHiddenIds, $statusbarVisible, setStatusbarItemVisible } from '@/store/statusbar-prefs'
+import {
+  $statusbarHiddenIds,
+  $statusbarVisible,
+  setStatusbarItemVisible
+} from '@/store/statusbar-prefs'
 import {
   $backendUpdateApply,
   $backendUpdateStatus,
@@ -456,10 +460,15 @@ describe('context meter beside an agentless breakdown', () => {
     expect(isValidElement<{ breakdown: ContextBreakdown | null }>(panel) && panel.props.breakdown).toBe(agentless)
   })
 
-  it("never borrows another session's reading from the global usage", async () => {
-    const item = await contextItem({ calls: 0, input: 0, output: 0, total: 0 })
+  it('shows only estimated prompt tokens when neither the window nor a live reading is known', async () => {
+    const item = await contextItem({ calls: 0, input: 1_900_000, output: 100_000, total: 2_000_000 })
 
-    expect(item?.label).not.toBe(usageContextLabel(measured))
+    expect(item?.label).toBe('~3.2k tok')
+    expect(item?.detail).toBeUndefined()
+    const content = item?.menuContent
+    const panel = render(typeof content === 'function' ? content(vi.fn()) : content)
+    expect(panel.container.textContent).toContain('~3.2k tok')
+    expect(panel.container.textContent).not.toContain('0% Full')
   })
 })
 
@@ -621,9 +630,7 @@ describe('backend statusbar pill when /api/status reports an unknown version', (
 const EMPTY_USAGE = { calls: 0, input: 0, output: 0, total: 0 }
 const SESSION_GAUGE = { id: 'day', label: 'today', resets_at_ms: null, used_bp: 1_000 }
 const WINDOW_PLAN: PlanUsage = {
-  gauges: [
-    { label: 'day', left_fraction: 0.58, resets_at_ms: 4_000_000_000_000, scope: 'all', style: 'green', title: 'today' }
-  ],
+  gauges: [{ label: 'day', left_fraction: 0.58, resets_at_ms: 4_000_000_000_000, scope: 'all', style: 'green', title: 'today' }],
   kind: 'usage_window'
 }
 

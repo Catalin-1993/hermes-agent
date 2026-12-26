@@ -2,8 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 
 import { createCronJob, type CronJob, getAutomationBlueprints, updateCronJob } from '@/hermes'
 import { useI18n } from '@/i18n'
-import { firstRunText, nextFirstRun } from '@/lib/routine-first-run'
-import { notify } from '@/store/notifications'
 
 import { createPayload, type DraftError, type RoutineDraft, updatePayload, validateDraft } from './routine-draft'
 import { routineTitle } from './routine-model'
@@ -43,23 +41,6 @@ export function saveRoutine(job: CronJob | null, draft: RoutineDraft, source: Ro
       ? updateCronJob(job.id, updatePayload(draft, job), source.scopeFor(job))
       : createCronJob(createPayload(draft), source.createScope(draft.profile))
   )
-}
-
-/** "Created", with when the new routine first runs (rev 1406:24302). */
-export function useAnnounceCreated(): (saved: CronJob, draft: RoutineDraft) => void {
-  const { locale, t } = useI18n()
-  const copy = useRoutinesCopy()
-
-  return (saved, draft) => {
-    const first = nextFirstRun(draft.pick, Date.now())
-    const when = first ? copy.firstRun(firstRunText(first, locale, Date.now())) : ''
-
-    notify({
-      kind: 'success',
-      message: [routineTitle(saved), when].filter(Boolean).join(' · '),
-      title: t.cron.created
-    })
-  }
 }
 
 /** Create a routine where the page shows it: made and open, which says it all (no notice over the page's chat bar). Null when a switch made the answer stale. */

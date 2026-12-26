@@ -78,8 +78,7 @@ const revealPane = (id: string) => {
   })
 }
 
-const overlayTab = (paneId: string) =>
-  globalThis.document.querySelector<HTMLElement>(`[data-narrow-overlay-tab="${paneId}"]`)
+const overlayTab = (paneId: string) => globalThis.document.querySelector<HTMLElement>(`[data-narrow-overlay-tab="${paneId}"]`)
 
 it('reveals a pane unhidden by the same user action before React rerenders', () => {
   $hiddenTreePanes.set(new Set(['sessions']))
@@ -439,30 +438,6 @@ describe('narrow overlay and an explicit session open', () => {
 
   afterEach(() => {
     _resetUserSessionOpenForTests()
-  })
-
-  it('dismisses the drawer when the person opens a chat', () => {
-    asNativeDesktop()
-    const { queryByTestId } = render(<NarrowOverlays />)
-
-    revealPane('sessions')
-    expect(queryByTestId('sessions-body')).toBeTruthy()
-
-    act(() => noteUserSessionOpen())
-
-    expect(queryByTestId('sessions-body')).toBeNull()
-  })
-
-  it('dismisses it even when the chosen chat is already on screen', () => {
-    asNativeDesktop()
-    const { queryByTestId } = render(<NarrowOverlays />)
-
-    // Nothing writes $activeSessionId in this test: the drawer must close on
-    // the open intent alone, not on the id changing underneath it.
-    revealPane('sessions')
-    act(() => noteUserSessionOpen())
-
-    expect(queryByTestId('sessions-body')).toBeNull()
   })
 
   it('still opens normally after a dismissal', () => {

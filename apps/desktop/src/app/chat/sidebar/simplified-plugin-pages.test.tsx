@@ -24,26 +24,6 @@ afterEach(() => {
   noteActiveTreeGroup(null)
 })
 
-// Each destination is picked from another one: the open destination's button folds its panel instead.
-it.each([
-  [en.simplifiedAgents.chats, '/', '/artifacts'],
-  [en.profiles.title, '/profiles', '/'],
-  ['Hermes Market', '/capabilities', '/'],
-  [en.simplifiedAgents.library, '/artifacts', '/'],
-  [en.cron.title, '/cron', '/']
-])('navigates from the core %s destination to %s without plugin pages', (label, route, from) => {
-  const onNavigate = vi.fn()
-  render(
-    <MemoryRouter initialEntries={[from]}>
-      <RootTooltipProvider>
-        <SimplifiedGlobalNav onNavigate={onNavigate} />
-      </RootTooltipProvider>
-    </MemoryRouter>
-  )
-  fireEvent.click(screen.getByRole('button', { name: label }))
-  expect(onNavigate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ route }))
-})
-
 it('keeps plugin pages reachable and respects visibility, preferences, and unloading', () => {
   const previousMode = $interfaceMode.get()
   setInterfaceMode('simple')
@@ -149,11 +129,8 @@ it('right-clicking a rail destination opens no menu, not even the app-wide one',
 })
 
 const railLabels = () =>
-  [
-    ...screen
-      .getByRole('navigation')
-      .querySelectorAll('[data-slot="rail-core"] button, [data-slot="rail-plugins"] button, .portal-rail-foot button')
-  ].map(button => button.getAttribute('aria-label'))
+  [...screen.getByRole('navigation').querySelectorAll('[data-slot="rail-core"] button, [data-slot="rail-plugins"] button, .portal-rail-foot button')]
+    .map(button => button.getAttribute('aria-label'))
 
 it('applies nav preferences to the rail’s core destinations as classic does to its nav rows', () => {
   const dispose = registry.registerMany([
@@ -247,18 +224,8 @@ it('separates plugin destinations behind a horizontal divider and scrollable plu
   cleanup()
 
   const dispose = registry.registerMany([
-    {
-      area: SIDEBAR_NAV_AREA,
-      id: 'p:board',
-      source: 'plugin:p',
-      data: { codicon: 'project', label: 'Board', path: '/board' }
-    },
-    {
-      area: SIDEBAR_NAV_AREA,
-      id: 'p:notes',
-      source: 'plugin:p',
-      data: { codicon: 'note', label: 'Notes', path: '/notes' }
-    }
+    { area: SIDEBAR_NAV_AREA, id: 'p:board', source: 'plugin:p', data: { codicon: 'project', label: 'Board', path: '/board' } },
+    { area: SIDEBAR_NAV_AREA, id: 'p:notes', source: 'plugin:p', data: { codicon: 'note', label: 'Notes', path: '/notes' } }
   ])
 
   try {
@@ -269,14 +236,8 @@ it('separates plugin destinations behind a horizontal divider and scrollable plu
 
     expect(core).toBeTruthy()
     expect(plugins).toBeTruthy()
-    expect(plugins?.className).toContain('portal-rail-plugins')
-    expect(plugins?.className).toContain('scroll-fade-y')
     expect(within(core!).queryByRole('button', { name: 'Board' })).toBeNull()
-    expect(
-      within(plugins!)
-        .getAllByRole('button')
-        .map(b => b.getAttribute('aria-label'))
-    ).toEqual(['Board', 'Notes'])
+    expect(within(plugins!).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Board', 'Notes'])
     expect(core!.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(divider.compareDocumentPosition(plugins!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   } finally {

@@ -2,12 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { setApiRequestConnection, setApiRequestProfile } from '@/api/client'
-import type {
-  DesktopUpdatePrestagePreference,
-  DesktopUpdateStatus,
-  DesktopVersionInfo,
-  HermesConnection
-} from '@/global'
+import type { DesktopUpdatePrestagePreference, DesktopUpdateStatus, DesktopVersionInfo, HermesConnection } from '@/global'
 import { I18nProvider } from '@/i18n'
 import { en } from '@/i18n/en'
 import { $confirmRequest, settleConfirm } from '@/store/confirm'
@@ -87,9 +82,7 @@ vi.mock('@/store/updates', async (): Promise<Record<string, unknown>> => {
     refreshDesktopVersion: vi.fn<() => Promise<DesktopVersionInfo | null>>().mockResolvedValue(null),
     refreshPrestagePreference: vi.fn<() => Promise<DesktopUpdatePrestagePreference | null>>().mockResolvedValue(null),
     setBackendUpdateChannel: vi.fn<() => Promise<DesktopUpdateStatus | null>>().mockResolvedValue(null),
-    setPrestagePreference: vi
-      .fn<(enabled: boolean) => Promise<DesktopUpdatePrestagePreference | null>>()
-      .mockResolvedValue(null),
+    setPrestagePreference: vi.fn<(enabled: boolean) => Promise<DesktopUpdatePrestagePreference | null>>().mockResolvedValue(null),
     setUpdateChannel: vi.fn<() => Promise<DesktopUpdateStatus | null>>().mockResolvedValue(null),
     openUpdateOverlayFor: vi.fn(),
     openUpdatesWindow: vi.fn(),
@@ -403,23 +396,9 @@ describe('AboutSettings', (): void => {
       $connectionsRegistry.set({ connections, primary: 'local', version: 2 } as never)
 
     const FLEET = [
-      {
-        id: 'studio',
-        kind: 'remote',
-        label: 'Studio box',
-        tokenPreview: null,
-        tokenSet: true,
-        url: 'http://studio:9119'
-      },
+      { id: 'studio', kind: 'remote', label: 'Studio box', tokenPreview: null, tokenSet: true, url: 'http://studio:9119' },
       { id: 'local', kind: 'local', label: 'This device', tokenPreview: null, tokenSet: false },
-      {
-        id: 'lab',
-        kind: 'cloud',
-        label: 'Cloud box',
-        tokenPreview: null,
-        tokenSet: true,
-        url: 'https://lab.agents.nousresearch.com'
-      }
+      { id: 'lab', kind: 'cloud', label: 'Cloud box', tokenPreview: null, tokenSet: true, url: 'https://lab.agents.nousresearch.com' }
     ]
 
     const rowTitles = (container: HTMLElement) =>
@@ -471,15 +450,7 @@ describe('AboutSettings', (): void => {
       $connection.set({ ...connection('remote'), connectionId: 'studio' })
       // An earlier answer said current; the live check (say, after a channel switch) has a release waiting.
       $machineVersions.set({
-        studio: {
-          behind: false,
-          checked: true,
-          cloud: false,
-          current: '1.0.3',
-          state: 'known',
-          target: null,
-          updatable: true
-        }
+        studio: { behind: false, checked: true, cloud: false, current: '1.0.3', state: 'known', target: null, updatable: true }
       })
       $backendUpdateStatus.set({ supported: true, behind: 2, currentVersion: '1.0.3', latestTag: 'v1.0.4' })
       const { container } = render(<AboutSettings />)
@@ -592,82 +563,6 @@ describe('AboutSettings', (): void => {
         expect(notifyError).toHaveBeenCalledWith(diskError, en.settings.about.prestageFailed)
         expect(refreshPrestagePreference).toHaveBeenCalledTimes(1)
       })
-    })
-
-    it('renders the read-only packaged channel row with side-by-side links in the Version card', (): void => {
-      const about = en.settings.about.channel
-      $desktopVersion.set({
-        ...$desktopVersion.get()!,
-        payload: 'bundled',
-        updateMechanism: 'electron-updater',
-        channel: 'stable'
-      })
-      $updateStatus.set({ supported: true, mechanism: 'electron-updater', channel: 'stable' })
-      const { rerender } = render(<AboutSettings />)
-
-      expect(screen.getByText(about.title)).toBeTruthy()
-      expect(screen.getByText(en.updates.channels.stable)).toBeTruthy()
-      expect(screen.getByText(about.packagedStableDescription)).toBeTruthy()
-      expect(screen.getByRole('link', { name: about.downloadCanary }).getAttribute('href')).toBe(
-        'https://hermes-assets.nousresearch.com/releases/canary/index.html'
-      )
-
-      $desktopVersion.set({
-        ...$desktopVersion.get()!,
-        payload: 'bundled',
-        updateMechanism: 'microsoft-store',
-        channel: 'stable'
-      })
-      $updateStatus.set({ supported: true, mechanism: 'microsoft-store' })
-      rerender(<AboutSettings />)
-
-      expect(screen.getByText(about.packagedStoreDescription)).toBeTruthy()
-      expect(screen.queryByRole('link', { name: about.downloadCanary })).toBeNull()
-      expect(screen.getByRole('link', { name: about.aboutCanary }).getAttribute('href')).toBe(
-        'https://hermesagent.com/docs/getting-started/updating#canary-nightly-builds'
-      )
-
-      $desktopVersion.set({
-        ...$desktopVersion.get()!,
-        payload: 'bundled',
-        updateMechanism: 'electron-updater',
-        channel: 'canary'
-      })
-      $updateStatus.set({ supported: true, mechanism: 'electron-updater', channel: 'canary' })
-      rerender(<AboutSettings />)
-
-      expect(screen.getByText(en.updates.channels.canary)).toBeTruthy()
-      expect(screen.getByText(about.packagedCanaryDescription)).toBeTruthy()
-      expect(screen.getByRole('link', { name: about.downloadStable }).getAttribute('href')).toBe(
-        'https://hermesagent.com/'
-      )
-
-      $desktopVersion.set({
-        ...$desktopVersion.get()!,
-        payload: 'bundled',
-        updateMechanism: 'electron-updater',
-        channel: 'beta'
-      })
-      $updateStatus.set({ supported: true, mechanism: 'electron-updater', channel: 'beta' })
-      rerender(<AboutSettings />)
-
-      expect(screen.getByText('beta')).toBeTruthy()
-      expect(screen.getByText(about.packagedChannelDescription('beta'))).toBeTruthy()
-      expect(screen.getByRole('link', { name: about.downloadStable }).getAttribute('href')).toBe(
-        'https://hermesagent.com/'
-      )
-
-      $desktopVersion.set({
-        ...$desktopVersion.get()!,
-        payload: 'bundled',
-        source: 'commit-build',
-        updateMechanism: 'external',
-        channel: null
-      })
-      $updateStatus.set({ supported: false, mechanism: 'external', reason: 'commit-build' })
-      rerender(<AboutSettings />)
-
-      expect(screen.queryByText(about.title)).toBeNull()
     })
 
     it('lets Webapp users switch a remote source host between Stable, Canary, and Every commit', async (): Promise<void> => {

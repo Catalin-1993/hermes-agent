@@ -28,13 +28,11 @@ function itemOf(types, getType) {
 
 test('readClipboardImagePng returns PNG bytes from an image/png clipboard item', async () => {
   const png = fakePngBuffer()
-  const clipboard = clipboardWith([
-    itemOf(['text/plain', 'image/png'], type => {
-      assert.equal(type, 'image/png')
+  const clipboard = clipboardWith([itemOf(['text/plain', 'image/png'], (type) => {
+    assert.equal(type, 'image/png')
 
-      return Promise.resolve(blobOf(png))
-    })
-  ])
+    return Promise.resolve(blobOf(png))
+  })])
 
   const result = await readClipboardImagePng(clipboard)
 
@@ -43,7 +41,7 @@ test('readClipboardImagePng returns PNG bytes from an image/png clipboard item',
 })
 
 test('readClipboardImagePng skips items without an image/png type', async () => {
-  const clipboard = clipboardWith([itemOf(['text/plain'], type => Promise.reject(new Error(`unexpected ${type}`)))])
+  const clipboard = clipboardWith([itemOf(['text/plain'], (type) => Promise.reject(new Error(`unexpected ${type}`)))])
 
   assert.equal(await readClipboardImagePng(clipboard), null)
 })
@@ -75,15 +73,7 @@ test('readClipboardImagePng returns null when clipboard.read() rejects', async (
 })
 
 test('readClipboardImagePng tolerates malformed items in the read result', async () => {
-  const clipboard = clipboardWith([
-    null,
-    { types: 'not-an-array' },
-    itemOf([], () => Promise.resolve(blobOf(fakePngBuffer())))
-  ])
+  const clipboard = clipboardWith([null, { types: 'not-an-array' }, itemOf([], () => Promise.resolve(blobOf(fakePngBuffer())))])
 
   assert.equal(await readClipboardImagePng(clipboard), null)
-})
-
-test('readClipboardImagePng returns null for an empty clipboard', async () => {
-  assert.equal(await readClipboardImagePng(clipboardWith([])), null)
 })

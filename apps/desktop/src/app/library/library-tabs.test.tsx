@@ -8,7 +8,8 @@ vi.mock('./data', async () => {
 
   return {
     $libraryRevision: atom(0),
-    getLibraryItem: (id: string) => Promise.resolve({ item: { id, kind: 'page', title: `Page ${id}`, trashed_at: null } })
+    getLibraryItem: (id: string) =>
+      Promise.resolve({ item: { id, kind: 'page', title: `Page ${id}`, trashed_at: null } })
   }
 })
 

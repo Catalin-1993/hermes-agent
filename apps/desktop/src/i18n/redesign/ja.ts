@@ -3,8 +3,7 @@ import type { RedesignOverlay } from './types'
 // Japanese wording for the redesigned shell: only the keys whose text differs from the base catalog.
 export const jaRedesign: RedesignOverlay = {
   inbox: {
-    emptyDesc:
-      'この受信トレイには、このエージェントのルーティンがここに送った結果が表示されます。ルーティンの配信設定と最近の実行はルーティンで確認できます。',
+    emptyDesc: 'この受信トレイには、このエージェントのルーティンがここに送った結果が表示されます。ルーティンの配信設定と最近の実行はルーティンで確認できます。',
     newResultsTitle: (count: number) => `ルーティンの新しい結果が ${count} 件あります`
   },
   sharedMetrics: {
@@ -280,12 +279,12 @@ export const jaRedesign: RedesignOverlay = {
       },
       browserRealProfile: {
         description:
-          '既定ブラウザのログイン情報と Cookie を管理されたスナップショットにコピーし、エージェントはそれを使ってブラウジングします。アプリ内ブラウザにもそれでログインします。実際のプロファイルが直接開かれることはありません。新しいチャットに適用されます。',
-        enabledMessage: '新しいチャットは既定ブラウザプロファイルのスナップショットでブラウジングします。',
+          'ブラウザのログイン情報と Cookie を管理されたスナップショットにコピーし、エージェントはそれを使ってブラウジングします。アプリ内ブラウザにもそれでログインします。実際のプロファイルが直接開かれることはありません。新しいチャットに適用されます。',
+        enabledMessage: '新しいチャットはブラウザプロファイルのスナップショットでブラウジングします。',
         disabledMessage:
           'プロファイルのスナップショットは削除され、アプリ内ブラウザもそのログインから外れます。新しいチャットはクリーンなブラウザを使用します。',
         prompt: {
-          body: 'エージェントが既定ブラウザプロファイルのスナップショットでブラウジングできるようにすると、エージェントでもアプリ内ブラウザでも、サイトはログイン済みの状態で開きます。'
+          body: 'エージェントがブラウザプロファイルのスナップショットでブラウジングできるようにすると、エージェントでもアプリ内ブラウザでも、サイトはログイン済みの状態で開きます。'
         }
       }
     }
@@ -606,8 +605,7 @@ export const jaRedesign: RedesignOverlay = {
     },
     approvalMode: {
       perProfile: 'エージェントごと',
-      perProfileDescription:
-        '承認モードはエージェントごとに設定されます。変更するには、対象のエージェントを開いてください。'
+      perProfileDescription: '承認モードはエージェントごとに設定されます。変更するには、対象のエージェントを開いてください。'
     },
     statusbar: {
       gateway: 'マシン',
@@ -690,6 +688,17 @@ export const jaRedesign: RedesignOverlay = {
       targetProfile: profile => `エージェント「${profile}」にインストールします`
     },
     tool: {
+      cronRow: {
+        running: 'ルーティンを設定中',
+        leftOutUnnamed: 'ルーティンは対象外',
+        unnamed: {
+          create: 'ルーティンを設定しました',
+          update: 'ルーティンを更新しました',
+          remove: 'ルーティンを削除しました',
+          pause: 'ルーティンを一時停止しました',
+          resume: 'ルーティンを再開しました'
+        }
+      },
       titles: {
         cronjob: {
           done: 'ルーティン',
@@ -743,7 +752,8 @@ export const jaRedesign: RedesignOverlay = {
       'このアクティブなチャットへの cwd の変更を適用するにはデスクトップバックエンドを再起動してください。',
     sessionExported: 'チャットをエクスポートしました',
     sessionExportFailed: 'チャットをエクスポートできませんでした',
-    sessionOpenFailed: 'このチャットを開けませんでした'
+    sessionOpenFailed: 'このチャットを開けませんでした',
+    sessionReconnectFailed: 'このチャットに再接続できませんでした'
   },
   tips: {
     items: {

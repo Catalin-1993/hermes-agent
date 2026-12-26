@@ -145,7 +145,9 @@ export function NavSpotlight({ anchor, connector = true, dim, railOnly = false, 
 
       const target = located && inLayer(located.box, layer)
       const line =
-        connector && row && target ? connectorPath(inLayer(toBox(row.getBoundingClientRect()), layer), target) : null
+        connector && row && target
+          ? connectorPath(inLayer(toBox(row.getBoundingClientRect()), layer), target)
+          : null
 
       const lit = connector ? null : (located?.element ?? null)
 

@@ -1,6 +1,8 @@
+import { randomUuid } from '@hermes/shared'
 import { useStore } from '@nanostores/react'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
+import { ambientOwnerConnectionId } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -10,24 +12,39 @@ import {
   SheetTitle,
   useSheetExitPayload
 } from '@/components/ui/sheet'
-import type { AutomationBlueprint, CronJob } from '@/hermes'
+import {
+  type AutomationBlueprint,
+  createCronJob,
+  createPausedCronJob,
+  type CronJob,
+  getPausedCronTarget,
+  type PausedCronTarget,
+  updateCronJob
+} from '@/hermes'
 import { useI18n } from '@/i18n'
+import { firstRunText, nextFirstRun } from '@/lib/routine-first-run'
+import { $connectionsRegistry } from '@/store/connection-registry-state'
+import { agentBackendProfile } from '@/store/fleet-roster'
+import { captureIaRecorder } from '@/store/ia-metrics'
 import { $interfaceMode } from '@/store/interface-mode'
 import { notify, notifyError } from '@/store/notifications'
 import { $activeGatewayProfile } from '@/store/profile'
+import { $profileRemoteOverrides } from '@/store/profile-remote-override'
 
 import { jobIsScriptOnly } from '../cron/cron-job-model'
 
 import {
   blankDraft,
+  createPayload,
   type DraftError,
   draftFromJob,
   draftFromTemplate,
   type RoutineDraft,
+  updatePayload,
   validateDraft
 } from './routine-draft'
 import { DeliveryField, ScheduleField } from './routine-fields'
-import { focusDraftError, saveRoutine, useAnnounceCreated, useRoutineTemplates } from './routine-form'
+import { focusDraftError, useRoutineTemplates } from './routine-form'
 import { routineTitle } from './routine-model'
 import {
   AdvancedFields,
@@ -42,14 +59,56 @@ import type { RoutineSource } from './routine-source'
 import { RoutineTemplates } from './routine-templates'
 import { InstructionField, NameField } from './routine-text-fields'
 import { useRoutinesCopy } from './routines-copy'
-import {
-  $routineSheet,
-  closeRoutineSheet,
-  refOf,
-  sameRoutine,
-  selectRoutine,
-  type RoutineSheet as SheetState
-} from './routines-store'
+import { $routineSheet, closeRoutineSheet, refOf, sameRoutine, selectRoutine, type RoutineSheet as SheetState } from './routines-store'
+
+/** A profile alias can be repointed without changing the selected machine's ID. */
+function pausedTarget(source: RoutineSource, profile: string) {
+  const connectionId = source.connectionId ?? ambientOwnerConnectionId() ?? null
+  const backend = agentBackendProfile({ connectionId, profile }) ?? profile
+  const connection = $connectionsRegistry.get()?.connections.find(row => row.id === connectionId)
+  const override = source.connectionId ? null : $profileRemoteOverrides.get()[profile]?.url
+  const key = JSON.stringify([
+    connectionId, connection?.url, connection?.host, connection?.port, connection?.user, override, profile, backend
+  ])
+
+  return key
+}
+
+interface PausedAttempt {
+  id: string
+  target: string
+  resolved?: PausedCronTarget
+}
+
+/** Bind before the first POST, not after its (possibly lost) response. Repeat the read on every retry. */
+async function resolvePausedAttempt(attempt: PausedAttempt, source: RoutineSource, profile: string, changed: string) {
+  if (attempt.target !== pausedTarget(source, profile)) {
+    throw new Error(changed)
+  }
+
+  const current = await getPausedCronTarget(attempt.id, source.createScope(profile))
+  const previous = attempt.resolved
+
+  if (!current?.install_id || !current.profile || attempt.target !== pausedTarget(source, profile)) {
+    throw new Error(changed)
+  }
+
+  if (previous && (current.install_id !== previous.install_id || current.profile !== previous.profile)) {
+    throw new Error(changed)
+  }
+
+  return current
+}
+
+function confirmedPaused(saved: CronJob, profile: string): boolean {
+  return (
+    Boolean(saved?.id) &&
+    saved.profile === profile.trim().toLowerCase() &&
+    saved.state === 'paused' &&
+    saved.enabled === false &&
+    saved.next_run_at === null
+  )
+}
 
 interface RoutineSheetProps {
   source: RoutineSource
@@ -72,7 +131,8 @@ export function RoutineSheet({ onDelete, source }: RoutineSheetProps) {
   const open = sheet.mode === 'create' || editing !== null
   // Opened by a store write, not a Radix trigger: remember what had focus so closing returns there.
   const opener = useRef<HTMLElement | null>(null)
-  const liveKey = editing ? `edit:${editing.id}` : sheet.mode === 'create' ? `create:${sheet.profile ?? ''}` : null
+  // A second opening for the same agent is still a new draft, even during the previous exit animation.
+  const liveKey = useMemo(() => (sheet.mode === 'closed' ? null : randomUuid()), [sheet])
   const { payload: active, release } = useSheetExitPayload<ActiveRoutineSheet>(
     open && liveKey ? { job: editing, key: liveKey, sheet } : null
   )
@@ -126,10 +186,15 @@ function initialDraft(sheet: SheetState, job: CronJob | null, fallbackProfile: s
   return blankDraft((sheet.mode === 'create' && sheet.profile) || fallbackProfile || 'default')
 }
 
+function firstRoutineRecorder(job: CronJob | null, source: RoutineSource) {
+  const firstRoutine = !job && !source.loading && !source.error && source.jobs.length === 0
+
+  return firstRoutine ? captureIaRecorder('click') : null
+}
+
 function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const copy = useRoutinesCopy()
-  const announceCreated = useAnnounceCreated()
   const activeProfile = useStore($activeGatewayProfile)
   const developer = useStore($interfaceMode) === 'advanced'
   const agentChoice = useHasAgentChoice()
@@ -138,6 +203,8 @@ function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
   const [template, setTemplate] = useState<AutomationBlueprint | null>(null)
   const [error, setError] = useState<DraftError | null>(null)
   const [saving, setSaving] = useState(false)
+  // A retry belongs to this draft on this machine, even if its text changes after a lost response.
+  const [staged, setStaged] = useState<null | PausedAttempt>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const templates = useRoutineTemplates(source, draft.profile, !job && start === 'template')
   const set = (patch: Partial<RoutineDraft>) => setDraft(current => ({ ...current, ...patch }))
@@ -158,8 +225,47 @@ function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
     setDraft(current => draftFromTemplate(picked, current))
   }
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault()
+  // The sheet can be replaced without a page or profile switch. Its exit animation keeps this body alive.
+  const ownsSheet = () => $routineSheet.get() === sheet
+
+  async function save(attempt: null | PausedAttempt) {
+    return source.mutate(async isCurrent => {
+      if (job) {
+        return updateCronJob(job.id, updatePayload(draft, job), source.scopeFor(job))
+      }
+
+      const scope = source.createScope(draft.profile)
+      const body = createPayload(draft)
+
+      if (!attempt) {
+        return createCronJob(body, scope)
+      }
+
+      const resolved = await resolvePausedAttempt(attempt, source, draft.profile, copy.pausedTargetChanged)
+
+      if (!isCurrent()) {
+        return null
+      }
+
+      setStaged({ ...attempt, resolved })
+      const saved = await createPausedCronJob(attempt.id, body, scope, resolved)
+
+      if (!confirmedPaused(saved, resolved.profile)) {
+        throw new Error(copy.pauseUnconfirmed)
+      }
+
+      return saved
+    }, ownsSheet)
+  }
+
+  /** Validate and save; `paused` (Save paused) creates the routine paused in the same request. */
+  async function persist(paused: boolean) {
+    if (saving || !ownsSheet()) {
+      return
+    }
+
+    const attempt = staged ?? (paused ? { id: randomUuid(), target: pausedTarget(source, draft.profile) } : null)
+    setStaged(attempt)
     const invalid = validateDraft(draft, job ?? undefined)
     setError(invalid)
 
@@ -170,24 +276,36 @@ function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
     }
 
     setSaving(true)
+    // Saved where the list had none: the first routine (`sticking`), counted under the consent and
+    // profile the save started with.
+    const recordFirstRoutine = firstRoutineRecorder(job, source)
 
     try {
-      const saved = await saveRoutine(job, draft, source)
+      const saved = await save(attempt)
 
-      if (saved) {
-        if (job) {
-          notify({ kind: 'success', message: routineTitle(saved), title: t.cron.updated })
-        } else {
-          announceCreated(saved, draft)
-        }
+      if (saved && ownsSheet()) {
+        recordFirstRoutine?.('ia.sticking.first_routine')
 
+        // A new routine's toast says when it first runs (rev 1406:24302); a paused one, that it waits.
+        const first = job || paused ? null : nextFirstRun(draft.pick, Date.now())
+        const when = paused ? copy.savedPaused : first ? copy.firstRun(firstRunText(first, locale, Date.now())) : ''
+
+        notify({
+          kind: 'success',
+          message: [routineTitle(saved), when].filter(Boolean).join(' · '),
+          title: job ? t.cron.updated : t.cron.created
+        })
         closeRoutineSheet()
         selectRoutine(refOf(saved))
       }
     } catch (err) {
-      notifyError(err, t.cron.failedSave)
+      if (ownsSheet()) {
+        notifyError(err, attempt ? copy.pauseUnconfirmed : t.cron.failedSave)
+      }
     } finally {
-      setSaving(false)
+      if (ownsSheet()) {
+        setSaving(false)
+      }
     }
   }
 
@@ -198,9 +316,17 @@ function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
           <SheetTitle>{job ? copy.editTitle(routineTitle(job)) : copy.createTitle}</SheetTitle>
           <SheetDescription className="sr-only">{job ? routineTitle(job) : copy.emptyDescription}</SheetDescription>
         </SheetHeader>
-        <form className="routines-form" id={ROUTINE_FORM_ID} noValidate onSubmit={submit}>
+        <form
+          className="routines-form"
+          id={ROUTINE_FORM_ID}
+          noValidate
+          onSubmit={event => {
+            event.preventDefault()
+            void persist(staged !== null)
+          }}
+        >
           {agentChoice && (
-            <AgentField locked={Boolean(job)} onChange={profile => set({ profile })} profile={draft.profile} />
+            <AgentField locked={Boolean(job || staged)} onChange={profile => set({ profile })} profile={draft.profile} />
           )}
           {!job && <StartFromField onChange={pickStart} value={start} />}
           {choosing && (
@@ -246,6 +372,8 @@ function RoutineSheetBody({ job, onDelete, sheet, source }: BodyProps) {
             onDelete(job)
           }
         }}
+        onSavePaused={() => void persist(true)}
+        pausedOnly={staged !== null}
         ready={showFields}
         saving={saving}
         source={source}
@@ -278,18 +406,8 @@ function RoutineFields({ developer, draft, error, job, set, source }: FieldsProp
       />
       <ScheduleField invalid={error === 'schedule'} onChange={pick => set({ pick })} pick={draft.pick} />
       {!scriptOnly && <ConversationField onChange={conversation => set({ conversation })} value={draft.conversation} />}
-      <DeliveryField
-        onChange={deliver => set({ deliver })}
-        profile={draft.profile}
-        source={source}
-        value={draft.deliver}
-      />
-      <AdvancedFields
-        draft={draft}
-        routineId={developer && job ? job.id : undefined}
-        scriptOnly={scriptOnly}
-        set={set}
-      />
+      <DeliveryField onChange={deliver => set({ deliver })} profile={draft.profile} source={source} value={draft.deliver} />
+      <AdvancedFields draft={draft} routineId={developer && job ? job.id : undefined} scriptOnly={scriptOnly} set={set} />
     </>
   )
 }

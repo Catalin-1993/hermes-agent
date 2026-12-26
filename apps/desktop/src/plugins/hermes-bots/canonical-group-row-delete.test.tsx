@@ -25,18 +25,13 @@ vi.mock('@hermes/plugin-sdk', async importOriginal => {
       ...sdk.host,
       notify,
       requestProfile,
-      state: {
-        ...sdk.host.state,
-        connectionId: atom<null | string>('local'),
-        gateway: atom('open'),
-        profile: atom('default')
-      }
+      state: { ...sdk.host.state, connectionId: atom<null | string>('local'), gateway: atom('open'), profile: atom('default') }
     },
     usePluginI18n: () => translateBotsIn('en')
   }
 })
 
-import { $canonicalGroupBindings, publishCanonicalGroup } from './canonical-group-registry'
+import { $canonicalGroupBindings, $roomMenuAction, publishCanonicalGroup } from './canonical-group-registry'
 import { renderGatewayRooms } from './gateway-group-rooms-test-harness'
 import { $groupChatWorkspace } from './group-chat'
 import { dropGroupMainTab, recordGroupMainTab } from './group-panes'
@@ -70,10 +65,23 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  $roomMenuAction.set(null)
   $canonicalGroupBindings.set({})
   $groupChatWorkspace.set(null)
   dropGroupMainTab('Launch crew')
   dropGroupMainTab('Other crew')
+})
+
+it.each(['Rename', 'Group chat settings'])('opens the bound room from %s', async label => {
+  const onOpen = vi.fn()
+  renderGatewayRooms(onOpen)
+  const trigger = await screen.findByRole('button', { name: 'Launch crew' })
+  trigger.focus()
+  fireEvent.contextMenu(trigger)
+  fireEvent.click(await screen.findByRole('menuitem', { name: label }))
+  expect(onOpen).toHaveBeenCalledWith('canonical:local:default:room-1', 'key')
+  await waitFor(() => expect($roomMenuAction.get()?.action).toBe(label === 'Rename' ? 'rename' : 'settings'))
+  expect(trigger.ownerDocument.activeElement).not.toBe(trigger)
 })
 
 async function openDisbandConfirm() {
@@ -95,9 +103,7 @@ it('disbands a group chat from its row menu: confirm, disband on its gateway, go
 
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Launch crew' })).toBeNull())
   // The re-read after the disband no longer lists it.
-  await waitFor(() =>
-    expect(requestProfile.mock.calls.filter(([, method]) => method === 'groups.list_all').length).toBeGreaterThan(1)
-  )
+  await waitFor(() => expect(requestProfile.mock.calls.filter(([, method]) => method === 'groups.list_all').length).toBeGreaterThan(1))
   const disband = requestProfile.mock.calls.filter(([, method]) => method === 'groups.disband')
   expect(disband).toHaveLength(1)
   expect(disband[0][0]).toMatchObject({ connectionId: 'local', profile: 'default' })
@@ -135,9 +141,7 @@ it('closes the tab and selection opened under the room name, and leaves another 
   fireEvent.click((await openDisbandConfirm()).getByRole('button', { name: 'Disband' }))
 
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Launch crew' })).toBeNull())
-  await waitFor(() =>
-    expect(requestProfile.mock.calls.filter(([, method]) => method === 'groups.list_all').length).toBeGreaterThan(1)
-  )
+  await waitFor(() => expect(requestProfile.mock.calls.filter(([, method]) => method === 'groups.list_all').length).toBeGreaterThan(1))
   expect(closeAlias).toHaveBeenCalledTimes(1)
   expect($groupChatWorkspace.get()).toBeNull()
   expect(closeOther).not.toHaveBeenCalled()

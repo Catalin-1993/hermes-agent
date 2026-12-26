@@ -267,11 +267,15 @@ export const SETTINGS_MANIFEST = {
       // Portal decides its built-in zone strips itself; only classic exposes this global default.
       available: portal => !portal
     },
-    flipPanes: appearanceSetting(
-      'window-layout',
-      ['swap', 'flip', 'sidebar', 'side', 'left', 'right', 'sessions', 'files', 'panes'],
-      'flipPanes'
-    ),
+    flipPanes: {
+      ...appearanceSetting(
+        'window-layout',
+        ['swap', 'flip', 'sidebar', 'side', 'left', 'right', 'sessions', 'files', 'panes'],
+        'flipPanes'
+      ),
+      // The Portal shell has no panes to swap (pane-side-settings.tsx).
+      available: portal => !portal
+    },
     companionSide: appearanceSetting(
       'window-layout',
       ['brain', 'chat', 'library', 'side', 'left', 'right', 'companion', 'beside'],
@@ -319,6 +323,34 @@ export const SETTINGS_MANIFEST = {
         description: t.settings.appearance.edgeHoverRevealDesc
       })
     },
+    composerAutopredict: appearanceSetting(
+      'chat-display',
+      [
+        'autopredict',
+        'auto predict',
+        'autocomplete',
+        'auto complete',
+        'autosuggest',
+        'auto suggest',
+        'ghost',
+        'ghost text',
+        'predict',
+        'prediction',
+        'suggest',
+        'suggestion',
+        'suggestions',
+        'history',
+        'prompt history',
+        'composer',
+        'inline',
+        'typeahead',
+        'prompt',
+        'next message',
+        'tab',
+        'right arrow'
+      ],
+      'composerAutopredict'
+    ),
     composerPopout: appearanceSetting(
       'window-layout',
       ['composer', 'floating', 'drag', 'popout', 'pop out', 'dock', 'lock', 'peel', 'input'],

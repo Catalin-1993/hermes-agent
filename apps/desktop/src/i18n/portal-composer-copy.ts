@@ -2,9 +2,11 @@
 // Kept out of the locale files themselves: those are at their line cap.
 import type { PortalComposerCopy } from './portal-composer-types'
 
-export const portalComposerCopy: Record<'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' | 'zh' | 'zhhant', PortalComposerCopy> =
-  {
-    ar: {
+export const portalComposerCopy: Record<
+  'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' | 'zh' | 'zhhant',
+  PortalComposerCopy
+> = {
+  ar: {
       messageHermes: 'راسل Hermes',
       portalPlaceholders: [
         agent => `اسأل ${agent} أي شيء`,
@@ -42,9 +44,9 @@ export const portalComposerCopy: Record<'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' 
       attachTipAdvanced: '@ للملفات، / للأوامر',
       moreOptions: 'خيارات إضافية',
       changeModel: 'تغيير النموذج',
-      queuedForRun: 'في الانتظار · يُرسل عند انتهاء التشغيل'
-    },
-    de: {
+      queuedForRun: 'في الانتظار · يُرسل عند انتهاء التشغيل',
+  },
+  de: {
       messageHermes: 'Nachricht an Hermes',
       portalPlaceholders: [
         agent => `Frag ${agent} alles`,
@@ -82,9 +84,9 @@ export const portalComposerCopy: Record<'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' 
       attachTipAdvanced: '@ für Dateien, / für Befehle',
       moreOptions: 'Weitere Optionen',
       changeModel: 'Modell wechseln',
-      queuedForRun: 'In Warteschlange · sendet am Ende des Laufs'
-    },
-    es: {
+      queuedForRun: 'In Warteschlange · sendet am Ende des Laufs',
+  },
+  es: {
       messageHermes: 'Mensaje a Hermes',
       portalPlaceholders: [
         agent => `Pregunta lo que quieras a ${agent}`,
@@ -122,9 +124,9 @@ export const portalComposerCopy: Record<'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' 
       attachTipAdvanced: '@ para archivos, / para comandos',
       moreOptions: 'Más opciones',
       changeModel: 'Cambiar modelo',
-      queuedForRun: 'En cola · se envía al terminar este turno'
-    },
-    fr: {
+      queuedForRun: 'En cola · se envía al terminar este turno',
+  },
+  fr: {
       messageHermes: 'Message à Hermes',
       portalPlaceholders: [
         agent => `Demandez tout à ${agent}`,
@@ -162,9 +164,9 @@ export const portalComposerCopy: Record<'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' 
       attachTipAdvanced: '@ pour les fichiers, / pour les commandes',
       moreOptions: 'Plus d’options',
       changeModel: 'Changer de modèle',
-      queuedForRun: 'En file · envoyé à la fin de ce tour'
-    },
-    ja: {
+      queuedForRun: 'En file · envoyé à la fin de ce tour',
+  },
+  ja: {
       messageHermes: 'Hermes へのメッセージ',
       portalPlaceholders: [
         agent => `${agent} に何でも聞く`,
@@ -202,9 +204,9 @@ export const portalComposerCopy: Record<'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' 
       attachTipAdvanced: '@ でファイル、/ でコマンド',
       moreOptions: 'その他のオプション',
       changeModel: 'モデルを変更',
-      queuedForRun: 'キュー済み · この実行の終了後に送信'
-    },
-    ru: {
+      queuedForRun: 'キュー済み · この実行の終了後に送信',
+  },
+  ru: {
       messageHermes: 'Сообщение Hermes',
       portalPlaceholders: [
         agent => `Спросите ${agent} о чём угодно`,
@@ -242,9 +244,9 @@ export const portalComposerCopy: Record<'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' 
       attachTipAdvanced: '@ для файлов, / для команд',
       moreOptions: 'Ещё',
       changeModel: 'Сменить модель',
-      queuedForRun: 'В очереди · отправится по завершении'
-    },
-    zh: {
+      queuedForRun: 'В очереди · отправится по завершении',
+  },
+  zh: {
       messageHermes: '给 Hermes 发消息',
       portalPlaceholders: [
         agent => `向 ${agent} 提问`,
@@ -282,9 +284,9 @@ export const portalComposerCopy: Record<'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' 
       attachTipAdvanced: '@ 选择文件，/ 选择命令',
       moreOptions: '更多选项',
       changeModel: '切换模型',
-      queuedForRun: '已排队 · 本轮结束后发送'
-    },
-    zhhant: {
+      queuedForRun: '已排队 · 本轮结束后发送',
+  },
+  zhhant: {
       messageHermes: '傳訊息給 Hermes',
       portalPlaceholders: [
         agent => `向 ${agent} 提問`,
@@ -322,6 +324,6 @@ export const portalComposerCopy: Record<'ar' | 'de' | 'es' | 'fr' | 'ja' | 'ru' 
       attachTipAdvanced: '@ 選擇檔案，/ 選擇指令',
       moreOptions: '更多選項',
       changeModel: '切換模型',
-      queuedForRun: '已排隊 · 本輪結束後傳送'
-    }
-  }
+      queuedForRun: '已排隊 · 本輪結束後傳送',
+  },
+}

@@ -1,3 +1,5 @@
+import { createElement } from 'react'
+
 import {
   registerPaneCloser,
   removeTreePane,
@@ -8,7 +10,11 @@ import { registry } from '@/contrib/registry'
 import type { PluginWorkspaceOptions } from '@/contrib/types'
 import { openOverviewPane, OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $portalShell } from '@/store/shell-variant'
-import { prepareRegisteredToolPanel, registerToolPanelPane, unregisterToolPanelPane } from '@/store/tool-panel-panes'
+import {
+  prepareRegisteredToolPanel,
+  registerToolPanelPane,
+  unregisterToolPanelPane
+} from '@/store/tool-panel-panes'
 
 /** Open (or re-front) a plugin-rendered workspace tile, or dock it into the redesign's right-hand
  *  tool panel when `surface === 'tool-panel'` (HADESK-194). */
@@ -40,7 +46,14 @@ export function openPluginWorkspace(id: string, options: PluginWorkspaceOptions)
       uncloseable: options.uncloseable
     },
     id: paneId,
-    render: options.render,
+    render: options.headerVeto
+      ? () =>
+          createElement(
+            'div',
+            { className: 'flex h-full min-h-0 w-full flex-col', 'data-plugin-page': '' },
+            createElement('div', { className: 'relative flex min-h-0 w-full flex-1 flex-col' }, options.render())
+          )
+      : options.render,
     title: options.title ?? key
   })
 

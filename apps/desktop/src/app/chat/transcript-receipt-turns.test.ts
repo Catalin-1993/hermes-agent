@@ -98,12 +98,7 @@ describe('a refreshed page that holds the live turn whole', () => {
   it('keeps an answer the receipt does not cover when the turn ended without storing it', () => {
     // The final answer failed to store: the partial receipt addresses only rows 17-19, and a later
     // stored turn follows, so the page reaches past the receipt without carrying the answer.
-    const receipt: PersistedTurn = {
-      row_ids: [17, 18, 19],
-      complete: false,
-      user_row_id: 17,
-      submission_id: 'sub-lost'
-    }
+    const receipt: PersistedTurn = { row_ids: [17, 18, 19], complete: false, user_row_id: 17, submission_id: 'sub-lost' }
 
     const window = [
       ...toChatMessages(windowRows),
@@ -133,6 +128,37 @@ describe('a refreshed page that holds the live turn whole', () => {
 
     for (const text of ['old-a look one', 'old-a look two', 'old-a look three', 'old-a answer', 'next prompt']) {
       expect(count(merged, text), text).toBe(1)
+    }
+  })
+
+  it('draws an older turn of silent tool calls once when the page boundary cuts it', () => {
+    // Tool-call rows that only reason leave no text row for the fold to
+    // record, so the window's fold lists only rows 2 and 6. A page opening on
+    // the turn's tool result or second call starts on a row neither lists.
+    const silent = (id: number, call: string): SessionMessage =>
+      ({ ...narration(id, '', call), reasoning: `checking ${call}` }) as SessionMessage
+
+    const rows = [
+      user(1, 'old prompt'),
+      silent(2, 'quiet-1'),
+      tool(3, 'quiet-1'),
+      silent(4, 'quiet-2'),
+      tool(5, 'quiet-2'),
+      answer(6, 'old answer'),
+      user(7, 'next prompt'),
+      answer(8, 'next answer')
+    ]
+
+    const window = toChatMessages(rows)
+    const toolCalls = (messages: ChatMessage[]) =>
+      messages.flatMap(message => message.parts).filter(part => part.type === 'tool-call').length
+
+    for (const start of [2, 3, 4]) {
+      const merged = graftRefreshedTailOntoBackfill(toChatMessages(rows.slice(start)), window)
+
+      expect(count(texts(merged), 'old answer'), `page from row ${start + 1}`).toBe(1)
+      expect(toolCalls(merged), `page from row ${start + 1}`).toBe(2)
+      expect(texts(merged)).toBe(texts(window))
     }
   })
 

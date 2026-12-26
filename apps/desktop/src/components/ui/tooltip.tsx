@@ -321,7 +321,10 @@ function Tip({
       open={disabled ? false : open}
     >
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent {...props} className={cn(props.className, hoverable && 'pointer-events-auto')}>
+      <TooltipContent
+        {...props}
+        className={cn(props.className, hoverable && 'pointer-events-auto')}
+      >
         {label}
       </TooltipContent>
     </Tooltip>
@@ -358,7 +361,8 @@ const OVERFLOW_TIP_EPSILON = 2
  *  clip on the block axis, horizontal strips on the inline axis. */
 function isTruncated(el: HTMLElement): boolean {
   return (
-    el.scrollWidth - el.clientWidth > OVERFLOW_TIP_EPSILON || el.scrollHeight - el.clientHeight > OVERFLOW_TIP_EPSILON
+    el.scrollWidth - el.clientWidth > OVERFLOW_TIP_EPSILON ||
+    el.scrollHeight - el.clientHeight > OVERFLOW_TIP_EPSILON
   )
 }
 
@@ -380,7 +384,13 @@ function isTruncated(el: HTMLElement): boolean {
  * it), so wrap the element that carries the truncation/overflow styling — never
  * a row button that owns its own `data-state` / drag handlers.
  */
-function OverflowTip({ label, children, delayDuration = OVERFLOW_TIP_DELAY_MS, hoverable = true, ...props }: TipProps) {
+function OverflowTip({
+  label,
+  children,
+  delayDuration = OVERFLOW_TIP_DELAY_MS,
+  hoverable = true,
+  ...props
+}: TipProps) {
   const provided = React.useContext(HasTooltipProvider)
   const [open, setOpen] = React.useState(false)
   const timer = React.useRef<number | undefined>(undefined)

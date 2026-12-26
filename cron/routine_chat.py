@@ -81,11 +81,11 @@ def _render(messages) -> str:
 
 
 def _line(message) -> str:
-    from agent.turn_response_intake import _coerce_content_text
+    from agent.turn_response_intake import coerce_content_text
     from cron.prompt_scan import _scan_cron_skill_assembled
     if message.role not in ("user", "assistant") or message.display_kind == "hidden":
         return ""
-    text = _coerce_content_text(message.content).strip()
+    text = coerce_content_text(message.content).strip()
     if not text or message.display_kind == ROUTINE_RUN_KIND:
         return text
     # Per message: one phrase the scan refuses must cost that message, not every later run of the job.

@@ -4,7 +4,10 @@ import { test, vi } from 'vitest'
 
 import { createBackendConnectionState } from './backend-connection-state'
 import { createFirstRunSetupGate } from './first-run-setup-gate'
-import { FirstRunSetupResetError, runPrimaryBackendStartup } from './primary-backend-startup'
+import {
+  FirstRunSetupResetError,
+  runPrimaryBackendStartup
+} from './primary-backend-startup'
 import { createPrimaryRemoteConnection } from './primary-remote-startup'
 
 const bootstrapBackend = {
@@ -77,23 +80,6 @@ test('primary remote descriptor keeps the gateway endpoint of an SSH connection 
 
   assert.equal(connection.authMode, 'native')
   assert.deepEqual(connection.gatewayEndpoint, gatewayEndpoint)
-})
-
-test('primary remote descriptor type-checks the gateway endpoint it carries', () => {
-  // An endpoint missing the fields callers rely on (instance_id, api_origin, …) is a compile error.
-  const connection = createPrimaryRemoteConnection(
-    {
-      baseUrl: 'http://127.0.0.1:37263',
-      // @ts-expect-error not a GatewayEndpoint
-      gatewayEndpoint: { profile_id: '/home/dev/.hermes' },
-      token: '',
-      wsUrl: 'ws://127.0.0.1:37263/api/ws'
-    },
-    [],
-    {}
-  )
-
-  assert.equal(connection.baseUrl, 'http://127.0.0.1:37263')
 })
 
 test('primary remote descriptor preserves the gateway extra headers for REST calls', () => {

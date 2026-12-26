@@ -10,7 +10,7 @@ export const enGatewayHost: GatewayHostTranslations = {
   webappOauthPaste: {
     title: 'Finish signing in',
     description:
-      "If the sign-in tab ended on an address that would not load (this browser is not on the gateway's machine), paste that address here.",
+      'If the sign-in tab ended on an address that would not load (this browser is not on the gateway\'s machine), paste that address here.',
     placeholder: 'http://127.0.0.1:…/webapp/gateway-connections/oauth/callback?…',
     finish: 'Finish',
     failed: 'Could not finish signing in'
@@ -70,6 +70,7 @@ export const enGatewayHost: GatewayHostTranslations = {
     noGitBash: 'Git for Windows is needed to run commands here. Install it from git-scm.com, then restart Brain.',
     computerUseOn: 'Computer use available',
     computerUseOff: 'Computer use unavailable',
-    failed: 'Could not change this setting'
+    failed: 'Could not change this setting',
+    notAsked: 'Not asked yet: Brain asks the first time this agent reaches for this computer.'
   }
 }

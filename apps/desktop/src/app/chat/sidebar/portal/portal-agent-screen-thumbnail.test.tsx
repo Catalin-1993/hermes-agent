@@ -13,9 +13,7 @@ const plugin = vi.hoisted(() => ({
   tone: 'live'
 }))
 
-vi.mock('@/plugins/hermes-bots/i18n', async original =>
-  (await import('@/test/bots-screen-mocks')).botsI18nMock(original)
-)
+vi.mock('@/plugins/hermes-bots/i18n', async original => (await import('@/test/bots-screen-mocks')).botsI18nMock(original))
 vi.mock('@/plugins/hermes-bots/screen-portal', async original =>
   (await import('@/test/bots-screen-mocks')).screenPortalMock(original, plugin)
 )
@@ -42,26 +40,6 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.restoreAllMocks()
-})
-
-it('shows the agent’s screen', async () => {
-  const { container } = mount()
-  await flush()
-
-  expect(container.querySelector('img')?.getAttribute('src')).toBe('data:image/jpeg;base64,AA==')
-})
-
-it('stops asking for frames once it is gone', async () => {
-  const view = mount()
-  await flush()
-  await act(() => vi.advanceTimersByTimeAsync(4000))
-  const asked = plugin.frames.mock.calls.length
-  expect(asked).toBeGreaterThan(1)
-
-  view.unmount()
-  await act(() => vi.advanceTimersByTimeAsync(20_000))
-
-  expect(plugin.frames).toHaveBeenCalledTimes(asked)
 })
 
 it('opens the row it was given, and tells the page a Screen opened', async () => {

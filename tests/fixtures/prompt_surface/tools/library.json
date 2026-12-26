@@ -1,0 +1,117 @@
+{
+  "description": "The user's Library of pages and saved files. Use it only when the user asks. search: items the user opened to you (include_protected asks them for the rest). read: one item by id (page markdown, or a file's path). create / update / delete: always shown to the user for approval first. If they decline, don't retry — ask what they want. Say why in `reason`. import: add a file you made on disk (give its absolute `path`, and a `title` to name it) to the Library — a background-free image, a chart, an export; the owner approves it first. view: what the owner is looking at right now — the open item and, in a presentation, the slide they are on (and any selection). Call it first when they say \"this\", \"here\" or \"this slide\". If you can see images, pass look=true to get a picture of the slide, then give its path to vision_analyze. edit: change a presentation (a page that starts with <!-- hermes:deck -->) slide by slide with `edits` — set_slide, insert_slide, remove_slide, move_slide, set_theme — instead of rewriting the whole page; the owner sees each slide change as you make it. Prefer it to update for decks. A file the user attached from the Library sits at `…/library/exports/<item id>/<name>`: it is a read-only copy of that item, so change the item itself with update (or block) and that id. block: an interactive block is a small web page (calculator, quiz, chart, dashboard) running inside a page. Pass a page id to add one at its end, or an existing block's HTML file id (read it first: a file's `html` comes back with it) to change it; always send the WHOLE document in `html`. Rules for the document: one self-contained file; inline CSS and JS only; it runs sandboxed: scripts, styles and fonts may load from cdnjs.cloudflare.com, cdn.jsdelivr.net, unpkg.com and esm.sh (pin a version in the URL — Chart.js, D3, Mermaid), but fetch and external images need a declared host as described below (data: URIs are fine); responsive, readable at 320–900px wide; label every control. The page gives the block `window.hermes`: `hermes.state` is what it saved last (JSON, or null — read it on load), `hermes.save(value)` keeps JSON (max 64 KB) with the page — call it when the user changes something worth keeping; `hermes.theme` and the CSS variables --hermes-bg, --hermes-fg, --hermes-muted, --hermes-border, --hermes-accent follow the app's light/dark theme — use them for every colour so the block matches the page; `hermes.onTheme(fn)` runs when the theme changes. For anything beyond those CDNs — data from an API — name each public https host in its document — `<meta name=\"hermes:network\" content=\"api.example.com cdn.example.net\">` (at most 8, no wildcards, addresses or local names) — and the owner approves them separately on the block; until then it must still work, with sample data or a clear message. Fetch with https only and keep requests few.",
+  "name": "library",
+  "parameters": {
+    "properties": {
+      "action": {
+        "enum": [
+          "search",
+          "read",
+          "view",
+          "edit",
+          "create",
+          "update",
+          "delete",
+          "block",
+          "import"
+        ],
+        "type": "string"
+      },
+      "edits": {
+        "description": "edit: slide changes, applied together, in order. Slide numbers are the ones the owner sees (the first is 1).",
+        "items": {
+          "properties": {
+            "index": {
+              "description": "The slide (insert_slide: where the new one goes).",
+              "type": "integer"
+            },
+            "markdown": {
+              "description": "set_slide / insert_slide: the slide's text.",
+              "type": "string"
+            },
+            "op": {
+              "enum": [
+                "set_slide",
+                "insert_slide",
+                "remove_slide",
+                "move_slide",
+                "set_theme"
+              ],
+              "type": "string"
+            },
+            "theme": {
+              "enum": [
+                "paper",
+                "ink",
+                "sand",
+                "ocean"
+              ],
+              "type": "string"
+            },
+            "to": {
+              "description": "move_slide: where it goes.",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "html": {
+        "description": "block: the complete HTML document.",
+        "type": "string"
+      },
+      "icon": {
+        "description": "create: optional emoji.",
+        "type": "string"
+      },
+      "id": {
+        "description": "read / update / delete: the item id from search. block: a page id (add) or an HTML block file id (change).",
+        "type": "string"
+      },
+      "include_protected": {
+        "description": "search: also items that need permission.",
+        "type": "boolean"
+      },
+      "look": {
+        "description": "view: also draw what the owner sees as an image (a presentation's current slide, a table, a page) and return its path; only if you can see images.",
+        "type": "boolean"
+      },
+      "markdown": {
+        "description": "create / update: page body in markdown.",
+        "type": "string"
+      },
+      "mode": {
+        "description": "update: default replace.",
+        "enum": [
+          "replace",
+          "append"
+        ],
+        "type": "string"
+      },
+      "path": {
+        "description": "import: absolute path of the file to add.",
+        "type": "string"
+      },
+      "query": {
+        "description": "search: words to find (empty lists recent items).",
+        "type": "string"
+      },
+      "reason": {
+        "description": "One line the user sees: why you need this.",
+        "type": "string"
+      },
+      "title": {
+        "description": "create: page title. update: new title. import: the file's name.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "type": "object"
+  }
+}

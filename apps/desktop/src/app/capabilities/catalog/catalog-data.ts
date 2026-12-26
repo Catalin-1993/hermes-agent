@@ -3,6 +3,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { CATALOG_ORIGIN } from '@/lib/plugin-catalog'
 import { queryClient } from '@/lib/query-client'
+import type { CatalogManagedInstallation, CatalogProvider } from '@/types/skill-catalog'
 
 import { curatedFeaturedRank, curationOwnsArtwork, officialCatalogArtwork } from './catalog-curation'
 
@@ -16,6 +17,8 @@ export interface CatalogEntry {
   category: string
   categoryLabel: string
   source: string
+  provider?: CatalogProvider
+  management?: CatalogManagedInstallation
   author: string
   identifier: string
   installIdentifier?: string | null
@@ -90,9 +93,13 @@ function webUrl(value: unknown): string | null {
 export const catalogLabel = (value: string) =>
   value.includes('.') ? value : value.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
-/** The author line beside the source badge: empty when there is no author or it would only repeat the badge. */
-export const catalogAuthor = ({ author, source }: Pick<CatalogEntry, 'author' | 'source'>) =>
-  author.toLowerCase() === catalogLabel(source).toLowerCase() ? '' : author
+/** The author line beside the source badge: empty when there is no author or it would only repeat the badge.
+ *  A provider row's badge is its provider label (`catalog-metadata.tsx`), so that label counts as the badge too. */
+export const catalogAuthor = ({ author, source, provider }: Pick<CatalogEntry, 'author' | 'source'> & Partial<Pick<CatalogEntry, 'provider'>>) => {
+  const badge = (provider?.label ?? catalogLabel(source)).toLowerCase()
+
+  return author.toLowerCase() === badge || author.toLowerCase() === catalogLabel(source).toLowerCase() ? '' : author
+}
 
 const isoDate = (value: unknown) => (Number.isFinite(Date.parse(text(value))) ? text(value) : undefined)
 
@@ -126,8 +133,7 @@ function catalogLinks(kind: CatalogKind, row: any, rawName: string, source: stri
         : null,
     sourceUrl: webUrl(row.repo || row.sourceUrl),
     docsUrl:
-      webUrl(row.docsUrl) ||
-      (text(row.docsPath) ? `${CATALOG_ORIGIN}/docs/user-guide/skills/${text(row.docsPath)}` : null),
+      webUrl(row.docsUrl) || (text(row.docsPath) ? `${CATALOG_ORIGIN}/docs/user-guide/skills/${text(row.docsPath)}` : null),
     imageUrl: curationOwnsArtwork(kind, row) ? officialCatalogArtwork(kind, row) : catalogImageUrl(row.image),
     screenshots:
       kind === 'plugins'
@@ -169,7 +175,8 @@ function catalogEntry(kind: CatalogKind, row: any): CatalogEntry {
   const description = text(row.description)
 
   return {
-    id: `${source}:${identifier}`,
+    ...(row.provider ? { provider: row.provider as CatalogProvider } : {}),
+    id: row.provider ? identifier : `${source}:${identifier}`,
     name,
     description,
     overview: text(row.overview),
@@ -300,9 +307,7 @@ export async function fetchCatalog(kind: CatalogKind): Promise<CatalogEntry[]> {
     // Chromium can turn our abort into "The user aborted a request." The
     // controller, not that browser-dependent exception name, owns the cause.
     if (controller.signal.aborted) {
-      throw new Error(
-        `Catalog download timed out after ${CATALOG_STALL_MS / 1000} seconds without progress. Please try again.`
-      )
+      throw new Error(`Catalog download timed out after ${CATALOG_STALL_MS / 1000} seconds without progress. Please try again.`)
     }
 
     throw error
@@ -342,14 +347,11 @@ export function prefetchCatalogWhenIdle(kind: CatalogKind) {
   if (typeof window.requestIdleCallback === 'function') {
     let cancelled = false
 
-    const id = window.requestIdleCallback(
-      () => {
-        if (!cancelled) {
-          prefetch()
-        }
-      },
-      { timeout: 5_000 }
-    )
+    const id = window.requestIdleCallback(() => {
+      if (!cancelled) {
+        prefetch()
+      }
+    }, { timeout: 5_000 })
 
     return () => {
       cancelled = true

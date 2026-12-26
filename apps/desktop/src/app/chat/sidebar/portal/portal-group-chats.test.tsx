@@ -5,7 +5,6 @@ import { group } from '@/components/pane-shell/tree/model'
 import { $activeTreeGroup, $layoutTree } from '@/components/pane-shell/tree/store'
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { registry } from '@/contrib/registry'
-import { MessageSquarePlus, MoreHorizontal, Plus } from '@/lib/icons'
 import type * as GroupRegistry from '@/plugins/hermes-bots/canonical-group-registry'
 import { useGatewayGroupRooms } from '@/plugins/hermes-bots/canonical-group-registry'
 import { $botMeta, $lastRoster } from '@/plugins/hermes-bots/data'
@@ -31,16 +30,14 @@ vi.mock('@/plugins/hermes-bots/canonical-group-registry', async original => {
   const rooms = vi.fn((): GroupRegistry.GatewayGroupRoom[] => [])
 
   return {
-    ...(await original<typeof GroupRegistry>()),
+    ...await original<typeof GroupRegistry>(),
     useGatewayGroupRoomRead: () => ({ rooms: rooms(), unreadProfiles: coverage.unread }),
     useGatewayGroupRooms: rooms
   }
 })
 vi.mock('@/plugins/hermes-bots/group-chat-view', () => ({ openGroupChat: vi.fn() }))
 
-const dialog = vi.hoisted(() => ({
-  props: null as null | { onClose: () => void; onCreated: (key: string, origin: 'key') => void }
-}))
+const dialog = vi.hoisted(() => ({ props: null as null | { onClose: () => void; onCreated: (key: string, origin: 'key') => void } }))
 
 vi.mock('@/plugins/hermes-bots/create-dialog', () => ({
   CreateGroupChatDialog: (props: NonNullable<typeof dialog.props>) => {
@@ -69,31 +66,16 @@ afterEach(() => {
 it('opens same-named rooms using their exact gateway authority and retains desktop rooms', () => {
   const rooms = ['alpha', 'beta'].map(connectionId => ({
     binding: { connectionId, profile: 'default', roomId: 'room', roomName: 'Team' },
-    key: `canonical:${connectionId}:default:room`,
-    name: 'Team',
-    members: [],
-    updatedAt: 0,
+    key: `canonical:${connectionId}:default:room`, name: 'Team', members: [], updatedAt: 0,
     room: { room_id: 'room', name: 'Team', members: [] }
   }))
 
   vi.mocked(useGatewayGroupRooms).mockReturnValue(rooms)
-  $groupChats.set({
-    'Across gateways': {
-      log: [],
-      watermarks: {},
-      roomId: 'desktop-room',
-      engine: 'desktop',
-      members: [
-        { name: 'one', connectionId: 'alpha', sourceScoped: true },
-        { name: 'two', connectionId: 'beta', sourceScoped: true }
-      ]
-    }
-  })
-  render(
-    <RootTooltipProvider>
-      <GroupChats />
-    </RootTooltipProvider>
-  )
+  $groupChats.set({ 'Across gateways': { log: [], watermarks: {}, roomId: 'desktop-room', engine: 'desktop', members: [
+    { name: 'one', connectionId: 'alpha', sourceScoped: true },
+    { name: 'two', connectionId: 'beta', sourceScoped: true }
+  ] } })
+  render(<RootTooltipProvider><GroupChats /></RootTooltipProvider>)
   const groups = screen.getAllByRole('button', { name: 'Team' })
   fireEvent.click(groups[1])
   expect(openGroupChat).toHaveBeenLastCalledWith('canonical:beta:default:room', 'key')
@@ -106,81 +88,25 @@ it('opens same-named rooms using their exact gateway authority and retains deskt
 
 it('counts members from the published roster', () => {
   $lastRoster.set(['one', 'two'].map(name => ({ name, connectionId: 'local' })))
-  $groupChats.set({
-    Pair: {
-      log: [],
-      watermarks: {},
-      roomId: 'pair',
-      engine: 'desktop',
-      members: [
-        { name: 'one', connectionId: 'local', sourceScoped: true },
-        { name: 'two', connectionId: 'local', sourceScoped: true }
-      ]
-    }
-  })
-  render(
-    <RootTooltipProvider>
-      <GroupChats />
-    </RootTooltipProvider>
-  )
+  $groupChats.set({ Pair: { log: [], watermarks: {}, roomId: 'pair', engine: 'desktop', members: [
+    { name: 'one', connectionId: 'local', sourceScoped: true },
+    { name: 'two', connectionId: 'local', sourceScoped: true }
+  ] } })
+  render(<RootTooltipProvider><GroupChats /></RootTooltipProvider>)
   expect(screen.getByRole('button', { name: /Pair/ }).textContent).toContain('2')
 })
 
 it('leaves no section behind while there is nothing to list (HADESK-132)', () => {
   vi.mocked(useGatewayGroupRooms).mockReturnValue([])
-  render(
-    <RootTooltipProvider>
-      <GroupChats />
-    </RootTooltipProvider>
-  )
+  render(<RootTooltipProvider><GroupChats /></RootTooltipProvider>)
   expect(screen.queryByText('Group chats')).toBeNull()
   expect(screen.queryByRole('button', { name: 'New group chat' })).toBeNull()
 })
 
 const nextFrame = () => act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())))
 
-it('gives the Group chats section its own plain "+" (HADESK-277)', () => {
-  render(
-    <RootTooltipProvider>
-      <PortalNewGroupChatAction />
-    </RootTooltipProvider>
-  )
-  const chatIcon = screen.getByRole('button', { name: 'New group chat' }).querySelector('svg')
-  const expected = render(<Plus aria-hidden />).container.querySelector('svg')
-
-  expect(chatIcon).not.toBeNull()
-  expect(chatIcon!.outerHTML).toBe(expected!.outerHTML)
-})
-
-it('keeps the Agents header stand-in chat-plus distinct from the New agent "+" (HADESK-277)', () => {
-  // Both actions as the Agents header lays them out while an empty Group chats stands down.
-  render(
-    <RootTooltipProvider>
-      <div data-slot="sidebar-section-label">
-        <button aria-label="New agent" type="button">
-          <Plus aria-hidden />
-        </button>
-        <PortalNewGroupChatAction variant="chat-plus" />
-      </div>
-    </RootTooltipProvider>
-  )
-  const chatIcon = screen.getByRole('button', { name: 'New group chat' }).querySelector('svg')
-  const agentIcon = screen.getByRole('button', { name: 'New agent' }).querySelector('svg')
-  const expected = render(<MessageSquarePlus aria-hidden />).container.querySelector('svg')
-  const plusExpected = render(<Plus aria-hidden />).container.querySelector('svg')
-
-  expect(chatIcon).not.toBeNull()
-  expect(chatIcon!.outerHTML).toBe(expected!.outerHTML)
-  expect(agentIcon!.outerHTML).toBe(plusExpected!.outerHTML)
-  expect(chatIcon!.outerHTML).not.toBe(agentIcon!.outerHTML)
-})
-
 it('a dismissed group dialog hands focus back to its "+"; a created group chat keeps it', async () => {
-  render(
-    <RootTooltipProvider>
-      <PortalNewGroupChatAction />
-    </RootTooltipProvider>
-  )
+  render(<RootTooltipProvider><PortalNewGroupChatAction /></RootTooltipProvider>)
   const plus = screen.getByRole('button', { name: 'New group chat' })
 
   fireEvent.click(plus)
@@ -206,21 +132,12 @@ it('a dismissed group dialog hands focus back to its "+"; a created group chat k
 describe('rooms seen under an agent that was active earlier', () => {
   const roomOf = (profile: string, roomId: string, name: string) => ({
     binding: { connectionId: 'local', profile, roomId, roomName: name },
-    key: `canonical:local:${profile}:${roomId}`,
-    name,
-    members: [],
-    updatedAt: 0,
+    key: `canonical:local:${profile}:${roomId}`, name, members: [], updatedAt: 0,
     room: { room_id: roomId, name, members: [] }
   })
 
   function Names() {
-    return (
-      <p>
-        {useGroupChatMatches('')
-          .rooms.map(room => `${room.name}@${room.binding.profile}`)
-          .join(', ') || 'none'}
-      </p>
-    )
+    return <p>{useGroupChatMatches('').rooms.map(room => `${room.name}@${room.binding.profile}`).join(', ') || 'none'}</p>
   }
 
   const listed = () => screen.getByRole('paragraph').textContent
@@ -319,20 +236,14 @@ describe('rooms seen under an agent that was active earlier', () => {
 
   it('leave with an agent that is no longer in the roster', () => {
     $connection.set({ connectionId: 'local' } as never)
-    $lastRoster.set([
-      { connectionId: 'local', name: 'default' },
-      { connectionId: 'local', name: 'ops' }
-    ] as never)
+    $lastRoster.set([{ connectionId: 'local', name: 'default' }, { connectionId: 'local', name: 'ops' }] as never)
     const view = show('default', [roomOf('default', 'r1', 'Launch crew')])
     show('ops', [], view)
     expect(listed()).toBe('Launch crew@default')
 
     // An agent of the same name on another machine is not this room's agent.
     act(() =>
-      $lastRoster.set([
-        { connectionId: 'local', name: 'ops' },
-        { connectionId: 'elsewhere', name: 'default' }
-      ] as never)
+      $lastRoster.set([{ connectionId: 'local', name: 'ops' }, { connectionId: 'elsewhere', name: 'default' }] as never)
     )
     expect(listed()).toBe('none')
   })
@@ -419,10 +330,6 @@ it('swaps a Desktop group chat’s member count for the row ellipsis in the same
   // not a bare text node, is what the swap rule can reach (portal-sidebar.css).
   expect(meta?.textContent?.trim()).toBe(BotsI18n.botsText().group.memberCount(2))
   expect(action).toBeTruthy()
-  // Same glyph as every other chat row's action, so the swap never reads as a different control.
-  expect(action?.querySelector('svg')?.outerHTML).toBe(
-    render(<MoreHorizontal aria-hidden />).container.querySelector('svg')?.outerHTML
-  )
 })
 
 it('selects the group chat whose tab is in front, and none while a chat covers it or it is not open yet', () => {

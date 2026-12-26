@@ -47,19 +47,13 @@ export interface PluginFiles {
   folders: () => Promise<PluginFolder[]>
   /** Give a granted folder back (the user can also revoke it in Settings). */
   release: (folderId: string) => Promise<boolean>
-  list: (
-    folder: string,
-    path?: string
-  ) => Promise<PluginFilesResult<{ entries: PluginFileEntry[]; truncated: boolean }>>
+  list: (folder: string, path?: string) => Promise<PluginFilesResult<{ entries: PluginFileEntry[]; truncated: boolean }>>
   stat: (
     folder: string,
     path: string
   ) => Promise<PluginFilesResult<{ exists: boolean; isDirectory?: boolean; mtimeMs?: number; size?: number }>>
   /** UTF-8 text up to 4 MiB; a binary or larger file is refused, never truncated. */
-  readText: (
-    folder: string,
-    path: string
-  ) => Promise<PluginFilesResult<{ mtimeMs: number; size: number; text: string }>>
+  readText: (folder: string, path: string) => Promise<PluginFilesResult<{ mtimeMs: number; size: number; text: string }>>
   /** A file (up to 16 MiB) as a `data:` URL, for image previews. */
   readDataUrl: (folder: string, path: string) => Promise<PluginFilesResult<{ url: string }>>
   /** Write up to 4 MiB of UTF-8 text. The parent folder must exist;

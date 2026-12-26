@@ -27,6 +27,7 @@ import {
   agentChatCount,
   capAgentChats,
   computeAgentChatLimits,
+  computeShowMoreStep,
   MAX_FOLDED_UNREAD_KEEP
 } from './agent-chat-cap'
 
@@ -74,25 +75,23 @@ function AgentChats({
   const [showAll, setShowAll] = useState(false)
 
   return (
-    <MemoryRouter>
-      <StableNavigateProvider>
-        <RootTooltipProvider>
-          <SimplifiedSessionList
-            activeSessionId={activeSessionId}
-            ambiguousIds={new Set()}
-            cap={{ limit: AGENT_CHAT_CAP, onToggle: () => setShowAll(!showAll), showAll }}
-            onArchiveSession={noop}
-            onBranchSession={noop}
-            onDeleteSession={noop}
-            onResumeSession={noop}
-            onUpdate={noop}
-            pinnedIds={new Set()}
-            searching={searching}
-            sessions={sessions}
-          />
-        </RootTooltipProvider>
-      </StableNavigateProvider>
-    </MemoryRouter>
+    <MemoryRouter><StableNavigateProvider>
+      <RootTooltipProvider>
+        <SimplifiedSessionList
+          activeSessionId={activeSessionId}
+          ambiguousIds={new Set()}
+          cap={{ limit: AGENT_CHAT_CAP, onToggle: () => setShowAll(!showAll), showAll }}
+          onArchiveSession={noop}
+          onBranchSession={noop}
+          onDeleteSession={noop}
+          onResumeSession={noop}
+          onUpdate={noop}
+          pinnedIds={new Set()}
+          searching={searching}
+          sessions={sessions}
+        />
+      </RootTooltipProvider>
+    </StableNavigateProvider></MemoryRouter>
   )
 }
 
@@ -410,11 +409,6 @@ describe("an agent card's chats", () => {
     expect(titles()).toEqual(['Chat 0', 'Chat 1', 'Chat 2'])
   })
 
-  it('keeps unread chats in the card', () => {
-    render(<AgentChats sessions={chats.map((row, index) => (index === 4 ? { ...row, unread: true } : row))} />)
-    expect(titles()).toContain('Chat 4')
-  })
-
   it('bounds backend-unread chats past the cap to the folded unread allowance', () => {
     const rows = unreadChats().map((row, index) => (index >= 3 ? { ...row, unread: true } : row))
     $sessions.set(rows)
@@ -509,7 +503,7 @@ describe("an agent card's chats", () => {
                     setExtra(current => {
                       const remaining = Math.max(0, manyChats.length - (3 + current))
 
-                      return current + (remaining <= 12 ? remaining : 10)
+                      return current + computeShowMoreStep(remaining)
                     }),
                   onToggle: () => setExtra(current => (current > 0 ? 0 : manyChats.length))
                 }}
@@ -552,7 +546,7 @@ describe('agentChatCount', () => {
     expect(agentChatCount(134, false)).toEqual({ value: 134, more: false })
   })
 
-  it("states the profile's own count when the backend sends one, the chats past the page included", () => {
+  it('states the profile\'s own count when the backend sends one, the chats past the page included', () => {
     expect(agentChatCount(134, true, 1873)).toEqual({ value: 1873, more: false })
     // A chat listed before the count catches up is still counted.
     expect(agentChatCount(4, false, 3)).toEqual({ value: 4, more: false })
@@ -588,12 +582,5 @@ describe('Compact density', () => {
     // A pointer or hover gate would leave Compact out on touch, pen and coarse devices.
     expect(css).not.toContain('(pointer: fine)')
     expect(css).not.toContain('(hover: hover)')
-  })
-
-  it('keeps the compact row heights the sidebar reads', () => {
-    const css = tokenCss('sidebar')
-
-    expect(css).toContain('--portal-sidebar-pin-row: 1.875rem')
-    expect(css).toContain('--portal-sidebar-chat-row: 2rem')
   })
 })

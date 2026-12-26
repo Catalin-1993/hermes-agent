@@ -13,7 +13,6 @@ import { $layoutTree, noteActiveTreeGroup, setTreePaneHidden } from '@/component
 import type * as HermesApi from '@/hermes'
 import type { CronJob, ProfileInfo } from '@/hermes'
 import { I18nProvider } from '@/i18n'
-import * as CanonicalGroupDetailsModule from '@/plugins/hermes-bots/canonical-group-details'
 import {
   $groupOverviews,
   type ActiveGroupOverview,
@@ -34,7 +33,12 @@ import { $overviewContributions } from '@/store/overview-contributions'
 import { closeOverviewPane, openOverviewPane, OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $portalAgentAvatars } from '@/store/portal-agent-avatar'
 import { $profiles } from '@/store/profile'
-import { clearApprovalRequest, clearSecretRequest, clearSudoRequest, setApprovalRequest } from '@/store/prompts'
+import {
+  clearApprovalRequest,
+  clearSecretRequest,
+  clearSudoRequest,
+  setApprovalRequest
+} from '@/store/prompts'
 import {
   $connection,
   $gatewayState,
@@ -464,13 +468,7 @@ describe('OverviewPane', () => {
     setSelectedStoredSessionId('far')
     $fleetRoster.set({
       agents: [
-        {
-          connectionId: 'remote',
-          connectionKind: 'remote',
-          connectionLabel: 'Studio',
-          handle: 'default',
-          profile: 'default'
-        }
+        { connectionId: 'remote', connectionKind: 'remote', connectionLabel: 'Studio', handle: 'default', profile: 'default' }
       ],
       primaryConnectionId: 'local',
       sources: [{ connectionId: 'remote', kind: 'remote', label: 'Studio', reachable: true }]
@@ -493,13 +491,7 @@ describe('OverviewPane', () => {
     $apiRequestScope.set({ connectionId: 'remote', profile: 'default' })
     $fleetRoster.set({
       agents: [
-        {
-          connectionId: 'remote',
-          connectionKind: 'remote',
-          connectionLabel: 'Studio',
-          handle: 'default',
-          profile: 'default'
-        }
+        { connectionId: 'remote', connectionKind: 'remote', connectionLabel: 'Studio', handle: 'default', profile: 'default' }
       ],
       primaryConnectionId: 'remote',
       sources: [{ connectionId: 'remote', kind: 'remote', label: 'Studio', reachable: true }]
@@ -613,12 +605,7 @@ describe('OverviewPane', () => {
     api.getCronJobs.mockClear()
 
     let release!: () => void
-    const offReconnect = registerGatewayReconnect(
-      () =>
-        new Promise<void>(resolve => {
-          release = resolve
-        })
-    )
+    const offReconnect = registerGatewayReconnect(() => new Promise<void>(resolve => { release = resolve }))
 
     try {
       const view = renderPane()
@@ -728,9 +715,7 @@ describe('OverviewPane in group chat mode (Figma 3175:11109)', () => {
     ...overrides
   })
 
-  it('removes the bespoke CanonicalGroupDetails aside export and renders group details in shared Overview primitives', () => {
-    expect('CanonicalGroupDetails' in CanonicalGroupDetailsModule).toBe(false)
-
+  it('renders the group name, status, members and purpose, and opens their editors', () => {
     const group = makeGroup()
     publishGroupOverview(group)
 
@@ -738,7 +723,6 @@ describe('OverviewPane in group chat mode (Figma 3175:11109)', () => {
 
     const root = container.querySelector('.portal-overview[data-overview-kind="group"]')
     expect(root).not.toBeNull()
-    expect(container.querySelector('.portal-overview-inner')).not.toBeNull()
     expect(container.querySelector('.portal-overview-name')?.textContent).toBe('Launch crew')
     expect(container.querySelector('.portal-overview-status-dot')?.getAttribute('data-status')).toBe('ready')
     expect(container.querySelector('.portal-overview-status-word')?.textContent).toBe('Ready')
@@ -801,13 +785,9 @@ describe('OverviewPane in group chat mode (Figma 3175:11109)', () => {
 
     expect(container.querySelector('.portal-overview-status-dot')?.getAttribute('data-status')).toBe('working')
     expect(container.querySelector('.portal-overview-status-word')?.textContent).toBe('MA working')
-    expect(
-      container.querySelector('[data-member-id="ma"] .portal-overview-row-meta')?.getAttribute('data-status-tone')
-    ).toBe('working')
+    expect(container.querySelector('[data-member-id="ma"] .portal-overview-row-meta')?.getAttribute('data-status-tone')).toBe('working')
     expect(container.querySelector('[data-member-id="ma"] .portal-overview-row-meta')?.textContent).toBe('Working')
-    expect(
-      container.querySelector('[data-member-id="mini"] .portal-overview-row-meta')?.getAttribute('data-status-tone')
-    ).toBe('offline')
+    expect(container.querySelector('[data-member-id="mini"] .portal-overview-row-meta')?.getAttribute('data-status-tone')).toBe('offline')
     expect(container.querySelector('[data-member-id="mini"] .portal-overview-row-meta')?.textContent).toBe('Offline')
 
     // Once MA finishes, offline peer surfaces in the hero status line.
@@ -923,22 +903,12 @@ describe('OverviewPane in group chat mode (Figma 3175:11109)', () => {
     const groupA = makeGroup({
       key: 'canonical:local:default:room-a',
       paneId: 'plugin-workspace:hermes-bots:group:room-a',
-      room: {
-        members: [makeMember('ma', 'MA'), makeMember('ada', 'Ada')],
-        name: 'Room A',
-        revision: 1,
-        room_id: 'room-a'
-      }
+      room: { members: [makeMember('ma', 'MA'), makeMember('ada', 'Ada')], name: 'Room A', revision: 1, room_id: 'room-a' }
     })
     const groupB = makeGroup({
       key: 'canonical:local:default:room-b',
       paneId: 'plugin-workspace:hermes-bots:group:room-b',
-      room: {
-        members: [makeMember('ma', 'MA'), makeMember('ada', 'Ada')],
-        name: 'Room B',
-        revision: 1,
-        room_id: 'room-b'
-      }
+      room: { members: [makeMember('ma', 'MA'), makeMember('ada', 'Ada')], name: 'Room B', revision: 1, room_id: 'room-b' }
     })
     publishGroupOverview(groupA)
     publishGroupOverview(groupB)

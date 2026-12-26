@@ -37,19 +37,19 @@ def armed_by(monkeypatch):
 
 def test_hey_hermes_wakes_the_default_agent_from_another_agents_listener(armed_by):
     # The desktop arms ONE listener under whichever agent is on screen. Armed under "work",
-    # "hey hermes" must still wake Hermes (the default agent), not the agent that armed it.
+    # "hey brain" must still wake Brain (the default agent), not the agent that armed it.
     _enable_wake("default")
     _enable_wake("work")
     armed_by("work")
 
-    assert wake_phrase_routes({"profile_routing": True}).routes == {"hey hermes": "default", "hey work": "work"}
+    assert wake_phrase_routes({"profile_routing": True}).routes == {"hey brain": "default", "hey work": "work"}
 
 
 def test_hey_hermes_reaches_hermes_even_when_only_another_agent_turned_wake_on(armed_by):
     _enable_wake("work")
     armed_by("work")
 
-    assert wake_phrase_routes({"profile_routing": True}).routes == {"hey hermes": "default", "hey work": "work"}
+    assert wake_phrase_routes({"profile_routing": True}).routes == {"hey brain": "default", "hey work": "work"}
 
 
 @pytest.mark.parametrize("off", ["false", "no", "0", "'false'", "${WAKE_ON}"])
@@ -80,17 +80,17 @@ def test_a_var_phrase_is_routed_expanded_and_once(armed_by, monkeypatch):
     _enable_wake("work", phrase="${WP}")
     armed_by("work")
 
-    assert wake_phrase_routes({"profile_routing": True}).routes == {"hey hermes": "default", "hey worker": "work"}
+    assert wake_phrase_routes({"profile_routing": True}).routes == {"hey brain": "default", "hey worker": "work"}
     assert enrolled_profile_phrases() == {"work": "hey worker"}
 
 
 def test_a_phrase_differing_only_in_case_or_spacing_is_one_route(armed_by):
-    # The sherpa engine uppercases every phrase: "Hey Hermes" and "hey hermes" are one keyword.
-    _enable_wake("default", phrase='"Hey  Hermes"')
+    # The sherpa engine uppercases every phrase: "Hey Brain" and "hey brain" are one keyword.
+    _enable_wake("default", phrase='"Hey  Brain"')
     _enable_wake("work", phrase='"HEY WORK"')
     armed_by("work")
 
-    assert wake_phrase_routes({"profile_routing": True}).routes == {"hey hermes": "default", "hey work": "work"}
+    assert wake_phrase_routes({"profile_routing": True}).routes == {"hey brain": "default", "hey work": "work"}
 
 
 @pytest.mark.parametrize("variant", ["hey \uff28ermes", "hey\u200bhermes", "hey\u00a0hermes", "hey\u3000HERMES"])
@@ -116,19 +116,19 @@ def test_two_phrases_sharing_one_engine_keyword_keep_the_first_claim(armed_by):
 @pytest.mark.parametrize("screen", ["default", "a", "b", "work"])
 def test_a_contested_phrase_routes_the_same_whichever_agent_is_on_screen(armed_by, screen):
     # Both a and b set "hey team": profile order decides (a), not which agent armed the listener.
-    # work SETS "hey hermes": a set phrase beats Hermes's defaulted one, from every screen.
+    # work SETS "hey brain": a set phrase beats Hermes's defaulted one, from every screen.
     _enable_wake("default")
     _enable_wake("a", phrase='"hey team"')
     _enable_wake("b", phrase='"Hey Team"')
-    _enable_wake("work", phrase='"hey hermes"')
+    _enable_wake("work", phrase='"hey brain"')
     armed_by(screen)
 
     result = wake_phrase_routes({"profile_routing": True})
 
-    assert result.routes == {"hey team": "a", "hey hermes": "work"}
+    assert result.routes == {"hey team": "a", "hey brain": "work"}
     assert sorted(result.taken, key=lambda u: u.profile) == [
         UnheardPhrase("hey team", "b", "taken_by", "a"),
-        UnheardPhrase("hey hermes", "default", "taken_by", "work"),
+        UnheardPhrase("hey brain", "default", "taken_by", "work"),
     ]
 
 
@@ -144,7 +144,7 @@ def test_a_named_agents_default_phrase_yields_to_a_set_one(armed_by):
 
 
 def test_routing_off_answers_to_the_armed_agents_own_phrase(armed_by):
-    # Merged config defaults give every agent "hey hermes"; armed for "work" with routing off,
+    # Merged config defaults give every agent "hey brain"; armed for "work" with routing off,
     # the listener must answer to "hey work", not to Hermes's phrase.
     _enable_wake("default")
     _enable_wake("work", profile_routing="false")
@@ -172,11 +172,11 @@ def test_configured_phrase_wins_and_routing_off_listens_for_one_phrase(armed_by)
 
 
 def test_the_sherpa_listener_advertises_the_phrase_it_spots(armed_by):
-    # work saves no phrase: sherpa listens for "hey work", so the switch must not say "Hey Hermes".
+    # work saves no phrase: sherpa listens for "hey work", so the switch must not say "Hey Brain".
     from speech.wake_word.listener import wake_phrase
 
     _enable_wake("work")
     armed_by("work")
 
-    assert wake_phrase({"provider": "sherpa", "phrase": "hey hermes"}) == "hey work"
-    assert wake_phrase({"provider": "openwakeword", "phrase": "hey hermes"}) == "hey hermes"
+    assert wake_phrase({"provider": "sherpa", "phrase": "hey brain"}) == "hey work"
+    assert wake_phrase({"provider": "openwakeword", "phrase": "hey brain"}) == "hey hermes"

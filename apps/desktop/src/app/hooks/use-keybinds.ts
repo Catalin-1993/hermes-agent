@@ -18,13 +18,12 @@ import {
   $hiddenTreePanes,
   $layoutTree,
   $narrowViewport,
-  activateTreeTabSlot,
-  cycleTreeTabInFocusedZone,
   isPaneVisible,
   restoreTreePane,
   toggleTargetZoneTabStrip
 } from '@/components/pane-shell/tree/store'
 import { $routeCollapsedPanes } from '@/components/pane-shell/tree/store-route-collapse'
+import { activateTreeTabSlot, cycleTreeTabInFocusedZone } from '@/components/pane-shell/tree/tab-zone-target'
 import { setWorkspaceScope } from '@/components/pane-shell/workspace-scope'
 import { onReleaseTypingFocus } from '@/components/ui/keyboard-first'
 import { translateNow } from '@/i18n/runtime'
@@ -291,11 +290,15 @@ export function useKeybinds(deps: KeybindRuntimeDeps): void {
     goToSession(openOrAdvanceSwitcher(direction))
   }
 
-  // ⌃Tab cycles the focused session/main tab strip; only a non-tabbed focus
-  // falls through to the recent-session switcher. Landing on the workspace
-  // under a full page routes back to the chat (same as view.tabSlot.1).
+  // ⌃Tab cycles the hovered / focused zone's tab strip (chat, page, right side
+  // panel, bottom tools); only a non-tabbed or sidebar-chrome target falls
+  // through to the recent-session switcher. Landing on the workspace under a
+  // full page routes back to the chat (same as view.tabSlot.1). Once a session
+  // switch is pending (Ctrl still held, HUD not yet up), later taps keep
+  // stepping sessions: the pointer drifting over a panel mid-hold must not
+  // re-target the chord to that panel's strip.
   const cycleTab = (direction: 1 | -1) => {
-    const pane = cycleTreeTabInFocusedZone(direction)
+    const pane = switcherActive() ? null : cycleTreeTabInFocusedZone(direction)
 
     if (pane) {
       leavePageForWorkspaceChat(pane)
@@ -428,7 +431,7 @@ export function useKeybinds(deps: KeybindRuntimeDeps): void {
     'nav.artifacts': () => navigateToWorkspacePage(navigate, ARTIFACTS_ROUTE),
     'nav.cron': () => navigate(CRON_ROUTE),
     'nav.agents': () => navigate(AGENTS_ROUTE),
-    'nav.back': () => goBack(navigate),
+    'nav.back': () => goBack(navigate, location),
     'nav.forward': historyForward,
 
     'session.new': () => {
@@ -845,7 +848,7 @@ export function useKeybinds(deps: KeybindRuntimeDeps): void {
         }
 
         event.preventDefault()
-        markKeybindHandled(event)
+        markKeybindHandled(event, actionId)
         recordAction(actionId, 'shortcut')
 
         return

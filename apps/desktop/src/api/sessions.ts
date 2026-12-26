@@ -1,7 +1,11 @@
 import { isMissingRestEndpoint, isUnroutedRestPath } from '@/lib/gateway-rpc'
 import { maybeBackfillLegacySessionOwners } from '@/lib/legacy-session-owner-backfill'
 import { stampRowsWithOwningConnection } from '@/lib/session-owner-stamp'
-import { pageHonorsLatestOrder, recordTranscriptTail, type TranscriptTailCaptureSink } from '@/store/transcript-tail'
+import {
+  pageHonorsLatestOrder,
+  recordTranscriptTail,
+  type TranscriptTailCaptureSink
+} from '@/store/transcript-tail'
 import type {
   PaginatedSessions,
   ProjectMembershipEdit,
@@ -463,6 +467,18 @@ export function mutateSessionFenced<T>(
   })
 }
 
+function sessionMutationScope(id: string, profile?: ProfileScope) {
+  const pinned = Boolean(profile && typeof profile === 'object' && profile.pinnedRoute)
+
+  return {
+    connectionId: pinned
+      ? ((profile as { connectionId?: null | string }).connectionId ?? null)
+      : getApiRequestConnection(),
+    ...sessionScoped(profile),
+    ...sessionMutationOwnerPin(id, profile)
+  }
+}
+
 export async function mutateSessionHttp<T>(
   id: string,
   method: 'DELETE' | 'PATCH',
@@ -474,11 +490,7 @@ export async function mutateSessionHttp<T>(
 ): Promise<T> {
   // Null is the window's v1 route (its primary, local or remote); defaulting it to
   // the registry's 'local' source would pin a remote primary's edits to this machine.
-  const scope = {
-    connectionId: getApiRequestConnection(),
-    ...sessionScoped(profile),
-    ...sessionMutationOwnerPin(id, profile)
-  }
+  const scope = sessionMutationScope(id, profile)
   const path = `/api/sessions/${encodeURIComponent(id)}`
   const query = new URLSearchParams(scope.profile ? { profile: scope.profile } : {})
   const suffix = query.size ? `?${query}` : ''
@@ -595,11 +607,7 @@ export interface SessionProjectMembershipResult {
 }
 
 export function getSessionMutationSnapshot(id: string, profile?: ProfileScope): Promise<SessionMutationSnapshot> {
-  const scope = {
-    connectionId: getApiRequestConnection(),
-    ...sessionScoped(profile),
-    ...sessionMutationOwnerPin(id, profile)
-  }
+  const scope = sessionMutationScope(id, profile)
   const query = new URLSearchParams(scope.profile ? { profile: scope.profile } : {})
   const suffix = query.size ? `?${query}` : ''
 

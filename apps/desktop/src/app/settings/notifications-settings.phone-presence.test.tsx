@@ -24,14 +24,7 @@ interface RowOptions {
 
 async function renderRow({ clientActivity = true, connectionState = 'open', systemIdleSeconds }: RowOptions) {
   if (systemIdleSeconds !== undefined) {
-    const snapshot = {
-      system: true,
-      idleSeconds: systemIdleSeconds,
-      locked: false,
-      suspended: false,
-      seq: 1,
-      sampledAt: Date.now()
-    }
+    const snapshot = { system: true, idleSeconds: systemIdleSeconds, locked: false, suspended: false, seq: 1, sampledAt: Date.now() }
     window.hermesDesktop = { presence: { get: async () => snapshot, onChange: () => () => undefined } } as never
   }
 
@@ -59,15 +52,6 @@ afterEach(() => {
   window.location.hash = ''
   $gateway.set(null)
   vi.useRealTimers()
-})
-
-it('describes what it tells Brain, without promising what a phone will do', async () => {
-  const row = await renderRow({ systemIdleSeconds: 4 })
-
-  expect(row()).toContain('This computer for phone notifications')
-  expect(row()).toContain(
-    'What this window tells Brain about you being here. A phone notification plugin decides what to do with it.'
-  )
 })
 
 it('says Not connected while the main connection is not open', async () => {

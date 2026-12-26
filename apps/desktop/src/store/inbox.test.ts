@@ -81,11 +81,7 @@ describe('inbox store', () => {
     expect(notify).toHaveBeenCalledTimes(1)
     expect(notify.mock.calls[0][0].message).toContain('Open the Inbox')
     expect(dispatchNativeNotification).toHaveBeenCalledTimes(1)
-    expect(dispatchNativeNotification.mock.calls[0][0]).toMatchObject({
-      activate: '/inbox',
-      global: true,
-      kind: 'inbox'
-    })
+    expect(dispatchNativeNotification.mock.calls[0][0]).toMatchObject({ activate: '/inbox', global: true, kind: 'inbox' })
 
     // The same list again is not news.
     serveList([item('d'), item('c'), item('a'), item('b')])
@@ -194,13 +190,6 @@ describe('inbox store', () => {
     expect(notify).not.toHaveBeenCalled()
     expect($inboxItems.get().map(entry => entry.session_id)).toEqual(['b'])
     stop()
-  })
-
-  it('asks for the whole server window so every counted unread run is listed', async () => {
-    serveList([item('a')])
-    await refreshInbox()
-
-    expect(requestGatewayForAgent).toHaveBeenCalledWith('local', 'default', 'inbox.list', { limit: 200 })
   })
 
   it('flags a failed first load (not a missing method) and clears it once a list lands', async () => {

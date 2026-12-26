@@ -32,16 +32,25 @@ def kanban_home(tmp_path, monkeypatch):
 @pytest.fixture
 def spend(tmp_path, monkeypatch):
     """Give the agent ``analist`` a conversation store and let the test write its costs."""
-    path = tmp_path / "analist-state.db"
-    with contextlib.closing(sqlite3.connect(path)) as conn:
-        conn.execute("CREATE TABLE sessions (id TEXT, started_at REAL, estimated_cost_usd REAL, actual_cost_usd REAL)")
-        conn.commit()
-    monkeypatch.setattr(kbctl, "_state_db", lambda profile: path if profile == "analist" else None)
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.fixtures.storage_seed import seed_session
 
-    def add(usd: float, *, started_at: float | None = None, actual: bool = False) -> None:
+    home = tmp_path / "analist"
+    home.mkdir()
+    path = home / "state.db"
+    with open_persistence(profile_scope(home=home)) as store:
+        seed_session(store, "s0", "cli")
+    monkeypatch.setattr(kbctl, "_state_db", lambda profile: path if profile == "analist" else None)
+    count = 0
+
+    def add(usd: float | None, *, started_at: float | None = None, actual: bool = False) -> None:
+        nonlocal count
+        count += 1
+        with open_persistence(profile_scope(home=home)) as store:
+            seed_session(store, f"s{count}", "cli")
         with contextlib.closing(sqlite3.connect(path)) as conn:
-            conn.execute("INSERT INTO sessions VALUES (?, ?, ?, ?)",
-                         ("s", started_at or time.time(), None if actual else usd, usd if actual else None))
+            conn.execute("UPDATE sessions SET started_at=?, estimated_cost_usd=?, actual_cost_usd=? WHERE id=?",
+                         (started_at or time.time(), None if actual else usd, usd if actual else None, f"s{count}"))
             conn.commit()
         kbctl._spend_cache.clear()
 
@@ -83,6 +92,7 @@ def test_an_agent_over_its_monthly_budget_is_paused_until_the_limit_allows(kanba
     spend(50.0, started_at=last_month)  # last month does not count
     spend(4.0)
     spend(2.5, actual=True)
+    spend(None)  # a conversation nobody priced
     with contextlib.closing(kbc.connect()) as conn:
         card = kb.create_task(conn, title="Analiză BTC", assignee="analist")
         kbctl.set_budget(conn, "analist", 6.0)
@@ -90,6 +100,7 @@ def test_an_agent_over_its_monthly_budget_is_paused_until_the_limit_allows(kanba
         assert kbd.dispatch_once(conn, dry_run=True).skipped_paused == [(card, "analist", "budget")]
         agent, = kbctl.overview(conn, ["analist"])["agents"]
         assert (agent["paused"], agent["pause_reason"], agent["month_spend_usd"]) == (True, "budget", 6.5)
+        assert agent["unpriced_sessions"] == 2
 
         kbctl.set_budget(conn, "analist", 10.0)
 

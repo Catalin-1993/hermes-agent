@@ -103,10 +103,10 @@ function useFreshTrayIds(): ReadonlySet<string> {
 }
 
 const trayRow = (asks: boolean): ComponentType<TrayCardViewProps> =>
-  function TrayRow({ action, actions, clear, description, detail, title, unseen }) {
+  function TrayRow({ actions, clear, description, detail, title, unseen }) {
     return (
       <NoticeRow
-        actions={action ? [action] : actions}
+        actions={actions}
         clear={clear}
         detail={detail}
         mark={asks ? 'asks' : unseen ? 'new' : 'read'}

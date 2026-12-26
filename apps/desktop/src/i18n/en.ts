@@ -41,6 +41,7 @@ import { enPluginUpdate } from './en_plugin_update'
 import { enPluginUpdateAll } from './en_plugin_update_all'
 import { enPreviewWeb } from './en_preview_web'
 import { enProjects } from './en_projects'
+import { enPromptCache } from './en_prompt_cache'
 import { enReportExport } from './en_report_export'
 import { enSandbox } from './en_sandbox'
 import { enSharedMetrics } from './en_shared_metrics'
@@ -459,6 +460,7 @@ export const en: Translations = {
       methodNotAllowed:
         "Brain's background service is out of step with the app, probably after an update. Restart it to fix this.",
       microphonePermission: 'Microphone permission was denied.',
+      tooLarge: 'The error message was too large to show.',
       errorPage: (status: null | number) =>
         status === null
           ? 'The server returned an error. Try again.'
@@ -486,20 +488,11 @@ export const en: Translations = {
     voice: {
       configureSpeechToText: 'Configure speech-to-text to use voice mode.',
       couldNotStartSession: 'Could not start voice session',
-      autoFallback: (engine, vendor, next) =>
-        `${engine} didn't start with your ${vendor} account, so Auto is using ${next} for this call.`,
-      authFallbackQuota: (engine, account, vendor) =>
-        `Your ${account} voice allowance is used up, so this ${engine} call runs on your ${vendor} API key (billed per minute).`,
-      authFallbackRefused: (engine, account, vendor) =>
-        `Your ${account} plan refused ${engine}, so this call runs on your ${vendor} API key (billed per minute).`,
-      authFallbackToNous: (engine, account, vendor, fromKey) =>
-        fromKey
-          ? `Your ${vendor} API key couldn't take this ${engine} call, so it runs on your Nous credits (billed per second).`
-          : `Your ${account} plan couldn't take this ${engine} call, so it runs on your Nous credits (billed per second).`,
-      subscriptionRefused: (engine, account, vendor, hasKey) =>
-        hasKey
-          ? `${engine} couldn't start on your ${account} plan: its voice allowance is used up or voice isn't included. Switch ${engine} to your ${vendor} API key to keep talking.`
-          : `${engine} couldn't start on your ${account} plan: its voice allowance is used up or voice isn't included. Add an ${vendor} API key to keep talking.`,
+      autoFallback: (engine, vendor, next) => `${engine} didn't start with your ${vendor} account, so Auto is using ${next} for this call.`,
+      authFallbackQuota: (engine, account, vendor) => `Your ${account} voice allowance is used up, so this ${engine} call runs on your ${vendor} API key (billed per minute).`,
+      authFallbackRefused: (engine, account, vendor) => `Your ${account} plan refused ${engine}, so this call runs on your ${vendor} API key (billed per minute).`,
+      authFallbackToNous: (engine, account, vendor, fromKey) => (fromKey ? `Your ${vendor} API key couldn't take this ${engine} call, so it runs on your Nous credits (billed per second).` : `Your ${account} plan couldn't take this ${engine} call, so it runs on your Nous credits (billed per second).`),
+      subscriptionRefused: (engine, account, vendor, hasKey) => hasKey ? `${engine} couldn't start on your ${account} plan: its voice allowance is used up or voice isn't included. Switch ${engine} to your ${vendor} API key to keep talking.` : `${engine} couldn't start on your ${account} plan: its voice allowance is used up or voice isn't included. Add an ${vendor} API key to keep talking.`,
       useApiKey: vendor => `Use ${vendor} API key`,
       microphoneAccessDenied: 'Microphone access denied.',
       microphoneConstraintsUnsupported: 'Microphone constraints are not supported by this device.',
@@ -531,7 +524,7 @@ export const en: Translations = {
       speechFailed: p => `Can't speak replies: ${p} failed. Replies stay in the chat; check Settings > Voice.`,
       speechKeyRejected: p => `Can't speak replies: ${p} rejected the key. Fix it in Settings > Voice.`,
       speechProviderUnknown: 'the voice provider',
-      speechUnavailable: "Can't speak replies: no voice is set up for this agent. Replies stay in the chat.",
+      speechUnavailable: 'Can\'t speak replies: no voice is set up for this agent. Replies stay in the chat.',
       recordingFailed: 'Voice recording failed',
       sayStopToEnd: phrase => `Say "${phrase}" to end the voice chat.`,
       transcriptionFailed: 'Voice transcription failed',
@@ -541,7 +534,7 @@ export const en: Translations = {
       liveEnded: 'Live voice session ended',
       liveEndedConnectionLost: 'The live voice session lost its connection.',
       liveEndedClosed: 'The live voice session was closed by the service.',
-      liveEndedSessionLimit: "The live voice call reached the service's 10-minute limit.",
+      liveEndedSessionLimit: 'The live voice call reached the service\'s 10-minute limit.',
       liveCallAgain: 'Call again',
       liveError: 'Live voice',
       liveDelegationFailed: 'Could not hand the request to Brain',
@@ -558,6 +551,10 @@ export const en: Translations = {
       accessReadWriteBody: folder => `Read and write: ${folder}`,
       networkTitle: 'Website access needed',
       networkTitleNamed: session => `Website access needed — ${session}`,
+      scheduleTitle: 'Brain wants to schedule a job',
+      scheduleTitleNamed: session => `Brain wants to schedule a job — ${session}`,
+      scheduleEditTitle: 'Brain wants to change a job',
+      scheduleEditTitleNamed: session => `Brain wants to change a job — ${session}`,
       allowAction: 'Allow',
       denyAction: 'Deny',
       inputTitle: 'Input needed',
@@ -685,7 +682,7 @@ export const en: Translations = {
       'composer.reasoningDown': 'Reasoning level down',
       'view.toggleSidebar': 'Toggle sessions sidebar',
       'view.cycleSidebarGrouping': 'Cycle session grouping',
-      'view.toggleRightSidebar': 'Toggle file browser',
+      'view.toggleRightSidebar': 'Toggle right sidebar',
       'view.toggleReview': 'Toggle review pane',
       'view.toggleStatusbar': 'Toggle status bar',
       'view.toggleTabStrip': 'Toggle tabs',
@@ -1020,7 +1017,8 @@ export const en: Translations = {
           `Not detected. Install the ${name} command-line tool and sign in to it; Brain picks it up automatically.`,
         disabledDesc: 'Detected but turned off for Brain.',
         lockedDesc: 'Detected. The agent will ask you to unlock it when it needs a login, or unlock now.',
-        unlockedDesc: 'Unlocked for this session. Locks automatically after 30 minutes idle or when Brain closes.',
+        unlockedDesc:
+          'Stays unlocked until you select Lock or Brain stops running, so scheduled jobs and chats keep access. Interactive 1Password sessions can expire sooner.',
         statusLocked: 'Locked',
         statusNotDetected: 'Not detected',
         statusOff: 'Off',
@@ -1147,8 +1145,10 @@ export const en: Translations = {
       backdropTitle: 'Chat Backdrop',
       backdropDesc: 'The faint statue image behind the conversation.',
       edgeHoverRevealTitle: 'Reveal Hidden Sidebars on Edge Hover',
-      edgeHoverRevealDesc:
-        'Pressing the pointer against a window edge slides in a hidden sidebar or files pane. Off keeps them closed until you use its toggle or shortcut.',
+      edgeHoverRevealDesc: 'Pressing the pointer against a window edge slides in a hidden sidebar or files pane. Off keeps them closed until you use its toggle or shortcut.',
+      composerAutopredictTitle: 'Composer autopredict',
+      composerAutopredictDesc:
+        'Show inline ghost-text completions from past prompts and next-message suggestions while typing.',
       userBubbleTitle: 'Message Bubble',
       userBubbleDesc: 'How see-through your own messages are. Solid at 0; only the outline remains at 100.',
       textDirectionTitle: 'Text direction',
@@ -1605,6 +1605,7 @@ export const en: Translations = {
       connectedTo: (baseUrl, version) => `Connected to ${baseUrl}${version ? ` · Brain ${version}` : ''}`,
       reachableTitle: 'Remote gateway reachable',
       signedOutTitle: 'Signed out',
+      signOutUnconfirmed: 'Signed out locally. Remote sign-out was not confirmed.',
       signedOutMessage: 'Cleared the remote gateway session.',
       failedLoad: 'Gateway settings failed to load',
       signInFailed: 'Sign-in failed',
@@ -1646,6 +1647,7 @@ export const en: Translations = {
         'Brain is not installed on the remote host. Install it there (curl -fsSL https://hermes-agent.nousresearch.com/install.sh | sh) or set the Brain path.',
       sshErrPlatform:
         'Unsupported remote platform. Brain Desktop SSH mode supports Linux, macOS, and Windows remote hosts.',
+      sshRetryPaused: (seconds: number) => `Retry paused for ${seconds} s.`,
       sshErrTimeout: 'SSH connection timed out. The host may be unreachable or asleep.',
       sshErrUpdateRequired: 'Update Brain on the remote host before connecting with Desktop SSH.',
       sshErrInteractiveAuth:
@@ -2046,8 +2048,7 @@ export const en: Translations = {
       removedMessage: provider => `${provider} was removed.`,
       revokeFailedTitle: 'Local credentials removed — remote revocation failed',
       revokeFailedMessage: provider => `Local sign-in for ${provider} was removed, but remote revocation failed.`,
-      revokeFailedMessageWithUrl: (provider, url) =>
-        `Local sign-in for ${provider} was removed, but remote revocation failed. Revoke access at ${url}.`,
+      revokeFailedMessageWithUrl: (provider, url) => `Local sign-in for ${provider} was removed, but remote revocation failed. Revoke access at ${url}.`,
       manageConnections: 'Manage connected apps',
       signOutLocal: 'Sign out on this device',
       disconnectAccount: 'Disconnect account',
@@ -2202,26 +2203,45 @@ export const en: Translations = {
           'Not available yet: the default browser on the machine running Brain has never been opened, so it has no profile to copy. Open it once to create one, then come back.',
         label: 'Use My Real Browser Profile',
         description:
-          "Copies your default browser's logins and cookies into a managed snapshot the agent browses with, and signs the in-app Browser tab in with them too. Your live profile is never opened directly. Applies to new sessions.",
+          "Copies your browser's logins and cookies into a managed snapshot the agent browses with, and signs the in-app Browser tab in with them too. Your live profile is never opened directly. Applies to new sessions.",
         enabledTitle: 'Real-profile browsing on',
-        enabledMessage: 'New sessions will browse with a snapshot of your default browser profile.',
+        enabledMessage: 'New sessions will browse with a snapshot of your browser profile.',
         disabledTitle: 'Real-profile browsing off',
         disabledMessage:
           'The profile snapshot will be deleted and the in-app browser signed out of it; new sessions use a clean browser.',
         failedSave: 'Could not save the real-profile setting',
         reimportSignins: 'Re-import sign-ins',
+        importingSignins: 'Importing sign-ins…',
         signinsImportedTitle: 'In-app browser sign-ins',
         signinsImported: count =>
           `Signed the in-app browser in with ${count} cookie${count === 1 ? '' : 's'} from your browser profile.`,
         signinsRemote:
           'This backend runs on another machine, so its browser profile is not imported into the in-app browser.',
         signinsFailed: 'Could not import sign-ins into the in-app browser',
+        picker: {
+          browserLabel: 'Browser',
+          browserDescription: 'Which installed browser the agent borrows logins from.',
+          profileLabel: 'Browser profile',
+          profileDescription: 'Which profile in that browser. Its cookies decide who the agent is signed in as.',
+          systemDefault: 'System default',
+          systemDefaultNamed: (browser: string) => `System default (${browser})`,
+          lastUsed: 'Last used',
+          lastUsedNamed: (profile: string) => `Last used (${profile})`,
+          notInstalled: 'Not installed',
+          noProfile: 'Never launched',
+          noAccess: 'No access',
+          noAccessHelp: (browser: string) =>
+            `Brain can't read ${browser}'s files. Fix their permissions, or pick another browser.`,
+          failedLoad: 'Could not list the installed browsers',
+          browsingAs: (target: string) => `Browsing as ${target}`
+        },
         prompt: {
           title: 'Stay signed in to your sites',
-          body: 'Let Brain browse with a snapshot of your default browser profile, so sites open already signed in, both for the agent and in the in-app Browser tab.',
+          body: 'Let Brain browse with a snapshot of your browser profile, so sites open already signed in, both for the agent and in the in-app Browser tab.',
           bulletSnapshot: 'Cookies and logins are copied into a managed snapshot.',
           bulletLiveProfile: 'Your live browser profile is never opened directly.',
           bulletLocal: 'Nothing leaves this computer.',
+          bulletTarget: (target: string) => `Uses ${target}. Change it in Settings any time.`,
           dontShowAgain: "Don't show again",
           notNow: 'Not now',
           enable: 'Use my profile'
@@ -2876,8 +2896,7 @@ export const en: Translations = {
       refused: (platform: string) => `${platform} refused the link. Get a new code and try again.`,
       qrAlt: (platform: string) => `QR code for the shared ${platform} bot`,
       managed: 'Managed by Team Gateway',
-      managedNote: (platform: string) =>
-        `Team Gateway carries messaging on this deployment, so the gateway turns the direct ${platform} connection off at every start. To run it alongside the relay, set GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true in the gateway's environment (a direct connection keeps the instance from scaling to zero and can deliver messages twice).`,
+      managedNote: (platform: string) => `Team Gateway carries messaging on this deployment, so the gateway turns the direct ${platform} connection off at every start. To run it alongside the relay, set GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true in the gateway's environment (a direct connection keeps the instance from scaling to zero and can deliver messages twice).`,
       managedIntro: "This agent's accounts are linked from Nous Portal.",
       openPortal: 'Link accounts in Nous Portal',
       noNewAccount: (platform: string) =>
@@ -3047,8 +3066,7 @@ export const en: Translations = {
     fieldDeliver: 'Deliver to',
     fieldDeliverOnly: 'Deliver payload only',
     fieldSignature: 'Signature',
-    fieldSignatureHint:
-      'The only signature scheme this route accepts. GitHub, GitLab and Linear deliveries need their own pin.',
+    fieldSignatureHint: 'The only signature scheme this route accepts. GitHub, GitLab and Linear deliveries need their own pin.',
     signatureOptions: {
       generic: 'Generic (timestamped)',
       github: 'GitHub',
@@ -3626,8 +3644,6 @@ export const en: Translations = {
       statusNeedsInput: 'Needs input',
       statusDelegatingSimple: count => `${count} running`,
       statusDelegatingAdvanced: count => `${count} ${count === 1 ? 'subagent' : 'subagents'}`,
-      statusBackgroundSimple: 'Running',
-      statusBackgroundAdvanced: 'Background job',
       popoverWorkingSimple: count => `Writing reply · ${count} ${count === 1 ? 'task' : 'tasks'} running`,
       popoverWorkingAdvanced: count => `Writing reply · ${count} ${count === 1 ? 'subagent' : 'subagents'} running`,
       popoverDelegatingSimple: count => `Finishing up · ${count} ${count === 1 ? 'task' : 'tasks'} left`,
@@ -3747,8 +3763,7 @@ export const en: Translations = {
       `${engine} has no sign-in option: it runs on your ${vendor} API key.`,
     voiceAccessKeyAdded: vendor => `${vendor} API key: added`,
     voiceAccessKeyMissing: vendor => `${vendor} API key: not added`,
-    voiceAccessNous: held =>
-      held ? 'Nous credits: available (paid Nous account)' : 'Nous credits: not available (needs a paid Nous account)',
+    voiceAccessNous: held => (held ? 'Nous credits: available (paid Nous account)' : 'Nous credits: not available (needs a paid Nous account)'),
     voiceAccessNousRefresh: 'Nous credits: your Nous login refreshes when a call starts',
     voiceAccessAddKey: 'Add API key',
     voiceAccessNextSubscription: account => `Next call: your ${account} plan`,
@@ -3879,6 +3894,8 @@ export const en: Translations = {
     attach: 'Attach',
     queued: count => `${count} Queued`,
     queuedPaused: count => `${count} Queued — paused`,
+    queuedAutomatic: count => `${count} automatic`,
+    queueAutomaticNote: 'Automatic, not from you',
     attachmentOnly: 'Attachment-only turn',
     emptyTurn: 'Empty turn',
     hiddenQueued: 'Setup note',
@@ -3895,8 +3912,32 @@ export const en: Translations = {
     queueSend: 'Send',
     queueDelete: 'Delete',
     queueLostNote: 'Turn lost during restart',
+    workerChecking: 'Checking the previous run',
+    workerPaused: 'Chat paused. The previous run may still be working.',
+    workerStillPaused: 'Still paused. The previous run may still be working.',
+    workerCheckAgain: 'Check again',
+    workerInspect: 'Inspect progress',
+    workerLeavePaused: 'Leave paused',
+    workerCheckFailed: 'Could not check the previous run. This chat is still paused.',
+    workerNoProgress: 'No progress saved yet.',
+    workerReadFailed: 'Could not read saved progress.',
     restoreImageDraft: 'Restore image draft',
     queueCancelFailed: "Couldn't remove the queued turn",
+    steerAnsweredTitle: 'Correction reached the agent',
+    steerAnsweredBody:
+      'The connection dropped, but Brain shows the agent received your correction and replied after it before the turn ended. It was not sent again — check the reply to see whether it took effect.',
+    steerUnansweredTitle: 'Correction sent, no reply',
+    steerUnansweredBody:
+      'Your correction was sent, but the turn ended before the agent replied to it. It was not sent again — check whether it took effect before repeating it.',
+    steerUnknownTitle: "Couldn't confirm the correction",
+    steerUnknownBody:
+      "The connection dropped before Brain confirmed your correction, and its delivery can't be verified. It was not sent again — check the chat before repeating it.",
+    steerRanSeparatelyTitle: 'Sent as its own message',
+    steerRanSeparatelyBody:
+      'The connection dropped before Brain steered your correction into the running turn, so the queue ran it as its own turn instead. It was delivered and is not sent again — its reply is in the chat.',
+    steerRanSeparatelyFailedTitle: 'Sent as its own message, which failed',
+    steerRanSeparatelyFailedBody:
+      'The connection dropped before Brain steered your correction into the running turn, so the queue ran it as its own turn instead, and that turn ended with an error. It was delivered and is not sent again — see the error in the chat.',
     queueLostDiscard: 'Discard',
     queueLostDiscardTip:
       'The gateway restarted mid-turn and cannot finish this one. Discard it so the queued turns behind it run.',
@@ -4070,6 +4111,9 @@ export const en: Translations = {
       goalDoneTurns: turns => `${turns} turn${turns === 1 ? '' : 's'}`,
       goalTurn: turn => `Turn ${turn}`,
       goalActions: 'Goal actions',
+      copyGoal: 'Copy goal',
+      editGoal: 'Edit goal',
+      stopGoal: 'Stop goal',
       viewDetails: 'View details',
       addCriterion: 'Add criterion',
       addCriterionDialogTitle: 'Add criterion',
@@ -4093,6 +4137,7 @@ export const en: Translations = {
       noCriteria: 'No criteria',
       goalDetailsTitle: 'Goal details',
       objectiveLabel: 'Objective',
+      goalChangedReopen: 'This goal changed since you opened this. Cancel and reopen it to edit the current goal.',
       contractOutcome: 'Outcome',
       contractVerification: 'Verification',
       contractConstraints: 'Constraints',
@@ -4394,6 +4439,11 @@ export const en: Translations = {
     viewDocs: 'View install docs',
     installTo: 'Will install to',
     retryAfterRun: 'I’ve run it -- retry',
+    chooseCloudAgents: 'Select one or more agents. The first one you select opens now.',
+    runLocally: 'Run Brain on this computer',
+    fullDesktopDownload: 'Download the full desktop app.',
+    remoteAccessOff: 'Remote agents start with access to this computer turned off.',
+    changeCloudAccount: 'Use another account or team',
     setupChoiceTitle: 'Set up Brain Desktop',
     setupChoiceDesc: 'Connect this app to a Brain gateway you already run, or install Brain locally on this computer.',
     setupChoiceDescLocal: 'Install Brain on this computer, or connect to a Brain gateway you already run.',
@@ -4639,7 +4689,7 @@ export const en: Translations = {
       machineStatus: (machine, status) => `${machine} status: ${status}`,
 
       address: 'Address',
-      cloudMachine: 'Hermes Cloud Machine',
+      cloudMachine: 'Brain Cloud Machine',
       deviceActions: device => `Device details and actions: ${device}`,
       expandAgentsFor: device => `Expand agents for ${device}`,
       collapseAgentsFor: device => `Collapse agents for ${device}`,
@@ -4692,12 +4742,7 @@ export const en: Translations = {
       closeCommandCenter: 'Close Command Center',
       openCommandCenter: 'Open Command Center',
       showTerminal: 'Show terminal',
-      promptCacheLive: 'Cache live',
-      promptCacheCold: 'Cache cold',
-      promptCacheLiveTitle: until =>
-        `Prompt cache is live until ${until} — your next message reuses it, so it costs less and starts faster`,
-      promptCacheColdTitle: 'Prompt cache is cold — your next message re-processes the whole prompt at full price',
-      togglePromptCache: 'Prompt cache',
+      promptCache: enPromptCache,
       hideTerminal: 'Hide terminal',
       gateway: 'Gateway',
       backend: 'Backend',
@@ -5182,6 +5227,7 @@ export const en: Translations = {
     zoneMenuLabel: title => `Zone options for ${title}`,
     lastTabKeptTitle: 'Last tab stays',
     resizePanes: 'Resize panes',
+    closePane: 'Close pane and keep tabs',
     lastTabKeptBody: 'This zone needs at least one visible tab. Show another tab first, or collapse the whole sidebar.',
     toggleStripTab: title => `Toggle ${title} tab`,
     minimize: 'Minimize',
@@ -5276,6 +5322,26 @@ export const en: Translations = {
       thoughtFor: duration => `Thought for ${duration}`,
       worked: 'Worked',
       workedFor: duration => `Worked for ${duration}`,
+      work: {
+        authorized: name => `Authorized ${name}`,
+        checkedConnections: 'Checked connections',
+        checking: 'Checking',
+        complete: 'Complete',
+        connected: name => (name ? `Connected ${name}` : 'Connected'),
+        couldNotConnect: name => (name ? `Could not connect ${name}` : 'Could not connect'),
+        disabled: name => `Disabled ${name}`,
+        dispatched: 'Dispatched',
+        enabled: name => `Enabled ${name}`,
+        failed: 'Failed',
+        installed: name => `Installed ${name}`,
+        openTask: goal => `Open ${goal} in new window`,
+        reconnected: name => `Reconnected ${name}`,
+        removed: name => `Removed ${name}`,
+        renamed: name => `Renamed ${name}`,
+        skipped: name => (name ? `Skipped ${name}` : 'Skipped'),
+        tasksComplete: count => `${count} ${count === 1 ? 'task' : 'tasks'} complete`,
+        tasksFinished: (done, total) => `${done} of ${total} tasks complete`
+      },
       turnDuration: duration => `This turn took ${duration}`,
       reviewGroup: count => `${count} self-improvement reviews`,
       today: time => `Today, ${time}`,
@@ -5285,6 +5351,11 @@ export const en: Translations = {
       moreActions: 'More actions',
       branchNewChat: 'Branch in new chat',
       react: 'React',
+      reply: 'Reply',
+      replyingTo: author => `Replying to ${author}`,
+      replyTargetUser: 'You',
+      replyTargetAgent: 'Brain',
+      cancelReply: 'Cancel reply',
       dismissError: 'Dismiss error',
       responseContinuing: 'Continuing…',
       responseStopped: 'Response stopped',
@@ -5319,7 +5390,8 @@ export const en: Translations = {
       errorRetryAtResetShort: time => `Retry at ${time}`,
       errorRateLimitResetBody: (provider, time) => `You've hit ${provider}'s rate limit. It resets at ${time}.`,
       errorRateLimitQuotaTitle: provider => `${provider} usage limit reached`,
-      errorRateLimitQuotaResetBody: provider => `Your ${provider} usage limit has reset. Retry to send it again.`,
+      errorRateLimitQuotaResetBody: provider =>
+        `Your ${provider} usage limit has reset. Retry to send it again.`,
       errorResolvedNote: title => `${title} · Resolved, a later reply went through.`,
       errorGenericProvider: 'The AI service',
       errorToastTitle: "Brain couldn't finish the reply",
@@ -5444,11 +5516,19 @@ export const en: Translations = {
       failedOne: '1 step failed',
       failedMany: count => `${count} steps failed`,
       statusRunning: 'Running',
+      delegateDone: (done, total) => `${done} of ${total} done`,
+      delegateRunning: count => `${count} running`,
+      delegateWaiting: count => `${count} waiting`,
+      delegateCancelled: count => `${count} cancelled`,
       statusError: 'Error',
       statusRecovered: 'Recovered',
       statusDone: 'Done',
       resultUnavailable: 'Result unavailable',
       resultInterrupted: 'Interrupted',
+      connectorOutcome: {
+        unknown: 'Outcome unknown',
+        unknownDetail: 'No answer came back, so this may already have happened in the app. If it changes something there, check before trying again.'
+      },
       memoryWriteNoted: 'Memory write noted',
       previewSummary: size => `Showing preview (${size} total)`,
       previewSummaryUnknown: 'Showing preview',
@@ -5480,6 +5560,28 @@ export const en: Translations = {
         prefixedDone: (prefix, action) => `${prefix} ${action}`,
         runningPrefixedTool: (prefix, action) => `Running ${prefix.toLowerCase()} ${action.toLowerCase()}`,
         runningTool: action => `Running ${action.toLowerCase()}`
+      },
+      cronRow: {
+        savedNotScheduled: 'Saved but not scheduled',
+        running: 'Scheduling a job',
+        leftOut: name => `Left out "${name}"`,
+        leftOutUnnamed: 'Left out a job',
+        proposed: name => `Proposed "${name}"`,
+        proposedUnnamed: 'Proposed a job',
+        done: {
+          create: name => `Scheduled "${name}"`,
+          update: name => `Updated "${name}"`,
+          remove: name => `Removed "${name}"`,
+          pause: name => `Paused "${name}"`,
+          resume: name => `Resumed "${name}"`
+        },
+        unnamed: {
+          create: 'Scheduled a job',
+          update: 'Updated a job',
+          remove: 'Removed a job',
+          pause: 'Paused a job',
+          resume: 'Resumed a job'
+        }
       },
       titles: {
         browser_click: { done: 'Clicked page element', pending: 'Clicking page element', pendingAction: 'Clicking' },
@@ -5577,10 +5679,8 @@ export const en: Translations = {
     promptFailed: 'Prompt failed',
     providerCredentialRequired: 'Add a provider credential before sending your first message.',
     emptySlashCommand: 'empty slash command',
-    slashCommandIgnoredTitle: 'Command not sent',
-    slashCommandIgnoredBody:
-      'Slash commands cannot be combined with attachments. Remove the attachment or send the command separately.',
-    steerAttachmentsIgnoredBody: "Steer can't carry attachments; use /queue or send it after the turn.",
+    slashCommandIgnoredTitle: 'Attachments not sent',
+    slashCommandIgnoredBody: 'This command didn’t send your attachments. They’re still in the composer.',
     desktopCommands: 'Desktop commands',
     skillCommandsAvailable: count => `${count} skill commands available.`,
     warningLine: message => `warning: ${message}`,
@@ -5599,6 +5699,8 @@ export const en: Translations = {
     sttCheckFailed: "Couldn't check whether speech-to-text is on for this agent. Try again.",
     stopFailed: 'Stop failed',
     stopRetry: 'Retry',
+    stopHoldNotStored:
+      "Stopped, but the queue's pause could not be saved: restarting Brain would run the queued messages.",
     regenerateFailed: 'Regenerate failed',
     editFailed: 'Edit failed',
     editTurnUnavailable: 'This turn is no longer in server history (it may have been compressed away).',
@@ -5607,6 +5709,10 @@ export const en: Translations = {
     readOnlyTranscriptBody:
       'No connected backend claims this older chat yet, so it opened as a read-only transcript. Its history is intact; sending is disabled until a backend claims it.',
     readOnlyTranscriptSendBlocked: 'This chat is open as a read-only transcript — sending is disabled.',
+    machineUnreachable: machine => (machine ? `${machine} is unreachable` : 'Machine unreachable'),
+    chatUpdatesPaused: 'Updates and sending paused',
+    chatReconnecting: 'Reconnecting this chat…',
+    sessionReconnectFailed: "Couldn't reconnect to this session",
     resumeStrandedTitle: "Couldn't load this session",
     resumeStrandedBody:
       'The connection to this session failed and automatic retries gave up. Check that the gateway is running, then try again.',
@@ -5619,10 +5725,9 @@ export const en: Translations = {
     sessionBusy: 'Session busy',
     branchStopCurrent: 'Stop the current turn before branching this chat.',
     branchNoText: 'This message has no text to branch from.',
-    branchHistoryMissing: "This turn is no longer in the chat's saved history, so there is nothing to branch from.",
-    branchHistoryTooLarge:
-      "This chat is too large to load in full, so a turn from earlier history can't be branched. Branch a more recent turn instead.",
-    branchHistoryUnreadable: "The chat's saved history couldn't be read, so this turn wasn't branched. Try again.",
+    branchHistoryMissing: 'This turn is no longer in the chat\'s saved history, so there is nothing to branch from.',
+    branchHistoryTooLarge: 'This chat is too large to load in full, so a turn from earlier history can\'t be branched. Branch a more recent turn instead.',
+    branchHistoryUnreadable: 'The chat\'s saved history couldn\'t be read, so this turn wasn\'t branched. Try again.',
     branchTitle: n => `Draft: Branch #${n}`,
     branchFailed: 'Branch failed',
     deleteFailed: 'Delete failed',

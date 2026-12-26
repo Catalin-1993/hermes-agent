@@ -328,7 +328,9 @@ export function useSidebarEdges(): { left: SidebarEdge; right: SidebarEdge } {
             // send the reveal. `restoreTreePane` runs the owning store's opener ahead of the reveal,
             // so `bindPaneVisibility` clears the hide instead of re-applying it.
             if (revealMode === 'open') {
-              const pane = registry.getArea('panes').find(c => c.id === id || paneChrome(c).revealAliases?.includes(id))
+              const pane = registry
+                .getArea('panes')
+                .find(c => c.id === id || paneChrome(c).revealAliases?.includes(id))
 
               if (pane && ($dismissedPanes.get().has(pane.id) || $hiddenTreePanes.get().has(pane.id))) {
                 restoreTreePane(pane.id)
@@ -517,11 +519,7 @@ function PortalParkedBand({ leftTools = [], tools = [] }: Pick<TitlebarControlsP
 export function TitlebarControls(props: TitlebarControlsProps) {
   const portal = usePortalShell()
 
-  return portal ? (
-    <PortalParkedBand leftTools={props.leftTools} tools={props.tools} />
-  ) : (
-    <ClassicTitlebarControls {...props} />
-  )
+  return portal ? <PortalParkedBand leftTools={props.leftTools} tools={props.tools} /> : <ClassicTitlebarControls {...props} />
 }
 
 function ClassicTitlebarControls({ leftTools = [], tools = [] }: TitlebarControlsProps) {

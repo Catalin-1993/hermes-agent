@@ -9,8 +9,7 @@ export const jaGatewayHost: GatewayHostTranslations = {
     'Webapp は常にそれを配信する Brain ホスト上で動作します。下の保存済み接続はこのマシンの一覧で、Brain Desktop アプリと共有されます。他のゲートウェイにはこのホスト経由で接続します。',
   webappOauthPaste: {
     title: 'サインインを完了',
-    description:
-      'サインインのタブが読み込めないアドレスで止まった場合（このブラウザがゲートウェイのマシン上にない場合）、そのアドレスをここに貼り付けてください。',
+    description: 'サインインのタブが読み込めないアドレスで止まった場合（このブラウザがゲートウェイのマシン上にない場合）、そのアドレスをここに貼り付けてください。',
     placeholder: 'http://127.0.0.1:…/webapp/gateway-connections/oauth/callback?…',
     finish: '完了',
     failed: 'サインインを完了できませんでした'
@@ -30,15 +29,12 @@ export const jaGatewayHost: GatewayHostTranslations = {
     needsNous: '先に「プロバイダー」で Nous アカウントにサインインしてください。',
     runningLan: '同じネットワーク上のデバイスでこのアドレスを開いてください。',
     runningPublic: 'あなたの URL 経由で提供中です。',
-    runningLocal:
-      'このコンピューターからのみ開けます。他のデバイスから開くには、停止してからもう一度起動してください。',
+    runningLocal: 'このコンピューターからのみ開けます。他のデバイスから開くには、停止してからもう一度起動してください。',
     pendingOn: '保存しました。ゲートウェイの再起動後に Web アプリが提供されます。',
     pendingOff: 'オフにしましたが、ゲートウェイは再起動するまで Web アプリを提供し続けます。',
     unavailableDetail: reason => `ゲートウェイが Web アプリを提供できませんでした: ${reason}`,
-    restartBusy:
-      '保存しました。チャットが実行中のため、ゲートウェイは再起動しませんでした。終了したら「ゲートウェイを再起動」を選んでください。',
-    restartFailed:
-      '保存しましたが、ゲートウェイを再起動できませんでした。「ゲートウェイを再起動」を選んで再試行してください。',
+    restartBusy: '保存しました。チャットが実行中のため、ゲートウェイは再起動しませんでした。終了したら「ゲートウェイを再起動」を選んでください。',
+    restartFailed: '保存しましたが、ゲートウェイを再起動できませんでした。「ゲートウェイを再起動」を選んで再試行してください。',
     restartFailedBecause: reason => `ゲートウェイを再起動できませんでした: ${reason}`,
     startTimedOut: 'ゲートウェイが 90 秒以内に Web アプリを提供しませんでした。',
     stopTimedOut: 'ゲートウェイが 90 秒以内に Web アプリの提供を停止しませんでした。',
@@ -54,12 +50,10 @@ export const jaGatewayHost: GatewayHostTranslations = {
     restartGateway: 'ゲートウェイを再起動',
     modeLan: 'このネットワーク',
     modeLanDetail: url => `Wi-Fi 上のデバイスで ${url} を開きます。信頼できるネットワークでのみ使用してください。`,
-    lanUnencrypted:
-      '接続は暗号化されていません。同じネットワーク上の他の人が送受信の内容を読み取れる可能性があります。',
+    lanUnencrypted: '接続は暗号化されていません。同じネットワーク上の他の人が送受信の内容を読み取れる可能性があります。',
     noLan: 'このコンピューターには、他のデバイスから到達できるネットワークアドレスがありません。',
     modePublic: '独自の URL',
-    modePublicDetail: port =>
-      `Tailscale Serve やトンネルなど、すでに運用している HTTPS アドレスで、http://127.0.0.1:${port} に転送するもの。`,
+    modePublicDetail: port => `Tailscale Serve やトンネルなど、すでに運用している HTTPS アドレスで、http://127.0.0.1:${port} に転送するもの。`,
     multiAccount: providers =>
       `${providers} によるサインインでは複数のアカウントが入れる場合があります。サインインした人は全員あなたとして動作し、同じチャット、メモリー、エージェント、ターミナルを使います。一人ひとりに専用のプロファイルまたは Hermes インスタンスを用意してください。`,
     multiAccountDocs: 'Hermes の所有者は一人'
@@ -75,6 +69,7 @@ export const jaGatewayHost: GatewayHostTranslations = {
       'ここでコマンドを実行するには Git for Windows が必要です。git-scm.com からインストールし、Hermes を再起動してください。',
     computerUseOn: 'コンピューター操作を利用できます。',
     computerUseOff: 'このコンピューターにはコンピューター操作がインストールされていません。',
-    failed: 'この設定を変更できませんでした'
+    failed: 'この設定を変更できませんでした',
+    notAsked: '未確認: このエージェントが初めてこのコンピューターを使おうとしたときに確認します。'
   }
 }

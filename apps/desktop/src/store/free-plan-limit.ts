@@ -36,11 +36,7 @@ export class FreePlanRecovery {
   private timer?: number
   private revision = 0
 
-  constructor(
-    private key: string,
-    private resetsAt?: number,
-    private orgId?: string
-  ) {}
+  constructor(private key: string, private resetsAt?: number, private orgId?: string) {}
 
   private currentHost() {
     for (const host of this.hosts) {

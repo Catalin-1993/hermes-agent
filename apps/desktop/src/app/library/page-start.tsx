@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { notifyError } from '@/store/notifications'
 
@@ -50,17 +51,12 @@ export function PageStart({ before, item, onStarted, title, written }: PageStart
       <p className="m-0 text-xs text-(--ui-text-tertiary)">{copy.create.fromTemplate}</p>
       <div className="-ml-2 flex flex-wrap gap-1">
         {READY_MADE.map(template => (
-          <Button
-            className="px-2 font-normal"
-            key={template.id}
-            onClick={() => void start(template)}
-            size="sm"
-            title={copy.templates.hints[template.id]}
-            variant="ghost"
-          >
-            <span aria-hidden>{template.emoji}</span>
-            {copy.templates[template.id]}
-          </Button>
+          <Tip key={template.id} label={copy.templates.hints[template.id]}>
+            <Button className="px-2 font-normal" onClick={() => void start(template)} size="sm" variant="ghost">
+              <span aria-hidden>{template.emoji}</span>
+              {copy.templates[template.id]}
+            </Button>
+          </Tip>
         ))}
       </div>
     </div>

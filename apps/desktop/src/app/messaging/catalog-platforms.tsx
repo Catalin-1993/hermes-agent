@@ -109,11 +109,7 @@ export interface CatalogInstallHandlers {
   /** It settled, either way. */
   onInstallEnd: (row: MessagingCatalogPlatform) => void
   /** It succeeded under `profile`; `platformIds` are the ids the plugin registered. */
-  onInstalled: (
-    row: MessagingCatalogPlatform,
-    platformIds: string[],
-    profile: ProfileScope | undefined
-  ) => Promise<void>
+  onInstalled: (row: MessagingCatalogPlatform, platformIds: string[], profile: ProfileScope | undefined) => Promise<void>
 }
 
 /** A catalog platform's pane: what it is, then Install, or why it cannot install

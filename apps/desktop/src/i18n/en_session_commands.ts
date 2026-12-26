@@ -13,7 +13,8 @@ export const enSessionCommands: SessionCommandNotices = {
   titleSet: (title: string, queued: boolean) =>
     `Session title set: ${title}${queued ? ' (queued while session initializes)' : ''}`,
   titleCleared: 'Session title cleared.',
-  busyCompressing: (command: string) => `session busy — a /compress is running; run /${command} when it finishes.`,
+  busyCompressing: (command: string) =>
+    `session busy — a /compress is running; run /${command} when it finishes.`,
   steerUsage: 'usage: /steer <prompt>',
   steerQueued: (preview: string) => `steer queued — arrives after next tool call: "${preview}"`,
   steerNoActiveTurn: (preview: string) => `no active turn — queued for next: "${preview}"`,

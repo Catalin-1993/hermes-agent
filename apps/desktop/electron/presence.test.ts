@@ -37,11 +37,7 @@ function harness({ supported = true, windows = [new FakeWindow()], platform = 'l
   attachPresenceSource({
     app,
     ipc: { handle: (channel: string, handler: () => unknown) => void handlers.set(channel, handler) } as never,
-    monitor: {
-      getSystemIdleState: () => idleState,
-      getSystemIdleTime,
-      on: (event, listener) => power.on(event, listener)
-    },
+    monitor: { getSystemIdleState: () => idleState, getSystemIdleTime, on: (event, listener) => power.on(event, listener) },
     platform,
     supported: supported === 'platform' ? undefined : supported,
     windows
@@ -88,9 +84,7 @@ describe('attachPresenceSource', () => {
     presence.idleFor(120)
     presence.tick(30)
     presence.tick(15, { input: true })
-    expect(window.sent).toEqual([
-      expect.objectContaining({ system: true, idleSeconds: 0, locked: false, suspended: false })
-    ])
+    expect(window.sent).toEqual([expect.objectContaining({ system: true, idleSeconds: 0, locked: false, suspended: false })])
 
     presence.tick(30, { input: true })
     expect(window.sent).toHaveLength(1)
@@ -212,6 +206,26 @@ describe('attachPresenceSource', () => {
     presence.tick(15, { input: true })
     expect(window.sent.at(-1)).toMatchObject({ locked: false })
     expect(presence.get().locked).toBe(false)
+  })
+
+  it('holds locked=false during the unlock-screen grace window when the OS still lags behind, then re-locks after PRESENCE_POLL_MS', () => {
+    const window = new FakeWindow()
+    const presence = harness({ platform: 'darwin', windows: [window] })
+
+    presence.osState('locked')
+    presence.power.emit('lock-screen')
+    expect(window.sent.at(-1)).toMatchObject({ locked: true })
+
+    // OS emits unlock-screen while getSystemIdleState still briefly reports 'locked'.
+    presence.power.emit('unlock-screen')
+    expect(window.sent.at(-1)).toMatchObject({ locked: false })
+
+    vi.advanceTimersByTime(PRESENCE_POLL_MS - 1)
+    expect(presence.get().locked).toBe(false)
+
+    // Once a full poll interval has elapsed and the OS still reports locked, reconcile re-locks.
+    vi.advanceTimersByTime(1)
+    expect(presence.get().locked).toBe(true)
   })
 
   it('keeps the lock event where the OS cannot report a lock screen', () => {

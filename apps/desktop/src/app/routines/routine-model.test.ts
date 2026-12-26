@@ -7,6 +7,7 @@ import {
   filterRoutines,
   groupRoutines,
   neighbourInList,
+  nextRunIsExternal,
   outputRunStatus,
   remembersLastRun,
   routineGroup,
@@ -39,9 +40,9 @@ describe('needs attention', () => {
   it('flags a failed last run, an undelivered one and an overdue slot, in that order', () => {
     expect(routineIssue(job({ latest_execution: failedRun }), NOW)).toBe('failed')
     expect(routineIssue(job({ last_status: 'error' }), NOW)).toBe('failed')
-    expect(
-      routineIssue(job({ latest_execution: { delivery_outcome: 'failed', id: 'x', status: 'completed' } }), NOW)
-    ).toBe('delivery')
+    expect(routineIssue(job({ latest_execution: { delivery_outcome: 'failed', id: 'x', status: 'completed' } }), NOW)).toBe(
+      'delivery'
+    )
     expect(routineIssue(job({ next_run_at: '2026-11-12T08:00:00Z' }), NOW)).toBe('overdue')
     expect(routineIssue(job({}), NOW)).toBeNull()
   })
@@ -55,6 +56,36 @@ describe('needs attention', () => {
 
   it('never calls a paused routine overdue', () => {
     expect(routineIssue(job({ next_run_at: '2026-11-01T00:00:00Z', state: 'paused' }), NOW)).toBeNull()
+  })
+})
+
+describe('a routine configured to use an external scheduler', () => {
+  const external = (patch: Partial<CronJob> = {}) => job({ external_scheduler: true, ...patch })
+
+  it('has its own neutral group, stays On, and gives way to a failure or a pause', () => {
+    expect([routineGroup(external(), NOW), routineStatus(external(), false, NOW)]).toEqual(['external', 'on'])
+    expect(routineIssue(external(), NOW)).toBeNull()
+    expect(routineGroup(external({ latest_execution: failedRun }), NOW)).toBe('attention')
+    expect(routineGroup(external({ state: 'paused' }), NOW)).toBe('paused')
+  })
+
+  it('explains the next run in every state that has one, and never without one', () => {
+    const states: Partial<CronJob>[] = [{}, { latest_execution: failedRun }, { next_run_at: '2026-11-12T08:00:00Z' }]
+    expect(states.map(patch => nextRunIsExternal(external(patch)))).toEqual([true, true, true])
+
+    const without: Partial<CronJob>[] = [
+      { next_run_at: null },
+      { latest_execution: failedRun, next_run_at: null },
+      { state: 'paused' },
+      { enabled: false, state: null },
+      { latest_execution: failedRun, state: 'completed' },
+      { external_scheduler: false }
+    ]
+    expect(without.map(patch => nextRunIsExternal(external(patch)))).toEqual(without.map(() => false))
+  })
+
+  it('leaves the built-in scheduler and older backends on Scheduled', () => {
+    expect([job({}), job({ external_scheduler: false })].map(record => routineGroup(record, NOW))).toEqual(['scheduled', 'scheduled'])
   })
 })
 
@@ -93,14 +124,7 @@ describe('grouping by status', () => {
   it('lists routines in the panel’s order, and lands on the next one when one leaves', () => {
     const order = routinesInPanelOrder(jobs, NOW).map(routineTitle)
 
-    expect(order).toEqual([
-      'Flight price monitor',
-      'Daily brief',
-      'Weekly review',
-      'Candidate follow-ups',
-      'Switched off',
-      'Done once'
-    ])
+    expect(order).toEqual(['Flight price monitor', 'Daily brief', 'Weekly review', 'Candidate follow-ups', 'Switched off', 'Done once'])
     expect(neighbourInList(order, title => title === 'Daily brief')).toBe('Weekly review')
     expect(neighbourInList(order, title => title === 'Done once')).toBe('Switched off')
     expect(neighbourInList(['Only'], title => title === 'Only')).toBeNull()
@@ -149,9 +173,9 @@ describe('run chips', () => {
 
     expect(runChip(run({ ended_at: null, scheduler_owned: true }), subject)).toBe('running')
     expect(runChip(run({ cron_execution_id: 'exec-2' }), subject)).toBe('delivery')
-    expect(
-      runChip(run({ cron_execution_id: 'exec-2' }), job({ latest_execution: { id: 'exec-2', status: 'completed' } }))
-    ).toBe('succeeded')
+    expect(runChip(run({ cron_execution_id: 'exec-2' }), job({ latest_execution: { id: 'exec-2', status: 'completed' } }))).toBe(
+      'succeeded'
+    )
     expect(runChip(run({ cron_execution_id: 'exec-1' }), subject)).toBeNull()
     expect(runChip(run({}), job({}))).toBeNull()
   })
@@ -243,11 +267,5 @@ describe('run chips', () => {
     }
 
     expect(runChip(run({ title: 'Weekly report · draft' }), job({}))).toBeNull()
-  })
-
-  it('reads an older session row the backend retitled, not just the newest execution', () => {
-    const older = run({ title: 'CANCELLED · Stopped by the user' })
-
-    expect(runChip(older, job({ latest_execution: { id: 'exec-new', status: 'failed' } }))).toBe('stopped')
   })
 })

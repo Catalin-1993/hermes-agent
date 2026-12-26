@@ -351,7 +351,9 @@ describe('server metadata reconciliation', () => {
       } as RosterRow
     ])
 
-    await vi.waitFor(() => expect(setPortalAgentAvatarMock).toHaveBeenCalledWith('alpha', { image: photo }, 'local'))
+    await vi.waitFor(() =>
+      expect(setPortalAgentAvatarMock).toHaveBeenCalledWith('alpha', { image: photo }, 'local')
+    )
   })
 
   it('drops the legacy scalar when authoritative groups say the membership is gone', () => {
@@ -394,13 +396,6 @@ describe('server metadata reconciliation', () => {
     // A FRESH snapshot still gets the last word — server truth wins once it
     // actually post-dates the local change.
     mergeServerMeta([staleRow], Date.now() + 5)
-    expect($botMeta.get().builder.groups).toEqual(['Team'])
-  })
-
-  it('overlays without a fence when the caller has no fetch time (older callers)', async () => {
-    await saveBotMeta('builder', { group: null, groups: [] })
-    mergeServerMeta([serverRow('builder', { groups: ['Team'] })])
-
     expect($botMeta.get().builder.groups).toEqual(['Team'])
   })
 

@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import { hudTargetSessionId } from '@/app/hud/handoff'
 import { toggleTerminalPane } from '@/app/right-sidebar/terminal/reveal-focus'
@@ -13,6 +13,7 @@ import {
   closeTabPane,
   revealTreePane
 } from '@/components/pane-shell/tree/store'
+import { ActionsContextMenu, type MenuKit, renderActionItem } from '@/components/ui/actions-menu'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
+import { useKeybindHint } from '@/lib/keybinds/use-keybind-hint'
 import { canUseHud, toggleHud } from '@/store/hud'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $rightRailActiveTabId, setFileBrowserOpen } from '@/store/layout'
@@ -35,7 +37,7 @@ import { useProMode } from '@/store/pro-mode'
 import { focusedReviewOrigin, openReview } from '@/store/review'
 
 import { $widthClass } from './breakpoints'
-import { prepareDeveloperToolPanel } from './developer-tool-panel'
+import { $developerToolShown, prepareDeveloperToolPanel, toggleDeveloperToolPanel } from './developer-tool-panel'
 
 export interface OverflowTabEntry {
   active: boolean
@@ -463,5 +465,67 @@ export function PortalPanelAddToolMenu({ groupId, shownPanes = [] }: PanelToolsP
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** The side panel's own rows — ONE items function shared by every place a
+ *  right-click opens them (its buttons, the empty part of its tab row), so they
+ *  cannot drift apart. The Hide/Show row carries the LIVE ⌘\ binding and the Layout
+ *  editor row its own (⌘⇧\ or whatever the user remapped them to) — the same
+ *  contract as the zone menu's tab-strip row. */
+export function usePortalPanelMoreItems(shownPanes: readonly string[]): (kit: MenuKit) => ReactNode {
+  const { t } = useI18n()
+  const compact = useStore($widthClass) === 'compact'
+  const panelShown = useStore($developerToolShown)
+  const closeable = shownPanes.filter(id => id !== OVERVIEW_PANE_ID)
+  const hideHint = useKeybindHint('view.toggleRightSidebar')
+  const editHint = useKeybindHint('layout.editMode')
+
+  return (kit: MenuKit) => (
+    <>
+      {renderActionItem(kit, {
+        hint: hideHint ?? undefined,
+        icon: panelShown ? 'layout-sidebar-right-off' : 'layout-sidebar-right',
+        label: panelShown ? t.titlebar.hideRightSidebar : t.titlebar.showRightSidebar,
+        onSelect: () => toggleDeveloperToolPanel()
+      })}
+      {closeable.length > 0 &&
+        renderActionItem(kit, {
+          icon: 'close-all',
+          label: 'Close tool tabs',
+          onSelect: () => closeable.forEach(id => closeTabPane(id))
+        })}
+      {!compact && (
+        <>
+          <kit.Separator />
+          {renderActionItem(kit, {
+            hint: editHint ?? undefined,
+            icon: 'layout',
+            label: t.titlebar.layoutEditor,
+            onSelect: () => toggleLayoutEditMode()
+          })}
+        </>
+      )}
+    </>
+  )
+}
+
+/** Those rows at the cursor: a right-click on the buttons at the end of the side
+ *  panel's tab row opens them where the pointer is. It sits inside the strip's
+ *  own zone menu, and Radix stands the outer trigger down once this inner one
+ *  claims the press (defaultPrevented), so only one menu ever opens. */
+export function PortalPanelMoreContextMenu({
+  children,
+  shownPanes
+}: {
+  children: ReactNode
+  shownPanes: readonly string[]
+}) {
+  const items = usePortalPanelMoreItems(shownPanes)
+
+  return (
+    <ActionsContextMenu ariaLabel="More panel actions" contentClassName="w-max min-w-40" items={items}>
+      {children}
+    </ActionsContextMenu>
   )
 }

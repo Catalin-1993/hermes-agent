@@ -236,7 +236,11 @@ function LegacyGroupChatRow({ active, group, label, members, onDisband, onOpen }
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <div className="portal-session-item" data-actions="">
-          <RowButton aria-current={active ? 'page' : undefined} className="portal-session-row" onClick={onOpen}>
+          <RowButton
+            aria-current={active ? 'page' : undefined}
+            className="portal-session-row"
+            onClick={onOpen}
+          >
             <Codicon className="portal-group-icon" name="organization" />
             <span className="portal-session-title">{group}</span>
             <span className="portal-session-meta" data-slot="group-chat-meta">
@@ -475,12 +479,7 @@ export function PortalGroupChats({ brain, covered, matches }: PortalGroupChatsPr
   }
 
   return (
-    <section
-      aria-label={b.roster.groupChats}
-      className="portal-section"
-      data-open={open}
-      data-slot="group-chats-section"
-    >
+    <section aria-label={b.roster.groupChats} className="portal-section" data-open={open} data-slot="group-chats-section">
       <PortalSectionHeader
         action={!brain && <PortalNewGroupChatAction />}
         label={b.roster.groupChats}

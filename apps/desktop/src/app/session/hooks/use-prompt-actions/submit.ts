@@ -29,16 +29,12 @@ import { retainGatewayForAgent } from '@/store/gateway'
 import { $hudMode } from '@/store/hud'
 import { noteSentMessage } from '@/store/ia-first-result'
 import { noteDesktopChatSession } from '@/store/native-notifications'
-import {
-  clearNotifications,
-  diskFullNotificationKey,
-  isDiskFullError,
-  notify,
-  notifyError
-} from '@/store/notifications'
+import { clearNotifications, diskFullNotificationKey, isDiskFullError, notify, notifyError } from '@/store/notifications'
 import { consumePendingCredentialWarning, requestDesktopOnboarding } from '@/store/onboarding'
 import { trackPendingSubmission } from '@/store/pending-submissions'
+import { flushPresenceForSubmit } from '@/store/presence'
 import { isStoredTranscriptReadOnly } from '@/store/read-only-transcript'
+import { replyToWire } from '@/store/reply-target'
 import {
   $activeSessionId,
   $sessions,
@@ -52,13 +48,10 @@ import {
 } from '@/store/session'
 import { isSessionNotFoundError } from '@/store/session-gone-latch'
 import { recordSessionSubmitScope } from '@/store/session-live-source'
-import {
-  isSessionOwnerRoute,
-  profileScopeForSessionOwner,
-  type SessionOwnerScope
-} from '@/store/session-request-router'
+import { isSessionOwnerRoute, profileScopeForSessionOwner, type SessionOwnerScope } from '@/store/session-request-router'
 import { $sessionStates, $sessionTiles, knownOwnerForSession } from '@/store/session-states'
 import { $failedSendRollsBack } from '@/store/shell-policy'
+import { requestScrollToBottom } from '@/store/thread-scroll'
 import type { SessionInfo } from '@/types/hermes'
 
 import { cronRunWriteGateApplies, refreshCronRunWriteGate } from '../../../cron/open-cron-run'
@@ -76,11 +69,7 @@ import {
   writePreparedSubmission
 } from './prepared-submissions'
 import { registerRecoveredRuntime, singleFlightSessionResume, takeRecoveredRuntime } from './single-flight-resume'
-import {
-  captureSubmissionDestination,
-  destinationAfterCreate,
-  sameAuthorityPublishedOwner
-} from './submission-destination'
+import { captureSubmissionDestination, destinationAfterCreate, sameAuthorityPublishedOwner } from './submission-destination'
 import {
   acquireSubmitInFlight,
   agentOnlyTextParam,
@@ -88,10 +77,10 @@ import {
   inlineErrorMessage,
   isAdmittedSubmissionConflict,
   isForwardedReceipt,
+  isNoTurnReceipt,
   isProviderSetupError,
   isSessionBusyError,
   isTargetSessionBusy,
-  isVoiceStoppedReceipt,
   ownershipErrorSurface,
   refusalDroppedImages,
   releaseSubmitInFlight,
@@ -99,6 +88,7 @@ import {
   SessionRecoveryAborted,
   type SubmitTextOptions,
   submitWithAgentNoteFallback,
+  submitWithReplyToFallback,
   withSessionBusyRetry,
   withSessionNotFoundResume
 } from './utils'
@@ -190,6 +180,8 @@ export interface ResumedRuntimeBindingDeps {
   storedSessionId: string
   updateSessionState: SubmitPromptDeps['updateSessionState']
 }
+
+
 
 // Everything a plain typed send puts in prompt.submit.
 const PLAIN_SEND_PARAMS = new Set(['session_id', 'submission_id', 'text'])
@@ -406,14 +398,19 @@ function adoptionForRetry(submissionId: string | undefined, intent: () => string
 
 // The optimistic turn on a runtime's state, its clock armed at Enter. Idempotent: the bubble is
 // appended once. `bubble` null = an off-screen send (no bubble, leftovers still settled).
-function seedSubmitTurn(
+export function seedSubmitTurn(
   state: ClientSessionState,
   enteredAt: number,
   optimisticId: string,
   bubble: (() => ChatMessage) | null
 ): ClientSessionState {
+  const reserved = state.messages.some(m => m.id === optimisticId)
   return {
     ...state,
+    // A legacy agent can fail before message.start, even before the ACK.
+    // Only a new foreground reservation opens a slot, not a queue or redirect.
+    failedTurnMessageId: reserved ? state.failedTurnMessageId : null,
+    heartbeatSettledStreamId: reserved ? state.heartbeatSettledStreamId : null,
     // A fresh user message may never land after a still-pending
     // assistant bubble — settle any leftover (drop it when empty)
     // before appending, or a stale spinner gets stranded
@@ -423,7 +420,7 @@ function seedSubmitTurn(
     // leftovers but append NO bubble: an absent row can't become a
     // dead branch sibling in the runtime repository. The durable row
     // is typed hidden by the gateway, so resume stays bubble-free.
-    messages: state.messages.some(m => m.id === optimisticId)
+    messages: reserved
       ? state.messages
       : bubble
         ? [...finalizeInterruptedMessages(state.messages, state.streamId), bubble()]
@@ -443,7 +440,8 @@ function seedSubmitTurn(
     // and the settle paths clear it as before. `??` on our side too:
     // a queued send that loses the settle race against a still-live
     // turn must not restart that turn's clock.
-    turnStartedAt: state.turnStartedAt ?? enteredAt
+    turnStartedAt: state.turnStartedAt ?? enteredAt,
+    submittedTurnAt: enteredAt
   }
 }
 
@@ -507,31 +505,22 @@ function submissionRoute(
   const busy = isTargetSessionBusy(states, sessionId, foregroundBusy)
   const interruptId = serverQueue && options?.interruptTurn && sessionId ? states[sessionId]?.turnAdmissionId : null
   // Preserve the running turn while staging, even though the wire requests priority.
-  const queueAdmission =
-    serverQueue &&
-    Boolean(
-      interruptId ||
-      options?.fromQueue ||
-      busy ||
+  const queueAdmission = serverQueue && Boolean(
+    interruptId || options?.fromQueue || busy ||
       pausedOnLostTurn(options?.storedSessionId ?? (options?.sessionId ? null : selectedStoredSessionId), sessionId)
-    )
+  )
 
   const delivery = interruptId
     ? { interrupt_admission_id: interruptId }
-    : options?.fromQueue || queueAdmission
-      ? { queued: true }
-      : {}
+    : options?.fromQueue || queueAdmission ? { queued: true } : {}
 
   // The original stream stays live until acceptance. A newer start event wins a late ACK.
   function showAcceptedInterrupt(
-    result: SubmitReceipt,
-    id: string,
-    stored: string | null | undefined,
-    update: SubmitPromptDeps['updateSessionState'],
-    seed: (state: ClientSessionState) => ClientSessionState
+    result: SubmitReceipt, id: string, stored: string | null | undefined,
+    update: SubmitPromptDeps['updateSessionState'], seed: (state: ClientSessionState) => ClientSessionState
   ) {
     if (interruptId && result.status === 'queued') {
-      update(id, state => (state.turnAdmissionId === interruptId ? seed(state) : state), stored)
+      update(id, state => state.turnAdmissionId === interruptId ? seed(state) : state, stored)
     }
   }
 
@@ -557,6 +546,27 @@ function noteAcceptedPromptSubmit(receiptSessionId: string): void {
 /** The first large-paste preview among the attachments (titler input only). */
 function firstTitlePreview(attachments: ComposerAttachment[]): string | undefined {
   return attachments.find(a => typeof a.titlePreview === 'string' && a.titlePreview.trim())?.titlePreview
+}
+
+// Mark ambiguous transport failures only at the prompt boundary, never during staging, and flush
+// presence at most once per user-initiated submit so busy retries do not spam reports.
+function createPromptSender(
+  requestGateway: SubmitPromptDeps['requestGateway'],
+  options?: SubmitTextOptions
+): (sent: Record<string, unknown>) => Promise<SubmitReceipt> {
+  let presenceFlushed = false
+
+  return sent => {
+    if (!presenceFlushed && !options?.fromQueue && options?.displayKind !== 'hidden') {
+      presenceFlushed = true
+      flushPresenceForSubmit()
+    }
+
+    return requestGateway<SubmitReceipt>('prompt.submit', sent, PROMPT_SUBMIT_REQUEST_TIMEOUT_MS).catch(error => {
+      reportUncertainDelivery(error, options)
+      throw error
+    })
+  }
 }
 
 export function useSubmitPrompt(deps: SubmitPromptDeps) {
@@ -661,10 +671,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
       // frequently not the session on screen, so the foreground flag would gate
       // one session's send on another session's turn.
       const { showAcceptedInterrupt, delivery, queueAdmission, blocked } = submissionRoute(
-        options,
-        options?.sessionId ?? activeSessionIdRef.current,
-        busyRef.current,
-        selectedStoredSessionIdRef.current
+        options, options?.sessionId ?? activeSessionIdRef.current, busyRef.current, selectedStoredSessionIdRef.current
       )
 
       if (blocked || (!visibleText && !attachments.length)) {
@@ -836,14 +843,8 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         // the retry is refused once, visibly, and the entry is retired: sending
         // the words again afterwards is the user's informed new turn.
         if (retained?.legacyAttempted && retainedKey) {
-          await removePreparedSubmission(retainedKey, retained.id).catch(error =>
-            console.warn('[prepared-submission-retire]', error)
-          )
-          notify({
-            kind: 'warning',
-            title: copy.promptFailed,
-            message: translateNow('promptNotices.legacySendUnconfirmed')
-          })
+          await removePreparedSubmission(retainedKey, retained.id).catch(error => console.warn('[prepared-submission-retire]', error))
+          notify({ kind: 'warning', title: copy.promptFailed, message: translateNow('promptNotices.legacySendUnconfirmed') })
 
           return false
         }
@@ -937,8 +938,11 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         parts: [textPart(bubbleText || (attachmentRefs.length ? '' : attachments.map(a => a.label).join(', ')))],
         timestamp: submittedAt,
         attachmentRefs,
+        submissionId,
         // Said aloud as an aside's follow-up: the row the backend stores carries the same flag.
-        ...(options?.voiceAside && { voiceAside: true as const })
+        ...(options?.voiceAside && { voiceAside: true as const }),
+        // The quote header paints immediately; the stored row carries the same metadata.
+        ...(options?.replyTo && { replyTo: options.replyTo })
       })
 
       const releaseBusy = () => {
@@ -956,8 +960,23 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
       // Idempotent optimistic insert — re-running with the resolved sessionId
       // after createBackendSessionForSend just overwrites with the same id.
-      const seedOptimistic = (sid: string) => {
+      const seedOptimistic = (sid: string | null, initial = false) => {
+        // Once at the user's send, including server queue admission. A pane
+        // awaiting resume registers its surface id instead of a live runtime.
+        const scrollId = options?.composerScrollSurface ?? sid
+        if (initial && scrollId && !options?.fromQueue && options?.displayKind !== 'hidden' && targetIsCurrentView()) {
+          requestScrollToBottom(scrollId, 'submit')
+        }
+
         if (queueAdmission) {
+          return
+        }
+
+        if (!sid) {
+          if (targetIsCurrentView()) {
+            scope.setMessages(current => [...current, buildUserMessage()])
+            setTurnStartedAt(enteredAt)
+          }
           return
         }
 
@@ -1067,23 +1086,11 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
       }
 
       // An explicit runtime id (options.sessionId) is authoritative; a stored target needs proof.
-      if (
-        !runtimeProvenForTarget(
-          sessionId,
-          options?.sessionId,
-          targetStoredSessionId,
-          runtimeIdByStoredSessionIdRef.current
-        )
-      ) {
+      if (!runtimeProvenForTarget(sessionId, options?.sessionId, targetStoredSessionId, runtimeIdByStoredSessionIdRef.current)) {
         sessionId = null
       }
 
-      if (sessionId) {
-        seedOptimistic(sessionId)
-      } else if (!queueAdmission && targetIsCurrentView()) {
-        scope.setMessages(current => [...current, buildUserMessage()])
-        setTurnStartedAt(enteredAt)
-      }
+      seedOptimistic(sessionId, true)
 
       // The URL still names a durable conversation, but a profile
       // swap/reconnect left its volatile session binding incomplete or
@@ -1410,9 +1417,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         })
 
         const imageAttachments = syncedAttachments
-          .filter(
-            attachment => (attachment.kind === 'image' || isMediaAttachmentKind(attachment.kind)) && attachment.mime
-          )
+          .filter(attachment => (attachment.kind === 'image' || isMediaAttachmentKind(attachment.kind)) && attachment.mime)
           .map(attachment => ({ path: attachment.path!, mime: attachment.mime! }))
 
         const submitParams = (targetId: string) => ({
@@ -1425,6 +1430,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
           // Off-screen widget intent: the gateway types the persisted user
           // row display_kind=hidden so no client renders it as a bubble.
           ...(options?.displayKind === 'hidden' && { display_kind: 'hidden' }),
+          ...(options?.goalResume && { goal_resume: options.goalResume }),
           // Typed into the floating HUD, so the user is looking at another app
           // rather than at Hermes. The gateway turns this into a per-turn hint
           // to read the window underneath and work in it.
@@ -1441,13 +1447,13 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
           // (client saw idle, server still unwinding) redirects or interrupts
           // the live turn with text the user explicitly queued.
           ...delivery,
+          ...(options?.replyTo && { reply_to: replyToWire(options.replyTo) }),
           ...(titlePreview && { title_preview: titlePreview })
         })
 
         const prepared: NonNullable<typeof retained> = retained ?? {
           id: submissionId,
-          owner:
-            destination.owner ?? sameAuthorityPublishedOwner(destination, targetStoredSessionId, ambientRequestGateway),
+          owner: destination.owner ?? sameAuthorityPublishedOwner(destination, targetStoredSessionId, ambientRequestGateway),
           displayText: options?.displayText,
           attachments: syncedAttachments,
           text,
@@ -1457,20 +1463,13 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         // The journal write rides beside the send instead of ahead of it (journalPreparedSubmission),
         // only where a crash before it lands can lose nothing (sendSurvivesUnjournaled).
         const journaled = journalPreparedSubmission(retainedKey, retryKeyForTarget, prepared)
-        if (!sendSurvivesUnjournaled(prepared, rawText, options, Boolean(retained))) {
-          await journaled
-        }
+        if (!sendSurvivesUnjournaled(prepared, rawText, options, Boolean(retained))) { await journaled }
 
         if (sessionDriftReason()) {
           return abortForSessionSwitch(liveSessionId)
         }
 
-        // Mark ambiguous transport failures only at the prompt boundary, never during staging.
-        const sendPrompt = (sent: Record<string, unknown>) =>
-          requestGateway<SubmitReceipt>('prompt.submit', sent, PROMPT_SUBMIT_REQUEST_TIMEOUT_MS).catch(error => {
-            reportUncertainDelivery(error, options)
-            throw error
-          })
+        const sendPrompt = createPromptSender(requestGateway, options)
         let submitErr: unknown = null
         let legacyAccepted = false
         // The identity the backend actually accepted: the live runtime id,
@@ -1496,7 +1495,9 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
                 const params: Record<string, unknown> = { ...prepared.params, session_id: liveId }
 
                 try {
-                  return await submitWithAgentNoteFallback(params, sendPrompt)
+                  return await submitWithAgentNoteFallback(params, sent =>
+                    submitWithReplyToFallback(sent, sendPrompt)
+                  )
                 } catch (error) {
                   // A retry whose payload no longer matches its admitted original (an attachment send
                   // offered back as text) is that original: settled as the dedupe it is, no new turn.
@@ -1520,7 +1521,9 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
                   let result: SubmitReceipt
 
                   try {
-                    result = await submitWithAgentNoteFallback(legacyParams, sendPrompt)
+                    result = await submitWithAgentNoteFallback(legacyParams, sent =>
+                      submitWithReplyToFallback(sent, sendPrompt)
+                    )
                   } catch (legacyError) {
                     // "session not found" is refused before admission: nothing ran under this identityless
                     // send, so the stale-runtime recovery below may offer it again on the recovered runtime
@@ -1572,9 +1575,8 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
           // Validate the admission receipt and bind it to the optimistic bubble.
           // Returns false when the receipt is not this send's admission.
           const applySubmitReceipt = (result: SubmitReceipt, receiptSessionId: string): boolean => {
-            if (isVoiceStoppedReceipt(result)) {
-              // Settled with no turn: the stop phrase ended the voice chat another viewer runs. No
-              // turn holds the bubble, so it goes, and nothing is tracked as pending.
+            if (isNoTurnReceipt(legacyAccepted, result)) {
+              // A typed voice stop or a stale local goal resume settled without admitting a turn.
               dropOptimistic(receiptSessionId)
               releaseBusy()
 
@@ -1615,10 +1617,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
                   receiptSessionId,
                   state => ({
                     ...state,
-                    messages:
-                      result.status === 'unknown'
-                        ? state.messages
-                        : state.messages.filter(message => message.id !== optimisticId),
+                    messages: result.status === 'unknown' ? state.messages : state.messages.filter(message => message.id !== optimisticId),
                     ...(!state.turnLive &&
                       !state.streamId &&
                       !state.sawAssistantPayload && {

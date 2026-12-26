@@ -686,8 +686,7 @@ export const ruRedesign: RedesignOverlay = {
     },
     approvalMode: {
       perProfile: 'Для каждого агента',
-      perProfileDescription:
-        'Режим подтверждения задаётся отдельно для каждого агента. Откройте агента, чтобы изменить его режим.'
+      perProfileDescription: 'Режим подтверждения задаётся отдельно для каждого агента. Откройте агента, чтобы изменить его режим.'
     },
     statusbar: {
       gateway: 'Компьютер',
@@ -779,6 +778,20 @@ export const ruRedesign: RedesignOverlay = {
       reloadFailed: 'Сервер сохранён, но перезагрузка MCP-инструментов не удалась — они загрузятся в следующем чате'
     },
     tool: {
+      cronRow: {
+        running: 'Настраиваю регулярную задачу',
+        leftOutUnnamed: 'Регулярная задача не выбрана',
+        done: {
+          create: name => `Настроено: «${name}»`
+        },
+        unnamed: {
+          create: 'Регулярная задача настроена',
+          update: 'Регулярная задача обновлена',
+          remove: 'Регулярная задача удалена',
+          pause: 'Регулярная задача приостановлена',
+          resume: 'Регулярная задача возобновлена'
+        }
+      },
       titles: {
         cronjob: {
           done: 'Регулярная задача',
@@ -822,7 +835,8 @@ export const ruRedesign: RedesignOverlay = {
     cwdStagedMessage: 'Перезапустите бэкенд desktop, чтобы применить изменения cwd к этому активному чату.',
     sessionExported: 'Чат экспортирован',
     sessionExportFailed: 'Не удалось экспортировать чат',
-    sessionOpenFailed: 'Не удалось открыть этот чат'
+    sessionOpenFailed: 'Не удалось открыть этот чат',
+    sessionReconnectFailed: 'Не удалось переподключиться к этому чату'
   },
   catalog: {
     installDescription: 'Навык будет доступен в новых чатах. Устанавливайте только из источников, которым доверяете.',

@@ -106,14 +106,13 @@ describe('Appearance page search', () => {
     expect(screen.getByText('UI Scale')).toBeTruthy()
   })
 
-  it('opens the folded Advanced list and flashes a hit that lives inside it', async () => {
+  it('flashes a hit that lives further down the flattened overview', async () => {
     const { container } = renderPage('general')
     const field = screen.getByPlaceholderText('Search appearance…') as HTMLInputElement
 
     fireEvent.change(field, { target: { value: 'floating composer' } })
     fireEvent.click(screen.getByRole('button', { name: /Floating Composer/ }))
 
-    const details = container.querySelector('details')
     const row = container.ownerDocument.getElementById('setting-field-appearance.composer-popout')
 
     // Choosing a hit clears the query and deep-links to the row before it resolves.
@@ -125,7 +124,7 @@ describe('Appearance page search', () => {
     expect(destination.searchParams.get('setting')).toBe('appearance.composer-popout')
 
     await waitFor(() => expect(row?.classList.contains('setting-field-highlight')).toBe(true))
-    expect(details?.open).toBe(true)
+    expect(container.querySelector('details')).toBeNull()
   })
 
   it('keeps redesign-only rows out of the classic shell', () => {

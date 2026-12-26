@@ -5,13 +5,12 @@ import { $apiRequestScope } from '@/api/client'
 import type { SidebarSessionsResponse } from '@/api/sessions'
 import { makeSessionInfo } from '@/test/session-info'
 
-import { bindDesktopMetrics, captureDesktopMetricsGate, resetDesktopMetricsForTests } from './desktop-metrics'
 import {
-  immediateMetricsLocks,
-  setMetricsGate,
-  settleMetrics,
-  storedMetricsRecords
-} from './desktop-metrics-test-locks'
+  bindDesktopMetrics,
+  captureDesktopMetricsGate,
+  resetDesktopMetricsForTests
+} from './desktop-metrics'
+import { immediateMetricsLocks, setMetricsGate, settleMetrics, storedMetricsRecords } from './desktop-metrics-test-locks'
 import { captureIaPinCounts } from './ia-pin-metrics'
 import { $shellChoice } from './shell-variant'
 

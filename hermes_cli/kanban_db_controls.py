@@ -46,6 +46,9 @@ def month_spend(profile: str, *, now: Optional[float] = None) -> tuple[Optional[
     """What ``profile`` spent this month in USD (actual cost where known, else the
     estimate) and how many of its conversations carry no cost at all. ``None`` when
     the profile has no conversation store. Read-only, cached for half a minute."""
+    from persistence.core.errors import STORE_FAILURES
+    from persistence_assembly import open_persistence_reader
+
     path = _state_db(profile)
     if path is None:
         return None, 0
@@ -55,14 +58,13 @@ def month_spend(profile: str, *, now: Optional[float] = None) -> tuple[Optional[
     if cached and time.time() - cached[0] < _SPEND_TTL_S:
         return cached[1], cached[2]
     try:
-        with sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2) as conn:
-            row = conn.execute(
-                "SELECT COALESCE(SUM(COALESCE(actual_cost_usd, estimated_cost_usd)), 0), "
-                "SUM(CASE WHEN actual_cost_usd IS NULL AND estimated_cost_usd IS NULL THEN 1 ELSE 0 END) "
-                "FROM sessions WHERE started_at >= ?", (start,)).fetchone()
-    except sqlite3.Error:
+        with open_persistence_reader(path, patience_s=2) as store:
+            sessions = store.usage_analytics.insight_sessions(started_since=start)
+    except STORE_FAILURES:
         return None, 0
-    spend, unknown = float(row[0] or 0.0), int(row[1] or 0)
+    costs = [row["estimated_cost_usd"] if row["actual_cost_usd"] is None else row["actual_cost_usd"]
+             for row in sessions]
+    spend, unknown = float(sum(cost for cost in costs if cost is not None)), costs.count(None)
     _spend_cache[key] = (time.time(), spend, unknown)
     return spend, unknown
 

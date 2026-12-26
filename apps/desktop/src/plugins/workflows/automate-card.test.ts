@@ -3,11 +3,8 @@ import { host, KANBAN_CARD_AREAS, type KanbanCardActionTarget, type PluginRestOp
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The real plugin context and registry, so the entry is the one the loader wires (and removes).
-// eslint-disable-next-line no-restricted-imports
 import { resolveKanbanCardActions } from '@/contrib/kanban-card-actions'
-// eslint-disable-next-line no-restricted-imports
 import { createPluginContext } from '@/contrib/plugin'
-// eslint-disable-next-line no-restricted-imports
 import { registry } from '@/contrib/registry'
 
 import { bindWorkflowsApi } from './api'

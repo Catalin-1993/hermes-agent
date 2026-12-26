@@ -7,7 +7,10 @@ import { cn } from '@/lib/utils'
 import { $petActive } from '@/store/pet'
 import { $petOverlayActive } from '@/store/pet-overlay'
 
+import { ComposerTopSlot } from './composer-top-slot'
 import { COMPOSER_FADE_BACKGROUND } from './composer-utils'
+import { RestoredDraftNotice } from './restored-draft-notice'
+import { VoicePlaybackActivity } from './voice-activity'
 
 interface ComposerDockGlowProps {
   dockProximity: number
@@ -54,7 +57,12 @@ interface ComposerPopoutChromeProps {
 }
 
 /** The fade and grab margin sit behind the surface, never over its controls. */
-export function ComposerPopoutChrome({ dragging, onToggle, popoutAllowed, poppedOut }: ComposerPopoutChromeProps) {
+export function ComposerPopoutChrome({
+  dragging,
+  onToggle,
+  popoutAllowed,
+  poppedOut
+}: ComposerPopoutChromeProps) {
   return (
     <>
       {!poppedOut && (
@@ -119,5 +127,37 @@ export function ComposerHeartField() {
       config={COMPOSER_HEART_CONFIG}
       style={{ top: 0, bottom: 'calc(var(--composer-measured-height) + 0.25rem)' }}
     />
+  )
+}
+
+/** What stands over the input inside the surface: the session's own strip, a restored draft, read-aloud, a queued edit. */
+export function ComposerSurfaceBanners({
+  activeQueueSessionKey,
+  clearDraft,
+  editingQueuedPrompt,
+  exitQueuedEdit,
+  queueEdit,
+  sessionId,
+  syncDraftFromEditor
+}: {
+  activeQueueSessionKey: string | null
+  clearDraft: () => void
+  editingQueuedPrompt: boolean
+  exitQueuedEdit: Parameters<typeof QueuedEditBanner>[0]['onExit']
+  queueEdit: unknown
+  sessionId: string | null | undefined
+  syncDraftFromEditor: () => string
+}) {
+  return (
+    <>
+      <ComposerTopSlot sessionId={sessionId} />
+      <RestoredDraftNotice
+        freshDraft={activeQueueSessionKey === null}
+        onUndone={clearDraft}
+        readLiveText={syncDraftFromEditor}
+      />
+      <VoicePlaybackActivity />
+      {Boolean(queueEdit && editingQueuedPrompt) && <QueuedEditBanner onExit={exitQueuedEdit} />}
+    </>
   )
 }

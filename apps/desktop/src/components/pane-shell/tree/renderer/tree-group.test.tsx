@@ -253,6 +253,7 @@ describe('TreeGroup', () => {
     })
   })
 
+
   it('hides a keep-alive pane through hide/restore while a plain pane still parks', () => {
     const disposeBrowser = registry.register({
       area: 'panes',

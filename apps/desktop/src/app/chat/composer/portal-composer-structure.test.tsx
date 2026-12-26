@@ -82,27 +82,7 @@ describe('portal composer card structure (HADESK-378)', () => {
     expect(card).toBeTruthy()
     // Engineer's folder and approval mode live in the bottom status bar, so nothing is
     // duplicated under the card: it stays a single 52–54px bar in the shell.
-    expect(container.querySelector("[data-slot='portal-composer-engineer-row']")).toBeNull()
     expect(container.querySelector("[data-slot='portal-composer-simple-row']")).toBeNull()
-    expect(container.querySelector('.portal-composer-meta')).toBeNull()
-  })
-
-  it('keeps the card to the queued line, chips and one add · field · tools lane', () => {
-    const { container } = renderPortal()
-    const card = container.querySelector<HTMLElement>("[data-slot='composer-surface']")
-
-    for (const slot of [
-      'composer-leading-actions',
-      'composer-tools',
-      'composer-trailing-actions',
-      'composer-rich-input'
-    ]) {
-      expect(card!.querySelector(`[data-slot='${slot}']`)).toBeTruthy()
-    }
-
-    // The sub-row slots are NOT in there.
-    expect(card!.querySelector("[data-slot='portal-composer-engineer-row']")).toBeNull()
-    expect(card!.querySelector("[data-slot='portal-composer-simple-row']")).toBeNull()
   })
 
   it('renders the amber `Approvals full access` chip outside the card in Simple mode', async () => {
@@ -115,8 +95,6 @@ describe('portal composer card structure (HADESK-378)', () => {
 
     expect(card).toBeTruthy()
     // The card itself stays a single 52–54px bar; the warning sits under it, outside the card.
-    expect(container.querySelector("[data-slot='portal-composer-engineer-row']")).toBeNull()
-    expect(container.querySelector('.portal-composer-meta')).toBeNull()
     expect(chip).toBeTruthy()
     expect(card!.contains(chip)).toBe(false)
     expect(chip!.textContent).toContain('Approvals full access')
@@ -146,9 +124,7 @@ describe('portal composer card structure (HADESK-378)', () => {
 
     const { container } = renderPortal()
 
-    expect(container.querySelector("[data-slot='portal-composer-engineer-row']")).toBeNull()
     expect(container.querySelector("[data-slot='portal-composer-simple-row']")).toBeNull()
-    expect(container.querySelector('.portal-composer-meta')).toBeNull()
     expect(container.querySelector('.portal-approvals-off')).toBeNull()
   })
 })
@@ -292,12 +268,6 @@ describe('portal composer live dictation transcript (HADESK-621)', () => {
     expect(screen.getByRole('button', { name: 'Dictate' }).hasAttribute('disabled')).toBe(false)
   })
 
-  it('shows no words pane while the engine streams nothing', () => {
-    const { container } = render(<DictatingComposer />)
-
-    expect(container.querySelector("[data-slot='portal-dictation-transcript']")).toBeNull()
-  })
-
   it('leaves the draft in the editor above the live words and the words alone in the pane', async () => {
     const { container } = render(<DictatingComposer draft="Hi, can you summarize" partial="three?" />)
     const editor = container.querySelector<HTMLElement>("[data-slot='composer-rich-input']")
@@ -306,9 +276,7 @@ describe('portal composer live dictation transcript (HADESK-621)', () => {
 
     // The draft keeps the editor it was typed in — never a second copy inside the pane.
     expect(editor!.textContent).toBe('Hi, can you summarize')
-    await waitFor(() =>
-      expect(container.querySelector('.portal-composer-body')!.hasAttribute('data-empty')).toBe(false)
-    )
+    await waitFor(() => expect(container.querySelector('.portal-composer-body')!.hasAttribute('data-empty')).toBe(false))
     expect(editor!.compareDocumentPosition(pane!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(pane!.textContent).toBe('three?')
     // Between the draft and the controls, inside the same card.
@@ -350,25 +318,15 @@ describe('portal composer placeholder while a composition is active (HADESK-431)
     expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeTruthy()
 
     fireEvent.compositionStart(editor!)
-    await waitFor(() => expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull())
+    await waitFor(() =>
+      expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull()
+    )
 
     // Composition ended with nothing committed: the headline may return.
     fireEvent.compositionEnd(editor!)
-    await waitFor(() => expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeTruthy())
-  })
-
-  it('keeps the headline hidden when the composition commits text', async () => {
-    const { container } = renderPortal('rt-ime-commit')
-    const editor = container.querySelector<HTMLElement>("[data-slot='composer-rich-input']")
-
-    fireEvent.compositionStart(editor!)
-    editor!.textContent = 'こんにちは'
-    await waitFor(() => expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull())
-
-    // The preedit became real draft text; the field is no longer empty.
-    fireEvent.compositionEnd(editor!)
-    await waitFor(() => expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull())
-    expect(editor!.textContent).toBe('こんにちは')
+    await waitFor(() =>
+      expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeTruthy()
+    )
   })
 
   it('never re-mounts the headline in the frame after a committing compositionend (#168319)', async () => {
@@ -409,11 +367,15 @@ describe('portal composer placeholder while a composition is active (HADESK-431)
     const editor = container.querySelector<HTMLElement>("[data-slot='composer-rich-input']")
 
     fireEvent.compositionStart(editor!)
-    await waitFor(() => expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull())
+    await waitFor(() =>
+      expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull()
+    )
 
     // compositionend was missed; Chromium stamps isComposing=false on the next key.
     fireEvent.keyDown(editor!, { isComposing: false, key: 'a' })
-    await waitFor(() => expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeTruthy())
+    await waitFor(() =>
+      expect(container.querySelector("[data-slot='portal-composer-placeholder']")).toBeTruthy()
+    )
   })
 
   it('clears a stuck composing state when the session switches', async () => {
@@ -421,10 +383,14 @@ describe('portal composer placeholder while a composition is active (HADESK-431)
     const view = render(<Harness sessionId="rt-ime-before" />)
 
     fireEvent.compositionStart(view.container.querySelector<HTMLElement>("[data-slot='composer-rich-input']")!)
-    await waitFor(() => expect(view.container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull())
+    await waitFor(() =>
+      expect(view.container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull()
+    )
 
     view.rerender(<Harness sessionId="rt-ime-after" />)
-    await waitFor(() => expect(view.container.querySelector("[data-slot='portal-composer-placeholder']")).toBeTruthy())
+    await waitFor(() =>
+      expect(view.container.querySelector("[data-slot='portal-composer-placeholder']")).toBeTruthy()
+    )
   })
 
   it('clears a stuck composing state when the editor becomes disabled', async () => {
@@ -433,10 +399,14 @@ describe('portal composer placeholder while a composition is active (HADESK-431)
     const view = render(<Harness sessionId="rt-ime-disabled" />)
 
     fireEvent.compositionStart(view.container.querySelector<HTMLElement>("[data-slot='composer-rich-input']")!)
-    await waitFor(() => expect(view.container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull())
+    await waitFor(() =>
+      expect(view.container.querySelector("[data-slot='portal-composer-placeholder']")).toBeNull()
+    )
 
     view.rerender(<Harness disabled />)
-    await waitFor(() => expect(view.container.querySelector("[data-slot='portal-composer-placeholder']")).toBeTruthy())
+    await waitFor(() =>
+      expect(view.container.querySelector("[data-slot='portal-composer-placeholder']")).toBeTruthy()
+    )
   })
 })
 

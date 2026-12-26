@@ -2,6 +2,7 @@ import { randomUuid } from '@hermes/shared'
 
 import type { ComposerAttachment } from '@/store/composer'
 import type { SessionOwnerScope } from '@/store/session-request-router'
+import { submissionJournal } from '@/store/submission-journal'
 
 import type { SubmissionDestination } from './submission-destination'
 import type { SubmitTextOptions } from './utils'
@@ -42,13 +43,11 @@ export interface PreparedSubmission {
 const SPENT_PREFIX = 'hermes.desktop.preparedSubmissions.spent.v2:'
 // The pre-v2 single blob: still honored, drained entry by entry as each tombstone clears.
 const LEGACY_SPENT_KEY = 'hermes.desktop.preparedSubmissions.spent.v1'
-const retired = new Map<string, string>()
-
 function readLegacySpent(): Record<string, string> {
-  const raw = window.localStorage.getItem(LEGACY_SPENT_KEY)
+  const raw = submissionJournal.read(LEGACY_SPENT_KEY)
   const parsed: unknown = raw ? JSON.parse(raw) : {}
 
-  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {}
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, string> : {}
 }
 
 const PREFIXES = [SPENT_PREFIX, ENTRY_PREFIX] as const
@@ -59,13 +58,10 @@ type Listed = Record<(typeof PREFIXES)[number], string[]>
 function listPrefixed(): Listed {
   const listed = Object.fromEntries(PREFIXES.map(prefix => [prefix, []])) as unknown as Listed
 
-  for (let index = 0; index < window.localStorage.length; index += 1) {
-    const key = window.localStorage.key(index)
+  for (const key of submissionJournal.keys()) {
     const prefix = PREFIXES.find(candidate => key?.startsWith(candidate))
 
-    if (key && prefix) {
-      listed[prefix].push(key.slice(prefix.length))
-    }
+    if (key && prefix) { listed[prefix].push(key.slice(prefix.length)) }
   }
 
   return listed
@@ -76,11 +72,9 @@ function readPrefixed(prefix: string, keys: Iterable<string>): Record<string, st
   const values: Record<string, string> = {}
 
   for (const key of keys) {
-    const value = window.localStorage.getItem(prefix + key)
+    const value = submissionJournal.read(prefix + key)
 
-    if (value) {
-      values[key] = value
-    }
+    if (value) { values[key] = value }
   }
 
   return values
@@ -92,29 +86,24 @@ function readPrefixed(prefix: string, keys: Iterable<string>): Record<string, st
 function readSpent(listed: string[], journal: Record<string, PreparedSubmission>): Record<string, string> {
   const keys = new Set([...listed, ...Object.keys(journal)])
 
-  return { ...readLegacySpent(), ...readPrefixed(SPENT_PREFIX, keys), ...Object.fromEntries(retired) }
+  return { ...readLegacySpent(), ...readPrefixed(SPENT_PREFIX, keys) }
 }
 
 function writeSpent(key: string, id: string | undefined): void {
   if (id !== undefined) {
-    window.localStorage.setItem(SPENT_PREFIX + key, id)
+    submissionJournal.write(SPENT_PREFIX + key, id)
 
     return
   }
 
-  window.localStorage.removeItem(SPENT_PREFIX + key)
+  submissionJournal.write(SPENT_PREFIX + key, null)
   const legacy = readLegacySpent()
 
-  if (!(key in legacy)) {
-    return
-  }
+  if (!(key in legacy)) { return }
   delete legacy[key]
 
-  if (Object.keys(legacy).length) {
-    window.localStorage.setItem(LEGACY_SPENT_KEY, JSON.stringify(legacy))
-  } else {
-    window.localStorage.removeItem(LEGACY_SPENT_KEY)
-  }
+  if (Object.keys(legacy).length) { submissionJournal.write(LEGACY_SPENT_KEY, JSON.stringify(legacy)) }
+  else { submissionJournal.write(LEGACY_SPENT_KEY, null) }
 }
 
 // A journal, not an automatic outbox. Only an explicit retry may reuse an
@@ -122,7 +111,9 @@ function writeSpent(key: string, id: string | undefined): void {
 async function readJournal(): Promise<Record<string, PreparedSubmission>> {
   const native = window.hermesDesktop?.preparedSubmissions
 
-  const parsed: unknown = JSON.parse(native ? await native.read() : window.localStorage.getItem(STORAGE_KEY) || '{}')
+  const parsed: unknown = JSON.parse(native
+    ? await native.read()
+    : submissionJournal.read(STORAGE_KEY) || '{}')
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Invalid prepared submission journal')
@@ -138,10 +129,7 @@ async function readJournal(): Promise<Record<string, PreparedSubmission>> {
     if (journal[key]?.id === id) {
       delete journal[key]
       // Storage may have recovered since: finish the retirement so the stale entry stops lingering.
-      await retireJournalEntry(key, id).then(
-        () => clearSpent(key),
-        error => console.warn('[prepared-submission-retire]', error)
-      )
+      await retireJournalEntry(key, id).then(() => clearSpent(key), error => console.warn('[prepared-submission-retire]', error))
     } else {
       // No entry read under this key carries the spent id: it is gone, or what reads there now is a
       // different send (under its own key, or the earlier build's blob). Nothing is left to hide.
@@ -153,15 +141,10 @@ async function readJournal(): Promise<Record<string, PreparedSubmission>> {
 }
 
 // The entries under their own keys, over the legacy blob's entries not yet retired.
-function readBrowserJournal(
-  legacy: Record<string, PreparedSubmission>,
-  listed: string[]
-): Record<string, PreparedSubmission> {
+function readBrowserJournal(legacy: Record<string, PreparedSubmission>, listed: string[]): Record<string, PreparedSubmission> {
   // Only a key the blob holds can carry a marker that matters, so each is read by name, not listed.
   for (const [key, id] of Object.entries(readPrefixed(LEGACY_RETIRED_PREFIX, Object.keys(legacy)))) {
-    if (legacy[key]?.id === id) {
-      delete legacy[key]
-    }
+    if (legacy[key]?.id === id) { delete legacy[key] }
   }
 
   const entries = Object.entries(readPrefixed(ENTRY_PREFIX, listed)).map(([key, entry]) => [key, JSON.parse(entry)])
@@ -170,8 +153,10 @@ function readBrowserJournal(
 }
 
 function clearSpent(key: string): void {
-  retired.delete(key)
-  writeSpent(key, undefined)
+  // A failed deletion still needs its durable tombstone on reload.
+  if (!submissionJournal.needsMirror(ENTRY_PREFIX + key) && !submissionJournal.needsMirror(LEGACY_RETIRED_PREFIX + key)) {
+    writeSpent(key, undefined)
+  }
 }
 
 async function retireJournalEntry(key: string, id: string): Promise<void> {
@@ -184,13 +169,11 @@ async function retireJournalEntry(key: string, id: string): Promise<void> {
   }
 
   // Remove first: under a full quota, the space this frees can let the marker write succeed.
-  window.localStorage.removeItem(ENTRY_PREFIX + key)
-  const legacy: Record<string, PreparedSubmission> = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}')
+  submissionJournal.write(ENTRY_PREFIX + key, null)
+  const legacy: Record<string, PreparedSubmission> = JSON.parse(submissionJournal.read(STORAGE_KEY) || '{}')
 
   // Only the entry carrying this id: the blob may hold a different send an earlier-build tab wrote.
-  if (legacy[key]?.id === id) {
-    window.localStorage.setItem(LEGACY_RETIRED_PREFIX + key, id)
-  }
+  if (legacy[key]?.id === id) { submissionJournal.write(LEGACY_RETIRED_PREFIX + key, id) }
 }
 
 export function preparedSubmissionKey(
@@ -220,14 +203,9 @@ export async function listPreparedImageDrafts(target: string, scopeKey: string) 
     // An ordinary draft restores with its own identity, so sending it again is the
     // explicit retry of that entry. Queue and slash submissions own their recovery
     // (historical slash keys omit submissionId; the retained invocation is excluded).
-    return scope === scopeKey &&
-      session === target &&
-      !displayKind &&
-      !fromQueue &&
-      (!submissionId || submissionId === entry.id) &&
-      !String(text).trimStart().startsWith('/') &&
-      !entry.legacyAttempted &&
-      entry.attachments.some(attachment => attachment.kind === 'image')
+    return scope === scopeKey && session === target && !displayKind && !fromQueue &&
+      (!submissionId || submissionId === entry.id) && !String(text).trimStart().startsWith('/') &&
+      !entry.legacyAttempted && entry.attachments.some(attachment => attachment.kind === 'image')
       ? [{ key, id: entry.id, text: String(text), attachments: entry.attachments }]
       : []
   })
@@ -251,12 +229,27 @@ const owned = new Map<string, () => void>()
 
 const webLocks = () => (typeof navigator === 'undefined' ? undefined : navigator.locks)
 
+async function requestSubmissionLock(locks: LockManager, key: string, callback: LockGrantedCallback<Promise<void> | null>) {
+  const name = `${STORAGE_KEY}.${key}`
+
+  // Keep the same lock as older tabs wherever possible. A busy lock returns null,
+  // not a rejection: only retry WebKit's oversized-name refusal (#151619).
+  try {
+    return await locks.request(name, { ifAvailable: true }, callback)
+  } catch (error) {
+    if (name.length <= 1024 || !(error instanceof DOMException) || error.name !== 'NotSupportedError') { throw error }
+  }
+
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
+  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+
+  return locks.request(`${STORAGE_KEY}.sha256:${hex}`, { ifAvailable: true }, callback)
+}
+
 function holdPreparedSubmission(key: string): Promise<boolean> {
   const locks = webLocks()
 
-  if (owned.has(key)) {
-    return Promise.resolve(true)
-  }
+  if (owned.has(key)) { return Promise.resolve(true) }
 
   if (!locks) {
     owned.set(key, () => undefined)
@@ -264,8 +257,8 @@ function holdPreparedSubmission(key: string): Promise<boolean> {
     return Promise.resolve(true)
   }
 
-  return new Promise<boolean>(acquired => {
-    void locks.request(`${STORAGE_KEY}.${key}`, { ifAvailable: true }, lock => {
+  return new Promise<boolean>((acquired, reject) => {
+    void requestSubmissionLock(locks, key, lock => {
       if (!lock) {
         acquired(false)
 
@@ -276,7 +269,7 @@ function holdPreparedSubmission(key: string): Promise<boolean> {
         owned.set(key, release)
         acquired(true)
       })
-    })
+    }).catch(reject)
   })
 }
 
@@ -302,30 +295,23 @@ export async function adoptPreparedSubmission(
     .sort()
 
   for (const key of keys) {
-    if (await holdPreparedSubmission(key)) {
-      return { key, entry: journal[key] }
-    }
+    if (await holdPreparedSubmission(key)) { return { key, entry: journal[key] } }
   }
 
   return undefined
 }
 
 // `crypto.randomUUID` exists only in secure contexts; `getRandomValues` exists in every context.
-const sendNonce = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+const sendNonce = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
 
 /** A journal key for a NEW send of `intent`, held by this window. Never another live window's
  *  entry, so a separate send from another window cannot overwrite or share its identity. Without
  *  Web Locks no window can tell which keys a live one holds, so every send gets a fresh key: a
  *  slash command's intent carries no submission id, and two tabs would otherwise share it. */
 export async function preparedSubmissionSlot(intent: string): Promise<string> {
-  if (!webLocks()) {
-    return JSON.stringify([...JSON.parse(intent), sendNonce()])
-  }
+  if (!webLocks()) { return JSON.stringify([...JSON.parse(intent), sendNonce()]) }
 
-  if (!(await readJournal())[intent] && (await holdPreparedSubmission(intent))) {
-    return intent
-  }
+  if (!(await readJournal())[intent] && (await holdPreparedSubmission(intent))) { return intent }
   const key = JSON.stringify([...JSON.parse(intent), randomUuid()])
   await holdPreparedSubmission(key)
 
@@ -344,7 +330,7 @@ export async function writePreparedSubmission(key: string, entry: PreparedSubmis
 
   // Browser-only clients retain reload recovery, not a process-crash guarantee.
   // Native write failures never fall back here: a write the native journal refused is not retained.
-  window.localStorage.setItem(ENTRY_PREFIX + key, JSON.stringify(entry))
+  submissionJournal.write(ENTRY_PREFIX + key, JSON.stringify(entry), entry.legacyAttempted)
   clearSpent(key)
 }
 
@@ -379,14 +365,7 @@ export function journalPreparedSubmission(
  *  journal removal is attempted, so a failed removal can only leave a stale file entry that every
  *  later read (this window, a reload, another window) hides and retries, never a reusable one. */
 export async function removePreparedSubmission(key: string, id: string): Promise<void> {
-  retired.set(key, id)
-
-  // The tombstone store failing too (quota) leaves the in-memory mark; the removal still runs.
-  try {
-    writeSpent(key, id)
-  } catch (error) {
-    console.warn('[prepared-submission-tombstone]', error)
-  }
+  writeSpent(key, id)
   await retireJournalEntry(key, id)
   clearSpent(key)
   owned.get(key)?.()

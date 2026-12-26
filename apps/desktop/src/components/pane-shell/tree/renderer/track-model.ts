@@ -141,6 +141,10 @@ interface PaneChrome extends PaneSizing {
    *  (self-subscribing — it updates without the strip re-registering).
    *  `brain`: Brain (Pro Mode) is on; null draws no lead. */
   tabLead?: (brain: boolean) => React.ReactNode
+  /** The SPOKEN twin of `tabLead`: a self-subscribing status node the strip
+   *  exposes as the tab's `aria-describedby`. Empty while the tab has nothing
+   *  to announce (an idle chat), which leaves it with the title alone. */
+  tabDescription?: () => React.ReactNode
   /** Mint another tab of THIS pane's kind — the strip's "+" while this pane is
    *  active. A Browser tab makes another Browser tab; a pane that is one of a
    *  kind (a file peek) leaves it absent and the strip falls back to the chat

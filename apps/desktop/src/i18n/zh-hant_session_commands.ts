@@ -11,7 +11,8 @@ export const zhHantSessionCommands = {
   titleSet: (title: string, queued: boolean) =>
     `已設定工作階段標題：${title}${queued ? '（工作階段初始化後生效）' : ''}`,
   titleCleared: '已清除工作階段標題。',
-  busyCompressing: (command: string) => `會話忙碌中 — 正在執行 /compress；完成後再執行 /${command}。`,
+  busyCompressing: (command: string) =>
+    `會話忙碌中 — 正在執行 /compress；完成後再執行 /${command}。`,
   steerUsage: '用法：/steer <提示>',
   steerQueued: (preview: string) => `引導已排入佇列 — 將在下一次工具呼叫後送達：「${preview}」`,
   steerNoActiveTurn: (preview: string) => `目前沒有進行中的回合 — 已排入下一回合：「${preview}」`,

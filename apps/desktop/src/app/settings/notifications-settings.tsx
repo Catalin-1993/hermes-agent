@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -116,11 +116,7 @@ function readPresence(): PresenceReadout {
   return age ? { kind: 'watching', ...age } : { kind: 'unsupported' }
 }
 
-function presenceDescription(
-  readout: PresenceReadout,
-  copy: NotificationSettingsTranslations['phonePresence'],
-  locale: string
-) {
+function presenceDescription(readout: PresenceReadout, copy: NotificationSettingsTranslations['phonePresence'], locale: string) {
   if (readout.kind !== 'watching') {
     return readout.kind === 'disconnected' ? copy.disconnected : copy.unsupported
   }
@@ -130,9 +126,7 @@ function presenceDescription(
     return copy.watchingWindowNoInput
   }
 
-  return (readout.basis === 'system' ? copy.watchingComputer : copy.watchingWindow)(
-    formatElapsed(readout.idleSeconds, locale)
-  )
+  return (readout.basis === 'system' ? copy.watchingComputer : copy.watchingWindow)(formatElapsed(readout.idleSeconds, locale))
 }
 
 /** Read-only: what this window tells Hermes while a conversation is open in it, with the evidence it
@@ -161,6 +155,36 @@ function PhonePresenceRow() {
       id={settingElementId(SETTING_IDS.notifications.phonePresence)}
       title={copy.title}
     />
+  )
+}
+
+function NotificationsAlertsCard({
+  kindRows,
+  prefs,
+  redesign,
+  renderKind
+}: {
+  kindRows: readonly (typeof NATIVE_NOTIFICATION_KINDS)[number][]
+  prefs: { enabled: boolean }
+  redesign: boolean
+  renderKind: (kind: (typeof NATIVE_NOTIFICATION_KINDS)[number]) => ReactNode
+}) {
+  const { t } = useI18n()
+  const copy = t.settings.notifications
+
+  return (
+    <SettingsCard classicClassName="">
+      <ToggleRow
+        checked={prefs.enabled}
+        description={copy.enableAllDesc}
+        id={settingElementId(SETTING_IDS.notifications.enableAll)}
+        label={copy.enableAll}
+        onChange={setNativeNotifyEnabled}
+      />
+      {!redesign && hostHas('browserNotifications') && <BrowserPermissionRow />}
+      {kindRows.map(renderKind)}
+      {redesign && hostHas('browserNotifications') && <BrowserPermissionRow />}
+    </SettingsCard>
   )
 }
 
@@ -214,7 +238,7 @@ export function NotificationsSettings({ subpage }: NotificationsSettingsProps = 
   const additionalKinds = NATIVE_NOTIFICATION_KINDS.filter(kind => !primaryKinds.includes(kind))
 
   const testNotification = (
-    <div className="mt-4 flex flex-col gap-2">
+    <div className={cn(!redesign && 'mt-4', 'flex flex-col gap-2')}>
       <Button className="self-start" onClick={() => void runTest()} size="sm" type="button" variant="outline">
         <Bell />
         {copy.test}
@@ -224,18 +248,12 @@ export function NotificationsSettings({ subpage }: NotificationsSettingsProps = 
   )
 
   const alertsCard = (
-    <SettingsCard classicClassName="">
-      <ToggleRow
-        checked={prefs.enabled}
-        description={copy.enableAllDesc}
-        id={settingElementId(SETTING_IDS.notifications.enableAll)}
-        label={copy.enableAll}
-        onChange={setNativeNotifyEnabled}
-      />
-
-      {!redesign && hostHas('browserNotifications') && <BrowserPermissionRow />}
-      {(redesign ? primaryKinds : NATIVE_NOTIFICATION_KINDS).map(renderKind)}
-    </SettingsCard>
+    <NotificationsAlertsCard
+      kindRows={redesign ? primaryKinds : NATIVE_NOTIFICATION_KINDS}
+      prefs={prefs}
+      redesign={redesign}
+      renderKind={renderKind}
+    />
   )
 
   const soundsCard = (
@@ -361,21 +379,20 @@ export function NotificationsSettings({ subpage }: NotificationsSettingsProps = 
               })}
             >
               {alertsCard}
+              {testNotification}
             </SettingsGroup>
           )}
           <SettingsGroup title={t.settings.subpages.notificationSounds}>{soundsCard}</SettingsGroup>
           {showAlerts && (
             <SettingsDisclosure
-              count={additionalKinds.length + (hostHas('browserNotifications') ? 1 : 0) + 1}
+              count={additionalKinds.length + 1}
               description={pages.notifications.advancedDesc}
               title={t.settings.sections.advanced}
             >
               <SettingsCard>
-                {hostHas('browserNotifications') && <BrowserPermissionRow />}
                 {additionalKinds.map(renderKind)}
                 <PhonePresenceRow />
               </SettingsCard>
-              {testNotification}
             </SettingsDisclosure>
           )}
         </SettingsOverview>

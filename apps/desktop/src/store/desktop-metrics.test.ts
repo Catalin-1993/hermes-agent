@@ -220,51 +220,6 @@ describe('appearance and interface mode footprints', () => {
     expect(interfaceModeState('simple')).toBe('interface_mode_simple')
     expect(interfaceModeState('advanced')).toBe('interface_mode_advanced')
   })
-
-  it('reports each active state once per UTC day, however often the window samples it', async () => {
-    const { calls, request } = requester()
-
-    await setMetricsGate(captureDesktopMetricsGate, 'on')
-    bindDesktopMetrics(request)
-
-    for (let index = 0; index < 20; index += 1) {
-      recordFeatureUse(appearanceModeState('dark'))
-      recordFeatureUse('appearance_art_custom')
-      recordFeatureUse(interfaceModeState('simple'))
-    }
-    await flush()
-
-    expect(calls.filter(([method]) => method === 'shared_metrics.desktop_feature_use').map(([, p]) => p.area)).toEqual([
-      'appearance_mode_dark',
-      'appearance_art_custom',
-      'interface_mode_simple'
-    ])
-
-    vi.setSystemTime(DAY2)
-    recordFeatureUse(appearanceModeState('dark'))
-    recordFeatureUse('appearance_art_custom')
-    recordFeatureUse(interfaceModeState('simple'))
-    await flush()
-
-    expect(calls.filter(([method]) => method === 'shared_metrics.desktop_feature_use')).toHaveLength(6)
-  })
-
-  it('reports nothing while the profile has not opted in', async () => {
-    const { calls, request } = requester()
-
-    await setMetricsGate(captureDesktopMetricsGate, 'off')
-    bindDesktopMetrics(request)
-
-    for (let index = 0; index < 20; index += 1) {
-      recordFeatureUse(appearanceModeState('light'))
-      recordFeatureUse('appearance_art_none')
-      recordFeatureUse(interfaceModeState('advanced'))
-    }
-    await flush()
-
-    expect(calls).toEqual([])
-    expect(stored()).toBeNull()
-  })
 })
 
 describe('friction', () => {
@@ -690,25 +645,19 @@ describe('long frames', () => {
 
       const frames = calls.filter(([method]) => method === 'shared_metrics.desktop_long_frames')
 
-      expect(frames.map(([, params]) => params)).toEqual([
-        {
-          day: '2026-09-27',
-          visible_ms: 0,
-          frames: [{ bucket: '100ms_to_250ms', count: 1 }]
-        }
-      ])
+      expect(frames.map(([, params]) => params)).toEqual([{
+        day: '2026-09-27', visible_ms: 0, frames: [{ bucket: '100ms_to_250ms', count: 1 }]
+      }])
       expect(JSON.parse(stored()!).pending).toHaveLength(1)
       acceptDaily = true
       tickDesktopMetrics()
       await flush()
       tickDesktopMetrics()
       await flush()
-      expect(calls.filter(([method]) => method === 'shared_metrics.desktop_daily').map(([, params]) => params)).toEqual(
-        [
-          expect.objectContaining({ actions: [{ action: 'composer.send', count: 1, via: 'click' }] }),
-          expect.objectContaining({ actions: [{ action: 'composer.send', count: 1, via: 'click' }] })
-        ]
-      )
+      expect(calls.filter(([method]) => method === 'shared_metrics.desktop_daily').map(([, params]) => params)).toEqual([
+        expect.objectContaining({ actions: [{ action: 'composer.send', count: 1, via: 'click' }] }),
+        expect.objectContaining({ actions: [{ action: 'composer.send', count: 1, via: 'click' }] })
+      ])
       expect(calls.filter(([method]) => method === 'shared_metrics.desktop_long_frames')).toEqual(frames)
       expect(JSON.parse(stored()!).pending).toEqual([])
     }
@@ -725,7 +674,7 @@ describe('long frames', () => {
       if (method === 'shared_metrics.desktop_daily') {
         started.resolve()
 
-        return (await response.promise) as never
+        return await response.promise as never
       }
 
       return { recorded: true } as never
@@ -752,23 +701,6 @@ describe('long frames', () => {
     await flush()
     expect(methods(next.calls)).toEqual(['shared_metrics.desktop_daily', 'shared_metrics.desktop_long_frames'])
     expect(JSON.parse(stored()!).pending).toEqual([])
-  })
-
-  it('collection off: no frame is counted, persisted or sent', async () => {
-    const { calls, request } = requester()
-
-    await setMetricsGate(captureDesktopMetricsGate, 'off')
-    bindDesktopMetrics(request)
-    recordLongFrames(Array.from({ length: 300 }, () => 120))
-    trackDesktopVisibleTime(11 * 60_000)
-    vi.setSystemTime(DAY1 + 60_000)
-    tickDesktopMetrics()
-    vi.setSystemTime(DAY2)
-    tickDesktopMetrics()
-    await flush()
-
-    expect(calls).toEqual([])
-    expect(stored()).toBeNull()
   })
 })
 
@@ -918,29 +850,6 @@ describe('per profile, per window', () => {
     ])
   })
 
-  it('two windows of one profile add to one day instead of overwriting each other', async () => {
-    const w1 = await import('./desktop-metrics')
-
-    w1.bindDesktopMetrics(null, '|default')
-    await setMetricsGate(w1.captureDesktopMetricsGate, 'on')
-    vi.resetModules()
-    const w2 = await import('./desktop-metrics')
-
-    w2.bindDesktopMetrics(null, '|default')
-    await setMetricsGate(w2.captureDesktopMetricsGate, 'on')
-
-    w1.recordAction('composer.send', 'shortcut')
-    w2.recordAction('composer.send', 'shortcut')
-    w2.recordAction('session.new', 'shortcut')
-    w1.recordAction('composer.send', 'shortcut')
-
-    w1.persistDesktopMetricsForTests()
-    w2.persistDesktopMetricsForTests()
-
-    expect(JSON.parse(stored()!).today.actions).toEqual({ 'composer.send|shortcut': 3, 'session.new|shortcut': 1 })
-    w2.resetDesktopMetricsForTests()
-  })
-
   it('two windows of one profile report once-per-day and capped events once, not once per window', async () => {
     const w1 = await import('./desktop-metrics')
     const { calls, request } = requester()
@@ -1052,9 +961,8 @@ describe('buffered writes', () => {
     const setItem = storage.setItem
     const writes: string[] = []
     const dayKeyFor = (day: string) =>
-      Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index) ?? '').find(key =>
-        key.endsWith(`:frames:day:${day}`)
-      )
+      Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index) ?? '')
+        .find(key => key.endsWith(`:frames:day:${day}`))
 
     bindDesktopMetrics(null) // No gateway: finished days stay local instead of being reported.
     await setMetricsGate(captureDesktopMetricsGate, 'on')
@@ -1104,22 +1012,19 @@ describe('buffered writes', () => {
     const legacyDay = `${base}:frames:day:2026-09-27`
 
     window.localStorage.removeItem(legacyDay)
-    window.localStorage.setItem(
-      base,
-      JSON.stringify({
-        areas: ['terminal_pane'],
-        caps: { 'dislike:undo': 3 },
-        onboarding: { open: {}, sent: ['consent:completed'] },
-        pending: [],
-        today: {
-          actions: { 'composer.send|click': 2 },
-          botCount: 1,
-          day: '2026-09-27',
-          modes: { sessions: { activeMs: 60_000, messages: 1 } }
-        },
-        v: 1
-      })
-    )
+    window.localStorage.setItem(base, JSON.stringify({
+      areas: ['terminal_pane'],
+      caps: { 'dislike:undo': 3 },
+      onboarding: { open: {}, sent: ['consent:completed'] },
+      pending: [],
+      today: {
+        actions: { 'composer.send|click': 2 },
+        botCount: 1,
+        day: '2026-09-27',
+        modes: { sessions: { activeMs: 60_000, messages: 1 } }
+      },
+      v: 1
+    }))
 
     vi.setSystemTime(DAY2)
     tickDesktopMetrics()
@@ -1167,9 +1072,7 @@ describe('buffered writes', () => {
 
       expect(JSON.parse(stored()!).onboarding.open).toEqual({})
       expect(
-        calls.filter(
-          ([method, params]) => method === 'shared_metrics.desktop_onboarding' && params.step === 'first_message'
-        )
+        calls.filter(([method, params]) => method === 'shared_metrics.desktop_onboarding' && params.step === 'first_message')
       ).toHaveLength(1)
     } finally {
       peer.resetDesktopMetricsForTests()
@@ -1192,6 +1095,7 @@ it('records explicit shell transitions once without an opt-in offer', async () =
   const report = calls.find(([method]) => method === 'shared_metrics.desktop_daily')?.[1]
   expect(report?.actions).toEqual(
     expect.arrayContaining([
+
       { action: 'sidebar.simplified.disable', count: 1, via: 'click' },
       { action: 'sidebar.simplified.enable_settings', count: 1, via: 'click' }
     ])

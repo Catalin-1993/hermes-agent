@@ -294,7 +294,11 @@ describe('ConnectionToolsPage immediate saving', () => {
   })
 
   it('shows and runs the bulk Undo toast under StrictMode', async () => {
-    render(<StrictMode>{elements({}, true)}</StrictMode>)
+    render(
+      <StrictMode>
+        {elements({}, true)}
+      </StrictMode>
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Turn all off: Issues' }))
 
@@ -339,7 +343,9 @@ describe('ConnectionToolsPage immediate saving', () => {
     await waitFor(() => expect(setConnectorPolicy).toHaveBeenCalledTimes(1))
     await screen.findByRole('button', { name: 'Undo' })
 
-    view.rerender(elements({ hosted: hostedView({ disabled: ['old_tool', 'create_issue'], revision: 'rev-2' }) }, true))
+    view.rerender(
+      elements({ hosted: hostedView({ disabled: ['old_tool', 'create_issue'], revision: 'rev-2' }) }, true)
+    )
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
   })
@@ -525,12 +531,9 @@ describe('ConnectionToolsPage immediate saving', () => {
     await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('false'))
   })
 
-  it('keeps the count sentence and drops the save-together wording', () => {
+  it('counts the tools that are on and says the change reaches every agent', () => {
     renderTools()
 
     expect(screen.getByText('3 of 4 tools on. Changes apply to every agent that uses Gmail.')).toBeTruthy()
-    expect(screen.queryByText(/Changes save together/i)).toBeNull()
-    expect(screen.queryByText(/unsaved changes/i)).toBeNull()
-    expect(screen.queryByRole('region', { name: /unsaved/i })).toBeNull()
   })
 })

@@ -105,6 +105,8 @@
   --portal-status-bar-gap: 0.5625rem;
   --portal-status-bar-floor: 0.75rem;
   --portal-status-bar-open-inset: 2.5rem;
+  /* Brain's: 34px of floor under 20px chips (pro/pro-status-bar.css reads it for a mouse). */
+  --portal-status-bar-open-inset-brain: 2.125rem;
   --portal-status-bar-corner: 0.4375rem;
   --portal-status-bar-glyph: 0.8125rem;
   /* The first-time splash's glyph (Onboarding 18695:17165): 16 on a place's row. */
@@ -133,6 +135,11 @@
   /* The developer tool panel's default width (Files, Terminal, Review and Browser share one width,
      redesign/developer-tool-panel.ts): room for an 80-column terminal beside the conversation. */
   --portal-tool-panel-width: 23.75rem;
+  /* Dragging the panel's sash this far under its minimum (the Overview tab's 17.5rem floor)
+     folds the panel away — the right side's mirror of --sessions-pane-collapse-width — as the
+     ⌘\ toggle does; a drag that stops short rests at the minimum. Classic has no such width,
+     so its sash never folds. */
+  --developer-tool-panel-collapse-width: calc(17.5rem - 4.5rem);
   /* The least a page's column keeps clear of its stage's sides, when the stage is narrower than the
      column. */
   --page-content-inset: 1.5rem;
@@ -303,13 +310,6 @@
   --portal-chat-bar-height: 2.125rem;
   /* What a page's own corner row keeps free for the status bar's button (routines.css). */
   --portal-status-bar-corner: 0.75rem;
-}
-
-/* Its status bar: 34px of floor under 20px chips. */
-@media (hover: hover) and (pointer: fine) {
-  :root[data-shell='portal'][data-pro-mode] {
-    --portal-status-bar-open-inset: 2.125rem;
-  }
 }
 
 /* Medium (breakpoints.ts: max-width 1023.98px). */

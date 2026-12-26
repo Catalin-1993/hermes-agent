@@ -490,7 +490,8 @@ export const arRedesign: RedesignOverlay = {
     },
     cronJobs: 'المهام الروتينية',
     projects: {
-      createdInPreviousContext: 'أُنشئ المشروع على الاتصال السابق أو لدى الوكيل السابق. عُد إليه؛ لم يُكتب ملف IDEA.md.',
+      createdInPreviousContext:
+        'أُنشئ المشروع على الاتصال السابق أو لدى الوكيل السابق. عُد إليه؛ لم يُكتب ملف IDEA.md.',
       showAllSessions: 'عرض جميع المحادثات',
       toggle: (label, open) => `${open ? 'إظهار' : 'إخفاء'} محادثات ${label}`,
       showAllCount: count => `إظهار كل المحادثات (${count})`
@@ -596,7 +597,8 @@ export const arRedesign: RedesignOverlay = {
       blankPageBody: 'اكتب عنوانًا في الأعلى للتصفح، أو اطلب من الوكيل فتح صفحة.',
       finishedRestarting: message => `أنهى الوكيل إعادة تشغيل خادم المعاينة${message ? `: ${message}` : ''}`,
       restartFailedMessage: 'تعذّر على الوكيل إعادة تشغيل الخادم.',
-      stillWorking: 'لا يزال الوكيل يعمل، لكن لم تصل نتيجة إعادة التشغيل بعد. قد يكون أمر الخادم قيد التشغيل في المقدمة.'
+      stillWorking:
+        'لا يزال الوكيل يعمل، لكن لم تصل نتيجة إعادة التشغيل بعد. قد يكون أمر الخادم قيد التشغيل في المقدمة.'
     }
   },
   assistant: {
@@ -643,6 +645,21 @@ export const arRedesign: RedesignOverlay = {
       targetProfile: profile => `يُثبَّت للوكيل ${profile}`
     },
     tool: {
+      cronRow: {
+        running: 'جار إعداد مهمة روتينية',
+        leftOutUnnamed: 'مهمة روتينية مستبعدة',
+        done: {
+          create: name => `تم إعداد "${name}"`,
+          remove: name => `تم حذف "${name}"`
+        },
+        unnamed: {
+          create: 'تم إعداد مهمة روتينية',
+          update: 'تم تحديث مهمة روتينية',
+          remove: 'تم حذف مهمة روتينية',
+          pause: 'تم إيقاف مهمة روتينية مؤقتًا',
+          resume: 'تم استئناف مهمة روتينية'
+        }
+      },
       titles: {
         cronjob: {
           done: 'تم إعداد المهمة الروتينية',
@@ -663,7 +680,8 @@ export const arRedesign: RedesignOverlay = {
     gatewayDisconnected: 'الجهاز غير متصل',
     sudoInstallDesc:
       'يحتاج الوكيل إلى كلمة مرور sudo لتثبيت حزم شاشة الوكيل (TigerVNC + Xfce) على جهازه. تُرسل إلى ذلك الجهاز فقط.',
-    sudoDesc: 'راجع الأمر قبل إدخال كلمة مرور sudo. تُرسل كلمة المرور إلى الوكيل الذي ينفّذه وتُحفظ مؤقتًا لهذه المحادثة.',
+    sudoDesc:
+      'راجع الأمر قبل إدخال كلمة مرور sudo. تُرسل كلمة المرور إلى الوكيل الذي ينفّذه وتُحفظ مؤقتًا لهذه المحادثة.',
     secretDesc: 'يحتاج الوكيل إلى بيانات اعتماد للمتابعة.',
     vaultSaveDesc: origin =>
       `وصل الوكيل إلى صفحة تسجيل الدخول في ${origin} ولا توجد بيانات دخول محفوظة لها. أدخلها هنا مرة واحدة؛ تُشفَّر على هذا الجهاز وتُملأ في الصفحة مباشرة، ولا يرى النموذج كلمة المرور أبدًا.`,
@@ -693,7 +711,8 @@ export const arRedesign: RedesignOverlay = {
     sessionBusy: 'المحادثة مشغولة',
     sessionExported: 'تم تصدير المحادثة',
     sessionExportFailed: 'فشل تصدير المحادثة',
-    sessionOpenFailed: 'تعذّر فتح هذه المحادثة'
+    sessionOpenFailed: 'تعذّر فتح هذه المحادثة',
+    sessionReconnectFailed: 'تعذّر إعادة الاتصال بهذه المحادثة'
   },
   tips: {
     items: {

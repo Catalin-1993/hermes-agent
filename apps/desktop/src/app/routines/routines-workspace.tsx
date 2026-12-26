@@ -1,7 +1,7 @@
 import './routines.css'
 
 import { useStore } from '@nanostores/react'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router'
 
 import type { CronJob } from '@/hermes'
@@ -68,8 +68,6 @@ export function RoutinesWorkspace({ children, hides }: RoutinesWorkspaceProps) {
   const make = useMakeRoutine(source)
   const selected = portal && source.jobs.find(candidate => sameRoutine(candidate, selection))
 
-  // The new routine is store state: leaving the page with one open must not leave it waiting for the next visit.
-  useEffect(() => () => closeRoutineSheet(), [])
   useListOnNextVisit()
 
   const classic = (open: CronJob | null) => {

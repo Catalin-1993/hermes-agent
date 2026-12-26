@@ -46,9 +46,9 @@ def wake_on(value: Any) -> bool:
 
 
 def _default_phrase(name: str) -> str:
-    """An agent's phrase when it sets none: "hey hermes" for the default agent (Desktop shows it as
-    Hermes), "hey <name>" for a named agent."""
-    return "hey hermes" if name == "default" else f"hey {name}"
+    """An agent's phrase when it sets none: "hey brain" for the default agent (Desktop shows it as
+    Brain), "hey <name>" for a named agent."""
+    return "hey brain" if name == "default" else f"hey {name}"
 
 
 @dataclass(frozen=True)
@@ -60,7 +60,7 @@ class WakeAgent:
     enabled: bool
     #: Its own layer sets ``enabled`` to a value read as off: an explicit opt-out (unset is not).
     opted_out: bool
-    #: Its own layer sets the phrase (else it is the default "hey <name>" / "hey hermes").
+    #: Its own layer sets the phrase (else it is the default "hey <name>" / "hey brain").
     phrase_set: bool = False
 
 

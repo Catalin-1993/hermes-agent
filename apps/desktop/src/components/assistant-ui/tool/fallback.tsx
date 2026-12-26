@@ -23,7 +23,7 @@ import { AnsiText } from '@/components/assistant-ui/ansi-text'
 import { MarkdownImage } from '@/components/assistant-ui/markdown-text'
 import { SET_THEME_TOOL, setThemeCall } from '@/components/assistant-ui/theme-picker/args'
 import { TimelineTimestamp } from '@/components/assistant-ui/thread/timeline-timestamp'
-import { useWorkFolded } from '@/components/assistant-ui/thread/turn-work-fold'
+import { partFolded, TurnWorkFoldContext, workLineAt } from '@/components/assistant-ui/thread/turn-work-fold'
 import { useElapsedSeconds } from '@/components/chat/activity-timer'
 import { ActivityTimerText } from '@/components/chat/activity-timer-text'
 import { CompactMarkdown } from '@/components/chat/compact-markdown'
@@ -47,7 +47,7 @@ import { useI18n } from '@/i18n'
 import { connectorCalls, mcpTargets } from '@/lib/connector-tools'
 import { PrettyLink, LinkifiedText as SharedLinkifiedText, urlSlugTitleLabel } from '@/lib/external-link'
 import { AlertCircle, CheckCircle2 } from '@/lib/icons'
-import { isVisibleWhenWorkFolded } from '@/lib/tool-render-class'
+import { keepsWhenWorkFolded } from '@/lib/tool-render-class'
 import { toolResultRecord } from '@/lib/tool-result-metadata'
 import { type EnterAnimationRef, useEnterAnimation } from '@/lib/use-enter-animation'
 import { cn } from '@/lib/utils'
@@ -67,13 +67,7 @@ import {
 } from '@/store/tool-view'
 
 import { isApprovalActivity, isCurrentTurnMessage } from './approval-activity'
-import {
-  DrawerSummary,
-  TOOL_DRAWER_HEIGHT_EASE,
-  TOOL_DRAWER_HEIGHT_MS,
-  ToolDrawerBody,
-  useDrawerMotionInstant
-} from './drawer'
+import { DrawerSummary, TOOL_DRAWER_HEIGHT_EASE, TOOL_DRAWER_HEIGHT_MS, ToolDrawerBody, useDrawerMotionInstant } from './drawer'
 import {
   buildToolView,
   clampForDisplay,
@@ -130,8 +124,7 @@ const TOOL_HEADER_GLYPH_WRAP_CLASS = cn(SCAFFOLD_GLYPH_CLASS, 'self-center')
 // Glass-style section label that sits above any pre/JSON/output block.
 // Lowercase tracking + tiny size so it reads as a quiet field label rather
 // than a chrome heading. Used for "stdout", "stderr", "Search results", etc.
-const TOOL_SECTION_LABEL_CLASS =
-  'mb-1 text-[length:calc(0.65rem*var(--conversation-meta-scale,1))] font-medium uppercase tracking-[0.08em] text-(--ui-text-tertiary)'
+const TOOL_SECTION_LABEL_CLASS = 'mb-1 text-[length:calc(0.65rem*var(--conversation-meta-scale,1))] font-medium uppercase tracking-[0.08em] text-(--ui-text-tertiary)'
 
 // Inset scroll surface for any detail body. The expanded tool row owns the
 // border; the payload itself is just clipped raw text.
@@ -140,16 +133,10 @@ const TOOL_SECTION_SURFACE_CLASS =
 
 const TOOL_EXPANDED_SHELL_CLASS = 'rounded-[0.3125rem] border border-(--ui-stroke-tertiary)'
 
-const TOOL_SECTION_PRE_CLASS = cn(
-  TOOL_SECTION_SURFACE_CLASS,
-  'font-mono text-[length:calc(0.7rem*var(--conversation-meta-scale,1))] leading-relaxed'
-)
+const TOOL_SECTION_PRE_CLASS = cn(TOOL_SECTION_SURFACE_CLASS, 'font-mono text-[length:calc(0.7rem*var(--conversation-meta-scale,1))] leading-relaxed')
 
 // Raw args/result dump — reference material, so a notch smaller than a body.
-const TOOL_PAYLOAD_PRE_CLASS = cn(
-  TOOL_SECTION_SURFACE_CLASS,
-  'font-mono text-[length:calc(0.65rem*var(--conversation-meta-scale,1))] leading-relaxed'
-)
+const TOOL_PAYLOAD_PRE_CLASS = cn(TOOL_SECTION_SURFACE_CLASS, 'font-mono text-[length:calc(0.65rem*var(--conversation-meta-scale,1))] leading-relaxed')
 
 /**
  * Technical-mode raw payload, behind a chevron disclosure.
@@ -159,7 +146,15 @@ const TOOL_PAYLOAD_PRE_CLASS = cn(
  * a native `<details>`, whose marker is a browser-drawn triangle matching
  * nothing else here.
  */
-function ToolPayloadDisclosure({ args, maxChars, result }: { args: unknown; maxChars?: number; result: unknown }) {
+function ToolPayloadDisclosure({
+  args,
+  maxChars,
+  result
+}: {
+  args: unknown
+  maxChars?: number
+  result: unknown
+}) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -229,7 +224,7 @@ export function technicalTrace(args: unknown, result: unknown, maxChars?: number
   return clampForDisplay(parts.join('\n\n'), maxChars)
 }
 
-function statusGlyph(status: ToolStatus, copy: ToolStatusCopy): ReactNode {
+function statusGlyph(status: ToolStatus, copy: ToolStatusCopy, label?: string): ReactNode {
   if (status === 'running') {
     return (
       <GlyphSpinner
@@ -241,14 +236,21 @@ function statusGlyph(status: ToolStatus, copy: ToolStatusCopy): ReactNode {
   }
 
   if (status === 'error') {
-    return <AlertCircle aria-label={copy.statusError} className="size-3.5 shrink-0 text-destructive" />
+    return <AlertCircle aria-label={label ?? copy.statusError} className="size-3.5 shrink-0 text-destructive" />
   }
 
   if (status === 'warning') {
-    return <AlertCircle aria-label={copy.statusRecovered} className="size-3.5 shrink-0 text-ds-warning" />
+    return (
+      <AlertCircle aria-label={label ?? copy.statusRecovered} className="size-3.5 shrink-0 text-ds-warning" />
+    )
   }
 
-  return <CheckCircle2 aria-label={copy.statusDone} className="size-3.5 shrink-0 text-ds-success" />
+  return (
+    <CheckCircle2
+      aria-label={copy.statusDone}
+      className="size-3.5 shrink-0 text-ds-success"
+    />
+  )
 }
 
 // Leading glyph for any tool-row header. Status (running/error/warning)
@@ -258,18 +260,21 @@ function ToolGlyph({
   copy,
   filePath,
   icon,
+  label,
   legendary,
   status
 }: {
   copy: ToolStatusCopy
   filePath?: string
   icon?: string
+  /** Names the status for assistive tech when the row has a more exact word than the status's own. */
+  label?: string
   /** Landed memory write — keep the brain glyph, tint it gold→purple. */
   legendary?: boolean
   status?: ToolStatus
 }) {
   const node = status ? (
-    statusGlyph(status, copy)
+    statusGlyph(status, copy, label)
   ) : filePath ? (
     <FileTypeIcon className="text-(--ui-text-tertiary)" path={filePath} size="0.875rem" />
   ) : icon ? (
@@ -281,10 +286,7 @@ function ToolGlyph({
   ) : null
 
   return node ? (
-    <span
-      className={cn(TOOL_HEADER_GLYPH_WRAP_CLASS, legendary && 'tool-memory-legendary-glyph')}
-      data-slot="tool-glyph"
-    >
+    <span className={cn(TOOL_HEADER_GLYPH_WRAP_CLASS, legendary && 'tool-memory-legendary-glyph')} data-slot="tool-glyph">
       {node}
     </span>
   ) : null
@@ -370,6 +372,19 @@ function ToolTitle({
           title
         )}
       </FadeText>
+    </span>
+  )
+}
+
+/** Where a failed app call stopped ("Not sent", "Outcome unknown"), beside the row's title once it settles. */
+function ToolOutcomeLabel({ isPending, label }: { isPending: boolean; label?: string }) {
+  if (isPending || !label) {
+    return null
+  }
+
+  return (
+    <span className={SCAFFOLD_META_CLASS} data-slot="tool-outcome">
+      {label}
     </span>
   )
 }
@@ -773,6 +788,7 @@ function ToolEntry({ part }: ToolEntryProps) {
               copy={copy}
               filePath={isFileEdit ? view.subtitle : undefined}
               icon={view.icon}
+              label={view.outcomeLabel}
               legendary={memoryLegendary}
               status={leadingStatus(isPending, view.status)}
             />
@@ -783,27 +799,16 @@ function ToolEntry({ part }: ToolEntryProps) {
               title={view.title}
               titleAction={view.titleAction}
             />
-            {!isPending && view.countLabel && (
-              <span className={cn(SCAFFOLD_META_CLASS, memoryMetaClass)} data-slot="tool-meta">
-                {view.countLabel}
-              </span>
-            )}
+            <ToolOutcomeLabel isPending={isPending} label={view.outcomeLabel} />
+            {!isPending && view.countLabel && <span className={cn(SCAFFOLD_META_CLASS, memoryMetaClass)} data-slot="tool-meta">{view.countLabel}</span>}
             {/* Diff line counts keep the diff palette; they are not success / danger statuses. */}
             {showDiffStats && diffStats && (
               <span className="flex shrink-0 items-center gap-1 font-mono text-[length:calc(0.625rem*var(--conversation-meta-scale,1))] tabular-nums">
-                {diffStats.added > 0 && (
-                  <span className="text-emerald-600 dark:text-emerald-400">+{diffStats.added}</span>
-                )}
-                {diffStats.removed > 0 && (
-                  <span className="text-rose-600 dark:text-rose-400">−{diffStats.removed}</span>
-                )}
+                {diffStats.added > 0 && <span className="text-emerald-600 dark:text-emerald-400">+{diffStats.added}</span>}
+                {diffStats.removed > 0 && <span className="text-rose-600 dark:text-rose-400">−{diffStats.removed}</span>}
               </span>
             )}
-            {!isFileEdit && !isPending && view.durationLabel && (
-              <span className={cn(SCAFFOLD_META_CLASS, memoryMetaClass)} data-slot="tool-duration">
-                {view.durationLabel}
-              </span>
-            )}
+            {!isFileEdit && !isPending && view.durationLabel && <span className={cn(SCAFFOLD_META_CLASS, memoryMetaClass)} data-slot="tool-duration">{view.durationLabel}</span>}
             <UserDeviceBadge args={stablePart.args} innerToolName={innerToolName} toolName={toolName} />
           </span>
         </DisclosureRow>
@@ -850,75 +855,84 @@ interface ToolDetailBodyProps {
 function ToolDetailBody({ detailSections, fullHeight, maxRenderChars, renderDetailAsCode, view }: ToolDetailBodyProps) {
   const fullHeightClass = fullHeight ? 'max-h-none' : undefined
 
-  return view.status === 'error' ? (
-    detailSections.summary || detailSections.body ? (
-      <div className="max-w-full text-[length:calc(0.75rem*var(--conversation-meta-scale,1))] leading-relaxed text-destructive">
-        {detailSections.summary && <LinkifiedText className="block font-medium" text={detailSections.summary} />}
-        {detailSections.body && (
-          <pre
-            className={cn(
-              'max-h-56 overflow-auto whitespace-pre-wrap wrap-anywhere font-mono text-[length:calc(0.7rem*var(--conversation-meta-scale,1))] leading-[1.55] text-(--ui-text-secondary)',
-              fullHeightClass,
-              detailSections.summary && 'mt-1.5'
-            )}
-          >
-            {clampForDisplay(detailSections.body, maxRenderChars)}
-          </pre>
+  return (
+    view.status === 'error' ? (
+      detailSections.summary || detailSections.body ? (
+        <div className="max-w-full text-[length:calc(0.75rem*var(--conversation-meta-scale,1))] leading-relaxed text-destructive">
+          {detailSections.summary && (
+            <LinkifiedText className="block font-medium" text={detailSections.summary} />
+          )}
+          {detailSections.body && (
+            <pre
+              className={cn(
+                'max-h-56 overflow-auto whitespace-pre-wrap wrap-anywhere font-mono text-[length:calc(0.7rem*var(--conversation-meta-scale,1))] leading-[1.55] text-(--ui-text-secondary)',
+                fullHeightClass,
+                detailSections.summary && 'mt-1.5'
+              )}
+            >
+              {clampForDisplay(detailSections.body, maxRenderChars)}
+            </pre>
+          )}
+        </div>
+      ) : null
+    ) : view.stdout || view.stderr ? (
+      // Stdout + stderr split: render both as labeled blocks. stderr
+      // is intentionally NOT painted destructive — many CLIs log
+      // informational output there.
+      <div className="max-w-full text-[length:calc(0.75rem*var(--conversation-meta-scale,1))] leading-relaxed text-(--ui-text-secondary)">
+        {view.detailLabel && <p className={TOOL_SECTION_LABEL_CLASS}>{view.detailLabel}</p>}
+        {view.stdout && (
+          <div className="space-y-0.5">
+            {view.stderr && <p className={TOOL_SECTION_LABEL_CLASS}>stdout</p>}
+            <pre className={cn(TOOL_SECTION_PRE_CLASS, 'whitespace-pre-wrap wrap-anywhere')}>
+              {view.rendersAnsi ? (
+                <AnsiText text={clampForDisplay(view.stdout, maxRenderChars)} />
+              ) : (
+                clampForDisplay(view.stdout, maxRenderChars)
+              )}
+            </pre>
+          </div>
+        )}
+        {view.stderr && (
+          <div className={cn('space-y-0.5', view.stdout && 'mt-1.5')}>
+            <p className={TOOL_SECTION_LABEL_CLASS}>stderr</p>
+            <pre
+              className={cn(
+                TOOL_SECTION_PRE_CLASS,
+                'whitespace-pre-wrap wrap-anywhere text-(--ui-text-tertiary)'
+              )}
+            >
+              {view.rendersAnsi ? (
+                <AnsiText text={clampForDisplay(view.stderr, maxRenderChars)} />
+              ) : (
+                clampForDisplay(view.stderr, maxRenderChars)
+              )}
+            </pre>
+          </div>
         )}
       </div>
-    ) : null
-  ) : view.stdout || view.stderr ? (
-    // Stdout + stderr split: render both as labeled blocks. stderr
-    // is intentionally NOT painted destructive — many CLIs log
-    // informational output there.
-    <div className="max-w-full text-[length:calc(0.75rem*var(--conversation-meta-scale,1))] leading-relaxed text-(--ui-text-secondary)">
-      {view.detailLabel && <p className={TOOL_SECTION_LABEL_CLASS}>{view.detailLabel}</p>}
-      {view.stdout && (
-        <div className="space-y-0.5">
-          {view.stderr && <p className={TOOL_SECTION_LABEL_CLASS}>stdout</p>}
-          <pre className={cn(TOOL_SECTION_PRE_CLASS, 'whitespace-pre-wrap wrap-anywhere')}>
+    ) : (
+      <div
+        className="max-w-full text-[length:calc(0.75rem*var(--conversation-meta-scale,1))] leading-relaxed text-(--ui-text-secondary)"
+        data-slot="tool-detail"
+      >
+        {view.detailLabel && <p className={TOOL_SECTION_LABEL_CLASS}>{view.detailLabel}</p>}
+        {renderDetailAsCode ? (
+          <pre className={cn(TOOL_SECTION_PRE_CLASS, 'whitespace-pre-wrap wrap-anywhere', fullHeightClass)}>
             {view.rendersAnsi ? (
-              <AnsiText text={clampForDisplay(view.stdout, maxRenderChars)} />
+              <AnsiText text={clampForDisplay(view.detail, maxRenderChars)} />
             ) : (
-              clampForDisplay(view.stdout, maxRenderChars)
+              clampForDisplay(view.detail, maxRenderChars)
             )}
           </pre>
-        </div>
-      )}
-      {view.stderr && (
-        <div className={cn('space-y-0.5', view.stdout && 'mt-1.5')}>
-          <p className={TOOL_SECTION_LABEL_CLASS}>stderr</p>
-          <pre className={cn(TOOL_SECTION_PRE_CLASS, 'whitespace-pre-wrap wrap-anywhere text-(--ui-text-tertiary)')}>
-            {view.rendersAnsi ? (
-              <AnsiText text={clampForDisplay(view.stderr, maxRenderChars)} />
-            ) : (
-              clampForDisplay(view.stderr, maxRenderChars)
-            )}
-          </pre>
-        </div>
-      )}
-    </div>
-  ) : (
-    <div
-      className="max-w-full text-[length:calc(0.75rem*var(--conversation-meta-scale,1))] leading-relaxed text-(--ui-text-secondary)"
-      data-slot="tool-detail"
-    >
-      {view.detailLabel && <p className={TOOL_SECTION_LABEL_CLASS}>{view.detailLabel}</p>}
-      {renderDetailAsCode ? (
-        <pre className={cn(TOOL_SECTION_PRE_CLASS, 'whitespace-pre-wrap wrap-anywhere', fullHeightClass)}>
-          {view.rendersAnsi ? (
-            <AnsiText text={clampForDisplay(view.detail, maxRenderChars)} />
-          ) : (
-            clampForDisplay(view.detail, maxRenderChars)
-          )}
-        </pre>
-      ) : (
-        <CompactMarkdown
-          className={cn(TOOL_SECTION_SURFACE_CLASS, 'wrap-anywhere', fullHeightClass)}
-          text={clampForDisplay(view.detail, maxRenderChars)}
-        />
-      )}
-    </div>
+        ) : (
+          <CompactMarkdown
+            className={cn(TOOL_SECTION_SURFACE_CLASS, 'wrap-anywhere', fullHeightClass)}
+            text={clampForDisplay(view.detail, maxRenderChars)}
+          />
+        )}
+      </div>
+    )
   )
 }
 
@@ -1457,13 +1471,25 @@ function ToolRunFrame({
 }
 
 // The name the run splitter classifies a part by: connector and MCP calls are cards, and so is set_theme
-// reached through the tool_call bridge (a reloaded transcript).
-function toolGroupKey(toolName: string, args: ToolCallMessagePartProps['args']): string {
-  if (connectorCalls(toolName, args).length || mcpTargets(toolName, args).length) {
-    return CONNECTION_CARD_KEY
-  }
+// reached through the tool_call bridge (a reloaded transcript). Keep only the visibility bit,
+// not the receipt text, in the selector key.
+const KEEP_KEY_SUFFIX = '\u0001keep'
 
-  return setThemeCall(toolName, args) ? SET_THEME_TOOL : toolName
+function toolGroupKey(part: { args: ToolCallMessagePartProps['args']; result?: ToolCallMessagePartProps['result']; toolName: string }): string {
+  const { args, result, toolName } = part
+  const card = connectorCalls(toolName, args).length || mcpTargets(toolName, args).length
+    ? CONNECTION_CARD_KEY
+    : setThemeCall(toolName, args)
+      ? SET_THEME_TOOL
+      : toolName
+
+  return keepsWhenWorkFolded({ result, toolName: card }) ? `${card}${KEEP_KEY_SUFFIX}` : card
+}
+
+function toolGroupPart(key: string): { keep: boolean; toolName: string } {
+  const keep = key.endsWith(KEEP_KEY_SUFFIX)
+
+  return { keep, toolName: keep ? key.slice(0, -KEEP_KEY_SUFFIX.length) : key }
 }
 
 /**
@@ -1491,26 +1517,19 @@ export const ToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIndex:
   const toolNameKey = useAuiState(state =>
     state.message.parts
       .slice(Math.max(0, startIndex), endIndex + 1)
-      .map(part => (part.type === 'tool-call' ? toolGroupKey(part.toolName, part.args) : ''))
+      .map(part => (part.type === 'tool-call' ? toolGroupKey(part) : ''))
       .join('\u0000')
   )
+  const partKeys = useMemo(() => toolNameKey.split('\u0000').map(toolGroupPart), [toolNameKey])
 
   const items = useMemo(() => {
-    const names = toolNameKey.split('\u0000')
+    const names = partKeys.map(part => part.toolName)
 
     return recordView ? [{ end: names.length - 1, kind: 'run', start: 0 } as const] : splitRunItems(names)
-  }, [recordView, toolNameKey])
+  }, [recordView, partKeys])
   const rows = Children.toArray(children)
   const messageId = useAuiState(state => state.message.id)
-  const folded = useWorkFolded(messageId, startIndex)
-
-  // A finished turn's work is one line above the answer; only what the user
-  // asked for or decided on (an image, a consent card) stays out of it.
-  if (folded) {
-    const names = toolNameKey.split('\u0000')
-
-    return rows.filter((_, index) => isVisibleWhenWorkFolded(names[index] ?? ''))
-  }
+  const fold = useContext(TurnWorkFoldContext)
 
   // The run scaffold ("Explored N files") is part of the tool feed and follows
   // display.tool_progress. Children still mount so clarify, diffs, and failed
@@ -1521,15 +1540,28 @@ export const ToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIndex:
 
   return (
     <ToolEmbedContext.Provider value={false}>
-      {items.map(item =>
-        item.kind === 'card' ? (
-          <Fragment key={`card:${item.index}`}>{rows[item.index]}</Fragment>
-        ) : (
-          <ToolRun endIndex={startIndex + item.end} key={`run:${item.start}`} startIndex={startIndex + item.start}>
-            {rows.slice(item.start, item.end + 1)}
-          </ToolRun>
+      {items.map(item => {
+        const [start, end] = item.kind === 'card' ? [item.index, item.index] : [item.start, item.end]
+
+        // A finished run of work is one line where it began; only what the user
+        // asked for or decided on (an image, a consent card) stays out of it.
+        const drawn = rows
+          .slice(start, end + 1)
+          .filter((_, index) => partKeys[start + index]?.keep || !partFolded(fold, messageId, startIndex + start + index))
+
+        return (
+          <Fragment key={`${item.kind}:${start}`}>
+            {workLineAt(fold, messageId, startIndex + start, startIndex + end)}
+            {item.kind === 'card' || !drawn.length ? (
+              drawn
+            ) : (
+              <ToolRun endIndex={startIndex + end} startIndex={startIndex + start}>
+                {drawn}
+              </ToolRun>
+            )}
+          </Fragment>
         )
-      )}
+      })}
     </ToolEmbedContext.Provider>
   )
 }

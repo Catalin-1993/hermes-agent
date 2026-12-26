@@ -38,6 +38,7 @@ vi.mock('@hermes/plugin-sdk', async () => {
     paneVisibility: vi.fn(() => ({ get: () => false, listen: () => () => undefined })),
     request: vi.fn(async () => ({})),
     state: {
+      connectionId: atom('local'),
       focusedStoredSessionId: { get: () => null, listen: () => () => undefined },
       gateway: { get: () => 'open', listen: () => () => undefined },
       profile: { get: () => 'default', listen: () => () => undefined }
@@ -116,36 +117,27 @@ const stored = await (async () => {
   const writes = new Map<string, unknown>()
   const writer = await vi.importActual<typeof GroupChatModule>('./group-chat')
   const { setPluginCtx } = await import('./shared')
-  setPluginCtx({
-    storage: { get: async () => null, set: async (key: string, value: unknown) => void writes.set(key, value) }
-  } as never)
+  setPluginCtx({ storage: { get: async () => null, set: async (key: string, value: unknown) => void writes.set(key, value) } } as never)
 
-  writer.updateGroupChat(
-    'Mixed',
-    room => ({ ...room, engine: 'desktop', members: [{ name: 'alpha' }], roomId: 'r1' }),
-    { sync: false }
-  )
+  writer.updateGroupChat('Mixed', room => ({ ...room, engine: 'desktop', members: [{ name: 'alpha' }], roomId: 'r1' }), { sync: false })
   writer.updateGroupChat('Plain', room => ({ ...room, members: [{ name: 'beta' }], roomId: 'r2' }), { sync: false })
 
   return writes.get('group-chats')
 })()
 
+function registerWithRooms(rooms: unknown) {
+  $groupChats.set({})
+  plugin.register({
+    i18n: { register: () => () => undefined },
+    onDispose: () => undefined,
+    register: () => () => undefined,
+    storage: { get: async (key: string) => (key === 'group-chats' ? rooms : undefined), set: async () => undefined }
+  } as never)
+}
+
 describe('group-chat hydration', () => {
   it("keeps a stored room's Desktop engine and adds none to a room without one", async () => {
-    try {
-      plugin.register({
-        i18n: { register: () => () => undefined },
-        onDispose: () => undefined,
-        register: () => () => undefined,
-        storage: {
-          get: async (key: string) => (key === 'group-chats' ? stored : undefined),
-          set: async () => undefined
-        }
-      } as never)
-    } catch {
-      // Registration walks UI surfaces the stub does not model; hydration is
-      // started before any throw.
-    }
+    registerWithRooms(stored)
 
     await vi.waitFor(() => expect(Object.keys($groupChats.get())).toEqual(['Mixed', 'Plain']))
 
@@ -154,21 +146,7 @@ describe('group-chat hydration', () => {
   })
 
   it('restores every stored durable field', async () => {
-    $groupChats.set({})
-
-    try {
-      plugin.register({
-        i18n: { register: () => () => undefined },
-        onDispose: () => undefined,
-        register: () => () => undefined,
-        storage: {
-          get: async (key: string) => (key === 'group-chats' ? { Held: structuredClone(HELD_GROUP_ROOM) } : undefined),
-          set: async () => undefined
-        }
-      } as never)
-    } catch {
-      // Registration walks UI surfaces the stub does not model.
-    }
+    registerWithRooms({ Held: structuredClone(HELD_GROUP_ROOM) })
 
     await vi.waitFor(() => expect($groupChats.get().Held).toBeDefined())
 

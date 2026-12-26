@@ -7,6 +7,14 @@ import { ProjectTile } from '@/app/project/project-tile'
 import { ActionsContextMenu, ActionsMenu, type MenuKit } from '@/components/ui/actions-menu'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
 import { Tip } from '@/components/ui/tooltip'
 import type { SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
@@ -52,7 +60,9 @@ import {
   deletePortalProjectSynced,
   fetchPortalProjectSessions,
   loadMorePortalProjectSessions,
+  removePortalProjectAgentSynced,
   renamePortalProjectSynced,
+  setPortalProjectAgentsSynced,
   setPortalProjectAppearanceSynced
 } from '@/store/portal-projects-sync'
 import { useProMode } from '@/store/pro-mode'
@@ -76,6 +86,7 @@ import { formatCollapsedRollupSpoken, PortalCollapsedRollup } from './portal-col
 import { useCollapsedLiveSummary } from './portal-live-mark'
 import { buildProjectWorktreeTags, type PortalWorktreeTags } from './portal-project-worktree-tags'
 import { usePortalProjectsCopy } from './portal-projects-copy'
+import { agentsOnMachine, backendProfileOf, isSharedProject, ShareAgentsDialog } from './portal-share-agents'
 
 /** Custom MIME type keeps project reorders from claiming agent, machine, or session drags. */
 const PROJECT_DRAG_TYPE = 'application/x-hermes-portal-project'
@@ -104,6 +115,8 @@ interface ProjectRowProps {
   localFiledKey?: string
   owner: AgentSidebarOwner
   project: PortalProject
+  /** Every agent the Desktop knows, for same-machine share controls. */
+  roster: readonly SimplifiedAgent[]
   searching: boolean
   sessions: SessionInfo[]
   worktreeTags?: PortalWorktreeTags
@@ -138,6 +151,8 @@ interface PortalProjectMenuProps {
   onMove?: (delta: -1 | 1) => void
   onRequestDelete: () => void
   onRequestRename: () => void
+  onShare: () => void
+  shareable: boolean
   onStartChat: (event?: { ctrlKey?: boolean; metaKey?: boolean }) => void
   owner: AgentSidebarOwner
   project: PortalProject
@@ -153,6 +168,8 @@ function PortalProjectMenuItems({
   onMove,
   onRequestDelete,
   onRequestRename,
+  onShare,
+  shareable,
   onStartChat,
   owner,
   project
@@ -209,6 +226,12 @@ function PortalProjectMenuItems({
         <Pencil aria-hidden className="size-3.5" />
         {p.menuRename}
       </kit.Item>
+      {shareable ? (
+        <kit.Item onSelect={onShare}>
+          <Codicon aria-hidden name="organization" size="0.875rem" />
+          {p.shareAgents}
+        </kit.Item>
+      ) : null}
       {project.backend ? (
         activeProjectId === project.id ? (
           <kit.Item onSelect={() => void setActiveProject(null)}>
@@ -234,7 +257,11 @@ function PortalProjectMenuItems({
         </>
       )}
       <kit.Separator />
-      <kit.Item className="text-destructive focus:text-destructive" onSelect={onRequestDelete} variant="destructive">
+      <kit.Item
+        className="text-destructive focus:text-destructive"
+        onSelect={onRequestDelete}
+        variant="destructive"
+      >
         <Trash2 aria-hidden className="size-3.5" />
         {copy.deleteProject}
       </kit.Item>
@@ -299,6 +326,7 @@ interface ProjectRowHeaderProps {
   renameLabel: string
   renaming: boolean
   rowTooltip: string
+  sharedLabel?: string
   truncated: boolean
 }
 
@@ -317,6 +345,7 @@ function ProjectRowHeader({
   renameLabel,
   renaming,
   rowTooltip,
+  sharedLabel,
   truncated
 }: ProjectRowHeaderProps) {
   const { t } = useI18n()
@@ -420,6 +449,19 @@ function ProjectRowHeader({
       ) : (
         labelSpan
       )}
+      {sharedLabel ? (
+        <Tip label={sharedLabel} placement="row">
+          <span
+            aria-label={sharedLabel}
+            className="portal-project-shared"
+            data-slot="portal-project-shared"
+            role="img"
+          >
+            <Codicon aria-hidden name="organization" size="0.75rem" />
+            <span aria-hidden>{project.agents?.length}</span>
+          </span>
+        </Tip>
+      ) : null}
       <PortalCollapsedRollup
         align="end"
         className="portal-collapsed-rollup--project"
@@ -546,6 +588,7 @@ function PortalProjectRow({
   owner,
   project,
   renderChats,
+  roster,
   searching,
   sessions,
   worktreeTags,
@@ -570,7 +613,17 @@ function PortalProjectRow({
   const [truncated, setTruncated] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [draft, setDraft] = useState(project.name)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [sharedDeleteOpen, setSharedDeleteOpen] = useState(false)
   const suppressCloseFocusRef = useRef(false)
+
+  const machineAgents = agentsOnMachine(roster.length ? roster : [agent], owner.connectionId)
+  const shareable = Boolean(project.backend) && Array.isArray(project.agents) && machineAgents.length >= 2
+  const sharedAgentNames = (project.agents ?? []).map(
+    name =>
+      machineAgents.find(candidate => backendProfileOf(candidate).toLowerCase() === name.toLowerCase())?.label ?? name
+  )
+  const sharedLabel = isSharedProject(project) ? p.sharedWith(sharedAgentNames.join(', ')) : undefined
 
   const checkTruncation = (node: HTMLSpanElement | null) => {
     if (node) {
@@ -667,8 +720,15 @@ function PortalProjectRow({
   }
 
   // One shell-level confirm host keeps the question alive across the narrow
-  // breakpoint, where this row (and its sidebar) unmounts.
-  const requestDelete = () =>
+  // breakpoint, where this row (and its sidebar) unmounts. A shared project
+  // instead opens a two-action dialog so it is never deleted for everyone by reflex.
+  const requestDelete = () => {
+    if (isSharedProject(project)) {
+      setSharedDeleteOpen(true)
+
+      return
+    }
+
     void confirm({
       confirmLabel: p.menuDelete,
       description: p.deleteConfirm,
@@ -676,6 +736,13 @@ function PortalProjectRow({
       onConfirm: confirmDelete,
       title: copy.deleteConfirmTitle(project.name)
     })
+  }
+
+  const removeFromThisAgent = () => {
+    if (removePortalProjectAgentSynced(owner, project)) {
+      setSharedDeleteOpen(false)
+    }
+  }
 
   const requestRename = () => {
     suppressCloseFocusRef.current = true
@@ -704,9 +771,11 @@ function PortalProjectRow({
     onMove,
     onRequestDelete: requestDelete,
     onRequestRename: requestRename,
+    onShare: () => setShareOpen(true),
     onStartChat: startChatInProject,
     owner,
-    project
+    project,
+    shareable
   }
 
   return (
@@ -740,6 +809,7 @@ function PortalProjectRow({
             renameLabel={copy.renameLabel(project.name)}
             renaming={renaming}
             rowTooltip={rowTooltip}
+            sharedLabel={sharedLabel}
             truncated={truncated}
           />
 
@@ -765,6 +835,7 @@ function PortalProjectRow({
         </div>
       </ActionsContextMenu>
 
+
       <ProjectChats
         hasDraftHere={hasDraftHere}
         hasMore={hasMore}
@@ -780,12 +851,56 @@ function PortalProjectRow({
         sessions={sessions}
         worktreeTags={worktreeTags}
       />
+
+      <ShareAgentsDialog
+        agents={machineAgents}
+        hint={p.shareAgentsHint}
+        onClose={() => setShareOpen(false)}
+        onSave={nextAgents => {
+          setPortalProjectAgentsSynced(owner, project, nextAgents)
+          setShareOpen(false)
+        }}
+        open={shareOpen}
+        selected={Array.from(new Set([owner.profile, ...(project.agents ?? [])].map(name => name.trim())))}
+        title={p.shareAgentsTitle(project.name)}
+      />
+
+      <Dialog onOpenChange={next => !next && setSharedDeleteOpen(false)} open={sharedDeleteOpen}>
+        <DialogContent className="sm:max-w-md" data-slot="portal-shared-delete-dialog">
+          <DialogHeader>
+            <DialogTitle>{p.deleteSharedTitle(project.name)}</DialogTitle>
+            <DialogDescription>{p.deleteSharedBody}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setSharedDeleteOpen(false)} type="button" variant="outline">
+              {t.common.cancel}
+            </Button>
+            <Button onClick={removeFromThisAgent} type="button" variant="outline">
+              <Codicon aria-hidden name="debug-disconnect" size="0.875rem" />
+              {p.removeFromAgent(agent.label)}
+            </Button>
+            <Button
+              onClick={() => {
+                setSharedDeleteOpen(false)
+                void confirmDelete()
+              }}
+              type="button"
+              variant="destructive"
+            >
+              <Trash2 aria-hidden className="size-3.5" />
+              {p.deleteForAllAgents}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
 
 export interface PortalAgentProjectsProps {
   agent: SimplifiedAgent
+  /** Every agent the Desktop knows, for same-machine share controls. */
+  agentRoster?: readonly SimplifiedAgent[]
   allAgentSessionIds: readonly string[]
   gatewayOpen: boolean
   onLoadOlderProject?: (projectId: string) => void
@@ -833,6 +948,7 @@ function useResultsViewCollapse(active: boolean) {
 /** Projects nested inside an expanded agent block, above its loose chats (Figma 1701:9935). */
 export function PortalAgentProjects({
   agent,
+  agentRoster,
   allAgentSessionIds,
   gatewayOpen,
   onLoadOlderProject,
@@ -1045,6 +1161,7 @@ export function PortalAgentProjects({
             owner={owner}
             project={project}
             renderChats={renderChats}
+            roster={agentRoster ?? [agent]}
             searching={searching}
             sessions={chats}
             worktreeTags={worktreeTagsByProject.get(project.id)}

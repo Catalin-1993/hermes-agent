@@ -38,7 +38,7 @@ def test_listed_skill_is_staged_and_the_others_write_freely(home):
 
 
 def test_the_staged_write_lands_only_after_approval(home):
-    from tools import write_approval as wa
+    from approval import write_approval as wa
     from tools.skill_manager_tool import apply_skill_pending
     _gate(["inline-widgets"])
     pending_id = _create("inline-widgets")["pending_id"]
@@ -58,7 +58,7 @@ def test_a_batch_touching_a_listed_skill_is_staged_whole(home):
 
 
 def test_enabled_reads_booleans_and_lists(home):
-    from tools import write_approval as wa
+    from approval import write_approval as wa
     for value, any_gated, listed_gated in [(False, False, False), (True, True, True), ([], False, False),
                                            (["inline-widgets"], True, True)]:
         _gate(value)

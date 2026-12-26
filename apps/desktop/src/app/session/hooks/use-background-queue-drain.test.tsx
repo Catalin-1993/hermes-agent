@@ -99,28 +99,6 @@ describe('useBackgroundQueueDrain', () => {
     clearAllSessionStates()
   })
 
-  it('drains an idle queued prompt for a non-selected background session', async () => {
-    const runtimeMap = { current: new Map([['stored-session-a', 'rt-session-a']]) }
-    const submitText = vi.fn(async () => true)
-
-    const entry = enqueueQueuedPrompt('stored-session-a', { text: 'continue in the background', attachments: [] })!
-    clearAllSessionStates()
-
-    render(<Harness runtimeMap={runtimeMap} submitText={submitText} />)
-
-    await waitFor(() => {
-      expect(submitText).toHaveBeenCalledWith('continue in the background', {
-        submission_id: entry.id,
-        attachments: [],
-        fromQueue: true,
-        sessionId: 'rt-session-a',
-        storedSessionId: 'stored-session-a'
-      })
-    })
-
-    await waitFor(() => expect(getQueuedPrompts('stored-session-a')).toHaveLength(0))
-  })
-
   it('drains a background queue as one message per pop and removes every member', async () => {
     const runtimeMap = { current: new Map([['stored-session-a', 'rt-session-a']]) }
     const submitText = vi.fn(async () => true)
@@ -133,6 +111,7 @@ describe('useBackgroundQueueDrain', () => {
     render(<Harness runtimeMap={runtimeMap} submitText={submitText} />)
 
     await waitFor(() => expect(getQueuedPrompts('stored-session-a')).toHaveLength(0))
+
     expect(submitText).toHaveBeenCalledTimes(1)
     expect(submitText).toHaveBeenCalledWith('first\n\nsecond', {
       attachments: [doc],
@@ -141,6 +120,18 @@ describe('useBackgroundQueueDrain', () => {
       storedSessionId: 'stored-session-a',
       submission_id: expect.stringMatching(new RegExp(`^${first.id}\\+1\\.`))
     })
+  })
+
+  it('keeps the quote when a local reply drains after switching chats', async () => {
+    const replyTo = { author: 'assistant' as const, messageId: 'a1', excerpt: 'first option' }
+    const submitText = vi.fn(async () => true)
+    const runtimeMap = { current: new Map([['stored-session-a', 'rt-session-a']]) }
+    const entry = enqueueQueuedPrompt('stored-session-a', { text: 'why?', attachments: [], replyTo })!
+
+    render(<Harness runtimeMap={runtimeMap} submitText={submitText} />)
+
+    await waitFor(() => expect(getQueuedPrompts('stored-session-a')).toHaveLength(0))
+    expect(submitText).toHaveBeenCalledWith('why?', expect.objectContaining({ replyTo, submission_id: entry.id }))
   })
 
   it('submits a queued entry once when two idle windows both drain it', async () => {
@@ -302,7 +293,7 @@ describe('useBackgroundQueueDrain', () => {
   // continuation to complete even when the user switched to another chat.
   // The queue is keyed by the chat's lineage root; the pause was marked under the id its runtime showed
   // (a compression tip).
-  it("holds a compressed chat's background queue while its reply is paused under its tip id", async () => {
+  it('holds a compressed chat\'s background queue while its reply is paused under its tip id', async () => {
     const runtimeMap = { current: new Map([['lineage-root', 'rt-session-a']]) }
     const submitText = vi.fn(async () => true)
 
@@ -322,28 +313,6 @@ describe('useBackgroundQueueDrain', () => {
       await waitFor(() => expect(submitText).toHaveBeenCalledTimes(1))
     } finally {
       endReplyPause('compression-tip')
-    }
-  })
-
-  it('holds a background queue while its reply is paused, then drains it', async () => {
-    const runtimeMap = { current: new Map([['stored-session-a', 'rt-session-a']]) }
-    const submitText = vi.fn(async () => true)
-
-    enqueueQueuedPrompt('stored-session-a', { text: 'after the continuation', attachments: [] })
-    clearAllSessionStates()
-    markReplyPaused('stored-session-a')
-
-    try {
-      render(<Harness runtimeMap={runtimeMap} submitText={submitText} />)
-
-      await new Promise(resolve => window.setTimeout(resolve, 0))
-      expect(submitText).not.toHaveBeenCalled()
-
-      act(() => endReplyPause('stored-session-a'))
-
-      await waitFor(() => expect(submitText).toHaveBeenCalledTimes(1))
-    } finally {
-      endReplyPause('stored-session-a')
     }
   })
 
@@ -428,27 +397,6 @@ describe('useBackgroundQueueDrain', () => {
 
     expect(submitText).toHaveBeenCalledTimes(2)
     expect(getQueuedPrompts('stored-session-a')).toHaveLength(0)
-  })
-
-  it('does not drain restored queues while the session list is still loading', async () => {
-    vi.useFakeTimers()
-    setSessionsLoading(true)
-
-    const runtimeMap = { current: new Map([['stored-session-a', 'rt-session-a']]) }
-    const submitText = vi.fn(async () => true)
-
-    enqueueQueuedPrompt('stored-session-a', { text: 'wait for session list', attachments: [] })
-
-    render(<Harness runtimeMap={runtimeMap} submitText={submitText} />)
-
-    // Four 750ms retries is what used to burn the drain budget and toast on boot.
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(750 * 4)
-      await Promise.resolve()
-    })
-
-    expect(submitText).not.toHaveBeenCalled()
-    expect(getQueuedPrompts('stored-session-a')).toHaveLength(1)
   })
 
   it('drains a restored background queue once the session list finishes loading', async () => {

@@ -1,12 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { enSandbox } from '@/i18n/en_sandbox'
-
 import {
   $backendTransitions,
   BACKEND_TRANSITION_MAX_MS,
   backendTransitionFor,
-  backendTransitionLabel,
   beginBackendTransition,
   endBackendTransition,
   resetBackendTransitionsForTests,
@@ -57,19 +54,6 @@ describe('planned backend transitions', () => {
     expect(backendTransitionFor('work')).not.toBeNull()
   })
 
-  it('names the state', () => {
-    for (const kind of ['starting', 'restarting', 'stopping'] as const) {
-      beginBackendTransition('work', kind, { source: 'switch' })
-      expect(backendTransitionLabel(backendTransitionFor('work')!, enSandbox)).toBe(enSandbox[kind])
-    }
-
-    expect(enSandbox).toEqual({
-      restarting: 'Restarting sandbox…',
-      starting: 'Starting sandbox…',
-      stopping: 'Stopping sandbox…'
-    })
-  })
-
   it('keeps its start time when the same source updates it', () => {
     vi.useFakeTimers()
     vi.setSystemTime(1_000)
@@ -77,12 +61,7 @@ describe('planned backend transitions', () => {
     vi.setSystemTime(5_000)
     beginBackendTransition('work', 'restarting', { source: 'launcher' })
 
-    expect(backendTransitionFor('work')).toEqual({
-      kind: 'restarting',
-      profile: 'work',
-      since: 1_000,
-      source: 'launcher'
-    })
+    expect(backendTransitionFor('work')).toEqual({ kind: 'restarting', profile: 'work', since: 1_000, source: 'launcher' })
   })
 
   it.each([

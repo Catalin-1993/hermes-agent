@@ -68,9 +68,9 @@ describe('a new routine', () => {
     expect(blankDraft('ops').pick).toBeNull()
     expect(validateDraft({ ...blankDraft('ops'), prompt: 'x' })).toBe('schedule')
     expect(validateDraft({ ...blankDraft('ops'), pick: daily, prompt: '' })).toBe('prompt')
-    expect(
-      validateDraft({ ...blankDraft('ops'), pick: { ...daily, custom: '', frequency: 'custom' }, prompt: 'x' })
-    ).toBe('schedule')
+    expect(validateDraft({ ...blankDraft('ops'), pick: { ...daily, custom: '', frequency: 'custom' }, prompt: 'x' })).toBe(
+      'schedule'
+    )
   })
 
   it('starts from a template with everything its defaults make, and keeps its skills', () => {

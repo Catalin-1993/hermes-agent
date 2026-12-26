@@ -28,5 +28,6 @@ export function PreviewDocumentFrame({ frameRef, srcDoc, sandbox, ...props }: Pr
     return <iframe {...props} ref={frame} sandbox={sandbox} srcDoc={srcDoc} />
   }
 
-  return <iframe {...props} onLoad={send} ref={frame} referrerPolicy="no-referrer" sandbox="allow-scripts" src={src} />
+  return <iframe {...props} onLoad={send} ref={frame}
+    referrerPolicy="no-referrer" sandbox="allow-scripts" src={src} />
 }

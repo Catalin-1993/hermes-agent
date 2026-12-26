@@ -16,15 +16,13 @@ import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import type { UpdateTarget } from '@/lib/update-copy'
 import { $connection } from '@/store/session'
 
-function connectedToHermesCloud(connection: HermesConnection | null): boolean {
+/** Native Desktop whose active backend is a Hermes Cloud agent. */
+export function connectedToHermesCloud(connection: HermesConnection | null): boolean {
   return connection?.mode === 'remote' && (connection.remoteKind === 'cloud' || isHermesCloudUrl(connection.baseUrl))
 }
 
 /** Whether Hermes Cloud owns updates for `target` under `connection`. */
-export function cloudOwnsUpdates(
-  target: UpdateTarget,
-  connection: HermesConnection | null = $connection.get()
-): boolean {
+export function cloudOwnsUpdates(target: UpdateTarget, connection: HermesConnection | null = $connection.get()): boolean {
   return servedByHermesCloud() || (target === 'backend' && connectedToHermesCloud(connection))
 }
 

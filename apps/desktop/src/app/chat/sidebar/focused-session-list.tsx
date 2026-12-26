@@ -3,6 +3,7 @@ import { type ComponentProps, useMemo } from 'react'
 import type { SessionInfo } from '@/hermes'
 import { useStoresSelector } from '@/lib/use-session-slice'
 import { $focusedGroupChatPane } from '@/store/group-chat-focus'
+import { sessionMatchesStoredId } from '@/store/session'
 import { $focusedStoredSessionId } from '@/store/session-focus'
 
 import { groupPortalBranches } from './portal/portal-branch-groups'
@@ -14,7 +15,7 @@ interface FocusedSessionListProps extends Omit<ComponentProps<typeof SimplifiedS
 }
 
 function holds(rows: readonly SessionInfo[] | undefined, id: string): boolean {
-  return Boolean(rows?.some(row => row.id === id))
+  return Boolean(rows?.some(row => sessionMatchesStoredId(row, id)))
 }
 
 /** A session list that reads the focused chat itself, narrowed to its own rows: a click re-renders

@@ -83,6 +83,7 @@ import { PROVIDER_VIEWS, ProvidersSettings, type ProviderView } from './provider
 import { redesignSettingsLabels, settingsNavigationPresentation } from './redesign-navigation'
 import { redesignNavigationCopy } from './redesign-navigation-copy'
 import { SessionsSettings } from './sessions-settings'
+import { globalSettingsPage } from './settings-back'
 import { SettingsHome } from './settings-home'
 import { SettingsSubpageHeader } from './subpage-navigation'
 import { resolveSettingsSubpage, settingsSubpageIcon, settingsSubpages } from './subpages'
@@ -162,11 +163,6 @@ function settingsHeroArt(
   }
 
   return view === 'billing' && (billingView === 'overview' || !canViewPlans) ? 'stream' : undefined
-}
-
-/** The rail's Settings destination is the home: /settings with no tab, or an explicit `tab=home`. */
-function showsSettingsHome(simplified: boolean, requestedTab: string | null): boolean {
-  return simplified && (requestedTab === null || requestedTab === 'home')
 }
 
 /** Home draws no hero band; every detail page keeps the one it had. */
@@ -403,6 +399,19 @@ function useLeftMenuBesideSettings(pro: boolean) {
   }, [pro])
 }
 
+/** The community steps back to the Settings home and leaves Settings from its rail. Brain's closes with its X, and
+ *  its Back is the window's own. */
+function useSettingsNavigation(simplified: boolean, pro: boolean, search: string) {
+  const navigate = useNavigate()
+  const page = simplified ? globalSettingsPage(search) : null
+
+  return {
+    showsHome: page === 'home',
+    onBack:
+      page === null || pro ? undefined : page === 'home' ? null : () => void navigate(SETTINGS_ROUTE, { replace: true })
+  }
+}
+
 export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statusItems }: SettingsPageProps) {
   const simplified = usePortalShell()
   const pro = useProMode()
@@ -415,9 +424,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   useSettingsTypeToSearch()
   useLeftMenuBesideSettings(pro)
 
-  // Every `?tab=<section>` URL keeps rendering its detail page untouched.
-  const requestedTab = new URLSearchParams(search).get('tab')
-  const showsHome = showsSettingsHome(simplified, requestedTab)
+  const { showsHome, onBack } = useSettingsNavigation(simplified, pro, search)
 
   const openAgentSettings = () => {
     const query = new URLSearchParams({ agentProfile: scopeProfile, panel: 'settings' })
@@ -875,13 +882,10 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
 
   return (
     <OverlayView
-      // The redesign trades classic's corner close for a Back arrow at the top-start corner: it
-      // returns to the page Settings was opened from (HADESK-717), as Escape does. Brain's corner holds the
-      // window's own back and forward: its Settings closes from the other end.
-      back={simplified && !pro}
       besideSidebar={false}
       closeLabel={t.settings.closeSettings}
       hideClose={hidesClose(simplified, pro)}
+      onBack={onBack}
       onClose={onClose}
       titlebarActions={simplified ? undefined : <SettingsSearchPill revealShortcut />}
     >

@@ -1,7 +1,7 @@
 /** The views that read public coin data: Derivatives (Binance futures), News and Community (Fear & Greed,
  *  who is long and who is short, and the owner's own notes). Coins only; a stock says so. */
 
-import { cn, useQuery } from '@hermes/plugin-sdk'
+import { cn, openExternalLink, useQuery } from '@hermes/plugin-sdk'
 import type { ReactNode } from 'react'
 
 import { fetchDerivatives, fetchFearGreed, fetchNews } from './analysis-data'
@@ -146,8 +146,10 @@ export function NewsView({ kind, symbol }: { kind: WatchKind; symbol: string }) 
               <a
                 className="flex flex-col gap-1 rounded-lg px-2 py-3 text-inherit no-underline hover:bg-(--card-well)"
                 href={article.url}
-                rel="noreferrer"
-                target="_blank"
+                onClick={event => {
+                  event.preventDefault()
+                  openExternalLink(article.url)
+                }}
               >
                 <span className="text-[0.8125rem] font-medium text-(--ui-text-primary)">{article.title}</span>
                 {article.body && (

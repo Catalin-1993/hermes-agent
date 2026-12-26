@@ -276,7 +276,7 @@ function Running({ block, editor }: { block: { id: string; props: BlockProps }; 
 
   // What the frame says; only its own frame is believed. Its data is kept in the block's props, so it
   // is saved with the page.
-  // eslint-disable-next-line no-restricted-syntax -- `kept` records what the frame sent; it mirrors no state
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- `kept` records what the frame sent; it mirrors no state
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) {

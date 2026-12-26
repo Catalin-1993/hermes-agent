@@ -4,26 +4,10 @@
  * its task, where it downloads), and how full the Lead's conversation is.
  */
 
-import {
-  Button,
-  Codicon,
-  host,
-  Textarea,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  useValue
-} from '@hermes/plugin-sdk'
+import { Button, Codicon, host, Textarea, useMutation, useQuery, useQueryClient, useValue } from '@hermes/plugin-sdk'
 import { useState } from 'react'
 
-import {
-  $boardSlug,
-  attachmentsKey,
-  boardsKey,
-  fetchBoardAttachments,
-  updateBoard,
-  useKanbanScope
-} from './api'
+import { $boardSlug, attachmentsKey, boardsKey, fetchBoardAttachments, updateBoard, useKanbanScope } from './api'
 import { Panel } from './home-ui'
 import { PANEL } from './panel-copy'
 import { useProjectMeta } from './project-meta'
@@ -47,7 +31,11 @@ function fileIcon(file: BoardAttachment): string {
 }
 
 const size = (bytes?: null | number) =>
-  !bytes ? '' : bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`
+  !bytes
+    ? ''
+    : bytes < 1024 * 1024
+      ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+      : `${(bytes / 1048576).toFixed(1)} MB`
 
 function Brief() {
   const meta = useProjectMeta()
@@ -141,12 +129,18 @@ function Files({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[0.8125rem] text-foreground">{file.filename}</span>
                   <span className="truncate text-[0.6875rem] text-(--ui-text-tertiary)">
-                    {[file.task_title && c.fromTask(file.task_title), file.uploaded_by && c.by(file.uploaded_by), ago(file.created_at)]
+                    {[
+                      file.task_title && c.fromTask(file.task_title),
+                      file.uploaded_by && c.by(file.uploaded_by),
+                      ago(file.created_at)
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
                 </span>
-                <span className="shrink-0 text-[0.6875rem] tabular-nums text-(--ui-text-tertiary)">{size(file.size)}</span>
+                <span className="shrink-0 text-[0.6875rem] tabular-nums text-(--ui-text-tertiary)">
+                  {size(file.size)}
+                </span>
               </button>
             </li>
           ))}

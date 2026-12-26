@@ -218,21 +218,6 @@ describe('reconcileUnifiedDesktopHalves', () => {
     }
   )
 
-  it('installs a same-size rewrite in the same tick', async () => {
-    const home = makeHome()
-    const appRoot = path.join(home, 'desktop-plugins')
-    const source = path.join(home, 'plugins', 'media', 'desktop', 'plugin.js')
-    write(source, 'v1')
-    await reconcileUnifiedDesktopHalves(home, appRoot)
-    const kept = fs.statSync(source).mtime
-
-    write(source, 'v2')
-    fs.utimesSync(source, kept, kept)
-
-    expect(await reconcileUnifiedDesktopHalves(home, appRoot)).toEqual([path.join(appRoot, 'media')])
-    expect(fs.readFileSync(path.join(appRoot, 'media', 'plugin.js'), 'utf8')).toBe('v2')
-  })
-
   it('installs a same-size rewrite that keeps its mtime, whatever the marker claims', async () => {
     // No clock decides: a marker stamped as verified after the source's last change (a network share's
     // clock behind the client, a host clock stepped back) must not hide a same-size, mtime-preserving rewrite.
@@ -451,22 +436,19 @@ describe('reconcileUnifiedDesktopHalves', () => {
     }
   )
 
-  it.skipIf(process.platform === 'win32')(
-    'never stamps a marker into a plugin the user linked into the app root',
-    async () => {
-      const home = makeHome()
-      const appRoot = path.join(home, 'desktop-plugins')
-      const own = path.join(home, 'src', 'pkg')
-      write(path.join(own, 'plugin.js'), 'same')
-      write(path.join(home, 'plugins', 'pkg', 'desktop', 'plugin.js'), 'same')
-      fs.mkdirSync(appRoot, { recursive: true })
-      fs.symlinkSync(own, path.join(appRoot, 'pkg'))
+  it.skipIf(process.platform === 'win32')('never stamps a marker into a plugin the user linked into the app root', async () => {
+    const home = makeHome()
+    const appRoot = path.join(home, 'desktop-plugins')
+    const own = path.join(home, 'src', 'pkg')
+    write(path.join(own, 'plugin.js'), 'same')
+    write(path.join(home, 'plugins', 'pkg', 'desktop', 'plugin.js'), 'same')
+    fs.mkdirSync(appRoot, { recursive: true })
+    fs.symlinkSync(own, path.join(appRoot, 'pkg'))
 
-      expect(await reconcileUnifiedDesktopHalves(home, appRoot)).toEqual([])
-      expect(fs.existsSync(path.join(own, PACKAGE_MARKER))).toBe(false)
-      expect(fs.lstatSync(path.join(appRoot, 'pkg')).isSymbolicLink()).toBe(true)
-    }
-  )
+    expect(await reconcileUnifiedDesktopHalves(home, appRoot)).toEqual([])
+    expect(fs.existsSync(path.join(own, PACKAGE_MARKER))).toBe(false)
+    expect(fs.lstatSync(path.join(appRoot, 'pkg')).isSymbolicLink()).toBe(true)
+  })
 
   it('never overwrites a standalone plugin the user installed under the same name', async () => {
     const home = makeHome()

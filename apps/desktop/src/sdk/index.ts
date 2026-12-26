@@ -130,11 +130,10 @@ import { $viewport, type ViewportRect } from './viewport'
 export * from './areas'
 /** What Brain's own pages are made of, and the app's surfaces a page can embed. */
 export * from './brain'
+export * from './brain-pages'
 /** The owner's Library (`library.createPage`, `library.createFolder`, `library.get`) and `askHermesBeside`. */
 export * from './library'
 export * from './page-kit'
-/** The plugin authoring contract (`HermesPlugin`, `PluginContext`, `ctx.*` door types). */
-export type * from './plugin-contract'
 
 // -- state: readonly views over the app's live atoms -------------------------
 
@@ -1262,6 +1261,11 @@ export const host = {
   /** One-shot system status snapshot (platforms, versions, …). */
   status: async () => getStatus(),
 
+  /** This installation's bot-relay identity (a scoped hash, never the installation id), or "" on a shell
+   *  that predates the door: the gateway tells apart Desktops that each call their machine `local`. */
+  relayOwnerId: async (): Promise<string> =>
+    String((await window.hermesDesktop?.relayOwnerId?.().catch(() => '')) || ''),
+
   /** Credential-free routes, optionally limited to one captured connection.
    *  Identity is (connectionId, profile); endpoint/auth details stay in Electron. */
   profileRoutes: pluginProfileRoutes,
@@ -1442,11 +1446,13 @@ export const host = {
 
 // -- react bridge -------------------------------------------------------------
 
+/** The plugin authoring contract (`HermesPlugin`, `PluginContext`, `ctx.*` door types). */
+export type * from './plugin-contract'
 export type { PluginProfileRequestOptions, PluginProfileRoute } from './profile-request'
-export type { DesktopSettingKey, DesktopSettingValues } from './settings'
 
 // -- ui: the design language --------------------------------------------------
 
+export type { DesktopSettingKey, DesktopSettingValues } from './settings'
 export type { ViewportRect } from './viewport'
 /** New agent with a button of your own: `open()` shows the app's New agent dialog (name, Clone from, SOUL.md) for the
  *  window's machine and profile, and the new agent's page opens once it is made; render `dialogs` beside the button. */
@@ -1496,7 +1502,10 @@ export type { ComposerFeature, ComposerInsertMode } from '@/app/chat/composer/fo
  *  at the active composer reach the handlers `claim` passes (focus, insert,
  *  draft, image paste, dictation, Escape), and every feature it does not pass
  *  goes on to the chat beside it. */
-export { type ActiveComposerClaim, useActiveComposerClaim } from '@/app/chat/composer/hooks/use-active-composer-claim'
+export {
+  type ActiveComposerClaim,
+  useActiveComposerClaim
+} from '@/app/chat/composer/hooks/use-active-composer-claim'
 /** Dictation for a plugin text field: the composer's recorder and transcription;
  *  render `DictationStrip` with its `activity` while `status` is not `idle`. */
 export { type SurfaceDictation, useSurfaceDictation } from '@/app/chat/composer/hooks/use-surface-dictation'
@@ -1521,6 +1530,7 @@ export { SidebarRowLead } from '@/app/chat/sidebar/chrome'
 export { ConnectionGlyph } from '@/app/chat/sidebar/connection-glyph'
 export { SIDEBAR_ROW_LEAD, SIDEBAR_TRUNCATED_LEADING } from '@/app/chat/sidebar/row-geometry'
 export { PALETTE_AREA, type PaletteContribution } from '@/app/command-palette/contrib'
+
 /** Page-owned header control (the kanban board switcher): projected into the
  *  workspace page header when the page renders in the workspace pane, and
  *  rendered inline, in place, anywhere else (a split route tile). Prefer it
@@ -1533,7 +1543,6 @@ export { WorkspacePageHeaderControl } from '@/app/contrib/workspace-page-header'
  *  that prints a next run switches its label on this (`t.cron.next` →
  *  `t.cron.overdueSince`) so a dead scheduler never reads as "Next: 7 hr ago". */
 export { nextRunOverdueMs } from '@/app/cron/job-state'
-
 /** Master-detail components for pane content; the overlay-bound Panel root is deliberately private. */
 export {
   PanelAction,
@@ -1553,16 +1562,6 @@ export {
   PanelRowMenu,
   PanelSectionLabel
 } from '@/app/overlays/panel'
-/** A project's panel tabs (Overview | Setup) and its Setup cards (Files & memory, Abilities, How it runs): the same
- *  in a plain project and the Kanban project panel, which fills the slots with its own brief, files and pages. */
-export {
-  type InstructionsSource,
-  type ProjectPanelTab,
-  ProjectPanelTabs,
-  ProjectSetup,
-  type ProjectSetupProps,
-  ProjectSetupRow
-} from '@/app/project/project-setup'
 export { OVERVIEW_STATUS_LABELS, type OverviewStatus } from '@/app/redesign/overview-status'
 export {
   type ProfileGroupHeaderContribution,
@@ -1578,20 +1577,6 @@ export {
   WORKSPACE_PAGE_HEADER_AREA,
   WORKSPACE_SESSION_TITLE_AREA
 } from '@/app/routes'
-/** Routines (scheduled agent jobs) inside a page that gathers more than routines: wrap the page in
- *  `RoutinesWorkspace` (it reads the routines), then draw `useRoutinesWorkspace().routines` as rows of your
- *  own, lay out `editor(routine)` (or `editor(null)` while `creating`) where the open one shows, and
- *  `deletedNotice` (Undo) where there is room. Never re-implement the fields, the saving or the run
- *  controls: the Routines page and this share them. */
-export {
-  type RoutineEditorView,
-  type RoutineEntry,
-  type RoutineEntryAction,
-  type RoutineRequest,
-  type RoutineStep,
-  RoutinesWorkspace,
-  useRoutinesWorkspace
-} from '@/app/routines/routines-embed'
 /** Appearance settings' plugin seam: register a render contribution at
  *  `APPEARANCE_AREAS.extra` to add controls at the end of the Appearance page.
  *  `ColorSwatches` is the app's own swatch grid (profile rail / project dialog
@@ -1919,7 +1904,14 @@ export { $botChatScopes, $botChatSessionIds, type SessionTileWorkspaceScope } fr
  *  the user opens the session, `forgetSessionUnread` drops it when the session
  *  is gone. Pass the owning profile — a hidden session has no row to read it
  *  from, and the persisted half is bucketed per profile. */
-export { ackStoredSessionId, forgetSessionUnread, markSessionUnreadFinished } from '@/store/session-unread'
+export {
+  ackStoredSessionId,
+  forgetBotChatUnread,
+  forgetSessionUnread,
+  markSessionUnreadFinished,
+  setBotChatUnreadOwners,
+  waitForBotChatReply
+} from '@/store/session-unread'
 export { usePortalShell } from '@/store/shell-variant'
 /** `sidebarNav.prefs`: hide / re-order the sidebar's nav rows by CONTRIBUTING a
  *  preference (union of hides, `capabilities` never hidden; the first order

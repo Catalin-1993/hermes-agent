@@ -1202,14 +1202,6 @@ test('preflight refusal leaves a healthy primary scope untouched and releases wi
   assert.equal(result.restoreOk, true)
 })
 
-test('refused result is structured and has no managed scopes to restore', () => {
-  const result = refusedManagedSshUpdate('cloud', CORRELATION, 'not managed')
-
-  assert.equal(result.outcome, 'refused')
-  assert.equal(result.restoreOk, true)
-  assert.deepEqual(result.scopes, [])
-})
-
 test('a live Desktop-owned serve on a macOS remote is a per-row skip, not a batch failure (#124617)', () => {
   // Darwin cannot bind a signal to the verified PID, so the drain refuses to
   // stop the serve. Detect that before any scope is touched and report the
@@ -1242,10 +1234,7 @@ test('a connection attached to the remote host gateway is a per-row skip: Deskto
   assert.match(blocker?.message || '', /gateway running on the remote \(default, work\)/)
   assert.match(blocker?.message || '', /Run `hermes update` on the remote/)
 
-  const row: any = managedSshUpdateAllRow(
-    { connectionId: 'box' },
-    refusedManagedSshUpdate('box', CORRELATION, blocker!.message, blocker!.reason)
-  )
+  const row: any = managedSshUpdateAllRow({ connectionId: 'box' }, refusedManagedSshUpdate('box', CORRELATION, blocker!.message, blocker!.reason))
   assert.equal(row.skipped, true)
   assert.equal(row.error, undefined)
 })

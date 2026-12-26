@@ -13,21 +13,14 @@ import { SETTING_IDS, settingElementId } from './settings-manifest'
 
 const ids = SETTING_IDS.appearance
 
+/** The classic page's three, together. The redesigned page seats them in its own groups. */
 export function ThreadDisplayToggles() {
   const a = useI18n().t.settings.appearance
   const hideTimeline = useStore($hideThreadTimeline)
-  const stickyPrompt = useStore($stickyPrompt)
-  const structured = useStore($structuredChat)
 
   return (
     <>
-      <ToggleRow
-        checked={structured}
-        description={a.structuredChatDesc}
-        id={settingElementId(ids.structuredChat)}
-        label={a.structuredChatTitle}
-        onChange={setStructuredChat}
-      />
+      <StructuredChatRow />
       <ToggleRow
         checked={hideTimeline}
         description={a.hideThreadTimelineDesc}
@@ -35,13 +28,35 @@ export function ThreadDisplayToggles() {
         label={a.hideThreadTimelineTitle}
         onChange={setHideThreadTimeline}
       />
-      <ToggleRow
-        checked={stickyPrompt}
-        description={a.stickyPromptDesc}
-        id={settingElementId(ids.stickyPrompt)}
-        label={a.stickyPromptTitle}
-        onChange={setStickyPrompt}
-      />
+      <StickyPromptRow />
     </>
+  )
+}
+
+export function StructuredChatRow() {
+  const a = useI18n().t.settings.appearance
+
+  return (
+    <ToggleRow
+      checked={useStore($structuredChat)}
+      description={a.structuredChatDesc}
+      id={settingElementId(ids.structuredChat)}
+      label={a.structuredChatTitle}
+      onChange={setStructuredChat}
+    />
+  )
+}
+
+export function StickyPromptRow() {
+  const a = useI18n().t.settings.appearance
+
+  return (
+    <ToggleRow
+      checked={useStore($stickyPrompt)}
+      description={a.stickyPromptDesc}
+      id={settingElementId(ids.stickyPrompt)}
+      label={a.stickyPromptTitle}
+      onChange={setStickyPrompt}
+    />
   )
 }

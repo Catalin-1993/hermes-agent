@@ -409,8 +409,7 @@ const en: BotsMessages = {
     otherControls: 'Another viewer is in control',
     agentControls: 'Bot is in control',
     controlTaken: 'Another viewer took control. Watching only.',
-    needsHttps:
-      'Bot screens need a secure connection. Open the Webapp over HTTPS, or through an SSH tunnel to 127.0.0.1, to view this one.'
+    needsHttps: 'Bot screens need a secure connection. Open the Webapp over HTTPS, or through an SSH tunnel to 127.0.0.1, to view this one.'
   },
   cron: {
     untitled: 'Untitled job',
@@ -717,10 +716,8 @@ const ja: BotsMessages = {
     compressing: (member: string) => `${member} のグループチャット履歴を圧縮中…`,
     compressDone: (member: string, compressed: number, detail: string) =>
       `${member} のグループチャットセッション ${compressed} 件を圧縮しました${detail ? ` — ${detail}` : ''}`,
-    compressNothing: (member: string) =>
-      `${member} に圧縮する履歴はありません — グループチャットセッションがまだありません`,
-    compressFailed: (member: string, error: string) =>
-      `${member} のグループチャット履歴を圧縮できませんでした: ${error}`,
+    compressNothing: (member: string) => `${member} に圧縮する履歴はありません — グループチャットセッションがまだありません`,
+    compressFailed: (member: string, error: string) => `${member} のグループチャット履歴を圧縮できませんでした: ${error}`,
     searchToAdd: '追加するボットを検索',
     searchToAddPlaceholder: '追加するボットを検索…',
     removeFromSelection: '選択から外す',
@@ -847,8 +844,7 @@ const ja: BotsMessages = {
     otherControls: '別のビューアが操作中',
     agentControls: 'ボットが操作中',
     controlTaken: '別のビューアが操作を引き継ぎました。閲覧のみ。',
-    needsHttps:
-      'ボットの画面には安全な接続が必要です。表示するには、Webapp を HTTPS か 127.0.0.1 への SSH トンネル経由で開いてください。'
+    needsHttps: 'ボットの画面には安全な接続が必要です。表示するには、Webapp を HTTPS か 127.0.0.1 への SSH トンネル経由で開いてください。'
   },
   cron: {
     untitled: '無題のジョブ',
@@ -969,7 +965,8 @@ const zh: BotsMessages = {
     newerGateway: '能力目录需要更新的网关（更新 Brain 后请重启网关）。',
     emptySkillsHint: '已勾选“创建空配置”，不会安装内置技能。',
     defaultToolsHint: '全部勾选或全部不选将保留默认工具集行为。',
-    mcpHint: '已配置的服务器从主配置档案复制。可在“连接”页面或通过 `hermes mcp add` 添加其他服务器。',
+    mcpHint:
+      '已配置的服务器从主配置档案复制。可在“连接”页面或通过 `hermes mcp add` 添加其他服务器。',
     creating: '正在创建…',
     createBot: '创建机器人',
     auto: '自动',
@@ -1386,7 +1383,8 @@ const zhHant: BotsMessages = {
     newerGateway: '功能目錄需要更新的閘道（更新 Brain 後請重新啟動閘道）。',
     emptySkillsHint: '已勾選「建立空白設定」，不會安裝內建技能。',
     defaultToolsHint: '全部勾選或全部不選將保留預設工具集行為。',
-    mcpHint: '已設定的伺服器從主要設定檔複製。可在「連線」頁面或透過 `hermes mcp add` 新增其他伺服器。',
+    mcpHint:
+      '已設定的伺服器從主要設定檔複製。可在「連線」頁面或透過 `hermes mcp add` 新增其他伺服器。',
     creating: '正在建立…',
     createBot: '建立機器人',
     auto: '自動',

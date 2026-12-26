@@ -437,14 +437,7 @@ describe('Show earlier paging walks', () => {
       expect(pagingStore[0].rowId).toBe(121)
 
       await pagingShowEarlier()
-      expect(vi.mocked(getOlderSessionMessages)).toHaveBeenNthCalledWith(
-        2,
-        SID,
-        undefined,
-        360,
-        undefined,
-        'before:121'
-      )
+      expect(vi.mocked(getOlderSessionMessages)).toHaveBeenNthCalledWith(2, SID, undefined, 360, undefined, 'before:121')
       expect(pagingStore.map(message => message.rowId)).toEqual(pagingRange(1, 480))
       expect(transcriptBackfillAvailable(SID)).toBe(false)
     })
@@ -459,21 +452,14 @@ describe('Show earlier paging walks', () => {
       const readOlder = olderPageReader(SID, 'default', latest)
 
       const first = await readOlder()
-      expect(vi.mocked(getOlderSessionMessages)).toHaveBeenNthCalledWith(
-        1,
-        SID,
-        'default',
-        120,
-        undefined,
-        'before:181'
-      )
-      expect(first.map(m => m.rowId)).toEqual(pagingRange(61, 180))
+      expect(vi.mocked(getOlderSessionMessages)).toHaveBeenNthCalledWith(1, SID, 'default', 120, undefined, 'before:181')
+      expect(first?.map(m => m.rowId)).toEqual(pagingRange(61, 180))
 
       const second = await readOlder()
       expect(vi.mocked(getOlderSessionMessages)).toHaveBeenNthCalledWith(2, SID, 'default', 240, undefined, 'before:61')
-      expect(second.map(m => m.rowId)).toEqual(pagingRange(1, 60))
+      expect(second?.map(m => m.rowId)).toEqual(pagingRange(1, 60))
 
-      expect(await readOlder()).toEqual([])
+      expect(await readOlder()).toBeNull()
     })
   })
 })

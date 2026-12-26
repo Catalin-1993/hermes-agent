@@ -43,6 +43,7 @@ class ProjectInfo(Result):
     archived: bool = False
     created_at: int
     folders: list[ProjectFolder] = Field(default_factory=list)
+    agents: list[str] | None = None
 
 
 class ProjectsPayload(Result):
@@ -86,6 +87,7 @@ class ProjectsCreateParams(ProfileParams):
     use: bool = False
     # Brain: no folder chosen, so the project gets its own (~/Hermes Projects/<name>), see methods_projects.py.
     create_folder: bool = False
+    agents: list[str] | None = None
 
 
 method("projects.create", params=ProjectsCreateParams, result=OptionalProjectResult,
@@ -134,6 +136,16 @@ method("projects.archive", params=ProjectsArchiveParams, result=ProjectsPayload,
        doc="Archive (or with ``restore`` un-archive) a project; answers the full listing.")
 method("projects.delete", params=ProjectIdParams, result=ProjectsPayload,
        doc="Delete a project and its folders; answers the full listing.")
+
+
+class ProjectsSetAgentsParams(ProjectIdParams):
+    """The full set of agents (profiles) the project should be shared with; never empty."""
+
+    agents: list[str]
+
+
+method("projects.set_agents", params=ProjectsSetAgentsParams, result=ProjectResult,
+       doc="Share a project with exactly these agents, or unshare it from the omitted ones.")
 
 
 class ProjectsSetActiveParams(ProfileParams):

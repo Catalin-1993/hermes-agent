@@ -239,10 +239,7 @@ function matchRangeAtRuleEnd(css: string, index: number): number | null {
 
     const next = css[end]
 
-    if (
-      next !== undefined &&
-      (CSS_WS_CHAR.test(next) || next === '(' || next === '/' || next === '"' || next === "'")
-    ) {
+    if (next !== undefined && (CSS_WS_CHAR.test(next) || next === '(' || next === '/' || next === '"' || next === "'")) {
       return end
     }
   }
@@ -907,10 +904,7 @@ export async function prepareRemoteHtmlTarget(
   }
 }
 
-async function enrichPreviewTarget(
-  target: PreviewTarget | null,
-  scope?: DesktopFsSessionScope
-): Promise<PreviewTarget | null> {
+async function enrichPreviewTarget(target: PreviewTarget | null, scope?: DesktopFsSessionScope): Promise<PreviewTarget | null> {
   if (
     !isDesktopFsRemoteMode() ||
     !target ||
@@ -944,7 +938,8 @@ async function enrichPreviewTarget(
 export async function normalizeOrLocalPreviewTarget(
   rawTarget: string,
   cwd?: string | null,
-  scope?: DesktopFsSessionScope
+  scope?: DesktopFsSessionScope,
+  options?: { includeLocalDirectory?: boolean }
 ): Promise<PreviewTarget | null> {
   try {
     const normalized = await window.hermesDesktop?.normalizePreviewTarget?.(rawTarget, cwd || undefined)
@@ -956,6 +951,10 @@ export async function normalizeOrLocalPreviewTarget(
       // that cannot be previewed. A remote backend's paths are not on this
       // machine, so remote mode keeps the fabricated fallback the gateway
       // read resolves later.
+      if (options?.includeLocalDirectory && normalized.previewKind === 'directory' && !isDesktopFsRemoteMode()) {
+        return normalized
+      }
+
       if (normalized.previewKind === 'directory' || normalized.previewKind === 'missing') {
         return isDesktopFsRemoteMode() ? enrichPreviewTarget(localPreviewTarget(rawTarget, cwd), scope) : null
       }

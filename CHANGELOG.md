@@ -24,6 +24,30 @@ stau sus.
 
 ## Nelansat
 
+### Sincronizare cu comunitatea: Hermes Agent v1.1.1 — 26 decembrie 2026
+
+**Adus de la comunitate** (versiunea v1.1.1 și ce a urmat, 5.074 de modificări):
+- **Notificări:** panoul lor e refăcut, cu citit/necitit pe fiecare rând și cu un cod QR pentru Hermes Mobile.
+- **Răspuns la un mesaj:** poți cita un mesaj mai vechi și răspunde direct la el.
+- **Aprobări mai clare:** cardul spune unde rulează comanda și ce schimbă. Pentru lucrările programate alegi, rând cu rând,
+  ce aprobi, iar după aceea le poți anula.
+- **Conectare și instalare din chat:** un conector sau un plugin propus de agent se instalează pe loc.
+- **Aspect:** toate setările de Appearance sunt pe o singură pagină și poți alege propria culoare de accent.
+- **Proiecte împărțite** între agenți; alegerea browserului și a profilului în Setări › Browser; mutarea pe Hermes Cloud.
+- **Automatizări:** pot fi salvate oprite, ca să le verifici înainte să pornească.
+- **Fișierele deschise în chat** pornesc interactiv doar dacă sunt în folderul conversației; cele ascunse nu mai pornesc.
+- **Voce:** alegi modelul GPT-Live. Pluginuri noi în catalog și multe reparații la conectori, la rezumarea chaturilor
+  lungi și la viteză.
+
+**Păstrat de la Brain:** meniul Aplicații, bara de chat fixă, proiectul în tab și folderul sub bară, meniul din dreapta,
+Librăria, Studio și Kanban, Portofoliul, titlurile mari și culorile. Deciziile, una câte una: `docs/brain/sincronizare.md`.
+
+**Reparat:**
+- **Știrile din Portofoliu** se deschid acum în browser; înainte, apăsarea pe o știre nu făcea nimic.
+- **Activarea prin voce** răspunde din nou la „hey brain”; de la o sincronizare mai veche asculta „hey hermes”.
+- **Aspect:** „Structured chat” și „Pin my last question at the top” se găsesc acum pe pagină; înainte apăreau doar în
+  căutarea din Setări.
+
 ### Meniul Aplicații cu ramă, titluri mai mari, proiectul în tab — 26 decembrie 2026
 
 **Adăugat:**

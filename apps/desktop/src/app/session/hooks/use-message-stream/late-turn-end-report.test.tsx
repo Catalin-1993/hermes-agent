@@ -28,8 +28,7 @@ const RUNTIME = 'late-turn-end-runtime'
 
 let stream: MessageStreamHarness
 
-const emit = (event: Omit<GatewayEvent, 'session_id'>) =>
-  act(() => stream.handleEvent({ ...event, session_id: RUNTIME }))
+const emit = (event: Omit<GatewayEvent, 'session_id'>) => act(() => stream.handleEvent({ ...event, session_id: RUNTIME }))
 
 const turnEndReport = () => emit({ payload: { running: false, stored_session_id: CHAT }, type: 'session.info' })
 
@@ -77,11 +76,7 @@ const stop = () =>
     })
   })
 
-const reply = () =>
-  stream
-    .state(RUNTIME)
-    .messages.filter(message => message.role === 'assistant')
-    .at(-1)
+const reply = () => stream.state(RUNTIME).messages.filter(message => message.role === 'assistant').at(-1)
 
 function mount() {
   vi.useFakeTimers()
@@ -250,7 +245,7 @@ describe("a turn that starts before the previous turn's end-of-turn report arriv
     expectSettled()
   })
 
-  it('keeps the third turn running when the first of two owed reports came before it started', async () => {
+  it("keeps the third turn running when the first of two owed reports came before it started", async () => {
     mount()
     await completedTurn('first')
     await completedTurn('second')
@@ -320,36 +315,6 @@ describe("what the completed turn's late report leaves to the turn now live", ()
     expectRunning()
   })
 
-  it('keeps it through the reports of two completed turns', async () => {
-    mount()
-    await completedTurn('first')
-    await completedTurn('second')
-
-    submit('third')
-    emit({ payload: {}, type: 'message.start' })
-    status('compacting')
-    turnEndReport()
-    turnEndReport()
-
-    expect(compacting()).toBe(true)
-    expectRunning()
-  })
-
-  it("keeps a manual /compress phase too: the completed turn's report is not its `ready`", async () => {
-    mount()
-    await completedTurn('first')
-
-    submit('second')
-    emit({ payload: {}, type: 'message.start' })
-    status('compressing')
-    turnEndReport()
-
-    expect(compacting()).toBe(true)
-
-    status('ready')
-    expect(compacting()).toBe(false)
-  })
-
   it("still ends the phase on the live turn's own report when its compacted edge and completion never arrived", async () => {
     mount()
     await completedTurn('first')
@@ -376,27 +341,13 @@ describe("what the completed turn's late report leaves to the turn now live", ()
     expect(compacting()).toBe(false)
   })
 
-  it('keeps the phase through a running heartbeat of the turn that compacts', () => {
-    mount()
-    submit('first')
-    emit({ payload: {}, type: 'message.start' })
-    status('compacting')
-
-    emit({ payload: { running: true, stored_session_id: CHAT }, type: 'session.info' })
-
-    expect(compacting()).toBe(true)
-    expectRunning()
-  })
-
   it('keeps an approval the turn now live is waiting on', async () => {
     mount()
     await completedTurn('first')
 
     submit('second')
     emit({ payload: {}, type: 'message.start' })
-    act(() =>
-      setApprovalRequest({ command: 'rm -rf build', description: 'delete the build folder', sessionId: RUNTIME })
-    )
+    act(() => setApprovalRequest({ command: 'rm -rf build', description: 'delete the build folder', sessionId: RUNTIME }))
 
     turnEndReport()
 

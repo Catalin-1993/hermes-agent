@@ -22,17 +22,10 @@ vi.mock('@hermes/plugin-sdk', async importOriginal => {
     ...sdk,
     host: {
       ...sdk.host,
-      agents: vi.fn(async () => {
-        throw new Error('profiles.list exploded')
-      }),
+      agents: vi.fn(async () => { throw new Error('profiles.list exploded') }),
       request,
       requestProfile,
-      state: {
-        ...sdk.host.state,
-        connectionId: atom<null | string>('local'),
-        gateway: atom('open'),
-        profile: atom('default')
-      }
+      state: { ...sdk.host.state, connectionId: atom<null | string>('local'), gateway: atom('open'), profile: atom('default') }
     },
     usePluginI18n: () => translateBotsIn('en'),
     usePortalShell: () => shell.portal
@@ -59,10 +52,7 @@ it("lists only the active profile's rooms in the classic shell (HADESK-777)", as
   request.mockRejectedValue(new Error('profiles.list exploded'))
   requestProfile.mockImplementation(async (_route: unknown, method: string) => {
     if (method === 'groups.list') {
-      return {
-        rooms: [{ room_id: 'room-1', name: 'Launch crew', members: [], updated_at: Date.now() / 1000 }],
-        next_offset: null
-      }
+      return { rooms: [{ room_id: 'room-1', name: 'Launch crew', members: [], updated_at: Date.now() / 1000 }], next_offset: null }
     }
 
     throw new Error(`unexpected ${method}`)

@@ -179,7 +179,7 @@ def extract_text(path: Path, ext: str) -> str:
             return pptx_text(path)
     if ext in DOCUMENT_TEXT_EXT:
         with contextlib.suppress(Exception):
-            from tools.read_extract import extract_document_text
+            from tools.builtin.files.extract import extract_document_text
 
             return extract_document_text(str(path))
         if ext == "pdf" and (tool := _tool("pdftotext")):

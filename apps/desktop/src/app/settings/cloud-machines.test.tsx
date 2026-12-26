@@ -156,6 +156,40 @@ afterEach(() => {
 })
 
 describe('Hermes Cloud on the Machines page', () => {
+  it('offers the native Portal picker on Light without asking a local gateway', async () => {
+    install(snap([]))
+    const cloud = { status: vi.fn().mockResolvedValue({ signedIn: true }), discover: vi.fn().mockResolvedValue({ agents: [] }) }
+    Object.assign(window.hermesDesktop, { remoteOnlyBackend: true, cloud })
+    renderPanel([])
+    expect(api).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Nous Portal' }))
+    expect(await screen.findByText('No cloud machines yet')).toBeTruthy()
+    expect(cloud.discover).toHaveBeenCalledOnce()
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it('disconnects the last gateway-linked machine on Light without a local snapshot', async () => {
+    install(snap([]))
+    const remove = vi.fn().mockResolvedValue({ ok: true, registry: { ...registry, primary: '', connections: [] } })
+    Object.assign(window.hermesDesktop, {
+      connections: { ...window.hermesDesktop.connections, remove },
+      remoteOnlyBackend: true
+    })
+    render(
+      <CloudModePanel activeConnectionId={alphaRow.id} connectingId={null} connections={[alphaRow]} onUse={onUse} />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: copy.disconnect }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText(copy.disconnectConfirmDesc(alphaRow.label, false))).toBeTruthy()
+    expect(remove).not.toHaveBeenCalled()
+    fireEvent.click(dialog.getByRole('button', { name: copy.disconnect }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(remove).toHaveBeenCalledExactlyOnceWith(alphaRow.id)
+    expect(api).not.toHaveBeenCalled()
+  })
+
   it('says how to sign in with no account, and offers neither Create machine nor another account', async () => {
     install(snap([]))
     renderPanel()
@@ -463,56 +497,20 @@ describe('Hermes Cloud on the Machines page', () => {
   it('does not overwrite a newer snapshot when an earlier reconnect finishes refreshing the registry late', async () => {
     const initialSnap = snap([
       account('u1:org-a', 'Alpha', [
-        machine({
-          connectionId: null,
-          dashboardUrl: 'https://alpha.example',
-          disconnected: true,
-          id: 'm1',
-          name: 'Hermes 1'
-        }),
-        machine({
-          connectionId: null,
-          dashboardUrl: 'https://beta.example',
-          disconnected: true,
-          id: 'm2',
-          name: 'Hermes 2'
-        })
+        machine({ connectionId: null, dashboardUrl: 'https://alpha.example', disconnected: true, id: 'm1', name: 'Hermes 1' }),
+        machine({ connectionId: null, dashboardUrl: 'https://beta.example', disconnected: true, id: 'm2', name: 'Hermes 2' })
       ])
     ])
     const afterM1Snap = snap([
       account('u1:org-a', 'Alpha', [
-        machine({
-          connectionId: 'conn-alpha',
-          dashboardUrl: 'https://alpha.example',
-          disconnected: false,
-          id: 'm1',
-          name: 'Hermes 1'
-        }),
-        machine({
-          connectionId: null,
-          dashboardUrl: 'https://beta.example',
-          disconnected: true,
-          id: 'm2',
-          name: 'Hermes 2'
-        })
+        machine({ connectionId: 'conn-alpha', dashboardUrl: 'https://alpha.example', disconnected: false, id: 'm1', name: 'Hermes 1' }),
+        machine({ connectionId: null, dashboardUrl: 'https://beta.example', disconnected: true, id: 'm2', name: 'Hermes 2' })
       ])
     ])
     const afterBothSnap = snap([
       account('u1:org-a', 'Alpha', [
-        machine({
-          connectionId: 'conn-alpha',
-          dashboardUrl: 'https://alpha.example',
-          disconnected: false,
-          id: 'm1',
-          name: 'Hermes 1'
-        }),
-        machine({
-          connectionId: 'conn-beta',
-          dashboardUrl: 'https://beta.example',
-          disconnected: false,
-          id: 'm2',
-          name: 'Hermes 2'
-        })
+        machine({ connectionId: 'conn-alpha', dashboardUrl: 'https://alpha.example', disconnected: false, id: 'm1', name: 'Hermes 1' }),
+        machine({ connectionId: 'conn-beta', dashboardUrl: 'https://beta.example', disconnected: false, id: 'm2', name: 'Hermes 2' })
       ])
     ])
     let releaseFirstList!: () => void

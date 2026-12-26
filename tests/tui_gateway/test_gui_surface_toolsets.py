@@ -85,7 +85,7 @@ class TestResolverPlumbing:
 
         no_desktop_env.setattr(cc, "coding_selection", lambda **_: ["coding"])
 
-        from toolsets import CLIENT_SURFACE_TOOLSETS
+        from tools.toolsets import CLIENT_SURFACE_TOOLSETS
 
         # Every client-surface toolset rides a desktop session; the TUI gets only `project`.
         assert server._load_enabled_toolsets("desktop") == sorted(["coding", *CLIENT_SURFACE_TOOLSETS])

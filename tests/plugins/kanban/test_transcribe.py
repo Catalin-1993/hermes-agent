@@ -21,7 +21,7 @@ async def test_a_clip_comes_back_as_words(monkeypatch):
         heard["bytes"] = open(path, "rb").read()
         return {"success": True, "transcript": "  ask the writer  ", "provider": "test"}
 
-    monkeypatch.setattr("tools.voice_mode.transcribe_recording", fake)
+    monkeypatch.setattr("speech.voice.mode.transcribe_recording", fake)
 
     answer = await plugin_api.transcribe(_clip())
 

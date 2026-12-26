@@ -65,9 +65,11 @@ export const GEOMETRY_VARS = new Set([
 const GEOMETRY_NAMES = [
   ...GEOMETRY_VARS,
   '--brain-nav-reserve',
+  '--brain-tab-lead',
   '--brain-window-nav-end',
   '--brain-window-nav-start',
   '--global-nav-width',
+  '--library-inset',
   '--page-stage-gutter',
   '--page-stage-nav',
   '--page-stage-pad-end',

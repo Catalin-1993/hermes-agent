@@ -20,13 +20,7 @@ import type { InstallStamp } from '../install-stamp'
 import type { ChannelRetirementStatus } from './channel-strategy'
 
 export type UpdaterMechanism =
-  | 'app-installer'
-  | 'electron-updater'
-  | 'external'
-  | 'microsoft-store'
-  | 'windows-handoff'
-  | 'posix-handoff'
-  | 'manual'
+  'app-installer' | 'electron-updater' | 'external' | 'microsoft-store' | 'windows-handoff' | 'posix-handoff' | 'manual'
 
 /** The facts the mechanism dispatch keys on. Pure data — injectable for tests. */
 export interface MechanismFacts {

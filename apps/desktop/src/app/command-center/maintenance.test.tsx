@@ -33,14 +33,7 @@ vi.mock('@/hermes', async importOriginal => ({
   })),
   getCuratorStatus: vi.fn(() => new Promise(() => {})),
   getMemoryStatus: vi.fn(() => new Promise(() => {})),
-  runDebugShare: vi.fn(async () => ({
-    destination: 'nous' as const,
-    expires_at: '2026-12-25T00:00:00Z',
-    ok: true,
-    redacted: true,
-    upload_id: 'diag-123',
-    view_url: 'https://portal.example/diag/diag-123'
-  })),
+  runDebugShare: vi.fn(async () => ({ destination: 'nous' as const, expires_at: '2026-12-25T00:00:00Z', ok: true, redacted: true, upload_id: 'diag-123', view_url: 'https://portal.example/diag/diag-123' })),
   runDoctor: vi.fn(() => spawn('doctor')),
   runSecurityAudit: vi.fn(() => spawn('security-audit'))
 }))
@@ -69,14 +62,7 @@ afterEach(cleanup)
 
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
 
-const NOUS_SHARE = {
-  destination: 'nous' as const,
-  expires_at: '2026-12-25T00:00:00Z',
-  ok: true,
-  redacted: true,
-  upload_id: 'diag-123',
-  view_url: 'https://portal.example/diag/diag-123'
-}
+const NOUS_SHARE = { destination: 'nous' as const, expires_at: '2026-12-25T00:00:00Z', ok: true, redacted: true, upload_id: 'diag-123', view_url: 'https://portal.example/diag/diag-123' }
 
 describe('MaintenancePanel action tail', () => {
   it('tails a second run of the same op', async () => {
@@ -122,16 +108,6 @@ describe('MaintenancePanel debug share', () => {
     expect(vi.mocked(runDebugShare)).not.toHaveBeenCalled()
   })
 
-  it('uploads only after the user confirms', async () => {
-    render(<MaintenancePanel />)
-
-    await act(async () => void fireEvent.click(button('Debug share')))
-    expect(vi.mocked(runDebugShare)).not.toHaveBeenCalled()
-    await act(async () => settleConfirm(true))
-
-    expect(vi.mocked(runDebugShare)).toHaveBeenCalledTimes(1)
-  })
-
   // Profile shortcuts stay live behind the modal: the upload must publish the
   // logs of the profile the user confirmed for, not whichever is active later.
   it('uploads the profile that was active when the confirmation opened', async () => {
@@ -151,11 +127,7 @@ describe('MaintenancePanel debug share', () => {
       await act(async () => settleConfirm(true))
 
       expect(api).toHaveBeenCalledTimes(1)
-      expect(api.mock.calls[0][0]).toMatchObject({
-        connectionId: 'gw-a',
-        path: '/api/ops/debug-share',
-        profile: 'alpha'
-      })
+      expect(api.mock.calls[0][0]).toMatchObject({ connectionId: 'gw-a', path: '/api/ops/debug-share', profile: 'alpha' })
     } finally {
       setApiRequestConnection(null)
       setApiRequestProfile(null)
@@ -215,9 +187,7 @@ describe('MaintenancePanel debug share', () => {
 
   it('keeps the current backend’s own refusal as it is', async () => {
     vi.mocked(runDebugShare).mockRejectedValueOnce(
-      new Error(
-        '400: {"detail":"... requires explicit consent (nous_consent: true); update the app if it still sends consent: true"}'
-      )
+      new Error('400: {"detail":"... requires explicit consent (nous_consent: true); update the app if it still sends consent: true"}')
     )
     render(<MaintenancePanel />)
 

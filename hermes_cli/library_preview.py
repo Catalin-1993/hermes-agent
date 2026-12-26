@@ -50,7 +50,7 @@ def _csv_sheet(path: Path, ext: str) -> dict:
 
 
 def _xlsx_sheets(path: Path) -> dict:
-    from tools.read_extract import extract_document_text
+    from tools.builtin.files.extract import extract_document_text
 
     sheets: list[dict] = []
     clipped = False

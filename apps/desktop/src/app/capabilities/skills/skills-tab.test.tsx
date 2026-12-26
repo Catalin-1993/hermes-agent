@@ -15,6 +15,8 @@ import type { SkillInfo } from '@/types/hermes'
 
 import { $catalogCardView } from '../catalog/store'
 
+import { skillsQueryKey } from './skills-data'
+
 const getSkills = vi.fn()
 const getToolsets = vi.fn()
 const getProfiles = vi.fn()
@@ -110,10 +112,7 @@ vi.mock('@/components/chat/code-editor', () => ({
 const { CapabilitiesView } = await import('../index')
 const { $shellChoice } = await import('@/store/shell-variant')
 
-const LONG_BODY_LINES = Array.from(
-  { length: 245 },
-  (_, index) => `- Checklist step ${index + 1}: verify path ${index + 1}.`
-).join('\n')
+const LONG_BODY_LINES = Array.from({ length: 245 }, (_, index) => `- Checklist step ${index + 1}: verify path ${index + 1}.`).join('\n')
 const LONG_SKILL_MD = `---\nname: path-simulation\ndescription: Walk every workflow path before shipping.\ncategory: workflow\n---\n\n# Path Simulation Checklist\n\n${LONG_BODY_LINES}\n`
 
 const LOCKED_LOCAL_SKILL: SkillInfo = {
@@ -219,9 +218,9 @@ describe('HADESK-420: Hermes Market skill detail lock toggle and Edit visibility
 
     await waitFor(() => expect(setSkillLocked).toHaveBeenCalledWith('path-simulation', false, 'default'))
     await waitFor(() =>
-      expect(
-        within(dialog).getByRole('button', { name: TRANSLATIONS.en.skills.lock }).getAttribute('aria-pressed')
-      ).toBe('false')
+      expect(within(dialog).getByRole('button', { name: TRANSLATIONS.en.skills.lock }).getAttribute('aria-pressed')).toBe(
+        'false'
+      )
     )
     expect(within(dialog).getByText(TRANSLATIONS.en.skills.unlockedHint)).toBeTruthy()
     await waitFor(() => expect(card.querySelector('[data-slot="skill-locked-indicator"]')).toBeNull())
@@ -433,5 +432,63 @@ describe('HADESK-420: Hermes Market skill detail lock toggle and Edit visibility
     fireEvent.click(editButton)
 
     expect($paneHeightOverride('skill-editor').get()).toBe(0)
+  })
+
+  it('never marks a revoked row enabled in cache when toggling or rolling back a same-named clean skill', async () => {
+    $shellChoice.set(false)
+    $catalogCardView.set(false)
+    const revokedTwin: SkillInfo = {
+      category: 'archive',
+      description: 'Revoked notice',
+      enabled: false,
+      name: 'twin',
+      revoked: 'Revoked notice'
+    }
+    const cleanTwin: SkillInfo = {
+      category: 'work',
+      description: 'Clean twin',
+      enabled: false,
+      name: 'twin'
+    }
+    getSkills.mockResolvedValue([revokedTwin, cleanTwin])
+
+    let resolveToggle!: () => void
+    setSkillEnabled.mockImplementationOnce(
+      () =>
+        new Promise<{ enabled: boolean; name: string; ok: boolean }>(resolve => {
+          resolveToggle = () => resolve({ enabled: true, name: 'twin', ok: true })
+        })
+    )
+
+    await renderMarketSkills({ surface: 'all' })
+    const toggle = (await screen.findAllByRole('switch', { name: 'twin' })).at(-1)!
+
+    fireEvent.click(toggle)
+    await waitFor(() => expect(setSkillEnabled).toHaveBeenCalledWith('twin', true, 'default'))
+
+    const optimistic = queryClient.getQueryData<SkillInfo[]>(skillsQueryKey('default'))!
+    expect(optimistic[0].enabled).toBe(false)
+    expect(optimistic[1].enabled).toBe(true)
+
+    await act(async () => {
+      resolveToggle()
+      await Promise.resolve()
+    })
+
+    // Disabling cleanTwin and failing must restore cleanTwin to true without enabling revokedTwin.
+    setSkillEnabled.mockRejectedValueOnce(new Error('save failed'))
+    await act(async () => {
+      queryClient.setQueryData<SkillInfo[]>(skillsQueryKey('default'), [revokedTwin, { ...cleanTwin, enabled: true }])
+    })
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /twin/i }).find(b => b.textContent?.includes('Clean twin')) ??
+        screen.getAllByRole('button', { name: /twin/i }).at(-1)!
+    )
+    fireEvent.click(screen.getAllByRole('switch', { name: 'twin' }).at(-1)!)
+    await waitFor(() => {
+      const rolledBack = queryClient.getQueryData<SkillInfo[]>(skillsQueryKey('default'))!
+      expect(rolledBack[0].enabled).toBe(false)
+      expect(rolledBack[1].enabled).toBe(true)
+    })
   })
 })

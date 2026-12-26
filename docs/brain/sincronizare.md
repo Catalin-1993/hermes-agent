@@ -40,6 +40,34 @@ actualizările, fără să piardă modificările proprii.
 
 ## Jurnal
 
+### 26 decembrie 2026 — `sync/upstream-2026-12-26` (versiunea comunității v1.1.1 și 217 commit-uri după ea)
+
+5.074 de commit-uri, 202 fișiere în conflict. Structura nouă a comunității a fost adoptată, iar bucățile Brain mutate în ea.
+
+**Ce rămâne ca în Brain (Pro Mode)**
+- **Setări:** X-ul din colț și Înapoi-ul ferestrei rămân; săgeata proprie a comunității apare doar fără Pro Mode
+  (`settingsKeepBack` din `settings-back.ts`). Rândul „Backdrop” rămâne scos.
+- **Taburi:** fiecare chat își arată agentul în tab, nu doar chatul principal al agentului. Marginile acoperite ale benzii
+  și unirea primului tab cu meniul din stânga stau peste derularea nouă a comunității (RTL, zoom, urmărirea tabului).
+- **Meniul ⋮ al panourilor** rămâne pe click dreapta.
+- **Panoul de notificări:** folosește citit/necitit și datele noi ale comunității, dar rândurile păstrează desenul Brain.
+  Notele de pornire ale agentului și conectorii căzuți rămân rânduri proprii Brain.
+- **Cardul de aprobare:** cardul Brain, cu informațiile noi înăuntru (unde rulează, de ce, efecte, bifele pe lucrări).
+- **Textele englezești noi:** „Hermes” → „Brain” (excepții: Hermes Market, Mobile, CLI).
+
+**La ce s-a renunțat**
+- Testele comunității pentru lucruri pe care Brain nu le are (`Backdrop`, starea aprobării din bara de jos, cardul YouTube)
+  rămân scoase.
+- „Ține minte ultima rulare” se arată la o automatizare doar când pornește mereu un chat nou, cum e în Brain.
+
+**Reparat pe parcurs**
+- `kanban_db_controls.py` citește cheltuiala lunară a unui agent prin stratul nou de stocare al comunității
+  (`open_persistence_reader`), nu direct din `state.db`; regula lor interzice acum accesul direct.
+- Fraza de trezire implicită a agentului principal este „hey brain” și în `speech/wake_word/phrases.py`, unde comunitatea
+  și-a mutat regula („hey hermes”); modelul openWakeWord inclus știe în continuare doar „hey hermes”.
+- Cititorul de documente s-a mutat în `tools/builtin/files/extract.py`: Librăria (Excel, documente) îl ia de acolo.
+- Știrile din Portofoliu se deschid prin `openExternalLink`: fereastra aplicației refuză linkurile `target="_blank"`.
+
 ### 7 decembrie 2026 — Brain se construiește peste interfața comunității (Portal)
 
 Decizie: Brain nu mai stă peste interfața clasică. Interfața este mereu cea a comunității (Portal); **Pro Mode** doar adaugă bucățile Brain în ea, fiecare în zona lui (navigare stânga, lucru centru, informații dreapta, configurare în Setări, stare jos).

@@ -2,15 +2,10 @@ import type { SessionInfo } from '@/hermes'
 import { isMessagingSource } from '@/lib/session-source'
 import type { AgentChatOrder } from '@/store/agent-sidebar-preferences'
 import type { SidebarOrdering } from '@/store/layout'
-import {
-  type SessionDotState,
-  sessionStatusBucket,
-  type SessionStatusBucket,
-  sessionStatusRank
-} from '@/store/session-dot-state'
+import { type SessionDotState, sessionStatusBucket, type SessionStatusBucket, sessionStatusRank } from '@/store/session-dot-state'
 import { sessionCostUsd } from '@/store/sidebar-archive'
 
-import { orderAgentChats } from './agent-chat-order'
+import { orderAgentChats, type TurnActivity } from './agent-chat-order'
 
 const activityOf = (row: SessionInfo): number => row.last_active ?? row.started_at ?? 0
 /** Classic's `manual` ordering tracks Classic's flat-list drag ids; Redesign treats it as `updated`. */
@@ -48,7 +43,8 @@ export function isPortalFilterViewCustomized(
   hideMessaging = false
 ): boolean {
   return (
-    hasPortalSessionFilter(statusFilter, showArchived, hideMessaging) || effectivePortalOrdering(ordering) !== 'updated'
+    hasPortalSessionFilter(statusFilter, showArchived, hideMessaging) ||
+    effectivePortalOrdering(ordering) !== 'updated'
   )
 }
 function effectiveDotState(
@@ -112,14 +108,15 @@ export function sortPortalSessions(
   rows: readonly SessionInfo[],
   ordering: SidebarOrdering,
   dotStates: Readonly<Record<string, SessionDotState>>,
-  manualOrder?: AgentChatOrder
+  manualOrder?: AgentChatOrder,
+  turnActivity?: TurnActivity
 ): SessionInfo[] {
   const drafts = rows.filter(row => row.provisional)
   const chats = rows.filter(row => !row.provisional)
   const rank = sortKeyOf(ordering, dotStates)
   const sorted = rank
     ? chats.sort((a, b) => rank(a) - rank(b) || activityOf(b) - activityOf(a))
-    : orderAgentChats(chats, manualOrder)
+    : orderAgentChats(chats, manualOrder, turnActivity)
 
   return [...drafts, ...sorted.filter(row => !row.archived), ...sorted.filter(row => row.archived)]
 }

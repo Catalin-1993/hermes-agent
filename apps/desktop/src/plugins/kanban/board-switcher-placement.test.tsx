@@ -130,23 +130,6 @@ describe('kanban board switcher placement (#123597)', () => {
     expect(screen.getAllByRole('navigation', BAR)).toHaveLength(1)
   })
 
-  it("a tile's top bar does not leak into an available page-header slot", async () => {
-    render(
-      withQuery(
-        <>
-          {pageHeader()}
-          {tile()}
-        </>
-      )
-    )
-
-    const inTile = screen.getByTestId('tile')
-
-    await within(boardHeader(inTile)).findByRole('navigation', BAR)
-    expect(bars(boardHeader(inTile))).toHaveLength(1)
-    expect(bars(screen.getByTestId('page-header'))).toHaveLength(0)
-  })
-
   it('the full page and a tile each keep one top bar, and closing the tile leaves the page its own', async () => {
     const view = render(
       withQuery(

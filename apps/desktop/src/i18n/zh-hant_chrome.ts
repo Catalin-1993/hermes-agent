@@ -1,4 +1,5 @@
 import type { TranslationOverrides } from './define-locale'
+import { zhHantPromptCache } from './zh-hant_prompt_cache'
 
 export const zhHantChrome = {
   fileMenu: {
@@ -198,6 +199,18 @@ export const zhHantChrome = {
         '從 git 中移除（刪除工作樹目錄，但保留分支），或僅從側邊欄隱藏該軌道並將工作樹保留在磁碟上。',
       removeWorktreeDirty: '此工作樹有未提交的變更。強制移除（捨棄這些變更），或僅隱藏軌道並保留在磁碟上。',
       forceRemove: '強制移除',
+      shareAgents: '與代理分享…',
+      shareAgentsTitle: name => `分享「${name}」`,
+      shareAgentsHint: '選擇這台電腦上可以看到此專案的代理。',
+      shareAgentsRequired: '至少保留一個代理連結。',
+      shareAgentsSave: '儲存',
+      sharedWith: agents => `已與 ${agents} 分享`,
+      deleteSharedTitle: name => `刪除「${name}」？`,
+      deleteSharedBody: '此專案與多個代理分享。僅從此代理移除，或為所有代理刪除。',
+      removeFromAgent: agent => `從 ${agent} 移除`,
+      deleteForAllAgents: '為所有代理刪除',
+      createShareAgents: '與代理分享',
+      createShareHint: '選填 — 勾選的代理也會看到此專案。',
       enter: label => `開啟 ${label}`
     },
     newSessionIn: label => `在 ${label} 中新建工作階段`,
@@ -239,8 +252,6 @@ export const zhHantChrome = {
       statusNeedsInput: '需要輸入',
       statusDelegatingSimple: count => `${count} 個執行中`,
       statusDelegatingAdvanced: count => `${count} 個子代理`,
-      statusBackgroundSimple: '執行中',
-      statusBackgroundAdvanced: '背景工作',
       popoverWorkingSimple: count => `正在撰寫回覆 · ${count} 個任務執行中`,
       popoverWorkingAdvanced: count => `正在撰寫回覆 · ${count} 個子代理執行中`,
       popoverDelegatingSimple: count => `正在收尾 · 剩餘 ${count} 個任務`,
@@ -430,11 +441,7 @@ export const zhHantChrome = {
       closeCommandCenter: '關閉命令中心',
       openCommandCenter: '開啟命令中心',
       showTerminal: '顯示終端機',
-      promptCacheLive: '快取有效',
-      promptCacheCold: '快取失效',
-      promptCacheLiveTitle: until => `提示快取有效至 ${until} — 下一則訊息會重用它，更便宜也更快開始`,
-      promptCacheColdTitle: '提示快取已失效 — 下一則訊息會以全價重新處理完整提示',
-      togglePromptCache: '提示快取',
+      promptCache: zhHantPromptCache,
       hideTerminal: '隱藏終端機',
       gateway: '閘道',
       backend: '後端',
@@ -570,8 +577,7 @@ export const zhHantChrome = {
     terminalGatewayRemoved: '已移除的閘道',
     terminalGatewayRemovedBody: '此終端機所在的閘道已被移除，無法重新開啟。請關閉此分頁。',
     terminalGatewayNoShellBody: '此閘道不提供 Shell 存取，此終端機無法重新開啟。請關閉此分頁。',
-    terminalGatewayTooOldBody:
-      '此閘道上的 Hermes 版本太舊，不支援遠端終端機。請在那裡更新 Hermes，然後開啟新的終端機。',
+    terminalGatewayTooOldBody: '此閘道上的 Hermes 版本太舊，不支援遠端終端機。請在那裡更新 Hermes，然後開啟新的終端機。',
     terminalGatewayUnresolvedBody: 'Desktop 無法載入已儲存的閘道，此終端機暫時無法開啟。載入完成後會自動開啟。',
     terminalDisconnectedBody: '終端機已中斷連線。按 Enter 啟動新的 shell；捲動記錄會保留。',
     addToChat: '新增至聊天'
@@ -584,6 +590,7 @@ export const zhHantChrome = {
     hideStripTab: title => `隱藏 ${title}`,
     lastTabKeptTitle: '保留最後一個分頁',
     resizePanes: '調整窗格大小',
+    closePane: '關閉窗格並保留分頁',
     lastTabKeptBody: '此區域至少需要一個可見分頁。請先顯示另一個分頁，或收合整個側邊欄。',
     toggleStripTab: title => `切換 ${title} 分頁`,
     minimize: '最小化',

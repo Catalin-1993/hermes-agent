@@ -1,13 +1,7 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import {
-  $titlebarAppActionsSide,
-  setTitlebarAppActionsSide,
-  showsOnRightEdge,
-  TITLEBAR_APP_ACTIONS_DEFAULT,
-  titlebarAppActionsClusterCounts
-} from './titlebar-app-actions'
+import { showsOnRightEdge, titlebarAppActionsClusterCounts } from './titlebar-app-actions'
 
 describe('titlebarAppActionsClusterCounts', () => {
   it('adds extras to the cluster they belong to', () => {
@@ -66,19 +60,6 @@ describe('showsOnRightEdge', () => {
   it('leaves app actions placed on the left to the left cluster', () => {
     expect(showsOnRightEdge('layout', 'left', true)).toBe(false)
     expect(showsOnRightEdge('hud', 'left', true)).toBe(false)
-  })
-})
-
-describe('$titlebarAppActionsSide', () => {
-  beforeEach(() => {
-    window.localStorage.clear()
-    setTitlebarAppActionsSide(TITLEBAR_APP_ACTIONS_DEFAULT)
-  })
-
-  it('persists left', () => {
-    setTitlebarAppActionsSide('left')
-    expect($titlebarAppActionsSide.get()).toBe('left')
-    expect(window.localStorage.getItem('hermes.desktop.titlebarAppActions')).toBe('left')
   })
 })
 

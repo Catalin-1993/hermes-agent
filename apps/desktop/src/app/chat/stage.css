@@ -96,9 +96,7 @@
 
 /* When a `chat.empty` plugin owns the empty stage, suppress core's landing
    greeting above the composer so the two never double-stack. */
-:root[data-shell='portal']
-  [data-chat-landing='true'][data-chat-empty-owned]
-  .discovery-landing-greeting {
+:root[data-shell='portal'] [data-chat-landing='true'][data-chat-empty-owned] .discovery-landing-greeting {
   display: none;
 }
 
@@ -141,9 +139,7 @@
   -webkit-app-region: no-drag;
 }
 
-:root[data-shell='portal']
-  :is([data-slot='portal-chat-bar-leading'], [data-slot='portal-chat-bar-tools'])
-  .portal-chrome-button {
+:root[data-shell='portal'] [data-slot='portal-chat-bar-tools'] .portal-chrome-button {
   inline-size: 1.75rem;
   block-size: 1.75rem;
 }

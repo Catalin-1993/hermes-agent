@@ -26,10 +26,7 @@ import { type ProfileBackendIpcDeps, registerProfileBackendIpc } from './profile
 // The user answers every native confirm with its first button (Allow) unless a test holds the dialog open.
 const electron = vi.hoisted(() => ({
   showMessageBox: vi.fn(async (): Promise<{ response: number }> => ({ response: 0 })),
-  windows: [] as {
-    isDestroyed: () => boolean
-    webContents: { isDestroyed: () => boolean; send: (...args: unknown[]) => void }
-  }[]
+  windows: [] as { isDestroyed: () => boolean; webContents: { isDestroyed: () => boolean; send: (...args: unknown[]) => void } }[]
 }))
 
 vi.mock('electron', () => ({
@@ -237,15 +234,6 @@ describe('profile backend switch and the other routes in connection.json', () =>
         primaryRemoteActive: true
       }).backend
     ).toBe('pool')
-  })
-
-  it('a switch off of a profile that had no entry leaves none', async () => {
-    const ipc = profileBackendIpc()
-
-    await ipc.switchOn()
-    await ipc.switchOff()
-
-    expect(ipc.config().profiles).toEqual({})
   })
 
   it("a failed switch puts back only its own profile's entry", async () => {

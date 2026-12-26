@@ -1,3 +1,4 @@
+import { arPromptCache } from './ar_prompt_cache'
 import type { TranslationOverrides } from './define-locale'
 
 export const arChrome = {
@@ -101,7 +102,7 @@ export const arChrome = {
       'composer.reasoningUp': 'رفع مستوى التفكير',
       'composer.reasoningDown': 'خفض مستوى التفكير',
       'view.toggleSidebar': 'تبديل الشريط الجانبي للجلسات',
-      'view.toggleRightSidebar': 'تبديل متصفح الملفات',
+      'view.toggleRightSidebar': 'تبديل الشريط الأيمن',
       'view.toggleReview': 'تبديل لوحة المراجعة',
       'view.showFiles': 'إظهار متصفح الملفات',
       'view.showBrowser': 'تبديل المتصفح',
@@ -266,7 +267,8 @@ export const arChrome = {
       reveal: 'إظهار في المجلد',
       copyPath: 'نسخ المسار',
       removeFromSidebar: 'إخفاء من الشريط الجانبي',
-      createdInPreviousContext: 'أُنشئ المشروع على الاتصال أو الملف الشخصي السابق. عُد إليه؛ لم يُكتب ملف IDEA.md.',
+      createdInPreviousContext:
+        'أُنشئ المشروع على الاتصال أو الملف الشخصي السابق. عُد إليه؛ لم يُكتب ملف IDEA.md.',
       hiddenFromSidebar: 'أُخفي من الشريط الجانبي',
       undoHide: 'تراجع',
       createFailed: 'تعذّر إنشاء المشروع',
@@ -310,6 +312,19 @@ export const arChrome = {
       reorder: label => `إعادة ترتيب ${label}`,
       toggle: (label, open) => `${open ? 'إظهار' : 'إخفاء'} جلسات ${label}`,
       showAllCount: count => `إظهار كل الجلسات (${count})`,
+      shareAgents: 'المشاركة مع الوكلاء…',
+      shareAgentsTitle: name => `مشاركة «${name}»`,
+      shareAgentsHint: 'اختر الوكلاء على هذا الجهاز الذين يمكنهم رؤية هذا المشروع.',
+      shareAgentsRequired: 'أبقِ وكيلًا واحدًا على الأقل مرتبطًا.',
+      shareAgentsSave: 'حفظ',
+      sharedWith: agents => `مشترك مع ${agents}`,
+      deleteSharedTitle: name => `حذف «${name}»؟`,
+      deleteSharedBody:
+        'هذا المشروع مشترك مع أكثر من وكيل. أزله من هذا الوكيل فقط، أو احذفه من كل الوكلاء.',
+      removeFromAgent: agent => `إزالة من ${agent}`,
+      deleteForAllAgents: 'حذف من كل الوكلاء',
+      createShareAgents: 'المشاركة مع الوكلاء',
+      createShareHint: 'اختياري — الوكلاء المحددون يرون هذا المشروع أيضًا.',
       back: 'كل المشاريع'
     },
     newSessionIn: label => `جلسة جديدة في ${label}`,
@@ -346,18 +361,14 @@ export const arChrome = {
       statusNeedsInput: 'يتطلب إدخالاً',
       statusDelegatingSimple: count => `${count} قيد التشغيل`,
       statusDelegatingAdvanced: count => `${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'}`,
-      statusBackgroundSimple: 'قيد التشغيل',
-      statusBackgroundAdvanced: 'مهمة خلفية',
       popoverWorkingSimple: count => `جارٍ كتابة الرد · ${count} ${count === 1 ? 'مهمة' : 'مهام'} قيد التشغيل`,
-      popoverWorkingAdvanced: count =>
-        `جارٍ كتابة الرد · ${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'} قيد التشغيل`,
+      popoverWorkingAdvanced: count => `جارٍ كتابة الرد · ${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'} قيد التشغيل`,
       popoverDelegatingSimple: count => `قيد الإنهاء · متبقي ${count}`,
       popoverDelegatingAdvanced: count => `${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'} قيد التشغيل`,
       taskStatusRunning: 'قيد التشغيل',
       taskStatusDone: 'تم',
       srDelegatingSimple: count => `الرد جاهز، ولا تزال ${count} ${count === 1 ? 'مهمة' : 'مهام'} قيد التشغيل`,
-      srDelegatingAdvanced: count =>
-        `الرد جاهز، ولا يزال ${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'} قيد التشغيل`,
+      srDelegatingAdvanced: count => `الرد جاهز، ولا يزال ${count} ${count === 1 ? 'وكيل فرعي' : 'وكلاء فرعيين'} قيد التشغيل`,
       srAllTasksDoneSimple: 'اكتملت جميع المهام',
       srAllTasksDoneAdvanced: 'اكتمل جميع الوكلاء الفرعيين',
       rollupNeedsYou: count => `${count} بانتظارك`,
@@ -433,8 +444,7 @@ export const arChrome = {
       poolUnknown: 'بيانات الاستخدام غير متاحة',
       sessionExpired: 'انتهت صلاحية الجلسة',
       sessionExpiredDetail: 'انتهت صلاحية جلستك. أعِد الاتصال للمتابعة.',
-      signInExpired: (provider: string) =>
-        provider ? `انتهت صلاحية تسجيل الدخول إلى ${provider}` : 'انتهت صلاحية تسجيل الدخول',
+      signInExpired: (provider: string) => (provider ? `انتهت صلاحية تسجيل الدخول إلى ${provider}` : 'انتهت صلاحية تسجيل الدخول'),
       poolUnavailable: 'سجّل الدخول مجددًا',
       usageTip: (provider: string) => `${provider} يقترب من حد الاستخدام.`,
       usageWindow: (label: string, percent: number, time: null | string) =>
@@ -519,12 +529,7 @@ export const arChrome = {
       closeCommandCenter: 'إغلاق مركز الأوامر',
       openCommandCenter: 'فتح مركز الأوامر',
       showTerminal: 'إظهار الطرفية',
-      promptCacheLive: 'الذاكرة المؤقتة نشطة',
-      promptCacheCold: 'الذاكرة المؤقتة باردة',
-      promptCacheLiveTitle: until =>
-        `تبقى ذاكرة الموجّه المؤقتة نشطة حتى ${until} — رسالتك التالية تعيد استخدامها فتكلّف أقل وتبدأ أسرع`,
-      promptCacheColdTitle: 'ذاكرة الموجّه المؤقتة باردة — رسالتك التالية ستعيد معالجة الموجّه كاملًا بالسعر الكامل',
-      togglePromptCache: 'ذاكرة الموجّه المؤقتة',
+      promptCache: arPromptCache,
       hideTerminal: 'إخفاء الطرفية',
       gateway: 'البوابة',
       backend: 'الخلفية',
@@ -631,10 +636,8 @@ export const arChrome = {
       'حُذفت البوابة التي كانت تعمل عليها هذه الطرفية، لذا لا يمكن إعادة فتحها. أغلق علامة التبويب هذه.',
     terminalGatewayNoShellBody:
       'لا توفر هذه البوابة وصولاً إلى الصدفة، لذا لا يمكن إعادة فتح هذه الطرفية. أغلق علامة التبويب هذه.',
-    terminalGatewayTooOldBody:
-      'إصدار Hermes على هذه البوابة قديم جدًا ولا يدعم الطرفيات البعيدة. حدّث Hermes هناك، ثم افتح طرفية جديدة.',
-    terminalGatewayUnresolvedBody:
-      'تعذّر على Desktop تحميل البوابات المحفوظة، لذا لا يمكن فتح هذه الطرفية بعد. ستُفتح بمجرد تحميلها.',
+    terminalGatewayTooOldBody: 'إصدار Hermes على هذه البوابة قديم جدًا ولا يدعم الطرفيات البعيدة. حدّث Hermes هناك، ثم افتح طرفية جديدة.',
+    terminalGatewayUnresolvedBody: 'تعذّر على Desktop تحميل البوابات المحفوظة، لذا لا يمكن فتح هذه الطرفية بعد. ستُفتح بمجرد تحميلها.',
     terminalDisconnectedBody: 'انقطع اتصال الطرفية. اضغط Enter لبدء صدفة جديدة؛ يُحفظ سجل التمرير.',
     addToChat: 'إضافة للمحادثة'
   },
@@ -646,6 +649,7 @@ export const arChrome = {
     zoneMenuLabel: title => `خيارات المنطقة لـ ${title}`,
     lastTabKeptTitle: 'يبقى آخر تبويب',
     resizePanes: 'تغيير حجم الأجزاء',
+    closePane: 'إغلاق الجزء والاحتفاظ بعلامات التبويب',
     lastTabKeptBody:
       'تحتاج هذه المنطقة إلى تبويب مرئي واحد على الأقل. أظهر تبويبا آخر أولا، أو اطو الشريط الجانبي بأكمله.',
     toggleStripTab: title => `تبديل تبويب ${title}`,

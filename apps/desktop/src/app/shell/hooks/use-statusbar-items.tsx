@@ -22,7 +22,18 @@ import { GlyphSpinner } from '@/components/ui/glyph-spinner'
 import type { DesktopUpdateStatus } from '@/global'
 import { type Translations, useI18n } from '@/i18n'
 import { statusBarGatewayHealth } from '@/lib/gateway-health-pill'
-import { Activity, AlertCircle, Clock, Command, Globe, Hash, Layers3, Loader2, Terminal, Zap } from '@/lib/icons'
+import {
+  Activity,
+  AlertCircle,
+  Clock,
+  Command,
+  Globe,
+  Hash,
+  Layers3,
+  Loader2,
+  Terminal,
+  Zap
+} from '@/lib/icons'
 import { modelOptionsQueryKey } from '@/lib/model-options'
 import { planGaugeFromPlanUsage } from '@/lib/plan-gauge'
 import { queryClient } from '@/lib/query-client'
@@ -52,7 +63,8 @@ import {
   $sessions,
   $sessionStartedAt,
   $tileSessionFocusStartedAt,
-  $turnStartedAt
+  $turnStartedAt,
+  idsShareLineage
 } from '@/store/session'
 import { $focusedStoredSessionId } from '@/store/session-focus'
 import { $focusedRuntimeId, $focusedSessionState, $sessionTiles } from '@/store/session-states'
@@ -304,6 +316,9 @@ export function useStatusbarItems({
   // bail-out key on its own.
   const focusedUsage = useStoreSelector($focusedSessionState, state => state?.usage ?? null)
 
+  // Selection can lead the runtime handoff: the context meter must not describe the previous chat during that gap.
+  const focusedStateStoredId = useStoreSelector($focusedSessionState, state => state?.storedSessionId?.trim() || null)
+
   const selectedStoredSessionId = useStore($selectedStoredSessionId)
   const primaryFocused = !focusedStoredSessionId || focusedStoredSessionId === selectedStoredSessionId
 
@@ -318,6 +333,16 @@ export function useStatusbarItems({
 
   // A tile's stored row supplies the cold/fallback session-start when no focused runtime value is available.
   const { focusedRowStartedAt } = useFocusedSessionRow(focusedStoredSessionId)
+
+  // Select the answer, so a session-list write only re-renders when it actually flips, not on every title or archive
+  // refresh of an unrelated row.
+  const runtimeBelongsToFocus = useStoreSelector(
+    $sessions,
+    sessions =>
+      !focusedStoredSessionId ||
+      !focusedStateStoredId ||
+      idsShareLineage(focusedStoredSessionId, focusedStateStoredId, sessions)
+  )
 
   const sessionStartedAt = resolveSessionTimerSince({
     focusedStoredSessionId,
@@ -335,45 +360,39 @@ export function useStatusbarItems({
   // screen. Gated on the gauge being shown — the bar itself is unmounted while
   // toggled off, so this covers the rest.
   const contextItemHidden = useStore($statusbarHiddenIds).includes('context-usage')
+  const contextSessionId = runtimeBelongsToFocus ? activeSessionId : null
 
   const { breakdown: contextBreakdown, loading: contextBreakdownLoading } = useContextBreakdown({
     busy,
     compressions: currentUsage.compressions,
     enabled: !contextItemHidden,
     requestGateway,
-    sessionId: activeSessionId
+    sessionId: contextSessionId
   })
 
-  const compactConversation = useCompactConversation({ busy, sessionId: activeSessionId })
+  const compactConversation = useCompactConversation({ busy, sessionId: contextSessionId })
 
-  // The breakdown wins whenever we have one, for two reasons: it reports the
-  // MEASURED occupancy once the backend has it (falling back to the estimate
-  // only before that), and it is keyed to the session it describes. The global
-  // `$currentUsage` is neither — a resumed session reports no context fields,
-  // and the store merges rather than replaces, so the PREVIOUS session's gauge
-  // numbers survive the switch. Mid-turn useContextBreakdown returns null (the
-  // snapshot is pre-turn), so the streamed usage carries the gauge.
-  //
-  // An agentless breakdown (no resident agent) knows no window: it carries
-  // categories for the popover but zeroed header figures. The header then
-  // stays this session's own streamed reading — never the merged global,
-  // which can still hold the previous session's numbers.
+  // Stored totals merge into `$currentUsage` and can leave another chat's
+  // context fields behind. Only the focused runtime can bridge a pending
+  // breakdown or a live turn. An agentless breakdown still sizes the prompt,
+  // but its zeroed window must not displace a real reading.
   const gaugeUsage = useMemo<UsageStats>(() => {
-    if (!contextBreakdown) {
-      return currentUsage
+    const live = (contextSessionId && focusedUsage) || EMPTY_USAGE
+
+    if (!contextBreakdown || (!contextBreakdown.context_max && live.context_used)) {
+      return live
     }
 
-    const reading = contextBreakdown.context_max > 0 ? contextBreakdown : (focusedUsage ?? EMPTY_USAGE)
+    const estimateOnly = !contextBreakdown.context_max && !contextBreakdown.context_used
 
     return {
-      ...currentUsage,
-      context_estimated: reading.context_estimated,
-      context_source: reading.context_source,
-      context_max: reading.context_max,
-      context_percent: reading.context_percent,
-      context_used: reading.context_used
+      ...EMPTY_USAGE,
+      ...contextBreakdown,
+      compressions: currentUsage.compressions,
+      context_estimated: estimateOnly || contextBreakdown.context_estimated,
+      context_used: estimateOnly ? contextBreakdown.estimated_total : contextBreakdown.context_used
     }
-  }, [contextBreakdown, currentUsage, focusedUsage])
+  }, [contextBreakdown, contextSessionId, currentUsage.compressions, focusedUsage])
 
   const contextUsage = useMemo(() => usageContextLabel(gaugeUsage), [gaugeUsage])
   const contextBar = useMemo(() => contextBarLabel(gaugeUsage), [gaugeUsage])
@@ -407,10 +426,12 @@ export function useStatusbarItems({
       return JSON.stringify(modelOptionsQueryKey(profile, activeSessionId, owner))
     }
   )
-  const cachedModelOptions = useSyncExternalStore(subscribeQueryCache, () =>
-    focusedStoredSessionId && !activeSessionId
-      ? undefined
-      : queryClient.getQueryData<ModelOptionsResult>(JSON.parse(focusedCatalogKey) as unknown[])
+  const cachedModelOptions = useSyncExternalStore(
+    subscribeQueryCache,
+    () =>
+      focusedStoredSessionId && !activeSessionId
+        ? undefined
+        : queryClient.getQueryData<ModelOptionsResult>(JSON.parse(focusedCatalogKey) as unknown[])
   )
   const accountPlanGauge = useMemo(
     () => planGaugeFromPlanUsage(cachedModelOptions?.providers.find(provider => provider.slug === 'nous')?.plan_usage),
@@ -421,7 +442,7 @@ export function useStatusbarItems({
   const tokensPerSecond = tokensPerSecondLabel(currentUsage)
 
   const systemResourcesItem = useSystemResourcesStatusbarItem()
-  const promptCacheItem = usePromptCacheStatusbarItem(currentUsage.cache_warm_until)
+  const promptCacheItem = usePromptCacheStatusbarItem(currentUsage.cache_warm_until, currentUsage.cache_miss)
 
   const gatewayMenuContent = useMemo(
     () => (close: () => void) => (
@@ -754,7 +775,12 @@ export function useStatusbarItems({
       },
       {
         // Window plans only: today's allowance (else the one that binds) at a glance; opens Billing.
-        className: planUsed >= 0.8 ? 'text-ds-danger' : planUsed >= 0.5 ? 'text-ds-warning' : undefined,
+        className:
+          planUsed >= 0.8
+            ? 'text-ds-danger'
+            : planUsed >= 0.5
+              ? 'text-ds-warning'
+              : undefined,
         hidden: !planGauge,
         icon: <Activity className="size-3" />,
         id: 'plan-usage',

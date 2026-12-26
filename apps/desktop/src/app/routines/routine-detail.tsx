@@ -16,6 +16,7 @@ import { PageCard } from '../redesign/page-section'
 
 import {
   deliveryTargets,
+  nextRunIsExternal,
   routineConversation,
   routinePaused,
   routineSpent,
@@ -79,7 +80,10 @@ export function RoutineDetail({ actions, job, onBack, onOpenSession, source }: R
         badge={<StatusChip status={routineStatus(job, live)} />}
         breadcrumb={
           <PageBreadcrumb
-            items={[onBack ? { label: t.cron.title, onClick: onBack } : { label: t.cron.title }, { label: title }]}
+            items={[
+              onBack ? { label: t.cron.title, onClick: onBack } : { label: t.cron.title },
+              { label: title }
+            ]}
             label={t.cron.title}
           />
         }
@@ -212,10 +216,10 @@ function RoutineSummary({ job, onOpenSession, source }: Pick<RoutineDetailProps,
     <KeptConversation job={job} key="conversation" onOpenSession={onOpenSession} source={source} />
   ]
 
-  const facts: [string, ReactNode][] = [
+  const facts: [string, ReactNode, string?][] = [
     [copy.frequency, describeSchedule(job.schedule, words, job.next_run_at)],
     [copy.lastRan, job.last_run_at ? capitalized(formatMoment(job.last_run_at, locale), locale) : copy.notRunYet],
-    [copy.nextRunLabel, next],
+    [copy.nextRunLabel, next, nextRunIsExternal(job) ? copy.externalSchedulerHint : undefined],
     ...(kept ? [conversation] : []),
     // With a conversation of its own, "kept in Runs only" would be untrue: name the other places, if any.
     ...(kept && !deliveryTargets(job.deliver).length ? [] : [results])
@@ -233,10 +237,13 @@ function RoutineSummary({ job, onOpenSession, source }: Pick<RoutineDetailProps,
         )}
       </div>
       <dl className="routines-summary-facts">
-        {facts.map(([label, value]) => (
-          <div key={label}>
+        {facts.map(([label, value, note], index) => (
+          <div key={index}>
             <dt>{label}</dt>
-            <dd>{value}</dd>
+            <dd>
+              {value}
+              {note && <p className="routines-field-note">{note}</p>}
+            </dd>
           </div>
         ))}
       </dl>

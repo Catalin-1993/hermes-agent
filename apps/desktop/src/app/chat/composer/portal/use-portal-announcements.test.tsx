@@ -128,4 +128,5 @@ describe('usePortalAnnouncements', () => {
 
     expect(lastAnnouncement()).toBe('notes.txt added')
   })
+
 })

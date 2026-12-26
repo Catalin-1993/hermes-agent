@@ -97,12 +97,7 @@ function respondWith(handler: (call: RelayCall) => unknown) {
 
   ;(hostMock.requestProfile as ReturnType<typeof vi.fn>).mockImplementation(
     async (target: ProfileRoute, method: string, params: Record<string, unknown>) => {
-      const call = {
-        connectionId: target.connectionId,
-        method,
-        params: structuredClone(params ?? {}),
-        route: structuredClone(target)
-      }
+      const call = { connectionId: target.connectionId, method, params: structuredClone(params ?? {}), route: structuredClone(target) }
 
       calls.push(call)
 
@@ -166,6 +161,7 @@ beforeEach(() => {
   hostMock.requestProfile = vi.fn(async () => ({}))
   hostMock.retainProfileSocket = vi.fn(() => vi.fn())
   delete hostMock.connections
+  delete hostMock.relayOwnerId
 })
 
 afterEach(() => {
@@ -203,45 +199,6 @@ describe('push-notified drain (#93091)', () => {
     expect(calls.filter(call => call.method === 'bot_relay.outbox.drain')).toHaveLength(4)
 
     stopBotRelay()
-  })
-
-  it('keeps the interval poll as a BACKSTOP only when the shell cannot signal work', async () => {
-    // The poll was 4s back when it WAS the delivery path — which (before
-    // route retention) meant a fresh WebSocket dial + teardown per connection
-    // every 4s. With the push door, an idle tick must not open a socket.
-    // Shells that cannot broadcast pending mail still poll.
-    const calls = respondWith(() => ({ envelopes: [] }))
-    const { startBotRelay, stopBotRelay } = await loadRelay()
-
-    startBotRelay()
-    // The first tick asks each route once (#147756: a claim left by an earlier
-    // Desktop is announced by nothing). Idle cost is what follows it.
-    await vi.advanceTimersByTimeAsync(RELAY_DRAIN_INTERVAL_MS)
-    expect(calls.filter(call => call.method === 'bot_relay.outbox.drain').map(call => call.connectionId)).toEqual(['a', 'b'])
-    calls.length = 0
-
-    await vi.advanceTimersByTimeAsync(RELAY_DRAIN_INTERVAL_MS - 1000)
-
-    expect(calls.filter(call => call.method === 'bot_relay.outbox.drain')).toHaveLength(0)
-
-    await vi.advanceTimersByTimeAsync(2000)
-
-    expect(calls.filter(call => call.method === 'bot_relay.outbox.drain')).toHaveLength(0)
-
-    stopBotRelay()
-
-    hostMock.onEvent = undefined
-    calls.length = 0
-    const legacy = await loadRelay()
-
-    legacy.startBotRelay()
-    await vi.advanceTimersByTimeAsync(0)
-    calls.length = 0
-    await vi.advanceTimersByTimeAsync(RELAY_DRAIN_INTERVAL_MS)
-
-    expect(calls.filter(call => call.method === 'bot_relay.outbox.drain')).toHaveLength(2)
-
-    legacy.stopBotRelay()
   })
 
   it('re-schedules a push that raced an in-flight drain instead of dropping it', async () => {
@@ -304,7 +261,7 @@ describe('push-notified drain (#93091)', () => {
     expect(calls).toHaveLength(0)
   })
 
-  it('feature-detects the event door and disposes its subscription', async () => {
+  it('subscribes to the outbox event and disposes the subscription on stop', async () => {
     const unsubscribe = vi.fn()
 
     hostMock.onEvent = vi.fn(() => unsubscribe)
@@ -316,13 +273,6 @@ describe('push-notified drain (#93091)', () => {
 
     stopBotRelay()
     expect(unsubscribe).toHaveBeenCalledTimes(1)
-
-    // An older shell has no event door at all; the relay still starts.
-    hostMock.onEvent = undefined
-    const legacy = await loadRelay()
-
-    expect(() => legacy.startBotRelay()).not.toThrow()
-    legacy.stopBotRelay()
   })
 })
 
@@ -399,12 +349,7 @@ describe('relay-route socket retention (#93594)', () => {
     // route, since each profile home holds its own roster; the local source is never polled.
     // Two profiles of one connection are not peers: no profiles.list, nothing pinned.
     expect(calls).toEqual([
-      {
-        connectionId: 'remote-primary',
-        method: 'bot_relay.roster.sync',
-        params: { agents: [] },
-        route: route('remote-primary', { primary: true })
-      },
+      { connectionId: 'remote-primary', method: 'bot_relay.roster.sync', params: { agents: [] }, route: route('remote-primary', { primary: true }) },
       {
         connectionId: 'remote-primary',
         method: 'bot_relay.roster.sync',
@@ -534,19 +479,6 @@ describe('relay-route socket retention (#93594)', () => {
     await pushAndSettle()
 
     expect(pins.every(pin => pin.released)).toBe(true)
-
-    stopBotRelay()
-  })
-
-  it('is feature-detected: an older shell without the door is a no-op', async () => {
-    hostMock.retainProfileSocket = undefined
-
-    respondWith(() => ({ envelopes: [] }))
-
-    const { startBotRelay, stopBotRelay } = await loadRelay()
-
-    startBotRelay()
-    await expect(pushAndSettle()).resolves.toBeUndefined()
 
     stopBotRelay()
   })
@@ -793,6 +725,142 @@ describe('the roster loop pushes the OTHER connections’ agents', () => {
     stopBotRelay()
   })
 
+  it.each([
+    [true, 'f'.repeat(32)],
+    [false, undefined]
+  ])('tells each gateway which Desktop is publishing (registry door: %s)', async (hasDoor, expected) => {
+    // Several Desktops can hold a line to one gateway, and each names its own machine `local`, so
+    // a roster row and an envelope mean nothing without the Desktop they belong to: the gateway
+    // keeps a roster per publisher and hands a Desktop only the envelopes it addressed. A shell
+    // without the door sends nothing and keeps the single-Desktop behaviour.
+    if (hasDoor) {
+      hostMock.relayOwnerId = vi.fn(async () => 'f'.repeat(32))
+    } else {
+      delete hostMock.relayOwnerId
+    }
+
+    const calls = respondWith(call =>
+      call.method === 'profiles.list' ? { profiles: [{ name: call.connectionId }] } : { envelopes: [] }
+    )
+
+    const { startBotRelay, stopBotRelay } = await loadRelay()
+
+    startBotRelay()
+    await vi.advanceTimersByTimeAsync(0)
+    await pushAndSettle()
+
+    const sync = calls.find(call => call.method === 'bot_relay.roster.sync')!
+    const drain = calls.find(call => call.method === 'bot_relay.outbox.drain')!
+
+    expect(sync.params.desktop).toBe(expected)
+    expect(drain.params.desktop).toBe(expected)
+
+    stopBotRelay()
+  })
+
+  it('names this Desktop on the roster-clearing push, or the gateway keeps the departed machine', async () => {
+    // A gateway replaces only the calling Desktop's rows, so an unnamed clear would leave them.
+    hostMock.relayOwnerId = vi.fn(async () => 'f'.repeat(32))
+    hostMock.profileRoutes = vi.fn(async () => [route('a')])
+
+    const calls = respondWith(() => ({}))
+    const { startBotRelay, stopBotRelay } = await loadRelay()
+
+    startBotRelay()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(calls.map(call => call.params)).toEqual([{ agents: [], desktop: 'f'.repeat(32) }])
+
+    stopBotRelay()
+  })
+
+  it.each([
+    [4000, undefined],
+    [4001, { reason: 'invalid_params' }]
+  ])('asks a gateway that predates the identity without it, from its first refusal on (%s)', async (code, data) => {
+    // Remote machines update on their own schedule, and their params are a closed set: the
+    // unknown key is refused (4000 on the legacy door, 4001 on the session authority's), and a
+    // swallowed refusal would stop the relay to that machine.
+    hostMock.relayOwnerId = vi.fn(async () => 'f'.repeat(32))
+
+    const calls = respondWith(call => {
+      if (call.connectionId === 'a' && 'desktop' in call.params) {
+        throw Object.assign(new Error('invalid params'), { code, data })
+      }
+
+      return call.method === 'profiles.list' ? { profiles: [{ name: call.connectionId }] } : { envelopes: [] }
+    })
+
+    const { startBotRelay, stopBotRelay } = await loadRelay()
+
+    startBotRelay()
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    const named = (connectionId: string) =>
+      calls
+        .filter(call => call.method === 'bot_relay.roster.sync' && call.connectionId === connectionId)
+        .map(call => call.params.desktop)
+
+    expect(named('a')).toEqual(['f'.repeat(32), undefined, undefined])
+    expect(named('b')).toEqual(['f'.repeat(32), 'f'.repeat(32)])
+
+    stopBotRelay()
+  })
+
+  it('keeps naming itself to a gateway that refused for another reason', async () => {
+    // The session authority answers 4001 for a profile that is still starting, too. Dropping the
+    // identity then would leave this Desktop's own envelopes unclaimed once the profile is up.
+    hostMock.relayOwnerId = vi.fn(async () => 'f'.repeat(32))
+
+    let refusals = 1
+
+    const calls = respondWith(call => {
+      if (call.method === 'bot_relay.roster.sync' && call.connectionId === 'a' && refusals-- > 0) {
+        throw Object.assign(new Error('runtime_draining'), { code: 4001, data: { reason: 'runtime_draining' } })
+      }
+
+      return call.method === 'profiles.list' ? { profiles: [{ name: call.connectionId }] } : { envelopes: [] }
+    })
+
+    const { startBotRelay, stopBotRelay } = await loadRelay()
+
+    startBotRelay()
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(
+      calls
+        .filter(call => call.method === 'bot_relay.roster.sync' && call.connectionId === 'a')
+        .map(call => call.params.desktop)
+    ).toEqual(['f'.repeat(32), 'f'.repeat(32)])
+
+    stopBotRelay()
+  })
+
+  it('tells peers which machine each row reaches, without passing its install id around', async () => {
+    // Two Desktops that register one machine publish the same hash, so a gateway shows it once.
+    const calls = respondWith(call =>
+      call.method === 'profiles.list' ? { install_id: 'install-of-' + call.connectionId, profiles: [{ name: 'p' }] } : {}
+    )
+
+    const { startBotRelay, stopBotRelay } = await loadRelay()
+
+    startBotRelay()
+    // The digest settles off the fake clock, so wait for the pushes themselves.
+    await vi.waitFor(() => expect(calls.filter(call => call.method === 'bot_relay.roster.sync')).toHaveLength(2))
+
+    const install = (to: string) =>
+      (calls.find(call => call.method === 'bot_relay.roster.sync' && call.connectionId === to)!.params.agents as any[])[0]
+        .install
+
+    expect(install('a')).toMatch(/^[0-9a-f]{32}$/)
+    expect(install('a')).not.toBe(install('b'))
+    expect(JSON.stringify(calls.filter(call => call.method === 'bot_relay.roster.sync'))).not.toContain('install-of-')
+
+    stopBotRelay()
+  })
+
   it('drops the cached rows of a connection that genuinely disconnected', async () => {
     const calls = respondWith(call =>
       call.method === 'profiles.list' ? { profiles: [{ name: call.connectionId }] } : {}
@@ -811,27 +879,6 @@ describe('the roster loop pushes the OTHER connections’ agents', () => {
     const pushedToA = calls.find(call => call.method === 'bot_relay.roster.sync' && call.connectionId === 'a')
 
     expect(pushedToA?.params.agents).toEqual([expect.objectContaining({ profile: 'c' })])
-
-    stopBotRelay()
-  })
-
-  it('with a single connection it only clears that gateway’s remote roster — there is no peer to relay to', async () => {
-    // The one call is the clear: the gateway may still hold a roster pushed
-    // while a second machine was registered (see 'forgets a machine that left').
-    hostMock.profileRoutes = vi.fn(async () => [route('a')])
-
-    const calls = respondWith(() => ({}))
-    const { startBotRelay, stopBotRelay } = await loadRelay()
-
-    startBotRelay()
-    await vi.advanceTimersByTimeAsync(0)
-
-    expect(calls).toEqual([
-      expect.objectContaining({ connectionId: 'a', method: 'bot_relay.roster.sync', params: { agents: [] } })
-    ])
-
-    await vi.advanceTimersByTimeAsync(60_000)
-    expect(calls).toHaveLength(1)
 
     stopBotRelay()
   })
@@ -909,25 +956,17 @@ describe('the drain loop wires drain → deliver → reply', () => {
     hostMock.profileRoutes = vi.fn(async () => [route('a'), ops, route('b')])
 
     const calls = respondWith(call => {
-      if (call.method === 'bot_relay.outbox.drain') {
-        return { envelopes: call.route.profile === 'ops' ? [envelope] : [] }
-      }
+      if (call.method === 'bot_relay.outbox.drain') {return { envelopes: call.route.profile === 'ops' ? [envelope] : [] }}
 
-      if (call.method === 'bot_relay.deliver') {
-        return { status: 'settled', delivery_id: envelope.id, admission_id: 'admission', reply: 'isolated' }
-      }
+      if (call.method === 'bot_relay.deliver') {return {status: 'settled', delivery_id: envelope.id, admission_id: 'admission', reply: 'isolated'}}
 
       return {}
     })
 
-    const { startBotRelay, stopBotRelay } = await loadRelay()
+    const {startBotRelay, stopBotRelay} = await loadRelay()
     startBotRelay()
     await pushAndSettle()
-    expect(calls.find(call => call.method === 'bot_relay.deliver')?.route).toEqual({
-      ...route('b'),
-      profile: 'ops',
-      targetProfile: 'ops'
-    })
+    expect(calls.find(call => call.method === 'bot_relay.deliver')?.route).toEqual({...route('b'), profile: 'ops', targetProfile: 'ops'})
     expect(calls.find(call => call.method === 'bot_relay.reply')?.route).toEqual(ops)
     stopBotRelay()
   })
@@ -938,9 +977,7 @@ describe('the drain loop wires drain → deliver → reply', () => {
 
     const calls = respondWith(call => {
       if (call.method === 'bot_relay.outbox.drain') {
-        if (call.connectionId !== 'a' || drained) {
-          return { envelopes: [] }
-        }
+        if (call.connectionId !== 'a' || drained) {return { envelopes: [] }}
         drained = true
 
         return { envelopes: [envelope] }
@@ -951,16 +988,10 @@ describe('the drain loop wires drain → deliver → reply', () => {
       if (call.method === 'bot_relay.deliver') {
         attempts += 1
 
-        if (attempts === 1) {
-          throw new Error('socket lost after commit')
-        }
+        if (attempts === 1) {throw new Error('socket lost after commit')}
 
-        return {
-          status: attempts === 2 ? 'queued' : 'settled',
-          delivery_id: envelope.id,
-          admission_id: 'exact-admission',
-          reply: attempts === 2 ? '' : 'exact reply'
-        }
+        return { status: attempts === 2 ? 'queued' : 'settled', delivery_id: envelope.id,
+          admission_id: 'exact-admission', reply: attempts === 2 ? '' : 'exact reply' }
       }
 
       return {}
@@ -976,10 +1007,7 @@ describe('the drain loop wires drain → deliver → reply', () => {
     const deliveries = calls.filter(call => call.method === 'bot_relay.deliver')
     expect(deliveries).toHaveLength(3)
     expect(deliveries.every(call => call.params.id === envelope.id)).toBe(true)
-    expect(calls.find(call => call.method === 'bot_relay.reply')?.params).toEqual({
-      id: envelope.id,
-      reply: 'exact reply'
-    })
+    expect(calls.find(call => call.method === 'bot_relay.reply')?.params).toEqual({id: envelope.id, reply: 'exact reply'})
     stopBotRelay()
   })
 
@@ -987,19 +1015,11 @@ describe('the drain loop wires drain → deliver → reply', () => {
     // A same-id resend after the FIFO refused the delivery (nothing committed) answers the
     // declared refused result: terminal, so the refusal reaches the sender instead of staying retained.
     const calls = respondWith(call => {
-      if (call.method === 'bot_relay.outbox.drain') {
-        return { envelopes: call.connectionId === 'a' ? [envelope] : [] }
-      }
+      if (call.method === 'bot_relay.outbox.drain') {return { envelopes: call.connectionId === 'a' ? [envelope] : [] }}
 
       if (call.method === 'bot_relay.deliver') {
-        return {
-          status: 'failed',
-          refused: true,
-          delivery_id: envelope.id,
-          error: 'Bot Chat delivery refused',
-          reason: 'agent_blocked',
-          reply: ''
-        }
+        return { status: 'failed', refused: true, delivery_id: envelope.id, error: 'Bot Chat delivery refused',
+          reason: 'agent_blocked', reply: '' }
       }
 
       return {}
@@ -1009,9 +1029,7 @@ describe('the drain loop wires drain → deliver → reply', () => {
     startBotRelay()
     await pushAndSettle()
     expect(calls.find(call => call.method === 'bot_relay.reply')?.params).toEqual({
-      id: envelope.id,
-      error: 'Bot Chat delivery refused',
-      reason: 'agent_blocked'
+      id: envelope.id, error: 'Bot Chat delivery refused', reason: 'agent_blocked'
     })
     stopBotRelay()
   })
@@ -1053,13 +1071,9 @@ describe('the drain loop wires drain → deliver → reply', () => {
 
   it('retains an answer with neither an admission nor a refusal', async () => {
     const calls = respondWith(call => {
-      if (call.method === 'bot_relay.outbox.drain') {
-        return { envelopes: call.connectionId === 'a' ? [envelope] : [] }
-      }
+      if (call.method === 'bot_relay.outbox.drain') {return { envelopes: call.connectionId === 'a' ? [envelope] : [] }}
 
-      if (call.method === 'bot_relay.deliver') {
-        return { status: 'failed', delivery_id: envelope.id, error: 'lost' }
-      }
+      if (call.method === 'bot_relay.deliver') {return { status: 'failed', delivery_id: envelope.id, error: 'lost' }}
 
       return {}
     })
@@ -1355,20 +1369,10 @@ describe('the drain loop does not let one delivery hold every other gateway’s 
   // and the sender's waiter is finite.
   type RelayEnvelopeFixture = { id: string; message: string; target_connection: string; target_profile: string }
   const toB: RelayEnvelopeFixture = { id: 'env-1', message: 'long job', target_connection: 'b', target_profile: 'ops' }
-  const toA: RelayEnvelopeFixture = {
-    id: 'env-2',
-    message: 'quick one',
-    target_connection: 'a',
-    target_profile: 'default'
-  }
+  const toA: RelayEnvelopeFixture = { id: 'env-2', message: 'quick one', target_connection: 'a', target_profile: 'default' }
   // Canonical `bot_relay.deliver` answers carry the exact delivery identity;
   // a reply without it is retained for recovery, never ACKed to the sender.
-  const settled = (id: string, reply: string) => ({
-    status: 'settled',
-    delivery_id: id,
-    admission_id: `adm-${id}`,
-    reply
-  })
+  const settled = (id: string, reply: string) => ({ status: 'settled', delivery_id: id, admission_id: `adm-${id}`, reply })
 
   it('claims every outbox first and delivers to different targets concurrently', async () => {
     let releaseB!: (value: { reply: string }) => void

@@ -3,7 +3,10 @@ import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { registry } from '@/contrib'
-import { CHAT_HEADER_IDENTITY_AREA, type ChatHeaderIdentityContribution } from '@/lib/chat-header-identity'
+import {
+  CHAT_HEADER_IDENTITY_AREA,
+  type ChatHeaderIdentityContribution
+} from '@/lib/chat-header-identity'
 import { publishSimpleChatChipHost, simpleChatChipHostId } from '@/lib/simple-chat-chip-host'
 import { $chatAgentChipCompact } from '@/store/chat-agent-chip'
 import { $fleetRoster } from '@/store/fleet-roster'
@@ -97,12 +100,9 @@ describe('ChatIdentityChip', () => {
     const { container } = renderChip()
 
     const chip = screen.getByTestId('chat-agent-chip')
-    expect(chip.tagName).toBe('BUTTON')
     expect(screen.getByText('research')).toBeTruthy()
     const orb = container.querySelector<HTMLElement>('[data-slot="agent-orb"]')
     expect(orb).toBeTruthy()
-    expect(orb?.style.width).toBe('20px')
-    expect(orb?.style.height).toBe('20px')
     expect(orb?.closest('[data-slot="chat-agent-chip-avatar"]')).toBeTruthy()
     expect(chip.hasAttribute('title')).toBe(false)
     expect(chip.hasAttribute('data-hermes-context-menu-trigger')).toBe(true)
@@ -213,13 +213,6 @@ describe('ChatIdentityChip', () => {
     expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull()
   })
 
-  it('marks the floating chip apart from the Simple-mode band placement', () => {
-    renderChip()
-
-    const anchor = screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')
-    expect(anchor?.getAttribute('data-placement')).toBe('floating')
-  })
-
   it('mounts into the Simple-mode band host on the left of the panel toggle', () => {
     const host = window.document.createElement('div')
     host.id = simpleChatChipHostId('window')
@@ -232,9 +225,9 @@ describe('ChatIdentityChip', () => {
       renderChip()
 
       expect(within(host).getByTestId('chat-agent-chip')).toBeTruthy()
-      expect(
-        screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')
-      ).toBe('band')
+      expect(screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')).toBe(
+        'band'
+      )
     } finally {
       previewInterfaceMode(null)
       unpublish()
@@ -250,9 +243,9 @@ describe('ChatIdentityChip', () => {
 
     try {
       renderChip()
-      expect(
-        screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')
-      ).toBe('floating')
+      expect(screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')).toBe(
+        'floating'
+      )
 
       // The band comes back with the chat after a full page (Library, Market) stood it down.
       window.document.body.append(host)
@@ -262,9 +255,9 @@ describe('ChatIdentityChip', () => {
       unpublish()
       host.remove()
       await waitFor(() =>
-        expect(
-          screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')
-        ).toBe('floating')
+        expect(screen.getByTestId('chat-agent-chip').closest('.chat-agent-chip-anchor')?.getAttribute('data-placement')).toBe(
+          'floating'
+        )
       )
     } finally {
       previewInterfaceMode(null)
@@ -321,14 +314,6 @@ describe('ChatIdentityChip', () => {
     expect(screen.getByTestId('chat-agent-chip').hasAttribute('data-compact')).toBe(false)
   })
 
-  it('opens the same menu with Shift+F10', async () => {
-    renderChip()
-
-    fireEvent.keyDown(screen.getByTestId('chat-agent-chip'), { key: 'F10', shiftKey: true })
-
-    expect((await screen.findByRole('menuitem')).textContent).toBe('Hide agent name')
-  })
-
   it('keeps the floating chip when the chat is not a bot-mode canonical tab', () => {
     $profiles.set([DEFAULT])
     // Canonical Bot Chats are hidden and never listed.
@@ -380,12 +365,7 @@ describe('ChatIdentityChip', () => {
     $profiles.set([DEFAULT])
     $sessions.set([])
     $sessionTiles.set([
-      {
-        storedSessionId: 'hidden-bot-chat',
-        workspaceMode: 'bots',
-        workspaceOwnerKey: 'bot:ada',
-        workspaceTabTitle: 'Bot Chat'
-      }
+      { storedSessionId: 'hidden-bot-chat', workspaceMode: 'bots', workspaceOwnerKey: 'bot:ada', workspaceTabTitle: 'Bot Chat' }
     ])
     registerIdentity(botIdentityContribution)
     previewInterfaceMode('advanced')

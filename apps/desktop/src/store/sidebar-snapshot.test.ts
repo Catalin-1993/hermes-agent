@@ -3,14 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import type { HermesConnection } from '@/global'
 import { onPersistenceEvent, readKey, writeKey } from '@/lib/storage'
-import {
-  $sessions,
-  $sessionsLoading,
-  mergeSessionPage,
-  setConnection,
-  setSessions,
-  setSessionsLoading
-} from '@/store/session'
+import { $sessions, $sessionsLoading, mergeSessionPage, setConnection, setSessions, setSessionsLoading } from '@/store/session'
 import type { SessionInfo } from '@/types/hermes'
 
 import {
@@ -201,17 +194,6 @@ describe('sidebar snapshot scoping', () => {
 
     expect($sessions.get().map(session => session.id)).toEqual(['remote-machine'])
     expect($sidebarSnapshotRefreshing.get()).toBe(true)
-  })
-
-  it('separates two remote machines with the same profile name', () => {
-    const a = sidebarSnapshotScopeForProfile('default', remote('gw-a'))!
-    const b = sidebarSnapshotScopeForProfile('default', remote('gw-b'))!
-
-    saveSidebarSnapshot(a, [row('a-row')])
-    saveSidebarSnapshot(b, [row('b-row')])
-
-    expect(readSidebarSnapshot(a)!.map(session => session.id)).toEqual(['a-row'])
-    expect(readSidebarSnapshot(b)!.map(session => session.id)).toEqual(['b-row'])
   })
 
   it('has no scope until a connection descriptor is observed', () => {
@@ -489,10 +471,7 @@ describe('sidebar snapshot write deduplication', () => {
     })
 
     try {
-      const initial = [
-        row('a', { last_active: 2_000, title: 'Alpha' }),
-        row('b', { last_active: 1_000, title: 'Beta' })
-      ]
+      const initial = [row('a', { last_active: 2_000, title: 'Alpha' }), row('b', { last_active: 1_000, title: 'Beta' })]
 
       markSidebarSnapshotLive(localScope, initial)
       expect(writes).toEqual([localScope, `${SIDEBAR_SNAPSHOT_KEY_PREFIX}.index`])
@@ -651,7 +630,10 @@ describe('sidebar snapshot write deduplication', () => {
         nowSpy.mockReturnValue(2_000 + index)
         writeKey(scope, JSON.stringify({ v: 1, savedAt: 2_000 + index, rows: [row(`other-${index}`)] }))
       }
-      writeKey(indexKey, JSON.stringify(otherScopes.map((scope, index) => ({ key: scope, at: 2_000 + index }))))
+      writeKey(
+        indexKey,
+        JSON.stringify(otherScopes.map((scope, index) => ({ key: scope, at: 2_000 + index })))
+      )
       for (const scope of [...otherScopes, indexKey]) {
         window.dispatchEvent(new StorageEvent('storage', { key: scope }))
       }

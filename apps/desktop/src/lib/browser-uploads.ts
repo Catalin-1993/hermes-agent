@@ -2,7 +2,7 @@ import type { HermesSelectPathsOptions, HermesStagedUpload } from '@/global'
 import { translateNow } from '@/i18n'
 import { blobToDataUrl } from '@/lib/base64'
 import { browserApi, type BrowserBootstrap, browserFetch, endpointUrl } from '@/lib/browser-transport'
-import { droppedMediaKind } from '@/lib/media-attachments'
+import { bufferedClip, droppedMediaKind } from '@/lib/media-attachments'
 import { notify, readableError } from '@/store/notifications'
 
 const STAGED_UPLOAD_CACHE_LIMIT = 256
@@ -11,10 +11,6 @@ const STAGED_UPLOAD_CACHE_LIMIT = 256
  *  a staged image back through /api/fs/read-data-url. Mirrors WEBAPP_ATTACHMENT_MAX_BYTES
  *  (hermes_constants.py), the cap on both. */
 export const BROWSER_UPLOAD_MAX_BYTES = 16 * 1024 * 1024
-
-/** The largest audio file or video the browser stages (/api/chat/media-upload, CHAT_MEDIA_MAX_BYTES
- *  in hermes_cli/web_upload_limit.py). The send queues the staged path, so no read-back cap applies. */
-export const BROWSER_MEDIA_UPLOAD_MAX_BYTES = 64 * 1024 * 1024
 
 const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
   '.bmp': 'image/bmp',
@@ -37,13 +33,9 @@ export const IMAGE_EXTENSION_BY_MIME: Record<string, string> = Object.fromEntrie
 )
 
 function normalizedExtension(value: string): string {
-  const clean = String(value || '')
-    .trim()
-    .toLowerCase()
+  const clean = String(value || '').trim().toLowerCase()
 
-  if (!clean) {
-    return ''
-  }
+  if (!clean) {return ''}
 
   return clean.startsWith('.') ? clean : `.${clean}`
 }
@@ -123,9 +115,7 @@ function stageResponse(text: string): StageResponse {
 }
 
 function uploadFailure(status: number, detail: unknown): string {
-  if (typeof detail === 'string' && detail) {
-    return detail
-  }
+  if (typeof detail === 'string' && detail) {return detail}
 
   return status === 413
     ? 'File upload failed (413): the file is larger than the server or a proxy in front of it accepts'
@@ -141,14 +131,10 @@ async function stageBrowserMedia(
   profile: null | string,
   onStaged: OnStaged
 ): Promise<string> {
-  if (file.size > BROWSER_MEDIA_UPLOAD_MAX_BYTES) {
-    throw new Error(
-      `The clip is larger than ${BROWSER_MEDIA_UPLOAD_MAX_BYTES / (1024 * 1024)} MiB, the largest audio or video the browser can attach.`
-    )
-  }
+  const { filename } = bufferedClip(file)
 
   const { response, text } = await browserFetch(bootstrap, {
-    body: JSON.stringify({ data_url: await blobToDataUrl(file), filename: file.name || 'clip' }),
+    body: JSON.stringify({ data_url: await blobToDataUrl(file), filename }),
     headers: { 'Content-Type': 'application/json' },
     method: 'POST',
     path: '/api/chat/media-upload',
@@ -162,7 +148,7 @@ async function stageBrowserMedia(
     throw new Error(uploadFailure(response.status, payload.detail))
   }
 
-  onStaged(payload.path, file.name, undefined, payload.mime_type)
+  onStaged(payload.path, filename, undefined, payload.mime_type)
 
   return payload.path
 }
@@ -308,13 +294,7 @@ export function createBrowserUploadsBridge({
   previewUrls
 }: BrowserUploadsOptions): Pick<
   Window['hermesDesktop'],
-  | 'getStagedFileDisplayName'
-  | 'getStagedFileForAttach'
-  | 'getStagedMediaMime'
-  | 'saveImageBuffer'
-  | 'savePastedText'
-  | 'selectPaths'
-  | 'stageFileForAttach'
+  'getStagedFileDisplayName' | 'getStagedFileForAttach' | 'getStagedMediaMime' | 'saveImageBuffer' | 'savePastedText' | 'selectPaths' | 'stageFileForAttach'
 > {
   const displayNames = new Map<string, string>()
   const stagedUploads = new Map<string, HermesStagedUpload>()
@@ -351,9 +331,7 @@ export function createBrowserUploadsBridge({
     const imageMime = IMAGE_MIME_BY_EXTENSION[extension]
 
     if (UNSENDABLE_IMAGE_EXTENSIONS.has(extension)) {
-      throw new Error(
-        "SVG and ICO images can't be attached in the browser. Attach a PNG, JPEG, GIF, WebP or BMP instead."
-      )
+      throw new Error("SVG and ICO images can't be attached in the browser. Attach a PNG, JPEG, GIF, WebP or BMP instead.")
     }
 
     // /api/chat/image-upload stores images up to 25 MiB, but the send reads the staged image back
@@ -390,9 +368,7 @@ export function createBrowserUploadsBridge({
     const url = URL.createObjectURL(blob)
     objectUrls.add(url)
 
-    if (isHtml) {
-      previewUrls.add(url)
-    }
+    if (isHtml) { previewUrls.add(url) }
 
     return url
   }
@@ -404,9 +380,7 @@ export function createBrowserUploadsBridge({
     saveImageBuffer: saveBuffer,
     savePastedText: (text: string) => stageFileForAttach(new File([text], 'pasted.txt', { type: 'text/plain' })),
     selectPaths: async options => {
-      if (options?.directories) {
-        return []
-      }
+      if (options?.directories) {return []}
 
       const { bootstrap, profile } = currentTarget()
 

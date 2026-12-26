@@ -148,12 +148,7 @@ export function pickForSchedule(
     const match = ISO_LOCAL.exec(schedule.run_at)
 
     if (match) {
-      return {
-        ...base,
-        date: `${match[1]}-${match[2]}-${match[3]}`,
-        frequency: 'once',
-        time: `${match[4]}:${match[5]}`
-      }
+      return { ...base, date: `${match[1]}-${match[2]}-${match[3]}`, frequency: 'once', time: `${match[4]}:${match[5]}` }
     }
   }
 

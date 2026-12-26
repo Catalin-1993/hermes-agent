@@ -60,20 +60,12 @@ export function SettingsSubviewTabs<T extends string>({
     const nextTab = tabs[step(current, tabs.length)]
     onChange(nextTab.id)
     requestAnimationFrame(() =>
-      listRef.current
-        ?.querySelector<HTMLButtonElement>(`[role="tab"][data-tab-id="${CSS.escape(nextTab.id)}"]`)
-        ?.focus()
+      listRef.current?.querySelector<HTMLButtonElement>(`[role="tab"][data-tab-id="${CSS.escape(nextTab.id)}"]`)?.focus()
     )
   }
 
   return (
-    <div
-      aria-label={label}
-      className={cn('portal-settings-tabs', className)}
-      onKeyDown={onKeyDown}
-      ref={listRef}
-      role="tablist"
-    >
+    <div aria-label={label} className={cn('portal-settings-tabs', className)} onKeyDown={onKeyDown} ref={listRef} role="tablist">
       {tabs.map(tab => {
         const selected = value === tab.id
 

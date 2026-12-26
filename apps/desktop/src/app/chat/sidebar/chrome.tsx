@@ -150,10 +150,7 @@ export function SidebarDateDivider({
         <button
           aria-expanded={toggle.open}
           aria-label={toggle.ariaLabel}
-          className={cn(
-            'flex min-w-0 flex-1 items-center gap-2 rounded-sm bg-transparent text-left',
-            SIDEBAR_FOCUS_VISIBLE
-          )}
+          className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-sm bg-transparent text-left', SIDEBAR_FOCUS_VISIBLE)}
           onClick={toggle.onToggle}
           type="button"
         >
@@ -214,12 +211,7 @@ export function SidebarRowCluster({ className, ...props }: React.ComponentProps<
 
 /** Session row main tap target. */
 export function SidebarRowBody({ className, ...props }: React.ComponentProps<'button'>) {
-  return (
-    <RowButton
-      className={cn(SIDEBAR_ROW_INSET, 'bg-transparent text-left', SIDEBAR_FOCUS_VISIBLE, className)}
-      {...props}
-    />
-  )
+  return <RowButton className={cn(SIDEBAR_ROW_INSET, 'bg-transparent text-left', SIDEBAR_FOCUS_VISIBLE, className)} {...props} />
 }
 
 /** Tappable label — underline/truncate live on the inner span, not the button. */
@@ -316,10 +308,7 @@ export function SidebarGroupRow({
             <button
               aria-expanded={toggle.open}
               aria-label={toggle.ariaLabel}
-              className={cn(
-                'flex flex-1 items-center self-stretch rounded-sm bg-transparent p-0',
-                SIDEBAR_FOCUS_VISIBLE
-              )}
+              className={cn('flex flex-1 items-center self-stretch rounded-sm bg-transparent p-0', SIDEBAR_FOCUS_VISIBLE)}
               data-row-actions
               onClick={toggle.onToggle}
               type="button"

@@ -675,9 +675,7 @@ function useGlobalNavResize() {
       }
 
       if (
-        document.querySelector(
-          '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [aria-modal="true"]'
-        ) !== null
+        document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [aria-modal="true"]') !== null
       ) {
         return
       }
@@ -1226,7 +1224,7 @@ export function SimplifiedGlobalNav({
       ref={navRef}
       style={{ ...navProgressStyle(effectiveWidth, direction), ...navPlace(effectiveWidth, away) }}
     >
-      <div className="portal-nav-header" data-slot="global-nav-header">
+      <div className="portal-nav-header" data-slot="global-nav-header" data-window-drag="">
         <GlobalNavWingBadge collapsed={collapsed} compact={compact} navId={navId} onToggle={toggleNav} />
         {/* Brain (Pro Mode): the rail wears Brain's name, as Brain's own sidebar did. */}
         <span className="portal-nav-brand">{pro ? t.sidebar.projectName : 'Hermes Agent'}</span>
