@@ -1,0 +1,122 @@
+{
+  "_note": "Hand-picked entries for sources that have no listing API. Only facts checked against the source are kept: Internet Archive identifiers are resolved through archive.org/metadata at refresh time; YouTube ids are official Blender Studio uploads confirmed through youtube.com/oembed. No ratings, resolutions or availability are typed in by hand. Seed titles and years are the films' own, because uploaders often label items with the upload date or extra words.",
+  "archiveSeeds": [
+    {
+      "identifier": "Public_Domain_Theatre_-_Night_of_the_Living_Dead",
+      "title": "Night of the Living Dead",
+      "year": 1968
+    },
+    {
+      "identifier": "nosferatu.-1922",
+      "title": "Nosferatu",
+      "year": 1922
+    },
+    {
+      "identifier": "metropolis-1927_202511",
+      "title": "Metropolis",
+      "year": 1927
+    },
+    {
+      "identifier": "plan-9-from-outer-space",
+      "title": "Plan 9 from Outer Space",
+      "year": 1959
+    },
+    {
+      "identifier": "charade-1963-cary-grant-audrey-hepburn-comedy-mystery-romance-thriller-full-movie",
+      "title": "Charade",
+      "year": 1963
+    },
+    {
+      "identifier": "his_girl_friday",
+      "title": "His Girl Friday",
+      "year": 1940
+    }
+  ],
+  "youtube": [
+    {
+      "id": "yt:aqz-KE-bpKQ",
+      "youtubeId": "aqz-KE-bpKQ",
+      "title": "Big Buck Bunny",
+      "year": 2008,
+      "kind": "movie",
+      "overview": "A gentle giant rabbit turns the tables on three bullying rodents. The Blender Foundation's second open movie, released under Creative Commons so it can be shown and remixed anywhere.",
+      "genres": [
+        "Animation",
+        "Comedy",
+        "Short"
+      ],
+      "runtime": 10
+    },
+    {
+      "id": "yt:eRsGyueVLvQ",
+      "youtubeId": "eRsGyueVLvQ",
+      "title": "Sintel",
+      "year": 2010,
+      "kind": "movie",
+      "overview": "A lone girl crosses a hostile world to find the dragon hatchling she raised and lost. Blender's third open movie, and the one that proved open-source animation could carry real emotion.",
+      "genres": [
+        "Animation",
+        "Fantasy",
+        "Short"
+      ],
+      "runtime": 15
+    },
+    {
+      "id": "yt:R6MlUcmOul8",
+      "youtubeId": "R6MlUcmOul8",
+      "title": "Tears of Steel",
+      "year": 2012,
+      "kind": "movie",
+      "overview": "Amsterdam, forty years after a robot uprising. A group of scientists tries to rewrite the moment that started it. Blender's live-action-plus-CGI open movie.",
+      "genres": [
+        "Sci-Fi",
+        "Short",
+        "Drama"
+      ],
+      "runtime": 12
+    },
+    {
+      "id": "yt:TLkA0RELQ1g",
+      "youtubeId": "TLkA0RELQ1g",
+      "title": "Elephants Dream",
+      "year": 2006,
+      "kind": "movie",
+      "overview": "Two men wander a vast mechanical world that rearranges itself around them. The first open movie ever produced — the project that started Blender's film fund.",
+      "genres": [
+        "Animation",
+        "Sci-Fi",
+        "Short"
+      ],
+      "runtime": 11
+    },
+    {
+      "id": "yt:Y-rmzh0PI3c",
+      "youtubeId": "Y-rmzh0PI3c",
+      "title": "Cosmos Laundromat",
+      "year": 2015,
+      "kind": "movie",
+      "overview": "A suicidal sheep on a desolate island meets a salesman who sells him a new life. The pilot for what Blender hoped would become its first open feature.",
+      "genres": [
+        "Animation",
+        "Comedy",
+        "Fantasy",
+        "Short"
+      ],
+      "runtime": 12
+    },
+    {
+      "id": "yt:SkVqJ1SGeL0",
+      "youtubeId": "SkVqJ1SGeL0",
+      "title": "Caminandes: Llamigos",
+      "year": 2016,
+      "kind": "movie",
+      "overview": "Koro the llama wants one thing: the last berry on a frozen Patagonian bush. A penguin wants it more. Pure slapstick, no dialogue.",
+      "genres": [
+        "Animation",
+        "Comedy",
+        "Short"
+      ],
+      "runtime": 3
+    }
+  ]
+}

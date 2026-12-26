@@ -1,0 +1,19 @@
+name: streaming-hub
+version: 2.1.0
+description: >-
+  Streaming Hub in Brain: one catalog merged from several sources. Internet Archive films
+  and a few official YouTube titles play inside the page, and so do the films and series on
+  your own Jellyfin server; small pictures can be enhanced. TVmaze supplies series; a TMDB key adds current films and series with per-country availability on the services you
+  have. Subscription services cannot be signed in to or played here; they open in their
+  own app. The agent drives the page through tools (search, recommend, play, status, library).
+author: Vasi Catalin (Brain)
+license: MIT
+requires_hermes: ">=0.21"
+tags: [dashboard, desktop, streaming, movies, netflix, discovery]
+provides_tools:
+  - streaming_search
+  - streaming_recommend
+  - streaming_play
+  - streaming_status
+  - streaming_library
+provides_hooks: []

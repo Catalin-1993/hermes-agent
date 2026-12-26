@@ -1,0 +1,11 @@
+{
+  "name": "streaming-hub",
+  "label": "Streaming Hub",
+  "description": "Netflix-style dashboard over the user's streaming services and free sources, driven by the agent",
+  "icon": "play-circle",
+  "version": "1.0.0",
+  "tab": {
+    "hidden": true
+  },
+  "api": "plugin_api.py"
+}
