@@ -116,7 +116,8 @@
   --portal-font-signal: var(--portal-font-body);
   --portal-weight-title: var(--portal-weight-semibold);
   --portal-weight-signal: var(--portal-weight-regular);
-  --portal-type-display-xl-size: 1.25rem;
+  /* A page's name, as large as Brain's own over the menu beside it (--brain-wordmark-size). */
+  --portal-type-display-xl-size: 1.875rem;
   --portal-type-display-md-size: 1.0625rem;
   --portal-type-display-lg-size: 1.0625rem;
   --portal-type-loading-headline-size: 1.25rem;

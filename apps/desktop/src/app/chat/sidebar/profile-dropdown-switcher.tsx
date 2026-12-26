@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { ProfileAvatar } from '@/components/ui/profile-avatar'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
@@ -55,8 +56,8 @@ import { CreateProfileDialog } from '../../profiles/create-profile-dialog'
 import { RenameProfileDialog } from '../../profiles/rename-profile-dialog'
 import { CAPABILITIES_ROUTE, PROFILES_ROUTE, SETTINGS_ROUTE } from '../../routes'
 
-import { AccountMenu, AccountMenuIcon, useAccountMenuInPlace } from './account-menu'
-import { AccountMenuRows } from './brain-menu-rows'
+import { AccountMenu, AccountMenuIcon } from './account-menu'
+import { AccountMenuRows, AgentsCaption } from './brain-menu-rows'
 import { FleetGatewayMenuGroup } from './fleet-gateway-menu-group'
 import { buildRestGroups, type FleetAgent, fleetRouteKey } from './fleet-rail'
 import { useLocalDeviceSwitch } from './local-device-switch'
@@ -261,62 +262,66 @@ export function ProfileSwitcher({ menuPlace = null }: { menuPlace?: HTMLElement 
           </DropdownMenuTrigger>
         </Tip>
         <AccountMenu onClose={() => setMenuOpen(false)} open={menuOpen} place={inPlace}>
-          <DropdownMenuRadioGroup onValueChange={choose} value={value}>
-            {ordered.map(profile => (
-              <ProfileItem
-                color={resolveProfileColor(profile.name, colors)}
-                connectionId={profile.is_default ? activeConnectionId : namedConnectionId}
-                isDefault={profile.is_default}
-                key={profile.name}
-                label={agentTitle(profile)}
-                launchMenu={browserHost}
-                name={profile.name}
-                onEdit={
-                  active?.name === profile.name && !showAll
-                    ? (anchor: DOMRect) => {
-                        setEditAnchor(editMenuAnchor(anchor))
-                        setMenuOpen(false)
-                        // After the menu has handed focus back, or the popover reads that as a click outside.
-                        window.setTimeout(() => setEditing(true), 120)
-                      }
+          <AgentsCaption />
+          <div className="brain-agent-list">
+            <DropdownMenuRadioGroup onValueChange={choose} value={value}>
+              {ordered.map(profile => (
+                <ProfileItem
+                  color={resolveProfileColor(profile.name, colors)}
+                  connectionId={profile.is_default ? activeConnectionId : namedConnectionId}
+                  isDefault={profile.is_default}
+                  key={profile.name}
+                  label={agentTitle(profile)}
+                  launchMenu={browserHost}
+                  name={profile.name}
+                  onEdit={
+                    active?.name === profile.name && !showAll
+                      ? (anchor: DOMRect) => {
+                          setEditAnchor(editMenuAnchor(anchor))
+                          setMenuOpen(false)
+                          // After the menu has handed focus back, or the popover reads that as a click outside.
+                          window.setTimeout(() => setEditing(true), 120)
+                        }
+                      : undefined
+                  }
+                  photo={avatars[profile.name] ?? null}
+                  unserved={unserved.has(normalizeProfileKey(profile.name))}
+                />
+              ))}
+              {/* Nothing to widen to with one profile: the ALL view only exists
+                once a second profile does (the rail hides its toggle then too). */}
+              {ordered.length > 1 && (
+                <DropdownMenuRadioItem className="min-w-0" value={ALL_PROFILES}>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <AccountMenuIcon name="layers" />
+                    <span className="truncate">{p.allProfiles}</span>
+                  </span>
+                </DropdownMenuRadioItem>
+              )}
+            </DropdownMenuRadioGroup>
+            {restGroups.map(group => (
+              <FleetGatewayMenuGroup
+                group={group}
+                key={group.connectionId}
+                onSelect={switchToRest}
+                slot="profile-switcher-gateway"
+                wrapRow={
+                  browserHost
+                    ? (row, agent, label) => (
+                        <ProfileLaunchContextMenu
+                          connectionId={agent.connectionId}
+                          key={agent.profile}
+                          label={label}
+                          profile={agent.profile}
+                        >
+                          {row}
+                        </ProfileLaunchContextMenu>
+                      )
                     : undefined
                 }
-                unserved={unserved.has(normalizeProfileKey(profile.name))}
               />
             ))}
-            {/* Nothing to widen to with one profile: the ALL view only exists
-                once a second profile does (the rail hides its toggle then too). */}
-            {ordered.length > 1 && (
-              <DropdownMenuRadioItem className="min-w-0" value={ALL_PROFILES}>
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <AccountMenuIcon name="layers" />
-                  <span className="truncate">{p.allProfiles}</span>
-                </span>
-              </DropdownMenuRadioItem>
-            )}
-          </DropdownMenuRadioGroup>
-          {restGroups.map(group => (
-            <FleetGatewayMenuGroup
-              group={group}
-              key={group.connectionId}
-              onSelect={switchToRest}
-              slot="profile-switcher-gateway"
-              wrapRow={
-                browserHost
-                  ? (row, agent, label) => (
-                      <ProfileLaunchContextMenu
-                        connectionId={agent.connectionId}
-                        key={agent.profile}
-                        label={label}
-                        profile={agent.profile}
-                      >
-                        {row}
-                      </ProfileLaunchContextMenu>
-                    )
-                  : undefined
-              }
-            />
-          ))}
+          </div>
           <DropdownMenuSeparator />
           {/* The free tier's standing Sign in rides the account menu, above who you are here; Brain has it in the line
               under the menu (app/pro/brain-status.tsx). */}
@@ -447,15 +452,26 @@ interface ProfileItemProps {
   /** Wrap the row in the rail's right-click launch menu (the Webapp's picker). */
   launchMenu: boolean
   name: string
+  photo: null | string
   /** Given for the profile in use: a small Edit button on its row, handing over where it is. */
   onEdit?: (anchor: DOMRect) => void
   /** Listed by its gateway but not served (the Webapp): shown, never picked, since the pick is refused. */
   unserved: boolean
 }
 
-function ProfileItem({ color, connectionId, isDefault, label, launchMenu, name, onEdit, unserved }: ProfileItemProps) {
+function ProfileItem({
+  color,
+  connectionId,
+  isDefault,
+  label,
+  launchMenu,
+  name,
+  onEdit,
+  photo,
+  unserved
+}: ProfileItemProps) {
   const { cancelPrewarm, notePointerMove, startPrewarm } = useProfilePrewarm(name, prewarmProfilePick)
-  const inPlace = useAccountMenuInPlace()
+  const pro = useProMode()
 
   const row = (
     <DropdownMenuRadioItem
@@ -467,8 +483,8 @@ function ProfileItem({ color, connectionId, isDefault, label, launchMenu, name, 
       value={name}
     >
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        {isDefault && inPlace ? (
-          <AccountMenuIcon name="home" />
+        {pro ? (
+          <ProfileAvatar aria-hidden="true" className="brain-agent-face" color={color} image={photo} label={label} />
         ) : (
           <ProfileRowGlyph color={color} isDefault={isDefault} name={name} unserved={unserved} />
         )}

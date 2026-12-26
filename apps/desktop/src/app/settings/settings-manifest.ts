@@ -147,6 +147,12 @@ export const SETTINGS_MANIFEST = {
       ),
       available: () => $proMode.get()
     },
+    appsMenu: {
+      subpage: 'general',
+      keywords: ['apps', 'applications', 'plugins', 'launcher', 'button', 'sidebar', 'left menu', 'pro mode'],
+      copy: t => ({ label: t.appsMenu.settingTitle, description: t.appsMenu.settingDesc }),
+      available: () => $proMode.get()
+    },
     modelPricing: redesignedAppearanceSetting(
       'general',
       ['price', 'cost', 'tokens', 'model picker', 'cache'],

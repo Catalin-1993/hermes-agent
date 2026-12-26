@@ -1,7 +1,7 @@
 /**
- * The project a chat works in, in its column's tab row: each column says which project its open chat is in. Shows
- * nothing for a chat outside a named project, so in Brain it stands at the row's end, where its coming and going moves
- * no tab.
+ * The project a chat works in, said in its column's tab row, so each column says which project its open chat is in.
+ * The community's row starts with it (`ProjectTabName`); in Brain it stands in the open tab, before the chat's own
+ * name (`ProjectBeforeChatName`). A chat outside a named project shows nothing.
  */
 
 import { useStore } from '@nanostores/react'
@@ -54,12 +54,27 @@ function paneWorkspaceCwd(paneId: string): string {
   return mainCwd || (selected ? storedSessionCwd(selected, undefined) : '')
 }
 
-export function ProjectTabName({ paneId }: { paneId: string }) {
+/** The named project the chat in a pane works in. */
+function usePaneProject(paneId: string) {
   const tree = useStore($projectTree)
   const cwd = useStoresSelector(FOLDER_STORES, () => paneWorkspaceCwd(paneId))
   const project = projectForCwd(tree, cwd)
 
-  if (!project || project.isAuto || project.isNoProject) {
+  return project && !project.isAuto && !project.isNoProject ? project : null
+}
+
+/** In a tab's name, before the chat's: only the open tab shows it (app/pro/pro-tabs.css), so the row says one project
+ *  and the lists of tabs keep the chats' names alone. */
+export function ProjectBeforeChatName({ paneId }: { paneId: string }) {
+  const project = usePaneProject(paneId)
+
+  return project && <span className="chat-tab-project">{project.label}</span>
+}
+
+export function ProjectTabName({ paneId }: { paneId: string }) {
+  const project = usePaneProject(paneId)
+
+  if (!project) {
     return null
   }
 

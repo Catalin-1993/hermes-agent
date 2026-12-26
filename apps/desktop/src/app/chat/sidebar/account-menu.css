@@ -15,7 +15,12 @@
 }
 
 :root[data-shell='portal'][data-pro-mode] .brain-account-menu {
-  /* On a short window the rows scroll, under New chat. */
+  --brain-agent-face: 1.5rem;
+
+  /* However many the agents, where the menu leads stays in sight: their list alone scrolls. On a window too short for
+     both, the whole menu does, under New chat. */
+  display: flex;
+  flex-direction: column;
   max-block-size: max(8rem, calc(100dvh - 17rem));
   padding-block: 0.25rem 0.375rem;
   overflow: hidden auto;
@@ -23,6 +28,23 @@
   outline: none;
   scrollbar-width: none;
   interpolate-size: allow-keywords;
+
+  & > * {
+    flex: none;
+  }
+
+  & > .brain-agent-list {
+    min-block-size: 0;
+    flex: 0 1 auto;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+
+    /* Three agents are always in sight. */
+    &:has([role^='menuitem']:nth-child(3)) {
+      min-block-size: calc(3 * (var(--brain-row) + 1px));
+    }
+  }
 
   & [role='group'] {
     display: contents;
@@ -90,15 +112,24 @@
     }
   }
 
-  /* Groups stand apart by room alone. */
+  /* An agent is a face, round and a step larger than an icon, on the icons' own line. */
+  & [role^='menuitem'] > .flex:first-child > span.brain-agent-face {
+    inline-size: var(--brain-agent-face);
+    block-size: var(--brain-agent-face);
+    margin-inline: calc((var(--brain-row-mark) - var(--brain-agent-face)) / 2);
+    padding: 0;
+    border-radius: var(--portal-radius-round);
+  }
+
+  /* A hairline between the agents and where the menu leads, on the names' own edges. */
   & [data-slot='dropdown-menu-separator'] {
-    block-size: 0.625rem;
-    margin: 0;
-    background: none;
+    block-size: 1px;
+    margin: 0.5rem var(--brain-row-start);
+    background: var(--brain-frame-line);
   }
 
   & [data-slot='dropdown-menu-label'] {
-    padding-inline: var(--brain-row-start);
+    padding: 0.25rem var(--brain-row-start);
     color: var(--brain-frame-ink-label);
     font-size: var(--portal-type-meta-size);
   }

@@ -12,6 +12,11 @@
   & .portal-indicator-dot--attention {
     background: var(--brain-waiting);
   }
+
+  /* The large size is a page's name; what names a drawer, a side panel or a card keeps a card's. */
+  & :is([data-slot='sheet-content'], .portal-overview-name, .discovery-developer-offer) {
+    --portal-type-display-xl-size: var(--portal-type-display-sm-size);
+  }
 }
 
 /* ── Figures ── Mona Sans draws its fixed-width 0 and 1 the way code does, a slashed nought and a footed one. Its plain

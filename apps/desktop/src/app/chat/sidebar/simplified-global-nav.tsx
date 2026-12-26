@@ -32,6 +32,7 @@ import { Search } from '@/lib/icons'
 import { lastInputModality } from '@/lib/input-modality'
 import { isEditableTarget } from '@/lib/keybinds/combo'
 import { cn } from '@/lib/utils'
+import { useAppsInMenu } from '@/store/brain-apps'
 import { $brainNavPeek } from '@/store/brain-nav-peek'
 import { openCommandPalette } from '@/store/command-palette'
 import { $cronJobs } from '@/store/cron'
@@ -1011,6 +1012,7 @@ export function SimplifiedGlobalNav({
   const inboxUnreadCount = useStore($inboxUnreadCount)
   const routinesAlert = useRoutinesAlert()
   const pro = useProMode()
+  const appsInMenu = useAppsInMenu()
   useIaNavigationMetrics(view)
   const searchAway = navSearchAway(progress, pro)
   // (the session list, the profile switcher), so a nav preference never moves or hides them, just as
@@ -1113,8 +1115,8 @@ export function SimplifiedGlobalNav({
 
   // Brain (Pro Mode): a plugin page that replaces a core destination takes its place among the core rows, as in
   // Brain's classic sidebar — Automations stands where Routines stood, and Routines leaves the rail. The other plugin
-  // pages are the Apps menu's (app/pro/brain-apps.ts).
-  const { rows, standIns } = railPluginPages(pluginPages, pro)
+  // pages are the Apps menu's, or rows here without it (app/pro/brain-apps.ts).
+  const { rows, standIns } = railPluginPages(pluginPages, pro, appsInMenu)
 
   const items = [
     ...anchored.map(coreItem),

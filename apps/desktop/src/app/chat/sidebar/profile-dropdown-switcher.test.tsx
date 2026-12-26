@@ -275,9 +275,18 @@ it('lists the Brain destinations in Pro Mode instead of the profile action icons
   try {
     await openMenu()
 
-    for (const name of ['Profiles', 'Hermes Market', 'Connections', 'Passwords & Logins']) {
+    for (const name of ['Manage profiles', 'Hermes Market', 'Connections', 'Passwords & Logins']) {
       expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
     }
+
+    // The agents stand under their own name, apart from the destinations: faces over a line, rows under it.
+    const caption = screen.getByText('Profiles', { selector: '[data-slot="dropdown-menu-label"]' })
+    const line = screen.getByRole('separator')
+    const agents = screen.getAllByRole('menuitemradio')
+    const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    expect(agents.every(agent => follows(caption, agent) && follows(agent, line))).toBe(true)
+    expect(screen.getAllByRole('menuitem').every(row => follows(line, row))).toBe(true)
 
     expect(screen.queryByRole('menuitem', { name: 'New profile' })).toBeNull()
     // They stand in the line under the menu.

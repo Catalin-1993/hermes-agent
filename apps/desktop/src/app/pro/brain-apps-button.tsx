@@ -5,8 +5,7 @@ import { useStore } from '@nanostores/react'
 import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { $brainAppsOpener } from '@/store/brain-apps'
-import { useProMode } from '@/store/pro-mode'
+import { $brainAppsOpener, useAppsInMenu } from '@/store/brain-apps'
 import { usePortalShell } from '@/store/shell-variant'
 import { isAuxiliaryWindow } from '@/store/windows'
 
@@ -19,10 +18,10 @@ interface BrainAppsButtonProps {
 /** Brain (Pro Mode): the door to the installed apps, at the start of the chat bar. A window of one chat has no pages to
  *  open, so its bar keeps its whole width. */
 export function BrainAppsButton({ guidedChat, hudMode }: BrainAppsButtonProps) {
-  const pro = useProMode()
+  const appsInMenu = useAppsInMenu()
   const portal = usePortalShell()
 
-  return pro && portal && !guidedChat && !hudMode && !isAuxiliaryWindow() ? <AppsButton /> : null
+  return appsInMenu && portal && !guidedChat && !hudMode && !isAuxiliaryWindow() ? <AppsButton /> : null
 }
 
 function AppsButton() {

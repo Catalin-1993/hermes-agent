@@ -194,7 +194,7 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
       headerLeading: (
         <>
           {compact && <PortalCompactNavToggle paneId={options.active} />}
-          <ProjectName at="start" paneId={options.active} />
+          <ProjectName paneId={options.active} />
         </>
       ),
       stripless: true,
@@ -208,7 +208,6 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
               tabs={toOverflowEntries()}
             />
           )}
-          <ProjectName at="end" paneId={options.active} />
         </>
       ),
       stripVisible: true
@@ -297,10 +296,10 @@ function simplePageTabChrome(zone: {
       }
 }
 
-/** The project the chat works in (nothing outside a project): first in the community's tab row, last in Brain's, whose
- *  tabs keep their places from one chat to the next. */
-function ProjectName({ at, paneId }: { at: 'end' | 'start'; paneId: string }) {
-  return useProMode() === (at === 'end') ? <ProjectTabName paneId={paneId} /> : null
+/** The project the chat works in, first in the community's tab row (nothing outside a project). Brain says it in the
+ *  open tab itself (`ProjectBeforeChatName`). */
+function ProjectName({ paneId }: { paneId: string }) {
+  return useProMode() ? null : <ProjectTabName paneId={paneId} />
 }
 
 /** Simple mode's floating header strip: the chat list's own show/hide control (always present, so

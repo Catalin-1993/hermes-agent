@@ -41,22 +41,19 @@
     }
   }
 
-  /* ── The menu ── a sheet of glass. */
+  /* ── The menu ── a sheet with the left menu's paint around it, as the window's frame runs around its own. */
   & .brain-apps-veil {
     background-color: var(--portal-surface-scrim-quiet);
   }
 
   & [data-slot='dialog-content'].brain-apps {
-    inline-size: min(36rem, 100vw - 2rem);
+    inline-size: min(46rem, 100vw - 2rem);
     max-inline-size: none;
-    max-block-size: min(38rem, 100dvh - 6rem);
-    border-radius: var(--brain-glass-radius);
-    background: var(--brain-glass);
-    backdrop-filter: blur(2.5rem) saturate(1.6);
-
-    @media (prefers-reduced-transparency: reduce) {
-      background: var(--brain-sheet);
-    }
+    max-block-size: min(46rem, 100dvh - 4rem);
+    padding: var(--brain-apps-frame);
+    border: 0;
+    border-radius: var(--brain-apps-radius);
+    background: var(--brain-frame-paint);
 
     /* A narrow window gives other dialogs all of itself (portal-floating.css); this one stays a sheet over the app. */
     @media (max-width: 639.98px) {
@@ -66,12 +63,17 @@
     }
   }
 
+  & .brain-apps-sheet {
+    border-radius: calc(var(--brain-apps-radius) - var(--brain-apps-frame));
+    background: var(--brain-sheet);
+  }
+
   & .brain-apps-search {
     flex: none;
     inline-size: auto;
     margin: 1rem 1rem 0;
     border-color: transparent;
-    background-color: var(--brain-glass-hover);
+    background-color: var(--brain-sheet-veil);
   }
 
   & .brain-apps-grids {
@@ -139,11 +141,11 @@
     }
 
     &:hover {
-      background-color: var(--brain-glass-hover);
+      background-color: var(--brain-sheet-veil);
     }
 
     &:focus-visible {
-      background-color: var(--brain-glass-hover);
+      background-color: var(--brain-sheet-veil);
       outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
       outline-offset: -1px;
     }

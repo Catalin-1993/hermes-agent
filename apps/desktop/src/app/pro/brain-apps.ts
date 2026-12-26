@@ -1,6 +1,7 @@
 /**
  * Brain (Pro Mode): which plugin pages are apps. The left menu keeps New chat, Automations, Library and Inbox; a page
- * that stands in for one of those takes its row, and every other installed page is an app in the Apps menu.
+ * that stands in for one of those takes its row, and every other installed page is an app: in the Apps menu, or a row
+ * of its own when that is switched off (store/brain-apps.ts).
  */
 
 import { useContributions } from '@/contrib/react/use-contributions'
@@ -28,11 +29,20 @@ export function splitPluginPages<T extends { replaces?: string }>(pages: readonl
   return { apps: pages.filter(page => !placed.has(page)), standIns }
 }
 
-/** The left menu's plugin pages: in Pro Mode only the stand-ins, in the community's a row for each. */
-export function railPluginPages<T extends { replaces?: string }>(pages: readonly T[], pro: boolean) {
-  return pro
-    ? { rows: [], standIns: splitPluginPages(pages).standIns }
-    : { rows: pages, standIns: new Map<string, T>() }
+/** The left menu's plugin pages. The community's has a row for each; in Pro Mode the stand-ins take their core rows, and
+ *  the apps have rows only while the Apps menu does not hold them. */
+export function railPluginPages<T extends { replaces?: string }>(
+  pages: readonly T[],
+  pro: boolean,
+  appsInMenu: boolean
+): { rows: readonly T[]; standIns: Map<string, T> } {
+  if (!pro) {
+    return { rows: pages, standIns: new Map() }
+  }
+
+  const { apps, standIns } = splitPluginPages(pages)
+
+  return { rows: appsInMenu ? [] : apps, standIns }
 }
 
 /** Every installed app by name, without the ones a plugin gathers under a page of its own (`sidebarNav.prefs`). */

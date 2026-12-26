@@ -118,7 +118,8 @@ token-for-token parity with the portal is claimed or checked.
   per entry point.
 - **Projects own workspace cwd.** Use Sidebar → Projects for local folders and
   worktrees; do not reintroduce a per-session/right-sidebar folder-picker flow.
-  The folder chip on the main composer's top edge (`WorkspaceChip`) is a door
+  The folder chip on the main composer's top edge (`WorkspaceChip`; in Brain the line under the bar,
+  `app/pro/chat-workplace.tsx`) is a door
   into Projects, not a second picker: its menu lists projects — on a fresh draft
   a choice enters the project and the draft takes its root; in a stored chat it
   starts a new session there — and ends in the app's one Open folder action
@@ -2705,7 +2706,8 @@ ink beside the brand pixel.
   frame; every other column and every page is a sheet (`--brain-sheet`), its corners round, the frame 8px wide around it.
   The Frost theme (`themes/presets.ts`) was drawn for it; every other theme keeps its own colours in the same shape.
 - **A tab hangs** (`app/pro/pro-tabs.css`): at the top of a sheet the open tab is the frame running down into it, round
-  at the bottom and curved into the edge at the top. A chat's tab carries its agent's face and its whole name. Tabs
+  at the bottom and curved into the edge at the top. The first tab has no gap before it: it is one piece with the menu or
+  the edge at its start, with or without the frame around the window. A chat's tab carries its agent's face and its whole name. Tabs
   shrink to a floor and then scroll, with "+" always in sight; past five chats a chevron lists all of them. Names fade
   into the sheet at the row's ends, under the open tab, which is never faded: both its curves stay in sight, and it
   stays there as names and room change, until the user scrolls the row (`tab-strip-scroll.ts`). In the side panel a tab
@@ -2721,7 +2723,7 @@ ink beside the brand pixel.
 - **The window's top-right corner** is always the bell, Activity (three lines) and Menu, at the window's edge; of two
   chats side by side, only the one in the corner carries them. The three are pages of the panel's first tab
   (`app/pro/brain-panel.ts`), on one ground and in one set of pieces (`pane-page.tsx`): each button opens its own, swaps to it, or closes the panel when its page is already up.
-  Menu (`app/pro/tools-menu.tsx`) is three blocks of rows: Open (Files,
+  Menu (`app/pro/tools-menu.tsx`) is a narrow column in the panel's middle, a little down from the tabs, in three blocks of rows: Open (Files,
   Browser, Terminal, Review, Side conversation), the project's own doors while the chat works in one (a plugin lists them
   as `ProjectPanelMenu` on `PROJECT_PANEL_AREA`), and Window (layout editor, HUD, close the tool tabs). What is already
   open carries the tabs' dot. The panel belongs to the window, not to one chat: chats side by side share it.
@@ -2743,19 +2745,27 @@ ink beside the brand pixel.
   leads the name and its tip says who; a group's tab carries its members' faces (`components/ui/agent-team-face.tsx`).
   Nothing floats over a conversation in Brain's Advanced view. An agent has one name wherever it is said (`agentTitle`,
   `useAgentLabel`): its Bot Mode title, else its display name, and the main one is Brain until it is renamed.
-- **Brain's Apps menu** (`app/pro/brain-apps-menu.tsx`) opens from the button at the start of the chat bar: a sheet of
-  glass (`--brain-glass`) with a search, the apps last used over a hairline and every app under it, each a tile in the tone
+- **Where a chat works is said twice, once each.** Its project stands in the open tab, in full ink before the chat's own
+  quieter name (`ProjectBeforeChatName`, `app/project/project-tab-name.tsx`); the other tabs and the lists of tabs keep
+  the chats' names alone. Its folder stands under the bar (`app/pro/chat-workplace.tsx`), one quiet line on the sheet
+  itself, part of the bar's column: the bar stands higher for it and the conversation clears both, so nothing floats
+  there. It opens the projects to work in instead, then what to do with the folder. The + menu no longer says it.
+- **Brain's Apps menu** (`app/pro/brain-apps-menu.tsx`) opens from the button at the start of the chat bar: a sheet
+  framed in the left menu's paint (`--brain-frame-paint`, `--brain-apps-frame` wide) with a search, the apps last used over a hairline and every app under it, each a tile in the tone
   its id gives it. The app behind goes out of focus (`data-brain-backdrop`, `app/pro/pro-surfaces.css`): that attribute is
   the one blurred backdrop, for any window that asks for it.
 - **Brain's left menu** opens with its name and search, then New chat, whose arrow opens the rest (a chat with a named
   agent, a group chat, a new agent), and three destinations: automations, the library and the inbox. Every other installed
-  page is an app, in the Apps menu. Under them Projects, Pinned and Chats are one scroll that only
+  page is an app, in the Apps menu; with that menu off (Settings › Appearance, `store/brain-apps.ts`) each app is a row
+  here. Under them Projects, Pinned and Chats are one scroll that only
   its owner moves (`app/pro/brain-menu-scroll.tsx`). Chats (`portal/brain-chats-section.tsx`) is the history by day, group
   chats among the chats by last activity: each row a face, the name on one line and, at its end, what it is doing now; who
   it is with and when, its tip says. The button beside its title is the one place for search, filters, order, what to
   show and Group by agent (`portal/brain-chats-options.tsx`). One row is selected at a time, in the menu as a whole.
   At its foot stand the account and the window's states as glyphs (`app/pro/brain-status.tsx`), which the community shows
-  in the bottom-right corner. A new chat with a named agent opens on its face, name and question
+  in the bottom-right corner. The account's menu (`app/chat/sidebar/brain-menu-rows.tsx`) is two groups parted by a
+  hairline: under "Agents" whose chats are shown, each a round face, and below it the destinations, each a plain icon. A
+  long list of agents scrolls by itself, so the destinations stay in sight. A new chat with a named agent opens on its face, name and question
   (`components/chat/agent-intro.tsx`), and a chat is New chat until it has a name.
 - **All of this is Brain's window alone**: its rules carry both `data-shell='portal'` and `data-pro-mode`. The community
   look (Pro Mode off) and the classic shell with Pro Mode on (`app/pro/pro-panel.tsx`) read none of its tokens.

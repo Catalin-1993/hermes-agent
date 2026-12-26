@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { registry } from '@/contrib/registry'
-import { $brainAppsOpener, $recentApps } from '@/store/brain-apps'
+import { $brainAppsOpener, $recentApps, setAppsMenu } from '@/store/brain-apps'
 import { $proMode } from '@/store/pro-mode'
 import { $shellChoice } from '@/store/shell-variant'
 import { SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-nav'
@@ -75,6 +75,7 @@ afterEach(() => {
     dispose()
     $brainAppsOpener.set(null)
     $recentApps.set([])
+    setAppsMenu(true)
     $proMode.set(false)
     $shellChoice.set(null)
   })
@@ -144,7 +145,7 @@ it('puts the app out of focus while open, and Escape hands the focus back to the
   await waitFor(() => expect(window.document.activeElement).toBe(button()))
 })
 
-it('has no button outside Pro Mode, nor in a window of one chat', () => {
+it('has no button outside Pro Mode, in a window of one chat, nor with the menu switched off', () => {
   isAuxiliaryWindow.mockReturnValue(true)
   mount()
   expect(screen.queryByRole('button', { name: 'Apps' })).toBeNull()
@@ -152,6 +153,12 @@ it('has no button outside Pro Mode, nor in a window of one chat', () => {
 
   isAuxiliaryWindow.mockReturnValue(false)
   $proMode.set(false)
+  mount()
+  expect(screen.queryByRole('button', { name: 'Apps' })).toBeNull()
+  cleanup()
+
+  $proMode.set(true)
+  setAppsMenu(false)
   mount()
   expect(screen.queryByRole('button', { name: 'Apps' })).toBeNull()
 })

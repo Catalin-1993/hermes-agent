@@ -1,6 +1,6 @@
 /**
- * Brain (Pro Mode): the Apps menu — every installed plugin page as a tile, on a sheet of glass over the app, which goes
- * out of focus around it (pro-surfaces.css). A search on top, the apps last used above the line, all of them under it.
+ * Brain (Pro Mode): the Apps menu — every installed plugin page as a tile, on a sheet framed in the left menu's paint. The app
+ * goes out of focus around it (pro-surfaces.css). A search on top, the apps last used above the line, all of them under it.
  */
 
 import './brain-apps.css'
@@ -47,7 +47,7 @@ export function BrainAppsMenu({ onNavigate }: BrainAppsMenuProps) {
       <DialogContent
         aria-describedby={undefined}
         blurBackdrop={false}
-        bodyClassName="flex flex-col gap-0 overflow-hidden p-0"
+        bodyClassName="brain-apps-sheet flex flex-col gap-0 overflow-hidden p-0"
         className="brain-apps"
         onCloseAutoFocus={event => {
           event.preventDefault()

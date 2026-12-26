@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 
 import { $hiddenStripTabs, $hiddenTreePanes, setTreePaneHidden } from '@/components/pane-shell/tree/store'
 import { setPaneRouteCollapsed } from '@/components/pane-shell/tree/store-route-collapse'
+import { useAppsInMenu } from '@/store/brain-apps'
 import { useProMode } from '@/store/pro-mode'
 import { $focusedSessionIsTile } from '@/store/session-focus'
 import { usePortalShell } from '@/store/shell-variant'
@@ -45,6 +46,7 @@ function NavigationWithChatSidebar(props: Props) {
   // Brain (Pro Mode): the chat list sits in the rail itself (app/pro/pro-nav-sections.tsx), so the separate
   // Chats column stays folded on every page.
   const pro = useProMode()
+  const appsInMenu = useAppsInMenu()
   // Chats show the sidebar; workspace pages take the whole stage. A route overlay covers whichever
   // layout it opened over without changing it (route-cover.tsx), so closing it reveals that layout
   // instead of remounting it, and moving between overlays and pages never mounts a covered sidebar.
@@ -83,7 +85,7 @@ function NavigationWithChatSidebar(props: Props) {
     <div className="flex shrink-0" style={{ '--titlebar-height': `${titlebarHeight}px` } as CSSProperties}>
       <SimplifiedGlobalNav {...props} />
       <BrainWindowNav />
-      {pro && <BrainAppsMenu onNavigate={props.onNavigate} />}
+      {appsInMenu && <BrainAppsMenu onNavigate={props.onNavigate} />}
       <ShellSheetController />
     </div>
   )

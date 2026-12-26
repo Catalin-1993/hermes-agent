@@ -24,6 +24,29 @@ stau sus.
 
 ## Nelansat
 
+### Meniul Aplicații cu ramă, titluri mai mari, proiectul în tab — 26 decembrie 2026
+
+**Adăugat:**
+- **Setări › Appearance › Apps menu**: pornit, aplicațiile stau în meniul lor, deschis de lângă bara de chat; oprit, butonul
+  dispare și aplicațiile sunt din nou rânduri în meniul din stânga.
+
+**Schimbat (în Pro Mode):**
+- **Meniul Aplicații** este mai mare și are de jur împrejur culoarea meniului din stânga.
+- **Primul tab** este unit cu meniul din stânga și când rama ferestrei este pornită, fără nicio dungă între ele.
+- **Numele proiectului** stă în tabul deschis, înaintea numelui chatului, când lucrezi într-un proiect.
+- **Folderul** în care lucrezi stă sub bara de chat, mereu la vedere. Apeși pe el ca să treci la alt proiect, să-i
+  copiezi calea sau să-l deschizi.
+- **Numele paginii** din stânga sus (Connections, Hermes Market, Agents, Library, Inbox și celelalte) este mai mare.
+- **Meniul din panoul din dreapta** (Files, Browser, Terminal, Review…) stă mai jos și mai spre mijloc.
+- **Meniul de lângă numele tău**: agenții au titlul „Agents” și câte o față rotundă, cu o linie fină între ei și funcții.
+  Dacă sunt mulți, se derulează doar lista lor. Rândul care deschide pagina agenților se numește acum „Manage agents”.
+
+### Streaming, în repo — 26 decembrie 2026
+
+**Adăugat:**
+- **Streaming Hub** (`brain-plugins/streaming-hub/`, versiunea 2.1.0): pluginul de Streaming stătea doar pe laptop. Se
+  instalează cu `hermes plugins install catalin-1993/hermes-agent/brain-plugins/streaming-hub`.
+
 ### Filmele din Internet Archive, cu imagine îmbunătățită — 24 decembrie 2026
 
 **Reparat:**

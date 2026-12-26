@@ -7,6 +7,7 @@ import { $layoutTree, noteActiveTreeGroup } from '@/components/pane-shell/tree/s
 import { RootTooltipProvider } from '@/components/ui/tooltip'
 import { registry } from '@/contrib/registry'
 import { en } from '@/i18n/en'
+import { setAppsMenu } from '@/store/brain-apps'
 import { $interfaceMode, setInterfaceMode } from '@/store/interface-mode'
 import { $proMode } from '@/store/pro-mode'
 import { SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-nav'
@@ -332,7 +333,13 @@ it('puts Brain’s name, Automations in Routines’ place and no Settings row on
     expect(screen.queryByText('Test board')).toBeNull()
     expect(window.document.querySelector('[data-slot="rail-plugins"]')).toBeNull()
     expect(window.document.querySelector('[data-slot="global-nav-settings"]')).toBeNull()
+
+    // Without the Apps menu the same page is a row of the menu, after the core ones.
+    act(() => setAppsMenu(false))
+    expect(coreLabels().slice(0, 2)).toEqual(['Automations', en.simplifiedAgents.library])
+    expect(coreLabels()).toContain('Test board')
   } finally {
+    act(() => setAppsMenu(true))
     act(() => $proMode.set(false))
     act(dispose)
   }

@@ -87,10 +87,9 @@
   /* The message box rounds a step more than the card it is. */
   --composer-radius: 1rem;
   --composer-stroke-active: color-mix(in srgb, var(--ui-base) 20%, transparent);
-  /* A sheet of glass over the app (the Apps menu): the sheet's own colour, thin enough to be lit by what is behind it. */
-  --brain-glass: color-mix(in srgb, var(--brain-sheet) 64%, transparent);
-  --brain-glass-hover: color-mix(in srgb, var(--ui-base) 7%, transparent);
-  --brain-glass-radius: 1.5rem;
+  /* The Apps menu: the width of the frame around its sheet, and its outer corner. */
+  --brain-apps-frame: 0.75rem;
+  --brain-apps-radius: 1.5rem;
   /* An app's tile: its tone over the sheet, lighter at the top, with its glyph in the tone itself. */
   --brain-app-tile: 3.75rem;
   --brain-app-tile-radius: 1rem;

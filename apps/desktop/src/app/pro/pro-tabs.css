@@ -6,6 +6,8 @@
 :root[data-shell='portal'][data-pro-mode] {
   /* The curve where the open tab meets the edge; it stands in the room its neighbours keep. */
   --brain-tab-shoulder: 0.625rem;
+  /* The room its row keeps for that curve at the start. */
+  --brain-tab-room-start: var(--brain-tab-shoulder);
 
   /* A page's own strip (Portfolio's sections, the Library's open files) is the sheet itself, not a bar on it. */
   & [data-panel-page-header] > [data-window-drag] {
@@ -31,7 +33,7 @@
     & [role='tablist'] {
       align-items: stretch;
       gap: 0;
-      padding-inline: var(--brain-tab-shoulder);
+      padding-inline: var(--brain-tab-room-start) var(--brain-tab-shoulder);
     }
   }
 
@@ -149,6 +151,34 @@
     opacity: 1;
   }
 
+  /* The project a chat works in stands before its name in the open tab, the chat's own quieter after it. A long project
+     gives way first, so the chat keeps the start of its name. */
+  & .chat-tab-project {
+    display: none;
+  }
+
+  &
+    :is([data-tree-group], [data-narrow-overlay])
+    > [data-panel-header]
+    :is([data-zone-tabstrip], [data-narrow-overlay-tabs])
+    [role='tab'][data-active='true']:not([data-vertical])
+    [data-slot='pane-tab-label']
+    > span:has(> .chat-tab-project) {
+    color: var(--brain-frame-ink-label);
+    font-weight: var(--portal-weight-regular);
+
+    & > .chat-tab-project {
+      display: inline-block;
+      max-inline-size: 11rem;
+      overflow: hidden;
+      margin-inline-end: 0.625rem;
+      color: var(--brain-frame-ink);
+      font-weight: var(--portal-weight-semibold);
+      text-overflow: ellipsis;
+      vertical-align: bottom;
+    }
+  }
+
   /* The side panel's tools are named; their glyphs stand in its menu. */
   &
     [data-zone-tabstrip]
@@ -222,7 +252,7 @@
     --brain-tab-covered: 1.5rem;
 
     /* What a name keeps clear of at the row's ends (tab-strip-scroll.ts): the curve's room, and the + at the end. */
-    scroll-padding-inline: var(--brain-tab-shoulder) calc(var(--brain-tab-shoulder) + var(--brain-tab-covered));
+    scroll-padding-inline: var(--brain-tab-room-start) calc(var(--brain-tab-shoulder) + var(--brain-tab-covered));
 
     /* The open one fits between them, both its curves in sight, down to its face and the start of its name. */
     & [role='tab'][data-active='true']:not([data-vertical]) {
@@ -263,34 +293,12 @@
     padding-inline-start: 2.125rem;
   }
 
-  /* The project a chat works in, at the row's end: a quiet note, not one more tab. */
-  & [data-project-tab-name] {
-    margin-inline-start: auto;
-    padding-inline: 0.75rem 0.5rem;
-
-    & > span:not([data-slot='project-tile']) {
-      color: var(--portal-text-tertiary);
-      font-size: var(--portal-type-meta-size);
-      font-weight: var(--portal-weight-regular);
-    }
-  }
-
-  /* In a narrow column the project is its face alone and a tab keeps less room at its sides, so the open chat's name
-     stands whole, clear of the +. */
+  /* In a narrow column a tab keeps less room at its sides, so the open chat's name stands whole, clear of the +. */
   & [data-tree-group] > [data-panel-header]:has([role='tablist'] > span > button) {
     container-type: inline-size;
   }
 
   @container (inline-size < 31rem) {
-    & [data-project-tab-name] {
-      gap: 0.125rem;
-
-      & > span:not([data-slot='project-tile']) {
-        inline-size: 0;
-        flex: none;
-      }
-    }
-
     &
       :is([data-tree-group], [data-narrow-overlay])
       > [data-panel-header]
@@ -332,32 +340,17 @@
   }
 }
 
-@media (min-width: 640px) {
-  :root[data-shell='portal'][data-pro-mode] {
-    /* The first tab stands 32px in from its sheet's corner. */
-    & :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header] {
-      padding-inline-start: 1.375rem;
-    }
-  }
-}
-
-/* ── Without the frame ── the first tab grows out of the line its column starts on: no gap and no curve before it, square
+/* ── The first tab ── it grows out of the line its column starts on: no gap and no curve before it, square
    against the line, with the curve that meets the line under it. Where the window's controls stand between the two
    (the menu folded to its icons, or put away), the paint runs on under them, so the menu, the controls and the open
    tab read as one piece. */
 @media (min-width: 640px) {
-  :root[data-shell='portal'][data-pro-mode]:not([data-brain-framed])
-    :is([data-tree-group], [data-narrow-overlay])
-    > [data-panel-header] {
+  :root[data-shell='portal'][data-pro-mode] :is([data-tree-group], [data-narrow-overlay]) > [data-panel-header] {
     --brain-tab-lead: 0rem;
+    --brain-tab-room-start: 0rem;
 
     position: relative;
     padding-inline-start: var(--brain-tab-lead);
-
-    & :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs]) [role='tablist'] {
-      padding-inline-start: 0;
-      scroll-padding-inline-start: 0;
-    }
 
     &
       :is([data-zone-tabstrip], [data-panel-page-header], [data-narrow-overlay-tabs])
@@ -410,13 +403,36 @@
     }
   }
 
-  :root[data-shell='portal'][data-pro-mode]:not([data-brain-framed])
+  :root[data-shell='portal'][data-pro-mode]
     [data-tree-group][data-window-top][data-window-start]
     > [data-panel-header] {
     --brain-tab-lead: var(--brain-nav-reserve);
   }
 
-  /* At the window's own edge there is no line to curve into. */
+  /* In the frame the sheet gives its corner up to that tab, and starts a hair past it: its own colour would show as a
+     line where the tab's paint meets the frame's. Its shadow would too, darkening the frame up to the tab and no further. */
+  :root[data-shell='portal'][data-pro-mode][data-brain-framed]
+    [data-slot='layout-tree']
+    [data-tree-group]:not([data-pane-host], [data-composer-owner]):has(
+      > [data-panel-header]
+        [role='tablist']:not([data-overflow-left='true'])
+        > [role='tab'][data-active='true']:first-child
+    ) {
+    border-start-start-radius: 0;
+    box-shadow: none;
+    background:
+      linear-gradient(var(--brain-sheet), var(--brain-sheet)) 2px 0 no-repeat,
+      linear-gradient(var(--brain-sheet), var(--brain-sheet)) 0 calc(var(--portal-chat-bar-height) - 0.25rem) no-repeat;
+
+    &:dir(rtl) {
+      background:
+        linear-gradient(var(--brain-sheet), var(--brain-sheet)) -2px 0 no-repeat,
+        linear-gradient(var(--brain-sheet), var(--brain-sheet)) 0 calc(var(--portal-chat-bar-height) - 0.25rem)
+          no-repeat;
+    }
+  }
+
+  /* Without the frame, at the window's own edge there is no line to curve into. */
   :root[data-shell='portal'][data-pro-mode][data-brain-nav-hidden]:not([data-brain-framed])
     [data-tree-group][data-window-top][data-window-start]
     > [data-panel-header]:has([role='tab'][data-active='true']:first-child)::after {

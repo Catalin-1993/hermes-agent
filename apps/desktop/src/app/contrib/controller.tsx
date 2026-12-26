@@ -10,6 +10,7 @@ import { PALETTE_AREA, type PaletteContribution, paletteToggle } from '@/app/com
 import { closeFilesPane } from '@/app/contrib/close-files-pane'
 import { bindBrainPanelView } from '@/app/pro/brain-panel'
 import { SidePanelPage, SidePanelTitle } from '@/app/pro/brain-panel-pane'
+import { ProjectBeforeChatName } from '@/app/project/project-tab-name'
 import { bindChatToolPanels, bindChatToolRouteCollapse } from '@/app/redesign/chat-tool-panel'
 import { developerToolSizing, installDeveloperToolPanelWidth } from '@/app/redesign/developer-tool-panel'
 import { portalSheetHead, usePortalZoneHeader } from '@/app/redesign/portal-conversation-header'
@@ -567,6 +568,11 @@ const syncWorkspaceTitle = () => {
   // In Brain every chat names its agent there, one not sent yet included.
   const agentFace = $proMode.get() || Boolean(selected && isCanonicalBotChatSession(selected))
 
+  const title = workspaceOwnerTitle(
+    stored ? storedSessionTitle(stored) : NEW_SESSION_TITLE,
+    selected ? $botChatScopes.get()[selected] : undefined
+  )
+
   registry.register({
     id: 'workspace',
     area: 'panes',
@@ -574,10 +580,7 @@ const syncWorkspaceTitle = () => {
     // that. Keeping it here would re-register the pane on every keystroke.
     // A bot chat reads as its BOT: every canonical Bot Chat is stored under
     // the same name, which told two open bots apart by nothing (#99152).
-    title: workspaceOwnerTitle(
-      stored ? storedSessionTitle(stored) : NEW_SESSION_TITLE,
-      selected ? $botChatScopes.get()[selected] : undefined
-    ),
+    title,
     data: {
       // Per Figma 00 · Global: Portal chat tabs carry no leading icon/dot; classic keeps the status dot.
       // A bot-mode agent chat's tab is the one exception: its face replaces
@@ -603,9 +606,16 @@ const syncWorkspaceTitle = () => {
       // composer draws it; a chat a plugin owns may show that plugin's control instead.
       tabTitle: owned
         ? () => <span onPointerDown={event => event.stopPropagation()}>{owned()}</span>
-        : stored
-          ? undefined
-          : () => <SessionDraftTitle scope={selected} />,
+        : $proMode.get()
+          ? () => (
+              <>
+                <ProjectBeforeChatName paneId="workspace" />
+                {stored ? title : <SessionDraftTitle scope={selected} />}
+              </>
+            )
+          : stored
+            ? undefined
+            : () => <SessionDraftTitle scope={selected} />,
       tabTitleText: owned || stored ? undefined : () => sessionDraftTitleText(selected),
       // That control stands on its own in the strip, not dressed as a tab.
       tabPlain: Boolean(owned),

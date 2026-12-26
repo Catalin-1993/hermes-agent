@@ -20,6 +20,7 @@ import { useI18n } from '@/i18n'
 import { Clipboard, FileText, FolderOpen, type IconComponent, ImageIcon, Link, MessageSquareText } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { useProMode } from '@/store/pro-mode'
+import { usePortalShell } from '@/store/shell-variant'
 
 import { ATTACH_ROW, AttachTaskRows, AttachTiles, AttachWorkingFolderRow, CameraDialog } from './attach-tiles'
 import { type ComposerAttachmentProvider, useComposerAttachmentProviders } from './contrib'
@@ -106,6 +107,7 @@ export function ContextMenu({
 function ProMenuItems(props: MenuItemsProps) {
   const { t } = useI18n()
   const c = t.composer
+  const portal = usePortalShell()
   const { target } = useComposerScope()
   // `composer.attachments` contributions — plugin/core-registered rows that
   // extend this menu through the same registry as every other surface.
@@ -123,7 +125,8 @@ function ProMenuItems(props: MenuItemsProps) {
         onPickFiles={props.onPickFiles}
         onPickImages={props.onPickImages}
       />
-      {target === 'main' && <AttachWorkingFolderRow />}
+      {/* The redesigned bar says it right under itself (app/pro/chat-workplace.tsx). */}
+      {target === 'main' && !portal && <AttachWorkingFolderRow />}
       <AttachTaskRows />
       <ContextMenuItem
         disabled={!props.onPasteClipboardImage}

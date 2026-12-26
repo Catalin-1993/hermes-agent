@@ -7,7 +7,7 @@ import { $selectedStoredSessionId, setSessions } from '@/store/session'
 import { $sessionTiles } from '@/store/session-states'
 import { makeSessionInfo } from '@/test/session-info'
 
-import { ProjectTabName } from './project-tab-name'
+import { ProjectBeforeChatName, ProjectTabName } from './project-tab-name'
 
 const project = (id: string, label: string, extra: Partial<SidebarProjectTree> = {}): SidebarProjectTree => ({
   folders: [`/work/${id}`],
@@ -56,4 +56,24 @@ it('names in each column the project of the chat that column shows, and none for
 
   act(() => $selectedStoredSessionId.set('c'))
   expect(columns()).toEqual(['', 'BBlog', '', ''])
+})
+
+it("says a chat's project in its own tab, and nothing in the tab of a chat outside one", () => {
+  $projectTree.set([project('shop', 'Shop'), project('tmp', 'tmp', { isAuto: true })])
+  setSessions([makeSessionInfo({ cwd: '/work/shop', id: 'a' }), makeSessionInfo({ cwd: '/work/tmp', id: 'c' })])
+
+  const { container } = render(
+    <>
+      <p>
+        <ProjectBeforeChatName paneId="session-tile:a" />
+        Prices
+      </p>
+      <p>
+        <ProjectBeforeChatName paneId="session-tile:c" />
+        Notes
+      </p>
+    </>
+  )
+
+  expect([...container.children].map(({ textContent }) => textContent)).toEqual(['ShopPrices', 'Notes'])
 })

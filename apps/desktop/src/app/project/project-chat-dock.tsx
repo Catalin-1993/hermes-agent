@@ -1,7 +1,7 @@
 /**
  * What a chat in a project adds to the chat surface: the one Project hub button and the hub panel it opens (unless
- * a plugin draws the project's panel in the side panel: contrib/project-panel.ts). Brain names the project first in
- * the column's tab row (project-tab-name.tsx). Chats outside a named project show nothing, and neither does a chat
+ * a plugin draws the project's panel in the side panel: contrib/project-panel.ts). Brain names the project in the
+ * open chat's tab (project-tab-name.tsx). Chats outside a named project show nothing, and neither does a chat
  * still on the project's page (`onPage`), which shows all of that itself. Also keeps the composer's "+" menu
  * offering your agents.
  *

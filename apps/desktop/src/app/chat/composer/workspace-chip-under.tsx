@@ -38,7 +38,7 @@ function spotUnder(dock: HTMLElement | null) {
 }
 
 export function WorkspaceChipUnder({ cwd, dock }: { cwd: string; dock: RefObject<HTMLElement | null> }) {
-  // Pro Mode moved the working folder into the + menu (AttachWorkingFolderRow); the chip stays for Pro off.
+  // Pro Mode says it in the bar's own column (app/pro/chat-workplace.tsx), or in the + menu on the classic shell.
   const pro = useProMode()
 
   const spot = useTrackedSpot(

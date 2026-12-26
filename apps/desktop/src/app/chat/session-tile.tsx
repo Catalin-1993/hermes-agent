@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'r
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
 
 import { useGatewayRequest } from '@/app/gateway/hooks/use-gateway-request'
+import { ProjectBeforeChatName } from '@/app/project/project-tab-name'
 import { useModelControls } from '@/app/session/hooks/use-model-controls'
 import { probeStoredSession, resolveStoredSession } from '@/app/session/hooks/use-session-actions/utils'
 import { ModelMenuPanel } from '@/app/shell/model-menu-panel'
@@ -51,6 +52,7 @@ import {
 } from '@/store/composer'
 import { $gatewaySwitching } from '@/store/gateway-switch'
 import { $pinnedSessionIds, pinSession, unpinSession } from '@/store/layout'
+import { $proMode } from '@/store/pro-mode'
 import { $activeGatewayProfile, $gatewaySwapTarget, $profiles } from '@/store/profile'
 import { $projectTree } from '@/store/projects'
 import { sessionAwaitingInput } from '@/store/prompts'
@@ -67,6 +69,7 @@ import {
   sessionPinId
 } from '@/store/session'
 import { sessionNeedsInput } from '@/store/session-card-wait'
+import { TILE_PANE_PREFIX } from '@/store/session-focus'
 import { isSessionRemovalPending } from '@/store/session-removal'
 import { requestForSessionProfile } from '@/store/session-request-router'
 import {
@@ -819,6 +822,24 @@ function tileCaption(storedSessionId: string): string {
   )
 }
 
+/** An unsent chat's name, live from its composer; null once the registered caption is the name to show. */
+function tileLiveTitle(storedSessionId: string): ReactNode {
+  const stored = tileStoredRow(storedSessionId)
+  const explicit = $sessionTiles.get().some(tile => tile.storedSessionId === storedSessionId && tile.workspaceTabTitle)
+  const awaitsTitle = tileAwaitsTitle(stored)
+
+  if (explicit || (stored && !awaitsTitle)) {
+    return null
+  }
+
+  // Classic only swapped in the live draft title when no row existed at all.
+  if (stored && !$portalShell.get()) {
+    return null
+  }
+
+  return <SessionDraftTitle scope={storedSessionId} />
+}
+
 /** The `@session` link payload for a tile tab drag — id + owning profile + title.
  *  Resolved at drag time, so an unsent tab drags under its draft name. */
 function tileDragPayload(storedSessionId: string): SessionDragPayload {
@@ -1121,6 +1142,7 @@ export const watchSessionTiles = paneMirror<SessionTile>({
     // A shell switch changes the localized draft placeholder and the draft
     // presentation rule, so the strip re-registers its tab labels.
     $portalShell,
+    $proMode,
     $projectTree,
     $workspaceOwnerLabels,
     $companionChats
@@ -1143,24 +1165,16 @@ export const watchSessionTiles = paneMirror<SessionTile>({
   // takes its name from the composer instead — live, without re-registering. An
   // unsent draft's stub is not a real row: Portal names it locally until the first
   // send lists the chat; classic keeps the registered placeholder exactly as before.
-  tabTitle: storedSessionId => {
-    const stored = tileStoredRow(storedSessionId)
-    const explicit = $sessionTiles
-      .get()
-      .some(tile => tile.storedSessionId === storedSessionId && tile.workspaceTabTitle)
-    const awaitsTitle = tileAwaitsTitle(stored)
-
-    if (explicit || (stored && !awaitsTitle)) {
-      return null
-    }
-
-    // Classic only swapped in the live draft title when no row existed at all.
-    if (stored && !$portalShell.get()) {
-      return null
-    }
-
-    return <SessionDraftTitle scope={storedSessionId} />
-  },
+  // In Brain the open tab says the chat's project before that name.
+  tabTitle: storedSessionId =>
+    $proMode.get() ? (
+      <>
+        <ProjectBeforeChatName paneId={`${TILE_PANE_PREFIX}${storedSessionId}`} />
+        {tileLiveTitle(storedSessionId) ?? tileCaption(storedSessionId)}
+      </>
+    ) : (
+      tileLiveTitle(storedSessionId)
+    ),
   render: storedSessionId => <SessionTilePane storedSessionId={storedSessionId} />,
   tabWrap: (storedSessionId, tab) => <SessionTabMenu {...tileTabTarget(storedSessionId)}>{tab}</SessionTabMenu>,
   tabActions: storedSessionId => props => <SessionTabActionsMenu {...props} {...tileTabTarget(storedSessionId)} />,

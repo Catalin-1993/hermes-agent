@@ -166,18 +166,11 @@
     --global-nav-width: 0px;
   }
 
-  /* In the frame the first tab starts past the window's controls; without it, pro-tabs.css places it. */
-  :root[data-shell='portal'][data-pro-mode][data-brain-framed]
-    [data-tree-group][data-window-top][data-window-start]
-    > [data-panel-header] {
-    padding-inline-start: max(1.375rem, var(--brain-nav-reserve));
-  }
-
   /* With no menu beside it the sheet itself stands a gap in from the window's edge. */
   :root[data-shell='portal'][data-pro-mode][data-brain-framed][data-brain-nav-hidden]
     [data-tree-group][data-window-top][data-window-start]
     > [data-panel-header] {
-    padding-inline-start: calc(var(--brain-nav-reserve) - var(--brain-sheet-gap));
+    --brain-tab-lead: calc(var(--brain-nav-reserve) - var(--brain-sheet-gap));
   }
 }
 

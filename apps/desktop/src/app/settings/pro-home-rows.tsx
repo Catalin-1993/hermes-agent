@@ -1,12 +1,13 @@
 /**
  * Brain (Pro Mode): what an empty chat opens on — Brain's own splash or the day's dashboard, one switch each — and
- * whether the window wears its frame. They sit right under the Pro Mode switch that brings them, and the splash's
+ * whether the window wears its frame and the apps have a menu of their own. They sit right under the Pro Mode switch that brings them, and the splash's
  * switch is the Welcome screen's own setting.
  */
 
 import { useStore } from '@nanostores/react'
 
 import { useI18n } from '@/i18n'
+import { $appsMenu, setAppsMenu } from '@/store/brain-apps'
 import { $dayDashboard, $homeFace, setBrainFace, setDayDashboard } from '@/store/day-dashboard'
 import { useProMode } from '@/store/pro-mode'
 import { $windowFrame, setWindowFrame } from '@/store/window-frame'
@@ -23,6 +24,7 @@ export function ProHomeRows() {
   const face = useStore($homeFace)
   const dashboard = useStore($dayDashboard)
   const frame = useStore($windowFrame)
+  const appsMenu = useStore($appsMenu)
 
   if (!pro) {
     return null
@@ -50,6 +52,13 @@ export function ProHomeRows() {
         id={settingElementId(ids.windowFrame)}
         label={a.windowFrameTitle}
         onChange={setWindowFrame}
+      />
+      <ToggleRow
+        checked={appsMenu}
+        description={t.appsMenu.settingDesc}
+        id={settingElementId(ids.appsMenu)}
+        label={t.appsMenu.settingTitle}
+        onChange={setAppsMenu}
       />
     </>
   )

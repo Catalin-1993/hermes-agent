@@ -6,6 +6,7 @@ import { clipboardMediaDrops } from '@/app/chat/hooks/use-composer-actions'
 import { useTourMarker } from '@/app/chat/tour-marker'
 import { useHudComposerDrag } from '@/app/hud/composer-drag'
 import { BrainAppsButton } from '@/app/pro/brain-apps-button'
+import { ChatWorkplace } from '@/app/pro/chat-workplace'
 import { ComposerSurfaceBacking } from '@/app/redesign/composer-surface-backing'
 import { ApprovalModeMenu } from '@/app/shell/approval-mode-menu'
 import { composerFloatingStrip, composerInputBacking, composerSurfaceRing } from '@/components/chat/composer-dock'
@@ -489,6 +490,8 @@ export function ChatBar({
   const botChat = useStoresSelector([$botChatSessionIds, $sessionStates, $sessionTiles], () =>
     isBotChatSession(sessionId)
   )
+  // The working folder is the plain chat's to say: neither the HUD, the first setup nor a bot has one to pick.
+  const ownsFolder = ![hudMode, guidedChat, botChat].some(Boolean)
   const statusDrawer = useStatusDrawer(activeQueueSessionKey, { compact: compactSheet.enabled, setupChat: guidedChat })
   const { codingDrawerId, collapsed: statusDrawerCollapsed, statusDrawerId, toggle: toggleStatusDrawer } = statusDrawer
 
@@ -1676,9 +1679,7 @@ export function ChatBar({
               composer's top edge, exactly where it sat alone before. Both are
               in the dock (outside the pop-out drag region) like the strips. */}
           <div className="flex min-w-0 flex-wrap items-end gap-1.5 px-[5px] pb-1" data-slot="composer-status-row">
-            {scope.target === 'main' && !hudMode && !guidedChat && !botChat && (
-              <WorkspaceChipUnder cwd={cwd ?? ''} dock={composerDockRef} />
-            )}
+            {scope.target === 'main' && ownsFolder && <WorkspaceChipUnder cwd={cwd ?? ''} dock={composerDockRef} />}
             <div className="min-w-0 flex-1">
               <SessionStatusDrawer collapsed={statusDrawerCollapsed} id={statusDrawerId} sessionId={statusSessionId}>
                 <ComposerStatusStack
@@ -1933,6 +1934,7 @@ export function ChatBar({
               />
             </div>
           </ComposerPrimitive.Root>
+          {ownsFolder && <ChatWorkplace cwd={cwd} />}
           {/* Underside: chrome-free strip BELOW the composer. Outside the root
               for the same reason as the micro actions — it must not fall inside
               the pop-out drag region. Same px as the strip above, so the two

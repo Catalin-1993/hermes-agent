@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
 
+import { useSessionView } from '@/app/chat/session-view'
 import type { SidebarProjectTree } from '@/app/chat/sidebar/projects/workspace-groups'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -29,7 +30,7 @@ import {
   projectNameForCwd,
   projectRootCwd
 } from '@/store/projects'
-import { $connection, $selectedStoredSessionId, $sessions, sessionMatchesStoredId } from '@/store/session'
+import { $connection, $sessions, sessionMatchesStoredId } from '@/store/session'
 import { $sessionTiles, isSessionRemote } from '@/store/session-states'
 
 const MAX_CHOICES = 12
@@ -65,7 +66,7 @@ export function workspaceLabel(cwd: string, fallback: string, projects: SidebarP
 export function WorkspaceMenuItems({ cwd }: { cwd: string }) {
   const { t } = useI18n()
   const projects = useStore($projectTree)
-  const storedSession = useStore($selectedStoredSessionId)
+  const storedSession = useStore(useSessionView().$storedId)
   const current = cwd.trim()
   const canRevealLocally = useCanRevealLocally(storedSession)
   const currentId = current ? projectIdForCwd(current, projects) : null
